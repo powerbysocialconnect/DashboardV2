@@ -1,10 +1,22 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { BuyerSignIn } from "./BuyerSignIn";
 
 /** Offered on the order page reached by the private link. Checkout itself stays a guest checkout. */
-export function SaveOrderToAccount({ orderId, token, subdomain }: { orderId: string; token: string; subdomain?: string }) {
+export function SaveOrderToAccount({
+  orderId,
+  token,
+  subdomain,
+  skipHref,
+}: {
+  orderId: string;
+  token: string;
+  subdomain?: string;
+  /** Right after checkout: where "Continue without an account" goes. */
+  skipHref?: string;
+}) {
   const [step, setStep] = useState<"offer" | "sign_in" | "saved">("offer");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -25,28 +37,37 @@ export function SaveOrderToAccount({ orderId, token, subdomain }: { orderId: str
   }
 
   return (
-    <section className="pc-sd-card" style={{ display: "grid", gap: 12 }}>
-      <h2 style={{ margin: 0 }}>Save this order to an account</h2>
+    <section className="pc-buy-card pc-buy-save">
+      <h2>{step === "saved" ? "Order saved" : "Save this order to an account"}</h2>
       {step === "saved" ? (
-        <p className="pc-sd-hint" role="status" style={{ margin: 0 }}>
-          Saved. It is now under Buying, Orders in your account.
+        <p className="pc-buy-text" role="status">
+          It is now with your other stall orders in Your buying.
         </p>
       ) : (
-        <p className="pc-sd-hint" style={{ margin: 0 }}>
-          Optional. See your orders and messages from every stall in one place. No password.
-        </p>
+        <p className="pc-buy-text">Optional. An account keeps your stall orders and messages together.</p>
       )}
       {error ? (
-        <p className="pc-sd-message is-error" role="alert">
+        <p className="pc-buy-error" role="alert">
           {error}
         </p>
       ) : null}
       {step === "offer" ? (
-        <button type="button" className="pc-sd-btn" style={{ minHeight: 44 }} disabled={busy} onClick={() => void save()}>
-          {busy ? "Saving..." : "Save this order"}
+        <button type="button" className="pc-buy-btn is-primary" disabled={busy} onClick={() => void save()}>
+          {busy ? "Saving..." : "Save this order to an account"}
         </button>
       ) : null}
-      {step === "sign_in" ? <BuyerSignIn look="dashboard" subdomain={subdomain} onSignedIn={() => void save()} /> : null}
+      {step === "sign_in" ? (
+        <BuyerSignIn look="dashboard" subdomain={subdomain} submitLabel="Sign in and save" onSignedIn={() => void save()} />
+      ) : null}
+      {step === "saved" ? (
+        <Link href={`/buying/orders/${orderId}`} className="pc-buy-btn">
+          Open in Your buying
+        </Link>
+      ) : skipHref ? (
+        <Link href={skipHref} className="pc-buy-link">
+          Continue without an account
+        </Link>
+      ) : null}
     </section>
   );
 }

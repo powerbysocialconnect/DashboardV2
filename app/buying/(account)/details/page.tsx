@@ -9,7 +9,8 @@ export default async function BuyingDetailsPage() {
   if (error) throw error;
   return (
     <>
-      <h1 style={{ margin: 0 }}>Details</h1>
+      <h1>Details</h1>
+      <p className="pc-buy-lede">Manage your buyer account.</p>
       <DetailsForm name={buyer.name} email={buyer.email} emails={!data} />
     </>
   );

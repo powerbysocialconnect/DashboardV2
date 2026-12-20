@@ -1,0 +1,222 @@
+/* The message and offer form on a stall, in the stall's own colours and fonts. Only inside .pc-msg. */
+
+.pc-chat-sheet.pc-msg {
+  --chat-bg: var(--chat-panel);
+  border-top: 3px solid var(--stall-accent, currentColor);
+  border-radius: 0;
+  max-height: 94dvh;
+}
+
+.pc-msg::backdrop {
+  background: rgba(20, 20, 20, 0.5);
+}
+
+.pc-msg .pc-chat-sheet-body {
+  padding: 0 0 calc(18px + env(safe-area-inset-bottom));
+}
+
+.pc-msg .pc-chat-sheet-body > div:last-child {
+  display: grid;
+  gap: 12px;
+  padding: 14px 18px 0;
+}
+
+.pc-msg .pc-chat-sheet-head {
+  margin: 0;
+  padding: 4px 6px 4px 18px;
+  border-bottom: 1px solid var(--chat-line);
+}
+
+.pc-msg .pc-chat-sheet-head h2 {
+  font: var(--stall-head-style, normal) var(--stall-head-weight, 700) 27px/1.15 var(--stall-head, inherit);
+  letter-spacing: -0.01em;
+  color: var(--stall-panel-head, var(--chat-ink));
+  overflow-wrap: anywhere;
+}
+
+.pc-msg .pc-chat-sheet-head .pc-chat-icon {
+  border-color: transparent;
+  background: none;
+}
+
+.pc-msg-form {
+  display: grid;
+  gap: 10px;
+}
+
+.pc-msg-form > * {
+  min-width: 0;
+}
+
+.pc-msg .pc-chat-field {
+  margin: 0;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.pc-msg .pc-chat-field input,
+.pc-msg .pc-chat-field textarea {
+  border-color: var(--chat-mute);
+  border-radius: min(var(--stall-btn-radius, 2px), 4px);
+  resize: none;
+}
+
+.pc-msg .pc-chat-field textarea {
+  min-height: 70px;
+}
+
+.pc-msg .pc-chat-btn {
+  min-height: 44px;
+  margin: 0;
+  font-size: 14px;
+  border-color: var(--chat-ink);
+  white-space: normal;
+  /* The stall's corners, but never a pill. */
+  border-radius: min(var(--stall-btn-radius, 2px), 8px);
+}
+
+.pc-msg .pc-chat-btn.is-primary {
+  border-color: var(--stall-btn-line, var(--chat-btn-bg));
+}
+
+.pc-msg .pc-chat-btn.is-primary:disabled {
+  /* The tint can equal the sheet colour on some stall themes, so mix in the muted ink to keep the box visible. */
+  background: color-mix(in srgb, var(--chat-mute) 16%, var(--chat-tint));
+  border-color: transparent;
+  color: var(--chat-mute);
+  opacity: 1;
+}
+
+.pc-msg :is(button, a, input, textarea):focus-visible {
+  outline: 2px solid var(--stall-accent, currentColor);
+  outline-offset: 2px;
+}
+
+.pc-msg-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 9px;
+  background: var(--chat-tint);
+}
+
+.pc-msg-item.is-draft {
+  align-items: flex-start;
+  padding: 10px 10px 10px 7px;
+  border-left: 3px solid var(--stall-accent, currentColor);
+}
+
+/* Stall themes style every photo (.pc-stall-root img { width: 100% }); the form's thumbnail must not follow. */
+dialog.pc-msg .pc-msg-item img {
+  flex: none;
+  width: 48px;
+  max-width: none;
+  height: 48px;
+  margin: 0;
+  object-fit: cover;
+}
+
+.pc-msg-item > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.pc-msg .pc-msg-item h3 {
+  margin: 0 0 2px;
+  font: var(--stall-head-style, normal) var(--stall-head-weight, 700) 17px/1.2 var(--stall-head, inherit);
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+
+.pc-msg-item p {
+  font-size: 13px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+
+.pc-msg-item.is-draft p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.pc-msg-item p strong {
+  font-size: 14px;
+}
+
+.pc-msg-item small {
+  margin-left: 8px;
+  font-size: 12px;
+  color: var(--chat-mute);
+}
+
+.pc-msg .pc-msg-text,
+.pc-msg .pc-msg-legal,
+.pc-msg .pc-chat-hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--chat-mute);
+}
+
+.pc-msg .pc-msg-legal,
+.pc-msg .pc-chat-hint {
+  font-size: 12px;
+}
+
+.pc-msg .pc-chat-hint:not(:first-child) {
+  margin-top: 4px;
+}
+
+.pc-msg-link {
+  padding: 8px 0;
+  margin: -8px 0;
+  border: 0;
+  background: none;
+  color: var(--stall-accent, inherit);
+  font: 700 12px/1.4 var(--stall-body, inherit);
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.pc-msg-form > .pc-msg-link {
+  justify-self: start;
+}
+
+.pc-msg-or {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  font-size: 12px;
+  color: var(--chat-mute);
+}
+
+.pc-msg-or::before,
+.pc-msg-or::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--chat-line);
+}
+
+.pc-msg .pc-msg-open {
+  color: var(--stall-accent, inherit);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* The send button stays in reach above a phone keyboard. */
+.pc-msg-action {
+  position: sticky;
+  bottom: 0;
+  padding: 2px 0;
+  background: var(--chat-panel);
+}
+
+@media (min-width: 640px) {
+  .pc-chat-sheet.pc-msg {
+    width: 386px;
+    border-radius: 2px;
+  }
+}

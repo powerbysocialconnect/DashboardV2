@@ -1,21 +1,34 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Send } from "lucide-react";
 import { useStorefront } from "@/components/themes/shared/ThemeFrame";
 import { ChatSheet } from "@/components/stalls/chat/ChatSheet";
+import { BuyIcon } from "@/components/stalls/buyer/BuyIcon";
 import { BuyerSignIn, fetchBuyer, onStallOwnHost, type SignedInBuyer } from "@/components/stalls/chat/BuyerSignIn";
 import { OfferFields } from "@/components/stalls/chat/ChatThreadView";
 import { MESSAGE_MAX_CHARS, offerProblem, parseOfferPence } from "@/lib/stalls/messageRules";
-import { poundsToPence } from "@/lib/stalls/pricing";
-import { normalizeStallCurrency } from "@/lib/stalls/currencies";
+import { calculateSingleItemTotals, poundsToPence } from "@/lib/stalls/pricing";
+import { formatStallMoney, normalizeStallCurrency } from "@/lib/stalls/currencies";
+import { isLocalDevHost } from "@/lib/stores/routing";
 import { useStall } from "./StallContext";
+import "@/components/stalls/chat/message-form.css";
 
 export type ContactMode = "offer" | "message";
 type Draft = { mode: ContactMode; name: string; message: string; amount: string; website: string };
 
+/** The account lives on the main site, and a stall can be on its own address. Only runs in the browser. */
+function buyingUrl() {
+  const { protocol, hostname, port } = window.location;
+  if (isLocalDevHost(hostname) || hostname.endsWith(".vercel.app")) {
+    return hostname.endsWith(".localhost") ? `${protocol}//localhost${port ? `:${port}` : ""}/buying/messages` : "/buying/messages";
+  }
+  return "https://pixeocommerce.com/buying/messages";
+}
+
 /**
  * "Message seller" and "Make an offer" on stall pages. The buyer writes first and confirms their email
- * second; the text is kept and then sent. The server refuses anyone without a proven email.
+ * second; the text is kept and then sent. A new buyer adds a name last. The server refuses anyone without a proven email.
  */
 export function StallContactSheet({
   mode,
@@ -24,7 +37,15 @@ export function StallContactSheet({
 }: {
   mode: ContactMode | null;
   onClose: () => void;
-  item?: { id: string; pricePounds: number; postagePounds: number };
+  item?: {
+    id: string;
+    title: string;
+    photos: string[];
+    pricePounds: number;
+    postagePounds: number;
+    acceptOffers: boolean;
+    stock: number;
+  };
 }) {
   const { isPreview, isSample, name: stallName, stall } = useStall();
   const { subdomain } = useStorefront();
@@ -38,9 +59,17 @@ export function StallContactSheet({
   const [buyer, setBuyer] = useState<SignedInBuyer | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [resumed, setResumed] = useState<ContactMode | null>(null);
+  const [picked, setPicked] = useState<ContactMode | null>(null);
+  // What was sent, for the last step: the fields are emptied by then.
+  const [shown, setShown] = useState("");
+  const [naming, setNaming] = useState(false);
+  const [signStep, setSignStep] = useState<"email" | "code">("email");
   const resumeDone = useRef(false);
-  const active = mode ?? resumed;
+  const body = useRef<HTMLDivElement>(null);
+  const opened = mode ?? resumed;
+  const active = opened ? picked ?? opened : null;
   const offer = active === "offer";
+  const step = sent ? "sent" : naming ? "name" : confirming ? signStep : "write";
   // Kept across the trip to Google and back.
   const draftKey = `pc-stall-draft:${subdomain}:${item?.id || "stall"}`;
 
@@ -49,8 +78,15 @@ export function StallContactSheet({
     setSent(null);
     setError("");
     setConfirming(false);
+    setNaming(false);
+    setPicked(null);
     setResumed(null);
     onClose();
+  }
+
+  function startSignIn() {
+    setSignStep("email");
+    setConfirming(true);
   }
 
   async function send(draft: Draft, signedIn: SignedInBuyer | null) {
@@ -73,11 +109,19 @@ export function StallContactSheet({
     if (res?.status === 401 && json.code === "sign_in") {
       sessionStorage.setItem(draftKey, JSON.stringify(draft));
       setBuyer(null);
-      return setConfirming(true);
+      setNaming(false);
+      return startSignIn();
     }
     setConfirming(false);
+    if (json.code === "name") {
+      setNaming(true);
+      return setError(naming ? json.error : "");
+    }
+    setNaming(false);
     if (!res?.ok) return setError(json.error || "Could not send. Check your connection and try again.");
     sessionStorage.removeItem(draftKey);
+    const pence = draft.mode === "offer" ? parseOfferPence(draft.amount) : 0;
+    setShown(pence ? `Offer ${formatStallMoney(pence, normalizeStallCurrency(stall?.currency))}` : draft.message);
     setMessage("");
     setAmount("");
     setSent(draft.mode);
@@ -109,24 +153,41 @@ export function StallContactSheet({
       setMessage(draft.message);
       setAmount(draft.amount);
       setResumed(draft.mode);
-      if (!found) return setConfirming(true);
+      if (!found) return startSignIn();
       sessionStorage.removeItem(draftKey);
       setBuyer(found);
+      if (!found.name && !draft.name) return setNaming(true);
       void send(draft, found);
     });
     // Runs once, when the page first shows.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Each step starts at its own field. The dialog opens first, then this runs.
+  useEffect(() => {
+    if (!active) return;
+    body.current?.querySelector<HTMLElement>(".pc-chat-field input, .pc-chat-field textarea, a.pc-chat-btn")?.focus();
+  }, [active, step]);
+
   function submit(event: FormEvent) {
     event.preventDefault();
     if (!active) return;
-    if (buyer && !buyer.name && !name.trim()) return setError("Add your name.");
     if (offer && item) {
       const problem = offerProblem(parseOfferPence(amount), poundsToPence(item.pricePounds));
       if (problem) return setError(problem);
     } else if (!message.trim()) return setError("Write your message.");
     if (isPreview || isSample) return setError("This is a preview, so nothing was sent.");
+    if (buyer && !buyer.name && !name.trim()) {
+      setError("");
+      return setNaming(true);
+    }
+    void send({ mode: active, name: name.trim(), message, amount, website }, buyer);
+  }
+
+  function submitName(event: FormEvent) {
+    event.preventDefault();
+    if (!active) return;
+    if (!name.trim()) return setError("Add your name.");
     void send({ mode: active, name: name.trim(), message, amount, website }, buyer);
   }
 
@@ -135,97 +196,197 @@ export function StallContactSheet({
     setBuyer(null);
   }
 
+  function pick(next: ContactMode) {
+    setError("");
+    setPicked(next);
+  }
+
+  const currency = normalizeStallCurrency(stall?.currency);
+  const protection = stall?.buyerProtection !== false;
+  const totals = item ? calculateSingleItemTotals(item.pricePounds, item.postagePounds, currency, protection) : null;
+  const photo = item?.photos[0];
+  const offerPence = parseOfferPence(amount);
+  const canOffer = Boolean(item?.acceptOffers && item.stock > 0);
+
+  const draft = (
+    <div className="pc-msg-item is-draft">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {photo ? <img src={photo} alt="" width={48} height={48} /> : null}
+      <div>
+        <h3>{item?.title || stallName}</h3>
+        {offer && offerPence && !sent ? <p>Offer {formatStallMoney(offerPence, currency)}</p> : null}
+        {sent ? <p>{shown}</p> : message.trim() ? <p>{message}</p> : null}
+      </div>
+      {sent ? null : (
+        <button
+          type="button"
+          className="pc-msg-link"
+          disabled={busy}
+          onClick={() => {
+            setConfirming(false);
+            setNaming(false);
+            setError("");
+          }}
+        >
+          Edit
+        </button>
+      )}
+    </div>
+  );
+  const problem = error ? (
+    <p className="pc-chat-error" role="alert">
+      {error}
+    </p>
+  ) : null;
+
   return (
     <ChatSheet
+      className="pc-msg"
       open={active !== null}
-      title={sent ? "Sent" : confirming ? "Confirm your email" : offer ? "Make an offer" : "Message seller"}
+      title={
+        {
+          sent: sent === "offer" ? "Offer sent" : "Message sent",
+          name: "What’s your name?",
+          email: "Sign in or sign up to send",
+          code: "Check your email",
+          write: offer ? "Make an offer" : "Message seller",
+        }[step]
+      }
       onClose={close}
     >
-      {sent ? (
-        <div role="status">
-          <p>
-            Your {sent === "offer" ? "offer" : "message"} is on its way to {stallName}. We emailed a private chat link
-            to {buyer?.email}. You get an email when the seller answers, and the chat is also under Buying, Messages in
-            your account.
-          </p>
-          <p className="pc-chat-hint">
-            No email? Check spam. If you turned stall emails off before, turn them back on from the link in an earlier
-            stall email.
-          </p>
-          <button type="button" className="pc-chat-btn is-primary is-wide" onClick={close}>
-            Done
-          </button>
-        </div>
-      ) : confirming ? (
-        <div>
-          <p>Your {offer ? "offer" : "message"} is saved. Confirm your email and it sends.</p>
-          <BuyerSignIn
-            subdomain={subdomain}
-            askName={!name.trim()}
-            onSignedIn={(found) => {
-              setBuyer(found);
-              if (active) void send({ mode: active, name: name.trim() || found.name, message, amount, website }, found);
-            }}
-          />
-          <button type="button" className="pc-chat-btn is-wide" onClick={() => setConfirming(false)}>
-            Back to edit
-          </button>
-        </div>
-      ) : (
-        <form onSubmit={submit} noValidate>
-          {offer && item ? (
-            <OfferFields
-              value={amount}
-              onChange={setAmount}
-              itemPence={poundsToPence(item.pricePounds)}
-              postagePounds={item.postagePounds}
-              currency={normalizeStallCurrency(stall?.currency)}
-              buyerProtection={stall?.buyerProtection !== false}
-            />
-          ) : null}
-          {buyer ? (
-            <p className="pc-chat-hint">
-              Sending as {buyer.email}.{" "}
-              <button type="button" className="pc-chat-btn" onClick={() => void notYou()}>
-                {/* A buyer only exists after a fetch in the browser, so window is there. */}
-                {onStallOwnHost() ? "Sign out" : "Not you?"}
-              </button>
-            </p>
-          ) : null}
-          {buyer && !buyer.name ? (
+      <div ref={body}>
+        {step === "sent" ? (
+          <>
+            {draft}
+            <div role="status">
+              <p className="pc-msg-text">Find your conversation with {stallName} in Your buying.</p>
+              <p className="pc-chat-hint">We also emailed a private chat link{buyer ? ` to ${buyer.email}` : ""}.</p>
+            </div>
+            <a className="pc-chat-btn is-wide pc-msg-open" href={buyingUrl()}>
+              Open in Your buying
+            </a>
+          </>
+        ) : step === "name" ? (
+          <form className="pc-msg-form" onSubmit={submitName} noValidate>
+            {draft}
+            <p className="pc-msg-text">The seller will see this name with your {offer ? "offer" : "message"}.</p>
             <label className="pc-chat-field">
-              <span>Your name</span>
+              <span>Name</span>
               <input autoComplete="name" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
             </label>
-          ) : null}
-          <label className="pc-chat-field">
-            <span>{offer ? "Message (optional)" : "Message"}</span>
-            <textarea
-              rows={3}
-              maxLength={MESSAGE_MAX_CHARS}
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-            />
-          </label>
-          <label className="pc-chat-trap" aria-hidden="true">
-            Website
-            <input tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
-          </label>
-          {error ? (
-            <p className="pc-chat-error" role="alert">
-              {error}
+            {problem}
+            <button type="submit" className="pc-chat-btn is-primary is-wide" disabled={busy || !name.trim()}>
+              {busy ? "Sending..." : "Save name and send"}
+            </button>
+          </form>
+        ) : step === "write" ? (
+          <form className="pc-msg-form" onSubmit={submit} noValidate>
+            {item && totals ? (
+              <div className="pc-msg-item">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {photo ? <img src={photo} alt="" width={48} height={48} /> : null}
+                <div>
+                  <h3>{item.title}</h3>
+                  <p>
+                    <strong>{formatStallMoney(totals.itemSubtotalPence + totals.buyerProtectionPence, currency)}</strong>
+                    {protection ? <small>incl. Buyer Protection</small> : null}
+                  </p>
+                </div>
+              </div>
+            ) : null}
+            {offer && item ? (
+              <OfferFields
+                value={amount}
+                onChange={setAmount}
+                itemPence={poundsToPence(item.pricePounds)}
+                postagePounds={item.postagePounds}
+                currency={currency}
+                buyerProtection={protection}
+              />
+            ) : null}
+            <label className="pc-chat-field">
+              <span>{offer ? "Message (optional)" : "Your message"}</span>
+              <textarea rows={2} maxLength={MESSAGE_MAX_CHARS} value={message} onChange={(e) => setMessage(e.target.value)} />
+            </label>
+            <label className="pc-chat-trap" aria-hidden="true">
+              Website
+              <input tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
+            </label>
+            {canOffer && mode !== "offer" ? (
+              <button type="button" className="pc-chat-btn is-wide" onClick={() => pick(offer ? "message" : "offer")}>
+                <BuyIcon name={offer ? "chat" : "tag"} size={16} />
+                {offer ? "Send a message instead" : "Make an offer"}
+              </button>
+            ) : null}
+            {offer ? (
+              <p className="pc-chat-hint">
+                An offer waits 48 hours. An accepted price is held for 24 hours, but the item is not reserved until paid.
+              </p>
+            ) : null}
+            <p className="pc-msg-text">
+              {buyer ? (
+                <>
+                  Sending as {buyer.email}.{" "}
+                  <button type="button" className="pc-msg-link" onClick={() => void notYou()}>
+                    {/* A buyer only exists after a fetch in the browser, so window is there. */}
+                    {onStallOwnHost() ? "Sign out" : "Not you?"}
+                  </button>
+                </>
+              ) : (
+                `You’ll need a free account to send your ${offer ? "offer" : "message"}.`
+              )}
             </p>
-          ) : null}
-          <button type="submit" className="pc-chat-btn is-primary is-wide" disabled={busy}>
-            {busy ? "Sending..." : offer ? "Send offer" : "Send message"}
-          </button>
-          <p className="pc-chat-hint">
-            {offer
-              ? "An offer waits 48 hours. An accepted price is held for 24 hours, but the item is not reserved until paid."
-              : "Links are not allowed in a first message. Pay only through the stall checkout."}
-          </p>
-        </form>
-      )}
+            {problem}
+            <div className="pc-msg-action">
+              <button type="submit" className="pc-chat-btn is-primary is-wide" disabled={busy}>
+                <Send size={16} aria-hidden="true" />
+                {busy ? "Sending..." : offer ? "Send offer" : "Send message"}
+              </button>
+            </div>
+          </form>
+        ) : (
+          <>
+            {draft}
+            {busy ? (
+              <p className="pc-msg-text" role="status">
+                Sending...
+              </p>
+            ) : (
+              <BuyerSignIn
+                subdomain={subdomain}
+                submitLabel="Verify and send"
+                onStep={setSignStep}
+                onSignedIn={(found) => {
+                  setBuyer(found);
+                  if (!active) return;
+                  const known = name.trim() || found.name;
+                  if (!known) {
+                    sessionStorage.removeItem(draftKey);
+                    return setNaming(true);
+                  }
+                  void send({ mode: active, name: known, message, amount, website }, found);
+                }}
+              />
+            )}
+            {step === "email" ? (
+              <>
+                <p className="pc-msg-legal">
+                  By continuing, you agree to the{" "}
+                  <a className="pc-msg-link" href="https://pixeocommerce.com/terms" target="_blank" rel="noreferrer">
+                    Terms
+                  </a>{" "}
+                  and{" "}
+                  <a className="pc-msg-link" href="https://pixeocommerce.com/privacy" target="_blank" rel="noreferrer">
+                    Privacy Policy
+                  </a>
+                  .
+                </p>
+                <p className="pc-msg-legal">One account works on every stall.</p>
+              </>
+            ) : null}
+          </>
+        )}
+      </div>
     </ChatSheet>
   );
 }

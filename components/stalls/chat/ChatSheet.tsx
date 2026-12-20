@@ -12,11 +12,13 @@ export function ChatSheet({
   open,
   title,
   onClose,
+  className = "",
   children,
 }: {
   open: boolean;
   title: string;
   onClose: () => void;
+  className?: string;
   children: ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -31,7 +33,7 @@ export function ChatSheet({
   return (
     <dialog
       ref={dialog}
-      className="pc-chat-sheet"
+      className={`pc-chat-sheet ${className}`.trim()}
       aria-label={title}
       onClose={onClose}
       onClick={(event) => {

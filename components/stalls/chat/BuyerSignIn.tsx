@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { GoogleIcon } from "@/components/stalls/buyer/BuyIcon";
 import { createClient } from "@/lib/supabase/client";
 import { isLocalDevHost, isPlatformDomainHost } from "@/lib/stores/routing";
 import "./chat.css";
@@ -24,21 +25,32 @@ export function onStallOwnHost() {
 }
 
 const LOOKS = {
+  /** On a stall, in the stall's own colours and fonts. */
   chat: {
+    form: "pc-msg-form",
     field: "pc-chat-field",
     button: "pc-chat-btn is-primary is-wide",
     second: "pc-chat-btn is-wide",
+    link: "pc-msg-link",
     error: "pc-chat-error",
-    hint: "pc-chat-hint",
+    text: "pc-msg-text",
+    or: "pc-msg-or",
   },
+  /** On the buyer pages. */
   dashboard: {
-    field: "pc-sd-field",
-    button: "pc-sd-btn is-primary",
-    second: "pc-sd-btn",
-    error: "pc-sd-message is-error",
-    hint: "pc-sd-hint",
+    form: "pc-buy-stack",
+    field: "pc-buy-field",
+    button: "pc-buy-btn is-primary is-wide",
+    second: "pc-buy-btn is-wide",
+    link: "pc-buy-link",
+    error: "pc-buy-error",
+    text: "pc-buy-text",
+    or: "pc-buy-or",
   },
 };
+
+/** The email setting decides how long codes are, so any length the server takes is fine here. */
+const CODE = /^\d{6,10}$/;
 
 async function post(url: string, body: unknown) {
   const res = await fetch(url, {
@@ -54,50 +66,71 @@ async function post(url: string, body: unknown) {
 export function BuyerSignIn({
   subdomain,
   next,
-  askName = false,
   look = "chat",
+  submitLabel = "Sign in",
+  onStep,
   onSignedIn,
 }: {
   subdomain?: string;
   next?: string;
-  askName?: boolean;
   look?: keyof typeof LOOKS;
+  /** What the code button does next. */
+  submitLabel?: string;
+  /** Tells the parent which step shows, so it can change its title. */
+  onStep?: (step: "email" | "code") => void;
   onSignedIn: (buyer: SignedInBuyer) => void;
 }) {
   const css = LOOKS[look];
-  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [codeSent, setCodeSent] = useState(false);
   const [ownHost, setOwnHost] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [resent, setResent] = useState(false);
 
   useEffect(() => setOwnHost(onStallOwnHost()), []);
 
   const returnTo = () => next || `${window.location.pathname}${window.location.search}`;
 
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    if (askName && !name.trim()) return setError("Add your name.");
-    if (!email.trim()) return setError("Add your email.");
+  function show(next: "email" | "code") {
+    setCodeSent(next === "code");
+    setCode("");
+    setError("");
+    setResent(false);
+    onStep?.(next);
+  }
+
+  async function sendCode(again = false) {
     setBusy(true);
     setError("");
-    const problem = codeSent
-      ? await post("/api/stalls/buyer/verify", { email, code, name, subdomain })
-      : await post("/api/stalls/buyer/code", { email });
+    setResent(false);
+    const problem = await post("/api/stalls/buyer/code", { email });
+    setBusy(false);
+    if (problem) return setError(problem);
+    show("code");
+    setResent(again);
+  }
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (!codeSent) {
+      if (!email.trim()) return setError("Add your email.");
+      return sendCode();
+    }
+    if (!CODE.test(code)) return setError("Enter the code from the email.");
+    setBusy(true);
+    setError("");
+    setResent(false);
+    const problem = await post("/api/stalls/buyer/verify", { email, code, subdomain });
     if (problem) {
       setBusy(false);
       return setError(problem);
     }
-    if (!codeSent) {
-      setBusy(false);
-      return setCodeSent(true);
-    }
     const buyer = await fetchBuyer(subdomain);
     setBusy(false);
     if (!buyer) return setError("Could not sign you in. Please ask for a new code.");
-    onSignedIn({ ...buyer, name: buyer.name || name.trim() });
+    onSignedIn(buyer);
   }
 
   async function google() {
@@ -116,67 +149,70 @@ export function BuyerSignIn({
     if (failed) setError("Google sign-in is not available right now. Use an email code.");
   }
 
-  return (
-    <form onSubmit={submit} noValidate>
-      {askName ? (
+  const change = (
+    <button type="button" className={css.link} disabled={busy} onClick={() => show("email")}>
+      Change email
+    </button>
+  );
+  const problem = error ? (
+    <p className={css.error} role="alert">
+      {error}
+    </p>
+  ) : null;
+
+  if (!codeSent) {
+    return (
+      <form className={css.form} onSubmit={submit} noValidate>
         <label className={css.field}>
-          <span>Your name</span>
-          <input autoComplete="name" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
+          <span>Email</span>
+          <input
+            type="email"
+            autoComplete="email"
+            placeholder="you@example.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
         </label>
-      ) : null}
-      <label className={css.field}>
-        <span>Email</span>
-        <input
-          type="email"
-          autoComplete="email"
-          readOnly={codeSent}
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
-      </label>
-      {codeSent ? (
-        <>
-          <p className={css.hint} role="status">
-            We emailed a code to {email}. Check spam if it is not there.
-          </p>
-          <label className={css.field}>
-            <span>Code from the email</span>
-            <input
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              maxLength={11}
-              autoFocus
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-            />
-          </label>
-        </>
-      ) : null}
-      {error ? (
-        <p className={css.error} role="alert">
-          {error}
-        </p>
-      ) : null}
-      <button type="submit" className={css.button} disabled={busy}>
-        {busy ? "One moment..." : codeSent ? "Confirm code" : "Email me a code"}
-      </button>
-      {codeSent ? (
-        <button
-          type="button"
-          className={css.second}
-          onClick={() => {
-            setCodeSent(false);
-            setCode("");
-            setError("");
-          }}
-        >
-          Change email or send again
+        {problem}
+        <button type="submit" className={css.button} disabled={busy || !/^\S+@\S+\.\S+$/.test(email.trim())}>
+          {busy ? "One moment..." : "Send code"}
         </button>
-      ) : (
-        <button type="button" className={css.second} onClick={() => void google()}>
+        <p className={css.or}>or</p>
+        <button type="button" className={css.second} disabled={busy} onClick={() => void google()}>
+          <GoogleIcon />
           Continue with Google
         </button>
-      )}
+      </form>
+    );
+  }
+
+  return (
+    <form className={css.form} onSubmit={submit} noValidate>
+      <p className={css.text} role="status">
+        {resent ? "We sent a new code to" : look === "chat" ? "We emailed a code to" : "We sent a code to"} {email}.
+      </p>
+      {look === "chat" ? change : null}
+      <label className={css.field}>
+        <span>Code from the email</span>
+        <input
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          placeholder="Enter the code"
+          autoFocus
+          value={code}
+          onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 10))}
+        />
+      </label>
+      {problem}
+      <button type="submit" className={css.button} disabled={busy || !CODE.test(code)}>
+        {busy ? "One moment..." : submitLabel}
+      </button>
+      <div className={`${css.form}-links`}>
+        {look === "dashboard" ? change : null}
+        <button type="button" className={css.link} disabled={busy} onClick={() => void sendCode(true)}>
+          Send a new code
+        </button>
+      </div>
     </form>
   );
 }

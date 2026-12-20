@@ -3,9 +3,12 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
-import { CheckCircle2, ShieldCheck, Truck, AlertTriangle, Link2Off, Download } from "lucide-react";
+import { BuyIcon, ItemPhoto } from "@/components/stalls/buyer/BuyIcon";
+import { BuyerPlainFrame } from "@/components/stalls/buyer/BuyerFrame";
+import { orderStatus, shortOrderId } from "@/components/stalls/buyer/orderStatus";
 import { StallSheet } from "@/components/stalls/StallSheet";
 import { SaveOrderToAccount } from "@/components/stalls/chat/SaveOrderToAccount";
+import { buildTrackingUrl } from "@/lib/commerce/carriers";
 import { formatStallMoney, type StallCurrency } from "@/lib/stalls/currencies";
 import { BUYER_PROTECTION_LEGAL_NOTE } from "@/lib/stalls/pricing";
 import "@/components/stalls/stall-dashboard.css";
@@ -23,7 +26,9 @@ interface BuyerOrderData {
     shippingCost: number;
     taxMinor: number;
     buyerProtectionFeeMinor: number;
-    items: Array<{ product_id: string; name: string; quantity: number; price: number; digital?: boolean; meta?: string }>;
+    items: Array<{ product_id: string; name: string; quantity: number; price: number; digital?: boolean; meta?: string; image_url?: string | null }>;
+    fulfilledAt?: string | null;
+    deliveredAt?: string | null;
     trackingNumber: string | null;
     shippingCarrier: string | null;
     shippingServiceName: string | null;
@@ -45,17 +50,50 @@ interface BuyerOrderData {
   } | null;
 }
 
-function statusPill(order: BuyerOrderData["order"]) {
-  if (order.payoutStatus === "released") return { label: "Completed · Released", tone: "is-ok" };
-  if (order.payoutStatus === "frozen" || order.payoutStatus === "disputed")
-    return { label: "Paused · Under review", tone: "is-neutral" };
-  if (order.fulfillmentStatus === "shipped" || order.fulfillmentStatus === "delivered")
-    return { label: "Shipped · Payment held", tone: "" };
-  return { label: "Paid · Payment held", tone: "" };
+const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+
+/** Paid, posted, delivered, completed. Dates come from the order; a step without one is still to come. */
+function progress(order: BuyerOrderData["order"]) {
+  const posted = order.fulfillmentStatus === "shipped" || order.fulfillmentStatus === "delivered";
+  const delivered = order.fulfillmentStatus === "delivered";
+  const released = order.payoutStatus === "released";
+  const refunded = order.paymentStatus === "refunded";
+  const paused = order.payoutStatus === "frozen" || order.payoutStatus === "disputed";
+  return [
+    { label: "Paid", done: true, note: day(order.createdAt) },
+    { label: "Posted", done: posted, note: posted ? (order.fulfilledAt ? day(order.fulfilledAt) : "Done") : refunded ? "Not posted" : "Being prepared" },
+    { label: "Delivered", done: delivered, note: delivered ? (order.deliveredAt ? day(order.deliveredAt) : "Done") : posted ? "On its way" : "Not yet" },
+    {
+      label: refunded ? "Refunded" : "Completed",
+      done: released || refunded,
+      note: refunded
+        ? "Money returned"
+        : released
+          ? order.buyerConfirmedAt
+            ? day(order.buyerConfirmedAt)
+            : "Done"
+          : paused
+            ? "Paused"
+            : delivered
+              ? "Awaiting you"
+              : "Not yet",
+    },
+  ];
 }
 
-/** `embedded` is the same order inside the buyer account, which has its own header. */
-export default function BuyerStallOrderPage({ embedded = false }: { embedded?: boolean }) {
+/**
+ * `embedded` is the same order inside the buyer account, which has its own header, knows the address
+ * and can link to the buyer's chat with the seller.
+ */
+export default function BuyerStallOrderPage({
+  embedded = false,
+  address = [],
+  messageHref,
+}: {
+  embedded?: boolean;
+  address?: string[];
+  messageHref?: string;
+}) {
   const params = useParams<{ orderId: string }>();
   const searchParams = useSearchParams();
   const orderId = params?.orderId || "";
@@ -143,403 +181,349 @@ export default function BuyerStallOrderPage({ embedded = false }: { embedded?: b
   const order = data?.order;
   const stallInfo = data?.stall ?? fallbackStall;
   const currency = order?.currency ?? "GBP";
-  const pill = order ? statusPill(order) : null;
   // Orders keep the fee they were charged. A stall where Buyer Protection was off charged none, and
   // its order page makes no protection claim.
   const hasBp = (order?.buyerProtectionFeeMinor ?? 0) > 0;
+  const stallHref = stallInfo?.subdomain ? `/store/${stallInfo.subdomain}` : null;
+  const contactHref = messageHref ?? stallHref;
 
-  return (
-    <div className="pc-sd-wrap is-bare" style={embedded ? undefined : { minHeight: "100dvh", background: "#f7f6f4" }}>
-      {embedded ? null : (
-      <header
-        style={{
-          background: "#ffffff",
-          borderBottom: "1px solid var(--sd-border)",
-          padding: "0 20px",
-          height: 64,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 12,
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
-          <span className="pc-sd-brand">
-            pixeo<b>stall</b>
-          </span>
-          {stallInfo?.name ? (
-            <span className="pc-sd-badge" style={{ overflow: "hidden", textOverflow: "ellipsis" }}>
-              {stallInfo.name}
+  // "Confirm it arrived" in the orders list lands on that question, which only shows once the order loads.
+  const loaded = Boolean(order);
+  useEffect(() => {
+    if (loaded && window.location.hash === "#arrived") {
+      document.getElementById("arrived")?.scrollIntoView({ block: "center" });
+    }
+  }, [loaded]);
+
+  const messages = (
+    <>
+      {error ? (
+        <p className="pc-buy-error" role="alert">
+          {error}
+        </p>
+      ) : null}
+      {notice ? (
+        <p className="pc-buy-ok" role="status">
+          {notice}
+        </p>
+      ) : null}
+    </>
+  );
+
+  function thankYou(placed: BuyerOrderData["order"]) {
+    const href = `/stall-order/${placed.id}?token=${encodeURIComponent(token)}`;
+    const first = placed.items[0];
+    return (
+      <div className="pc-buy-thanks">
+        <span className="pc-buy-empty-icon">
+          <BuyIcon name="check" size={20} />
+        </span>
+        <h1>Order placed</h1>
+        <p className="pc-buy-lede">We emailed your receipt and order link.</p>
+        <section className="pc-buy-card pc-buy-thanks-item">
+          <ItemPhoto src={first?.image_url} digital={first?.digital} size={64} />
+          <div>
+            <strong>{placed.items.map((i) => i.name).join(", ")}</strong>
+            <span>
+              {stallInfo?.name ? `${stallInfo.name} · ` : ""}Order {shortOrderId(placed.id)}
             </span>
-          ) : null}
-        </div>
-        {stallInfo?.subdomain ? (
-          <Link
-            href={`/store/${stallInfo.subdomain}`}
-            className="pc-sd-btn"
-            style={{ minHeight: 40, textDecoration: "none" }}
-          >
-            Back to stall
+          </div>
+          <Link href={href} className="pc-buy-link">
+            View order
           </Link>
-        ) : null}
-      </header>
-      )}
+          <b>{formatStallMoney(Math.round(placed.total * 100), currency)}</b>
+        </section>
+        <SaveOrderToAccount orderId={placed.id} token={token} subdomain={stallInfo?.subdomain} skipHref={href} />
+      </div>
+    );
+  }
 
-      <div style={embedded ? undefined : { maxWidth: 680, margin: "0 auto", padding: "24px 16px 64px" }}>
-        {loading ? (
-          <section className="pc-sd-card" style={{ textAlign: "center", padding: "36px 20px" }}>
-            <p className="pc-sd-hint" style={{ margin: 0 }}>
-              Loading your order…
-            </p>
-          </section>
-        ) : invalidLink && !order ? (
-          <section
-            className="pc-sd-card"
-            role="alert"
-            style={{
-              textAlign: "center",
-              padding: "36px 24px",
-              display: "grid",
-              gap: 12,
-              justifyItems: "center",
-            }}
-          >
-            <div
-              style={{
-                width: 48,
-                height: 48,
-                borderRadius: "50%",
-                background: "#f4ecee",
-                color: "#72364a",
-                display: "grid",
-                placeItems: "center",
-              }}
-            >
-              <Link2Off size={22} aria-hidden="true" />
-            </div>
-            <h1 style={{ fontSize: 22, margin: 0, letterSpacing: "-0.02em" }}>
-              Order link unavailable
-            </h1>
-            <p style={{ margin: 0, color: "var(--sd-muted)", maxWidth: 440, lineHeight: 1.5 }}>
-              {`This order link has expired or isn't valid. Check your latest email from ${stallInfo?.name || "the stall"}.`}
-            </p>
-            {stallInfo?.subdomain ? (
-              <Link
-                href={`/store/${stallInfo.subdomain}`}
-                className="pc-sd-btn is-primary"
-                style={{ minHeight: 44, marginTop: 6, textDecoration: "none" }}
-              >
-                Visit {stallInfo.name}
-              </Link>
-            ) : null}
-          </section>
-        ) : (
-          <>
-            <div style={{ marginBottom: 16 }}>
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
-                <h1 style={{ fontSize: 26, margin: 0, letterSpacing: "-0.03em" }}>
-                  {stallInfo?.name ? `${stallInfo.name} — Order` : "Your stall order"}
-                </h1>
-                {pill ? <span className={`pc-sd-badge ${pill.tone}`}>{pill.label}</span> : null}
-              </div>
-              {hasBp ? (
-                <p className="pc-sd-hint" style={{ marginTop: 6 }}>
-                  {BUYER_PROTECTION_LEGAL_NOTE}
-                </p>
-              ) : null}
-            </div>
+  function details(order: BuyerOrderData["order"]) {
+    const status = orderStatus(order);
+    const digitalItems = order.items.filter((i) => i.digital);
+    const digital = order.items.length > 0 && digitalItems.length === order.items.length;
+    const released = order.payoutStatus === "released";
+    const paused = order.payoutStatus === "frozen" || order.payoutStatus === "disputed";
+    const refunded = order.paymentStatus === "refunded";
+    const posted = order.fulfillmentStatus === "shipped" || order.fulfillmentStatus === "delivered";
+    const canAct = !released && !paused && (order.canConfirmAllGood || order.canReportProblem || order.canWithdrawEu);
+    const trackingUrl = buildTrackingUrl(order.shippingCarrier, order.trackingNumber);
+    const message = contactHref ? (
+      <Link href={contactHref} className="pc-buy-btn pc-buy-message">
+        Message seller
+      </Link>
+    ) : null;
 
-            {error ? (
-              <div className="pc-sd-message is-error" role="alert">
-                {error}
-              </div>
-            ) : null}
-
-            {notice ? (
-              <div className="pc-sd-message is-ok" role="status">
-                {notice}
-              </div>
-            ) : null}
-
-            {order ? (
-              <div style={{ display: "grid", gap: 14 }}>
-                <section className="pc-sd-card" style={{ display: "grid", gap: 12 }}>
-                  <div
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                      flexWrap: "wrap",
-                      gap: 8,
-                    }}
-                  >
-                    <div>
-                      <strong>Order #{order.id.slice(0, 8)}</strong>
-                      <span className="pc-sd-hint" style={{ marginLeft: 8 }}>
-                        {new Date(order.createdAt).toLocaleDateString()}
-                      </span>
-                    </div>
-                    <span className="pc-sd-badge is-neutral">
-                      {order.fulfillmentStatus === "shipped"
-                        ? "Shipped"
-                        : order.fulfillmentStatus === "delivered"
-                        ? "Delivered"
-                        : "Preparing to ship"}
+    return (
+      <>
+        <h1>Order {shortOrderId(order.id)}</h1>
+        {messages}
+        <div className="pc-buy-order">
+          <div>
+            <section className="pc-buy-card pc-buy-order-items">
+              {order.items.map((it, i) => (
+                <div key={`${it.product_id}-${i}`}>
+                  <ItemPhoto src={it.image_url} digital={it.digital} size={84} />
+                  <div>
+                    <h2>{it.name}</h2>
+                    <p>
+                      {[stallInfo?.name, it.meta, it.digital ? "Digital item" : "", it.quantity > 1 ? `Quantity ${it.quantity}` : ""]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                    <span className={`pc-buy-status ${digital ? "is-accent" : status.tone}`}>
+                      {digital && status.label === "Paid" ? "Ready to download" : status.label}
                     </span>
                   </div>
+                </div>
+              ))}
+            </section>
 
-                  <ul
-                    style={{
-                      listStyle: "none",
-                      margin: 0,
-                      padding: "10px 0",
-                      borderTop: "1px solid var(--sd-border)",
-                      borderBottom: "1px solid var(--sd-border)",
-                      display: "grid",
-                      gap: 8,
-                    }}
-                  >
-                    {order.items.map((it, idx) => (
-                      <li
-                        key={idx}
-                        style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}
-                      >
-                        <span>
-                          {it.quantity}× {it.name}
-                          {it.meta ? <span className="pc-sd-hint"> ({it.meta})</span> : null}
-                        </span>
-                        <strong>{formatStallMoney(Math.round(it.price * 100) * it.quantity, currency)}</strong>
-                      </li>
-                    ))}
-                  </ul>
-
-                  <dl style={{ margin: 0, display: "grid", gap: 6, fontSize: 14 }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", color: "var(--sd-muted)" }}>
-                      <dt>Postage{order.shippingServiceName ? ` (${order.shippingServiceName})` : ""}</dt>
-                      <dd style={{ margin: 0 }}>
-                        {formatStallMoney(Math.round(order.shippingCost * 100), currency)}
-                      </dd>
-                    </div>
-                    {hasBp ? (
-                      <div style={{ display: "flex", justifyContent: "space-between", color: "var(--sd-muted)" }}>
-                        <dt>Buyer Protection</dt>
-                        <dd style={{ margin: 0 }}>
-                          {formatStallMoney(order.buyerProtectionFeeMinor, currency)}
-                        </dd>
-                      </div>
-                    ) : null}
-                    {order.taxMinor > 0 ? (
-                      <div style={{ display: "flex", justifyContent: "space-between", color: "var(--sd-muted)" }}>
-                        <dt>Tax</dt>
-                        <dd style={{ margin: 0 }}>{formatStallMoney(order.taxMinor, currency)}</dd>
-                      </div>
-                    ) : null}
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        fontWeight: 700,
-                        fontSize: 16,
-                        paddingTop: 6,
-                        borderTop: "1px solid var(--sd-border)",
-                      }}
+            {digitalItems.length > 0 && order.paymentStatus === "paid" ? (
+              <section className="pc-buy-card">
+                <h2>Downloads</h2>
+                <p className="pc-buy-text">
+                  {digitalItems.length === 1 ? "Your file is ready to download." : "Your files are ready to download."}
+                </p>
+                <div className="pc-buy-row">
+                  {digitalItems.map((it) => (
+                    <a
+                      key={it.product_id}
+                      href={`/api/stalls/orders/${encodeURIComponent(order.id)}/download?token=${encodeURIComponent(token)}&productId=${encodeURIComponent(it.product_id)}`}
+                      className="pc-buy-btn is-primary"
                     >
-                      <dt>Total paid</dt>
-                      <dd style={{ margin: 0 }}>
-                        {formatStallMoney(Math.round(order.total * 100), currency)}
-                      </dd>
-                    </div>
-                  </dl>
+                      <BuyIcon name="download" size={16} />
+                      {digitalItems.length === 1 ? "Download file" : `Download ${it.name}`}
+                    </a>
+                  ))}
+                </div>
+              </section>
+            ) : null}
 
-                  {order.trackingNumber ? (
-                    <div
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 10,
-                        padding: "10px 12px",
-                        borderRadius: 10,
-                        background: "#f7f6f4",
-                        border: "1px solid var(--sd-border)",
-                      }}
-                    >
-                      <Truck size={18} aria-hidden="true" style={{ flexShrink: 0 }} />
-                      <div style={{ fontSize: 14 }}>
-                        <strong>{order.shippingCarrier || "Tracked delivery"}</strong> · Tracking{" "}
-                        <code>{order.trackingNumber}</code>
-                      </div>
-                    </div>
-                  ) : null}
-
-                  {order.items.some((i) => i.digital) && order.paymentStatus === "paid" ? (
-                    <div style={{ display: "grid", gap: 8, marginTop: 4 }}>
-                      {order.items
-                        .filter((i) => i.digital)
-                        .map((it) => (
-                          <a
-                            key={it.product_id}
-                            href={`/api/stalls/orders/${encodeURIComponent(order.id)}/download?token=${encodeURIComponent(token)}&productId=${encodeURIComponent(it.product_id)}`}
-                            className="pc-sd-btn is-primary"
-                            style={{ minHeight: 44, textDecoration: "none", justifyContent: "center" }}
-                          >
-                            <Download size={16} aria-hidden="true" /> Download {it.name}
-                          </a>
-                        ))}
-                    </div>
-                  ) : null}
-                </section>
-
-                <section className="pc-sd-card" style={{ display: "grid", gap: 12 }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <ShieldCheck size={20} aria-hidden="true" />
-                    <h2 style={{ margin: 0 }}>{hasBp ? "Buyer Protection" : "Your order"}</h2>
-                  </div>
-
-                  {order.payoutStatus === "released" ? (
-                    <div
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 10,
-                        padding: "12px 14px",
-                        borderRadius: 10,
-                        background: "#eef7f0",
-                        border: "1px solid #b9dcc3",
-                        color: "#1d5a31",
-                      }}
-                    >
-                      <CheckCircle2 size={18} aria-hidden="true" style={{ flexShrink: 0 }} />
-                      <span>Order complete. Payment has been released to the seller.</span>
-                    </div>
-                  ) : order.payoutStatus === "frozen" || order.payoutStatus === "disputed" ? (
-                    <div
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 10,
-                        padding: "12px 14px",
-                        borderRadius: 10,
-                        background: "#fef7ec",
-                        border: "1px solid #f0d3a2",
-                        color: "#8a5200",
-                      }}
-                    >
-                      <AlertTriangle size={18} aria-hidden="true" style={{ flexShrink: 0 }} />
-                      <span>
-                        Payment is paused while our team looks into your report
-                        {order.problemReason ? `: "${order.problemReason}"` : "."}
+            {!digital ? (
+              <section className="pc-buy-card">
+                <h2>Delivery progress</h2>
+                <ol className="pc-buy-steps">
+                  {progress(order).map((step) => (
+                    <li key={step.label}>
+                      <span className={step.done ? "pc-buy-step is-done" : "pc-buy-step"}>
+                        {step.done ? <BuyIcon name="check" size={16} /> : null}
+                        <span className="pc-buy-sr">{step.done ? "Done:" : "To come:"}</span>
                       </span>
-                    </div>
-                  ) : (
-                    <>
-                      <p className="pc-sd-hint" style={{ margin: 0 }}>
-                        {hasBp
-                          ? "Your payment is held safely until your order arrives. Tap “All good” once you are happy with it, or report a problem to pause the payout."
-                          : "Tap “All good” once your order arrives and you are happy with it, or report a problem."}
-                      </p>
-                      <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
-                        {order.canConfirmAllGood ? (
-                          <button
-                            type="button"
-                            className="pc-sd-btn is-primary"
-                            style={{ minHeight: 44 }}
-                            disabled={busy}
-                            onClick={() => void submitAction("confirm")}
-                          >
-                            <CheckCircle2 size={16} aria-hidden="true" /> All good — release payment
-                          </button>
-                        ) : null}
-                        {order.canReportProblem ? (
-                          <button
-                            type="button"
-                            className="pc-sd-btn"
-                            style={{ minHeight: 44 }}
-                            disabled={busy}
-                            onClick={() => setProblemOpen(true)}
-                          >
-                            <AlertTriangle size={16} aria-hidden="true" /> Report a problem
-                          </button>
-                        ) : null}
-                        {order.canWithdrawEu ? (
-                          <button
-                            type="button"
-                            className="pc-sd-btn"
-                            style={{ minHeight: 44 }}
-                            disabled={busy}
-                            onClick={() => setWithdrawOpen(true)}
-                          >
-                            Request EU 14-day return
-                          </button>
-                        ) : null}
-                      </div>
-                    </>
-                  )}
-                </section>
+                      <strong>{step.label}</strong>
+                      <span>{step.note}</span>
+                    </li>
+                  ))}
+                </ol>
+                {trackingUrl ? (
+                  <a className="pc-buy-link pc-buy-track" href={trackingUrl} target="_blank" rel="noreferrer">
+                    Track with {order.shippingCarrier}
+                    <BuyIcon name="arrow" size={16} />
+                  </a>
+                ) : order.trackingNumber ? (
+                  <p className="pc-buy-text pc-buy-track">
+                    {order.shippingCarrier || "Tracked delivery"}, tracking number {order.trackingNumber}
+                  </p>
+                ) : null}
+              </section>
+            ) : null}
 
-                {token ? (
-                  <SaveOrderToAccount orderId={order.id} token={token} subdomain={stallInfo?.subdomain} />
+            <section className="pc-buy-card" id="arrived">
+              <h2>
+                {paused
+                  ? "Payment paused"
+                  : released
+                    ? "Order complete"
+                    : refunded
+                      ? "Order refunded"
+                      : digital
+                        ? "Need help?"
+                        : posted
+                          ? "Has it arrived?"
+                          : "Your order"}
+              </h2>
+              <p className="pc-buy-text">
+                {paused
+                  ? `Payment is paused while our team looks into your report${order.problemReason ? `: "${order.problemReason}"` : "."}`
+                  : released
+                    ? "Payment has been released to the seller."
+                    : refunded
+                      ? "Your money has been returned to the way you paid."
+                      : digital
+                        ? order.canConfirmAllGood
+                          ? "Message the seller about your file. If it works, confirm to release the payment to the seller."
+                          : "Message the seller if you can’t open your file."
+                        : order.canConfirmAllGood
+                          ? "Confirm once you’ve checked the item. This releases the payment to the seller."
+                          : posted
+                            ? "Message the seller if something is not right."
+                            : "The seller is getting your order ready."}
+              </p>
+              <div className="pc-buy-row pc-buy-order-actions">
+                {canAct && order.canConfirmAllGood ? (
+                  <button type="button" className="pc-buy-btn is-primary" disabled={busy} onClick={() => void submitAction("confirm")}>
+                    {digital ? "Confirm it works" : "Confirm it arrived"}
+                  </button>
+                ) : null}
+                {canAct && order.canReportProblem ? (
+                  <button type="button" className="pc-buy-btn" disabled={busy} onClick={() => setProblemOpen(true)}>
+                    Report a problem
+                  </button>
+                ) : null}
+                {message}
+                {canAct && order.canWithdrawEu ? (
+                  <button type="button" className="pc-buy-btn" disabled={busy} onClick={() => setWithdrawOpen(true)}>
+                    Request EU 14-day return
+                  </button>
                 ) : null}
               </div>
+            </section>
+          </div>
+
+          <div>
+            <section className="pc-buy-card">
+              <h2>Price breakdown</h2>
+              <dl className="pc-buy-price">
+                {order.items.map((it, i) => (
+                  <div key={`${it.product_id}-${i}`}>
+                    <dt>
+                      {order.items.length === 1 ? "Item price" : it.name}
+                      {it.quantity > 1 ? ` x ${it.quantity}` : ""}
+                    </dt>
+                    <dd>{formatStallMoney(Math.round(it.price * 100) * it.quantity, currency)}</dd>
+                  </div>
+                ))}
+                {hasBp ? (
+                  <div>
+                    <dt>Buyer Protection</dt>
+                    <dd>{formatStallMoney(order.buyerProtectionFeeMinor, currency)}</dd>
+                  </div>
+                ) : null}
+                {!digital || order.shippingCost > 0 ? (
+                  <div>
+                    <dt>Postage{order.shippingServiceName ? ` (${order.shippingServiceName})` : ""}</dt>
+                    <dd>{formatStallMoney(Math.round(order.shippingCost * 100), currency)}</dd>
+                  </div>
+                ) : null}
+                {order.taxMinor > 0 ? (
+                  <div>
+                    <dt>Tax</dt>
+                    <dd>{formatStallMoney(order.taxMinor, currency)}</dd>
+                  </div>
+                ) : null}
+                <div>
+                  <dt>Total</dt>
+                  <dd>{formatStallMoney(Math.round(order.total * 100), currency)}</dd>
+                </div>
+              </dl>
+              {hasBp ? <p className="pc-buy-hint">{BUYER_PROTECTION_LEGAL_NOTE}</p> : null}
+            </section>
+            {address.length > 0 && !digital ? (
+              <section className="pc-buy-card">
+                <h2>Delivery address</h2>
+                <address>
+                  {address.map((line, i) => (
+                    <span key={i}>{line}</span>
+                  ))}
+                </address>
+              </section>
             ) : null}
-          </>
-        )}
-
-        <StallSheet open={problemOpen} onClose={() => setProblemOpen(false)} title="Report a problem">
-          <div style={{ display: "grid", gap: 12 }}>
-            <p className="pc-sd-hint" style={{ margin: 0 }}>
-              {hasBp
-                ? "Reporting a problem freezes the held payment while our team reviews your claim."
-                : "Reporting a problem pauses the seller payout while our team reviews your report."}
-            </p>
-            <label className="pc-sd-field">
-              <span>What happened?</span>
-              <textarea
-                rows={4}
-                value={problemReason}
-                onChange={(e) => setProblemReason(e.target.value)}
-                placeholder="Item not received, damaged, or not as described…"
-                style={{ fontSize: 16 }}
-              />
-            </label>
-            <button
-              type="button"
-              className="pc-sd-btn is-primary"
-              style={{ minHeight: 44 }}
-              disabled={busy}
-              onClick={() => void submitAction("problem", problemReason)}
-            >
-              Pause payment &amp; report
-            </button>
+            {token ? <SaveOrderToAccount orderId={order.id} token={token} subdomain={stallInfo?.subdomain} /> : null}
           </div>
-        </StallSheet>
+        </div>
+      </>
+    );
+  }
 
-        <StallSheet open={withdrawOpen} onClose={() => setWithdrawOpen(false)} title="EU 14-day withdrawal">
-          <div style={{ display: "grid", gap: 12 }}>
-            <p className="pc-sd-hint" style={{ margin: 0 }}>
-              As an EU consumer buying from a verified business seller, you have 14 days from delivery to
-              cancel and return physical items.
+  const content = (
+    <>
+      {loading && !order ? (
+        <p className="pc-buy-hint" role="status">
+          Loading your order...
+        </p>
+      ) : invalidLink && !order ? (
+        <section className="pc-buy-card pc-buy-empty" role="alert">
+          <h1>Order link unavailable</h1>
+          <p>{`This order link has expired or isn’t valid. Check your latest email from ${stallInfo?.name || "the stall"}.`}</p>
+          {stallHref ? (
+            <Link href={stallHref} className="pc-buy-btn is-primary">
+              Visit {stallInfo?.name}
+            </Link>
+          ) : null}
+        </section>
+      ) : !order ? (
+        <section className="pc-buy-card pc-buy-empty">
+          <h1>Could not load this order</h1>
+          {messages}
+          <button type="button" className="pc-buy-btn" onClick={() => void load()}>
+            Try again
+          </button>
+        </section>
+      ) : !embedded && token && searchParams.get("paid") === "1" ? (
+        thankYou(order)
+      ) : (
+        details(order)
+      )}
+
+      <StallSheet open={problemOpen} onClose={() => setProblemOpen(false)} title="Report a problem">
+        <div className="pc-buy-stack">
+          <p>
+            {hasBp
+              ? "Reporting a problem freezes the held payment while our team reviews your claim."
+              : "Reporting a problem pauses the seller payout while our team reviews your report."}
+          </p>
+          <label className="pc-buy-field">
+            <span>What happened?</span>
+            <textarea
+              rows={4}
+              value={problemReason}
+              onChange={(e) => setProblemReason(e.target.value)}
+              placeholder="Item not received, damaged, or not as described"
+            />
+          </label>
+          {problemOpen && error ? (
+            <p className="pc-buy-error" role="alert">
+              {error}
             </p>
-            <label className="pc-sd-field">
-              <span>Optional note for the seller</span>
-              <textarea
-                rows={3}
-                value={withdrawReason}
-                onChange={(e) => setWithdrawReason(e.target.value)}
-                style={{ fontSize: 16 }}
-              />
-            </label>
-            <button
-              type="button"
-              className="pc-sd-btn is-primary"
-              style={{ minHeight: 44 }}
-              disabled={busy}
-              onClick={() => void submitAction("withdrawal", withdrawReason)}
-            >
-              Submit 14-day withdrawal
-            </button>
-          </div>
-        </StallSheet>
-      </div>
-    </div>
+          ) : null}
+          <button
+            type="button"
+            className="pc-buy-btn is-primary is-wide"
+            disabled={busy}
+            onClick={() => void submitAction("problem", problemReason)}
+          >
+            Pause payment and report
+          </button>
+        </div>
+      </StallSheet>
+
+      <StallSheet open={withdrawOpen} onClose={() => setWithdrawOpen(false)} title="EU 14-day withdrawal">
+        <div className="pc-buy-stack">
+          <p>
+            As an EU consumer buying from a verified business seller, you have 14 days from delivery to cancel and
+            return physical items.
+          </p>
+          <label className="pc-buy-field">
+            <span>Note for the seller (optional)</span>
+            <textarea rows={3} value={withdrawReason} onChange={(e) => setWithdrawReason(e.target.value)} />
+          </label>
+          {withdrawOpen && error ? (
+            <p className="pc-buy-error" role="alert">
+              {error}
+            </p>
+          ) : null}
+          <button
+            type="button"
+            className="pc-buy-btn is-primary is-wide"
+            disabled={busy}
+            onClick={() => void submitAction("withdrawal", withdrawReason)}
+          >
+            Submit 14-day withdrawal
+          </button>
+        </div>
+      </StallSheet>
+    </>
   );
+
+  return embedded ? content : <BuyerPlainFrame>{content}</BuyerPlainFrame>;
 }

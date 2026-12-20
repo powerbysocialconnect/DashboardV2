@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { BuyerPlainFrame } from "@/components/stalls/buyer/BuyerFrame";
 import { BuyerSignIn, fetchBuyer } from "@/components/stalls/chat/BuyerSignIn";
 
 type Handoff = { subdomain: string; returnUrl: string; state: string };
@@ -8,6 +9,7 @@ type Handoff = { subdomain: string; returnUrl: string; state: string };
 export function SignInClient({ next, handoff }: { next: string; handoff: Handoff | null }) {
   const [error, setError] = useState("");
   const [ready, setReady] = useState(false);
+  const [step, setStep] = useState<"email" | "code">("email");
   const started = useRef(false);
 
   const finish = useCallback(async () => {
@@ -34,24 +36,23 @@ export function SignInClient({ next, handoff }: { next: string; handoff: Handoff
   useEffect(() => setHere(`${window.location.pathname}${window.location.search}`), []);
 
   return (
-    <div className="pc-sd-wrap is-bare" style={{ minHeight: "100dvh", background: "#f7f6f4" }}>
-      <main style={{ maxWidth: 420, margin: "0 auto", padding: "48px 16px", display: "grid", gap: 14 }}>
-        <span className="pc-sd-brand">
-          pixeo<b>stall</b>
-        </span>
-        <h1 style={{ margin: 0 }}>Sign in</h1>
-        <p className="pc-sd-hint" style={{ margin: 0 }}>
-          See your orders and messages from every stall. No password.
-        </p>
-        {error ? <p className="pc-sd-message is-error" role="alert">{error}</p> : null}
+    <BuyerPlainFrame>
+      <section className="pc-buy-card pc-buy-sign-in">
+        <h1>{step === "code" ? "Check your email" : "Sign in"}</h1>
+        {step === "email" ? <p className="pc-buy-text">See your orders and messages from every stall.</p> : null}
+        {error ? (
+          <p className="pc-buy-error" role="alert">
+            {error}
+          </p>
+        ) : null}
         {ready ? (
-          <section className="pc-sd-card">
-            <BuyerSignIn look="dashboard" next={here} onSignedIn={() => void finish()} />
-          </section>
+          <BuyerSignIn look="dashboard" next={here} onStep={setStep} onSignedIn={() => void finish()} />
         ) : (
-          <p className="pc-sd-hint" role="status">One moment...</p>
+          <p className="pc-buy-hint" role="status">
+            One moment...
+          </p>
         )}
-      </main>
-    </div>
+      </section>
+    </BuyerPlainFrame>
   );
 }

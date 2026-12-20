@@ -56,18 +56,21 @@ export interface DomainOrderStatus {
   years?: number;
 }
 
-function describeOrder(ord: DomainOrderStatus): {
+export type DomainLane = "stall" | "store" | "website";
+
+function describeOrder(ord: DomainOrderStatus, lane: DomainLane = "stall"): {
   label: string;
   tone: "ok" | "wait" | "bad";
   description: string;
 } {
+  const siteWord = lane === "website" ? "website" : lane === "store" ? "store" : "stall";
   if (ord.state === "active" || ord.detail === "active") {
     return {
       label: "Live",
       tone: "ok",
       description:
         ord.message ||
-        "Your domain is registered and live. We have emailed you a confirmation.",
+        `Your domain is registered and live on your ${siteWord}. We have emailed you a confirmation.`,
     };
   }
   if (ord.refunded || ord.detail === "refunded" || ord.detail === "cannot_register") {
@@ -106,7 +109,7 @@ function describeOrder(ord: DomainOrderStatus): {
       tone: "wait",
       description:
         ord.message ||
-        "Your domain is registered. We are configuring DNS so it points to your stall.",
+        `Your domain is registered. We are configuring DNS so it points to your ${siteWord}.`,
     };
   }
   if (ord.detail === "connecting") {
@@ -114,11 +117,16 @@ function describeOrder(ord: DomainOrderStatus): {
       label: "Connecting",
       tone: "wait",
       description:
-        ord.message || "Connecting your domain to your stall and securing HTTPS.",
+        ord.message || `Connecting your domain to your ${siteWord} and securing HTTPS.`,
     };
   }
   return {
-    label: ord.detail === "registering" ? "Registering" : "Domain upgrade needed",
+    label:
+      ord.detail === "registering"
+        ? "Registering"
+        : lane === "stall"
+          ? "Domain upgrade needed"
+          : "Order received",
     tone: "wait",
     description:
       ord.message ||
@@ -147,6 +155,7 @@ function formatMoney(minor: number, currency = "GBP"): string {
 
 export function StallDomainBuyCard({
   baseUrl,
+  lane = "stall",
   purchaseAvailable,
   orders: initialOrders = [],
   activeOrderId,
@@ -155,6 +164,7 @@ export function StallDomainBuyCard({
   onChanged,
 }: {
   baseUrl: string;
+  lane?: DomainLane;
   purchaseAvailable: boolean;
   orders?: DomainOrderStatus[];
   activeOrderId?: string | null;
@@ -376,7 +386,7 @@ export function StallDomainBuyCard({
       {orders.length > 0 ? (
         <div className="pc-sd-group" aria-live="polite">
           {orders.map((ord) => {
-            const view = describeOrder(ord);
+            const view = describeOrder(ord, lane);
             return (
               <div
                 key={ord.orderId}

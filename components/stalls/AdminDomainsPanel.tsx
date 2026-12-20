@@ -46,6 +46,7 @@ export interface AdminDomainContact {
 export interface AdminDomainOrderRow {
   id: string;
   store_id: string;
+  lane?: "stall" | "store" | "website";
   stall_name: string;
   stall_subdomain: string | null;
   owner_name: string | null;
@@ -63,6 +64,13 @@ export interface AdminDomainOrderRow {
 }
 
 type FilterKey = "queue" | "all" | "active" | "refunded";
+type LaneFilterKey = "all" | "stall" | "store" | "website";
+
+const LANE_META: Record<"stall" | "store" | "website", { label: string; badgeClass: string }> = {
+  stall: { label: "Stall", badgeClass: "border-violet-200 bg-violet-50 text-violet-800" },
+  store: { label: "Store", badgeClass: "border-blue-200 bg-blue-50 text-blue-800" },
+  website: { label: "Website", badgeClass: "border-teal-200 bg-teal-50 text-teal-800" },
+};
 
 const STATUS_META: Record<
   AdminDomainOrderStatus,
@@ -148,6 +156,7 @@ export function AdminDomainsPanel({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<FilterKey>("queue");
+  const [laneFilter, setLaneFilter] = useState<LaneFilterKey>("all");
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -178,10 +187,14 @@ export function AdminDomainsPanel({
   }, [load]);
 
   const filtered = useMemo(() => {
-    if (filter === "all") return orders;
-    if (filter === "active") return orders.filter((o) => o.status === "active");
+    const byLane =
+      laneFilter === "all"
+        ? orders
+        : orders.filter((o) => (o.lane ?? "stall") === laneFilter);
+    if (filter === "all") return byLane;
+    if (filter === "active") return byLane.filter((o) => o.status === "active");
     if (filter === "refunded") {
-      return orders.filter(
+      return byLane.filter(
         (o) =>
           o.refunded ||
           o.status === "refunded" ||
@@ -189,13 +202,13 @@ export function AdminDomainsPanel({
           o.status === "cancelled"
       );
     }
-    return orders.filter(
+    return byLane.filter(
       (o) =>
         o.status === "domain_upgrade_needed" ||
         o.status === "purchased_dns_pending" ||
         o.status === "connecting"
     );
-  }, [orders, filter]);
+  }, [orders, filter, laneFilter]);
 
   const queueCount = useMemo(
     () =>
@@ -264,7 +277,7 @@ export function AdminDomainsPanel({
         <div>
           <h2 className="text-lg font-bold text-slate-900">Manual domain fulfilment</h2>
           <p className="text-sm text-slate-600">
-            Buy paid domains in the owner&apos;s name, update DNS, connect to Vercel, then mark active.
+            Buy paid domains in the owner&apos;s name on Cloudflare (cheapest renewal), update DNS, connect to Vercel, then mark active.
           </p>
         </div>
         <button
@@ -278,28 +291,53 @@ export function AdminDomainsPanel({
         </button>
       </div>
 
-      <div className="flex flex-wrap gap-1.5">
-        {(
-          [
-            { key: "queue", label: `Needs action (${queueCount})` },
-            { key: "active", label: "Active" },
-            { key: "refunded", label: "Refunded" },
-            { key: "all", label: `All (${orders.length})` },
-          ] as const
-        ).map((item) => (
-          <button
-            key={item.key}
-            type="button"
-            onClick={() => setFilter(item.key)}
-            className={`min-h-[44px] rounded-full px-3.5 text-sm font-semibold ${
-              filter === item.key
-                ? "bg-slate-900 text-white"
-                : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-            }`}
-          >
-            {item.label}
-          </button>
-        ))}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap gap-1.5">
+          {(
+            [
+              { key: "queue", label: `Needs action (${queueCount})` },
+              { key: "active", label: "Active" },
+              { key: "refunded", label: "Refunded" },
+              { key: "all", label: `All (${orders.length})` },
+            ] as const
+          ).map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              onClick={() => setFilter(item.key)}
+              className={`min-h-[44px] rounded-full px-3.5 text-sm font-semibold ${
+                filter === item.key
+                  ? "bg-slate-900 text-white"
+                  : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+        <div className="flex flex-wrap gap-1.5" aria-label="Filter by lane">
+          {(
+            [
+              { key: "all", label: "All lanes" },
+              { key: "stall", label: "Stalls" },
+              { key: "store", label: "Stores" },
+              { key: "website", label: "Websites" },
+            ] as const
+          ).map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              onClick={() => setLaneFilter(item.key)}
+              className={`min-h-[36px] rounded-full px-3 text-xs font-semibold ${
+                laneFilter === item.key
+                  ? "bg-slate-800 text-white"
+                  : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {error ? (
@@ -347,6 +385,13 @@ export function AdminDomainsPanel({
                       <strong className="break-all text-base text-slate-900">
                         {ord.domain}
                       </strong>
+                      <span
+                        className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${
+                          (LANE_META[ord.lane ?? "stall"] ?? LANE_META.stall).badgeClass
+                        }`}
+                      >
+                        {(LANE_META[ord.lane ?? "stall"] ?? LANE_META.stall).label}
+                      </span>
                       <span
                         className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${meta.badgeClass}`}
                       >

@@ -10,6 +10,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DomainPurchase } from "@/components/dashboard/DomainPurchase";
+import { StallDomainBuyCard } from "@/components/stalls/StallDomainBuyCard";
+import "@/components/stalls/stall-dashboard.css";
 import { DOMAIN_PRICE_GBP, type DomainOffer } from "@/lib/domains/purchase";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -779,6 +781,24 @@ export default function DomainPage() {
                     )
                   )}
                 </div>
+              )}
+
+              {store && !paidPending && !justPaid && (
+                <StallDomainBuyCard
+                  baseUrl={`/api/dashboard/stores/${store.id}/stall-domains`}
+                  lane={w.site === "website" ? "website" : "store"}
+                  purchaseAvailable={true}
+                  onFocusConnect={(prefill) => {
+                    setSetupMode("self");
+                    if (prefill) setDomainInput(prefill);
+                    requestAnimationFrame(() => {
+                      const el = document.getElementById("custom-domain-input");
+                      el?.focus();
+                      el?.scrollIntoView({ behavior: "smooth", block: "center" });
+                    });
+                  }}
+                  onChanged={() => loadDomains(store.id)}
+                />
               )}
             </>
           )}

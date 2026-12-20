@@ -1,12 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   StallLoadState,
   StallMessage,
   StallPageHead,
 } from "@/components/stalls/StallDashboardShell";
+import {
+  StallDomainBuyCard,
+  type DomainOrderStatus,
+} from "@/components/stalls/StallDomainBuyCard";
 import { StallConfirm } from "@/components/stalls/StallSheet";
 import { DashIcon } from "@/components/stalls/StallIcon";
 import { useActiveStall } from "@/components/stalls/useActiveStall";
@@ -37,6 +42,7 @@ interface DomainState {
   gifted: boolean;
   defaultAddress: string;
   domains: DomainRow[];
+  orders?: DomainOrderStatus[];
   purchaseAvailable: boolean;
 }
 
@@ -83,6 +89,10 @@ export default function StallDomainPage() {
     null,
   );
   const [removing, setRemoving] = useState<DomainRow | null>(null);
+  const connectInputRef = useRef<HTMLInputElement | null>(null);
+  const searchParams = useSearchParams();
+  const activeOrderId = searchParams.get("order");
+  const cancelledReturn = searchParams.get("cancelled") === "1";
 
   const base = `/api/dashboard/stores/${stall.id}/stall-domains`;
 
@@ -205,6 +215,7 @@ export default function StallDomainPage() {
                 <label className="pc-sd-field">
                   <span>Domain</span>
                   <input
+                    ref={connectInputRef}
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
                     placeholder="shop.yourname.com"
@@ -363,13 +374,22 @@ export default function StallDomainPage() {
           })}
 
           {locked ? null : (
-            <section className="pc-sd-card" style={{ borderStyle: "dashed" }}>
-              <h2>Need a domain?</h2>
-              <p className="pc-sd-hint">
-                Buying a domain here, about £15 a year, is coming soon. For now
-                buy one from any domain company, then connect it above.
-              </p>
-            </section>
+            <StallDomainBuyCard
+              baseUrl={base}
+              purchaseAvailable={state.purchaseAvailable}
+              orders={state.orders}
+              activeOrderId={activeOrderId}
+              cancelledReturn={cancelledReturn}
+              onFocusConnect={(prefill) => {
+                if (prefill) setInput(prefill);
+                connectInputRef.current?.focus();
+                connectInputRef.current?.scrollIntoView({
+                  behavior: "smooth",
+                  block: "center",
+                });
+              }}
+              onChanged={load}
+            />
           )}
         </div>
       ) : null}

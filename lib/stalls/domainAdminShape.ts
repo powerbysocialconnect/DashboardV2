@@ -34,6 +34,7 @@ const ACTION_MAP: Record<string, DomainAdminAction> = {
   check: "check",
   cannot_register_refund: "cannot_register",
   cannot_register: "cannot_register",
+  mark_renewed: "mark_renewed",
 };
 
 export function parseAdminAction(v: unknown): DomainAdminAction | null {

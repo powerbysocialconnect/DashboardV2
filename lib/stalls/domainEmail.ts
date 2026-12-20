@@ -64,7 +64,7 @@ export async function emailDomainRenewalReminder(
       subject: `${order.domain} renews on ${when}`,
       preheader: `Your yearly domain payment for ${order.domain} is coming up.`,
       headline: "Your domain renews soon",
-      intro: `${order.domain} is due to renew on ${when}. We take your yearly payment and renew it for you. To stop it renewing, cancel it under Stall > Domain before that date.`,
+      intro: `${order.domain} is due to renew on ${when}. We take your yearly payment and renew it for you. If you do not want it to renew, contact us before that date.`,
       cta: { label: "Manage your domain", url: `${appUrl()}/dashboard/stall/domain` },
       facts: [
         ["Domain", order.domain],
@@ -87,14 +87,17 @@ export async function emailAdminDomainAlert(
   stallName?: string | null
 ): Promise<boolean> {
   const to = (process.env.ADMIN_NOTIFICATION_EMAIL || "").trim();
-  if (!to) return false;
+  if (!to) {
+    console.warn("[stall-domain] ADMIN_NOTIFICATION_EMAIL is not set: nobody is told about domain orders and renewals. Set it; the queue sends the waiting alerts when it is.");
+    return false;
+  }
   try {
     const link = `${appUrl()}/admin/stalls`;
     const isNew = kind === "new_order";
     const subject = isNew ? `Domain to register: ${order.domain}` : `Domain to renew: ${order.domain}`;
     const text = isNew
       ? `A stall paid for ${order.domain}${stallName ? ` (${stallName})` : ""}. Register it, then mark it purchased and connect it in Admin > Stalls > Domains: ${link}`
-      : `${order.domain}${stallName ? ` (${stallName})` : ""} expires on ${order.expires_at ?? "soon"}. Renew it at the registrar, then update the date in Admin > Stalls > Domains: ${link}`;
+      : `${order.domain}${stallName ? ` (${stallName})` : ""} expires on ${order.expires_at ?? "soon"}. Renew it at the registrar, then press "Mark renewed" in Admin > Stalls > Domains: ${link}`;
     const res = await sendResendEmail({ to, subject, text, idempotencyKey: `stall-domain-admin-${kind}-${order.id}` });
     return res.ok;
   } catch (err) {

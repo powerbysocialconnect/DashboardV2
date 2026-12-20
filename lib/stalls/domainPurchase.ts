@@ -107,9 +107,10 @@ export interface PurchaseDeps {
   /** Tells the owner the domain is live. Must never throw out. */
   notifyActive?: (order: DomainOrderRow) => Promise<void>;
   /** Emails the admin: a new paid order is waiting, or a domain needs renewing. Must never throw out. */
-  alertAdmin?: (kind: "new_order" | "renewal_due", order: DomainOrderRow) => Promise<void>;
+  /** Resolves false when nothing was sent (no address, send error): the alert is then tried again later. */
+  alertAdmin?: (kind: "new_order" | "renewal_due", order: DomainOrderRow) => Promise<boolean | void>;
   /** Emails the owner that the domain renews soon. Must never throw out. */
-  remindOwner?: (order: DomainOrderRow) => Promise<void>;
+  remindOwner?: (order: DomainOrderRow) => Promise<boolean | void>;
   now?: () => number;
 }
 
@@ -525,8 +526,9 @@ export async function handleStallDomainCheckout(admin: Admin, session: Stripe.Ch
   if (!claimed || (claimed as unknown[]).length === 0) return true; // a second delivery of this event won the race
   if (deps.alertAdmin) {
     try {
-      await deps.alertAdmin("new_order", { ...order, status: "domain_upgrade_needed" });
-      await admin.from("stall_domain_orders").update({ admin_alerted_at: nowIso(deps) }).eq("id", order.id);
+      const sent = await deps.alertAdmin("new_order", { ...order, status: "domain_upgrade_needed" });
+      // Stamped only when the mail really went out; otherwise the queue tries again (retryNewOrderAlerts).
+      if (sent !== false) await admin.from("stall_domain_orders").update({ admin_alerted_at: nowIso(deps) }).eq("id", order.id);
     } catch (err) {
       console.error("[stall-domain] admin alert failed", order.id, err instanceof Error ? err.message : "unknown");
     }
@@ -702,7 +704,7 @@ async function verifyOrderDomains(admin: Admin, order: DomainOrderRow, deps: Pur
   }
 }
 
-export type DomainAdminAction = "mark_purchased" | "connect" | "check" | "cannot_register";
+export type DomainAdminAction = "mark_purchased" | "connect" | "check" | "cannot_register" | "mark_renewed";
 
 /** What an admin can do to an order. Each action is allowed from specific statuses only. */
 export async function adminDomainAction(
@@ -737,6 +739,22 @@ export async function adminDomainAction(
     if (order.status !== "connected") throw wrong();
     await verifyOrderDomains(admin, order, deps);
     await activateIfLive(admin, order, deps);
+  } else if (action === "mark_renewed") {
+    // The admin renewed it at the registrar: move the date on a year (or to the date entered) and re-arm the reminders.
+    if (!["purchased", "connected", "active"].includes(order.status)) throw wrong();
+    let next: Date;
+    if (input.expiresAt) {
+      next = new Date(input.expiresAt);
+      if (Number.isNaN(next.getTime()) || next.getTime() < nowMs(deps)) throw new DomainPurchaseError("Enter a renewal date in the future.", 400, "INVALID_DATE");
+    } else {
+      const from = order.expires_at ? new Date(order.expires_at) : new Date(nowMs(deps));
+      next = new Date(from.getTime());
+      next.setUTCFullYear(next.getUTCFullYear() + 1);
+    }
+    await admin
+      .from("stall_domain_orders")
+      .update({ expires_at: next.toISOString(), renewal_owner_reminded_at: null, renewal_admin_alerted_at: null, updated_at: nowIso(deps) })
+      .eq("id", order.id);
   } else if (action === "cannot_register") {
     // Only before the domain is on the stall. A live domain is not taken back this way.
     if (!["domain_upgrade_needed", "purchased", "refund_failed", "registering"].includes(order.status)) throw wrong();
@@ -802,12 +820,19 @@ export async function syncStallDomainSubscription(
   }
   const periodEnd = (sub as unknown as { current_period_end?: number }).current_period_end
     ?? (sub.items?.data?.[0] as unknown as { current_period_end?: number } | undefined)?.current_period_end;
+  // Only a real renewal (the period end moved on by more than a day) moves the date and re-arms the reminders.
+  // Other subscription changes (card, metadata, past_due) must not wipe the "already reminded" stamps.
+  const newExpires = periodEnd ? periodEnd * 1000 : null;
+  const storedExpires = order.expires_at ? new Date(order.expires_at).getTime() : null;
+  const renewed =
+    keep && newExpires !== null && ["purchased", "connected", "active"].includes(order.status) &&
+    (storedExpires === null || newExpires - storedExpires > 86_400_000);
   await admin
     .from("stall_domain_orders")
     .update({
       auto_renew: keep,
-      ...(keep && periodEnd && ["purchased", "connected", "active"].includes(order.status)
-        ? { expires_at: new Date(periodEnd * 1000).toISOString(), renewal_owner_reminded_at: null, renewal_admin_alerted_at: null }
+      ...(renewed
+        ? { expires_at: new Date(newExpires!).toISOString(), renewal_owner_reminded_at: null, renewal_admin_alerted_at: null }
         : {}),
       updated_at: new Date().toISOString(),
     })
@@ -975,7 +1000,9 @@ export function daysToExpiry(o: Pick<DomainOrderRow, "status" | "expires_at">, n
   return Math.floor((new Date(o.expires_at).getTime() - now) / 86_400_000);
 }
 
-export function isRenewalDue(o: Pick<DomainOrderRow, "status" | "expires_at">, now = Date.now()): boolean {
+/** A domain the owner cancelled (auto_renew false) is left to end: nobody is told to renew it. */
+export function isRenewalDue(o: Pick<DomainOrderRow, "status" | "expires_at"> & { auto_renew?: boolean | null }, now = Date.now()): boolean {
+  if (o.auto_renew === false) return false;
   const d = daysToExpiry(o, now);
   return d !== null && d <= RENEWAL_WINDOW_DAYS;
 }
@@ -987,41 +1014,39 @@ export function isRenewalDue(o: Pick<DomainOrderRow, "status" | "expires_at">, n
  */
 export async function runDomainRenewalReminders(admin: Admin, deps: PurchaseDeps): Promise<number> {
   const now = nowMs(deps);
-  const { data } = await admin.from("stall_domain_orders").select("*").in("status", ["purchased", "connected", "active"]);
   let sent = 0;
+  // Claim the stamp first (only one caller wins), send, and put the stamp back if nothing went out, so a missing
+  // address or a Resend error is retried the next time the queue opens instead of being lost.
+  const claimAndSend = async (o: DomainOrderRow, col: string, send: () => Promise<boolean | void>, label: string) => {
+    const stamp = nowIso(deps);
+    const { data: won } = await admin.from("stall_domain_orders").update({ [col]: stamp }).eq("id", o.id).is(col, null).select("id");
+    if (!won || !(won as unknown[]).length) return;
+    let ok = false;
+    try {
+      ok = (await send()) !== false;
+    } catch (err) {
+      console.error(`[stall-domain] ${label} failed`, o.id, err instanceof Error ? err.message : "unknown");
+    }
+    if (ok) sent++;
+    else await admin.from("stall_domain_orders").update({ [col]: null }).eq("id", o.id).eq(col, stamp);
+  };
+
+  const { data } = await admin.from("stall_domain_orders").select("*").in("status", ["purchased", "connected", "active"]);
   for (const o of (data ?? []) as (DomainOrderRow & { renewal_owner_reminded_at?: string | null; renewal_admin_alerted_at?: string | null })[]) {
     if (!isRenewalDue(o, now)) continue;
     if (!o.renewal_owner_reminded_at && deps.remindOwner) {
-      const { data: won } = await admin
-        .from("stall_domain_orders")
-        .update({ renewal_owner_reminded_at: nowIso(deps) })
-        .eq("id", o.id)
-        .is("renewal_owner_reminded_at", null)
-        .select("id");
-      if (won && (won as unknown[]).length) {
-        try {
-          await deps.remindOwner(o);
-          sent++;
-        } catch (err) {
-          console.error("[stall-domain] renewal reminder failed", o.id, err instanceof Error ? err.message : "unknown");
-        }
-      }
+      await claimAndSend(o, "renewal_owner_reminded_at", () => deps.remindOwner!(o), "renewal reminder");
     }
     if (!o.renewal_admin_alerted_at && deps.alertAdmin) {
-      const { data: won } = await admin
-        .from("stall_domain_orders")
-        .update({ renewal_admin_alerted_at: nowIso(deps) })
-        .eq("id", o.id)
-        .is("renewal_admin_alerted_at", null)
-        .select("id");
-      if (won && (won as unknown[]).length) {
-        try {
-          await deps.alertAdmin("renewal_due", o);
-          sent++;
-        } catch (err) {
-          console.error("[stall-domain] renewal alert failed", o.id, err instanceof Error ? err.message : "unknown");
-        }
-      }
+      await claimAndSend(o, "renewal_admin_alerted_at", () => deps.alertAdmin!("renewal_due", o), "renewal alert");
+    }
+  }
+
+  // New paid orders whose admin alert never went out (no ADMIN_NOTIFICATION_EMAIL yet, or a send error).
+  if (deps.alertAdmin) {
+    const { data: waiting } = await admin.from("stall_domain_orders").select("*").eq("status", "domain_upgrade_needed").is("admin_alerted_at", null);
+    for (const o of (waiting ?? []) as DomainOrderRow[]) {
+      await claimAndSend(o, "admin_alerted_at", () => deps.alertAdmin!("new_order", o), "new order alert");
     }
   }
   return sent;

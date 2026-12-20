@@ -28,7 +28,8 @@ export type AdminDomainAction =
   | "mark_purchased_dns_pending"
   | "connect_vercel"
   | "mark_active"
-  | "cannot_register_refund";
+  | "cannot_register_refund"
+  | "mark_renewed";
 
 export interface AdminDomainContact {
   firstName: string;
@@ -241,7 +242,9 @@ export function AdminDomainsPanel({
               ? "Connected to Vercel"
               : action === "mark_active"
                 ? "Marked active and emailed owner"
-                : "Refunded in full via Stripe";
+                : action === "mark_renewed"
+                  ? "Marked renewed for another year"
+                  : "Refunded in full via Stripe";
         onNotice(json.message || `${order.domain}: ${label}.`);
         setRefundTarget(null);
         setRefundReason("");
@@ -331,6 +334,7 @@ export function AdminDomainsPanel({
             const canMarkPurchased = ord.status === "domain_upgrade_needed";
             const canConnect =
               ord.status === "purchased_dns_pending" || ord.status === "connecting";
+            const canMarkRenewed = ord.renewal_due === true && ["purchased_dns_pending", "connecting", "active"].includes(ord.status);
             const canMarkActive =
               ord.status === "purchased_dns_pending" || ord.status === "connecting";
             const canRefund =
@@ -429,7 +433,7 @@ export function AdminDomainsPanel({
                   <p className="text-xs text-slate-600">Note: {ord.admin_note}</p>
                 ) : null}
 
-                {canMarkPurchased || canConnect || canMarkActive || canRefund ? (
+                {canMarkPurchased || canConnect || canMarkActive || canRefund || canMarkRenewed ? (
                   <div className="flex flex-wrap gap-2 pt-1">
                     {canMarkPurchased ? (
                       <button
@@ -476,6 +480,22 @@ export function AdminDomainsPanel({
                           <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                         )}
                         <span>Mark active</span>
+                      </button>
+                    ) : null}
+
+                    {canMarkRenewed ? (
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => void runAction(ord, "mark_renewed")}
+                        className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-orange-300 bg-orange-50 px-3.5 text-sm font-semibold text-orange-900 hover:bg-orange-100 disabled:opacity-50"
+                      >
+                        {busyKey === `${ord.id}:mark_renewed` ? (
+                          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                        ) : (
+                          <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                        )}
+                        <span>Mark renewed</span>
                       </button>
                     ) : null}
 

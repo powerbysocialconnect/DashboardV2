@@ -8,7 +8,6 @@ import {
   calculateStallOrderTotals,
   formatStallMoney,
   poundsToPence,
-  stallHeadlinePrice,
 } from "@/lib/stalls/pricing";
 import { computeCartPostageMinor } from "@/lib/stalls/shipping";
 import { useStall } from "./StallContext";
@@ -242,21 +241,13 @@ function OpenCartDrawer() {
             <section className="pc-stall-drawer-items" aria-label="Items in your cart">
               {items.map((item) => {
                 const rawLine = poundsToPence(item.pricePounds) * item.quantity;
-                const allInLine = stallHeadlinePrice(item.pricePounds, currency).allInPence * item.quantity;
                 return (
                 <article key={item.id} className="pc-stall-drawer-item">
                   <StallPhoto src={item.image} alt={item.name} />
                   <div>
                     <div className="pc-stall-drawer-row-main">
                       <h2>{item.name}</h2>
-                      <div className="pc-stall-drawer-price">
-                        <b>{formatStallMoney(allInCart ? allInLine : rawLine, currency)}</b>
-                        {allInCart ? (
-                          <small className="pc-stall-drawer-item-sub">
-                            {formatStallMoney(rawLine, currency)} item price
-                          </small>
-                        ) : null}
-                      </div>
+                      <b>{formatStallMoney(rawLine, currency)}</b>
                     </div>
                     {item.meta ? <p className="pc-stall-drawer-meta">{item.meta}</p> : null}
                     <div className="pc-stall-drawer-row-actions">
@@ -310,7 +301,7 @@ function OpenCartDrawer() {
             </section>
             {allInCart ? (
               <p className="pc-stall-drawer-meta pc-stall-drawer-allin-note">
-                Item prices above include Buyer Protection. The 50p fee is charged once per order.
+                Prices above are item prices. The 50p Buyer Protection fee is charged once per order below.
               </p>
             ) : null}
 

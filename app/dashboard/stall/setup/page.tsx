@@ -16,6 +16,7 @@ import { switchActiveSite } from "@/lib/dashboard/activeStore";
 import { parseStallPlanParam, STALL_PLAN_LIMITS } from "@/lib/stalls/plans";
 import { getStallSetupThemes } from "@/lib/stalls/setupThemes";
 import { normalizeStallSlug } from "@/lib/stalls/slug";
+import { parseStallThemeParam, pickSetupTheme } from "@/lib/stalls/stallEntry";
 
 const EMPTY_FORM = {
   name: "",
@@ -36,6 +37,7 @@ interface StallQuota {
 
 function StallSetup() {
   const wanted = parseStallPlanParam(useSearchParams()?.get("plan"));
+  const themeParam = parseStallThemeParam(useSearchParams()?.get("theme") ?? null);
   const { value: form, update, markSaved } = useDraft("setup", EMPTY_FORM);
   const { name, slug, themeCode, sellerType, contact, location } = form;
   const [slugFree, setSlugFree] = useState(false);
@@ -69,7 +71,9 @@ function StallSetup() {
     [themes]
   );
   const fallbackThemeCode = themes.find((t) => t.selectable)?.code ?? "replay-rack";
-  const effectiveThemeCode = selectableCodes.has(themeCode) ? themeCode : fallbackThemeCode;
+  // A valid ?theme= from the demo wins for this visit; otherwise the saved choice, then the first selectable theme.
+  const effectiveThemeCode =
+    pickSetupTheme(themeParam, themes) ?? (selectableCodes.has(themeCode) ? themeCode : fallbackThemeCode);
   const atStallLimit = quota !== null && !quota.canCreate;
 
   async function create(event: React.FormEvent) {

@@ -13,8 +13,16 @@ import { useStall } from "./StallContext";
 import { StallBrandMark, StallIcon } from "./StallIcons";
 import { StallReportSheet } from "./StallReportSheet";
 
-/** Top bar: the stall's name, the cart once it has something in it, and the sample label. */
-export function StallMasthead({ back = false, showSampleBadge = true }: { back?: boolean; showSampleBadge?: boolean }) {
+/** Top bar: the stall's name, optional nav, the cart once it has something in it, and the sample label. */
+export function StallMasthead({
+  back = false,
+  showSampleBadge = true,
+  nav,
+}: {
+  back?: boolean;
+  showSampleBadge?: boolean;
+  nav?: React.ReactNode;
+}) {
   const { name, homeHref, isSample, cart, look, isPreview, sectionStyle, lookbook } = useStall();
   const own = sectionStyle("header");
   const count = cart.items.reduce((sum, item) => sum + item.quantity, 0);
@@ -37,6 +45,7 @@ export function StallMasthead({ back = false, showSampleBadge = true }: { back?:
           <span>{name}</span>
         </span>
       )}
+      {nav ? <nav className="pc-stall-mast-nav" aria-label="Stall navigation">{nav}</nav> : null}
       <div className="pc-stall-mast-right">
         {count > 0 ? (
           <button
@@ -136,7 +145,8 @@ export function StallPrice({
   was?: number | null;
   digital?: boolean;
 }) {
-  const { stall, lookbook } = useStall();
+  const { stall, lookbook, exactPrices } = useStall();
+  const fmt = exactPrices ? formatStallMoney : formatCompactStallMoney;
   const currency = normalizeStallCurrency(stall?.currency);
   const { allInPence, itemPence } = stallHeadlinePrice(price, currency);
   const wasAllInPence = was && was > price ? stallHeadlinePrice(was, currency).allInPence : null;
@@ -178,13 +188,13 @@ export function StallPrice({
   return (
     <div className="pc-stall-price-stack">
       <p>
-        <span className="pc-stall-price">{formatCompactStallMoney(allInPence, currency)}</span>
+        <span className="pc-stall-price">{fmt(allInPence, currency)}</span>
         {wasAllInPence ? (
           <>
             {" "}
             <span className="pc-stall-was-price">
               <span className="sr-only">was </span>
-              {formatCompactStallMoney(wasAllInPence, currency)}
+              {fmt(wasAllInPence, currency)}
             </span>
           </>
         ) : null}{" "}
@@ -192,13 +202,13 @@ export function StallPrice({
       </p>
       <p className="pc-stall-price-split">
         <span>
-          {formatCompactStallMoney(itemPence, currency)} item
+          {fmt(itemPence, currency)} item
           {was && was > price ? (
             <>
               {" "}
               <span className="pc-stall-was-price">
                 <span className="sr-only">item price was </span>
-                {formatCompactStallMoney(poundsToPence(was), currency)}
+                {fmt(poundsToPence(was), currency)}
               </span>
             </>
           ) : null}

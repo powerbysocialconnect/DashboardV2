@@ -1,0 +1,755 @@
+/* ─── Bubblegum Pop (Jelly Counter) — Stall Theme 01 ─────────────────────────
+   All colours, fonts and radii read from --stall-* CSS vars (lib/stalls/look.ts)
+   so Bubblegum, Grape Fizz, Cherry Float, and custom Plus/Pro edits apply cleanly.
+   ─────────────────────────────────────────────────────────────────────────── */
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] {
+  --bp-pink: var(--stall-hero-pink, var(--stall-accent));
+  --bp-lilac: var(--stall-hero-lilac, var(--stall-share));
+  --bp-lemon: var(--stall-feature-bg, var(--stall-stock-bg));
+  --bp-berry: var(--stall-hero-bg, var(--stall-accent));
+  --bp-ink: var(--stall-ink);
+  --bp-paper: var(--stall-base);
+  font-family: var(--stall-body);
+}
+
+/* ─── Masthead ──────────────────────────────────────────────────────────────── */
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-mast {
+  min-height: 70px;
+  height: auto;
+  padding: 0 24px;
+  margin: 0 -24px 20px;
+  background: var(--bp-paper);
+  border-bottom: 1px solid color-mix(in srgb, var(--bp-ink) 14%, transparent);
+  max-width: none;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-mast-nav {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin-left: auto;
+  margin-right: 4px;
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-nav-dropdown {
+  position: relative;
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-nav-trigger,
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 6px;
+  background: transparent;
+  border: 0;
+  font-family: var(--stall-body);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--bp-ink);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-nav-trigger:hover,
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-nav-link:hover {
+  color: var(--bp-berry);
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-nav-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: -10px;
+  min-width: 184px;
+  padding: 8px;
+  background: var(--bp-lilac);
+  border: 1.5px solid color-mix(in srgb, var(--bp-ink) 26%, transparent);
+  border-radius: 16px;
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--bp-ink) 16%, transparent);
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-nav-item {
+  width: 100%;
+  text-align: left;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  font-family: var(--stall-body);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--bp-ink);
+  cursor: pointer;
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-nav-item:hover,
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-nav-item.is-active {
+  background: var(--bp-lemon);
+  color: var(--bp-ink);
+  font-weight: 700;
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-mast-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-mast-brand {
+  font-family: var(--stall-head);
+  font-weight: 900;
+  font-size: 20px;
+  letter-spacing: -0.025em;
+  color: var(--bp-ink);
+  min-height: 44px;
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-mast-brand svg {
+  color: var(--bp-berry);
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-cart-trigger {
+  min-height: 44px;
+  padding: 0 14px;
+  border-color: var(--bp-ink);
+  background: var(--bp-paper);
+  color: var(--bp-ink);
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-demo-pill {
+  background: var(--bp-lilac);
+  color: var(--bp-ink);
+  border-color: color-mix(in srgb, var(--bp-ink) 28%, transparent);
+}
+
+/* ─── Split Hero Banner (raspberry left + photo right + blob & starburst) ───── */
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-hero {
+  background: var(--bp-berry);
+  color: var(--stall-hero);
+  border-radius: 22px;
+  height: 360px;
+  position: relative;
+  overflow: hidden;
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-hero > img {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: auto;
+  width: 48%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  z-index: 1;
+}
+
+/* Organic hot-pink blob bridging the split seam */
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-hero::before {
+  content: "";
+  position: absolute;
+  left: 41%;
+  top: 52%;
+  width: 196px;
+  height: 196px;
+  transform: translateY(-50%);
+  background: var(--bp-pink);
+  mask: url("/themes/bubblegum-pop/surfaces/bubble-blob.svg") center / contain no-repeat;
+  -webkit-mask: url("/themes/bubblegum-pop/surfaces/bubble-blob.svg") center / contain no-repeat;
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* Lemon starburst accent overlapping the blob */
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-hero::after {
+  content: "";
+  position: absolute;
+  left: 46%;
+  top: 58%;
+  width: 82px;
+  height: 82px;
+  transform: translateY(-50%);
+  background: var(--bp-lemon);
+  mask: url("/themes/bubblegum-pop/surfaces/starburst.svg") center / contain no-repeat;
+  -webkit-mask: url("/themes/bubblegum-pop/surfaces/starburst.svg") center / contain no-repeat;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-hero-type {
+  left: 4.5%;
+  top: 50%;
+  transform: translateY(-50%);
+  max-width: 40%;
+  z-index: 4;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 14px;
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-hero-type strong {
+  font-family: var(--stall-head);
+  font-weight: 900;
+  font-style: normal;
+  font-size: 72px;
+  line-height: 0.94;
+  letter-spacing: -0.03em;
+  color: var(--stall-hero);
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-hero-type small {
+  margin-top: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--stall-hero);
+  opacity: 0.92;
+}
+
+/* ─── Desktop Home Grid: Left Seller Card + Right Pinned/Items ──────────────── */
+
+@media (min-width: 900px) {
+  .pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-main:has(.pc-stall-profile) {
+    display: grid;
+    grid-template-columns: 288px minmax(0, 1fr);
+    column-gap: 24px;
+    row-gap: 22px;
+    align-items: start;
+  }
+
+  .pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-main:has(.pc-stall-profile) > .pc-stall-mast,
+  .pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-main:has(.pc-stall-profile) > .pc-stall-footer,
+  .pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-main:has(.pc-stall-profile) > [data-pc-section="share_stall"],
+  .pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-main:has(.pc-stall-profile) > [data-pc-section="reviews"],
+  .pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-main:has(.pc-stall-profile) > [data-pc-section="media_embed"] {
+    grid-column: 1 / -1;
+  }
+
+  .pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-main:has(.pc-stall-profile) > [data-pc-section="profile"] {
+    display: contents;
+  }
+
+  .pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-main:has(.pc-stall-profile) .pc-stall-hero {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-main:has(.pc-stall-profile) .pc-stall-profile {
+    grid-column: 1;
+    grid-row: 3 / span 2;
+    position: sticky;
+    top: 20px;
+  }
+
+  .pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-main:has(.pc-stall-profile) .pc-stall-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-main:has(.pc-stall-profile) > [data-pc-section="pinned_item"] {
+    grid-column: 2;
+    grid-row: 3;
+    margin-top: 0;
+  }
+
+  .pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-main:has(.pc-stall-profile) > [data-pc-section="catalog"] {
+    grid-column: 2;
+    grid-row: 4;
+    margin-top: 0;
+  }
+}
+
+/* ─── Seller Profile Card ───────────────────────────────────────────────────── */
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-profile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 20px;
+  background: var(--bp-paper);
+  border: 1.5px solid var(--bp-ink);
+  border-radius: 20px;
+  border-bottom: 1.5px solid var(--bp-ink);
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-avatar {
+  width: 60px;
+  height: 60px;
+  margin: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--bp-lemon);
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-avatar img {
+  object-fit: cover;
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-profile h1 {
+  font-family: var(--stall-head);
+  font-weight: 900;
+  font-size: 24px;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-title-row {
+  gap: 8px;
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-status {
+  background: var(--bp-lemon);
+  color: var(--bp-ink);
+  border: 1px solid color-mix(in srgb, var(--bp-ink) 18%, transparent);
+  padding: 5px 11px;
+  font-size: 12px;
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-status::before {
+  display: none;
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-trader-badge {
+  background: var(--bp-lilac);
+  color: var(--bp-ink);
+  border-color: transparent;
+  padding: 5px 12px;
+  font-size: 12px;
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-meta {
+  margin: 6px 0 8px;
+  font-size: 13px;
+  color: var(--bp-ink);
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-bio {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--bp-ink);
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-social-link {
+  width: 44px;
+  height: 44px;
+  background: var(--stall-bg);
+  color: var(--bp-ink);
+  border: 1px solid color-mix(in srgb, var(--bp-ink) 12%, transparent);
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-actions {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  align-self: stretch;
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-actions .pc-stall-btn {
+  width: 100%;
+  padding: 0 12px;
+}
+
+/* ─── Pinned Item (lemon card) ──────────────────────────────────────────────── */
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] [data-pc-section="pinned_item"] > .pc-stall-kicker {
+  display: none;
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-feature-card {
+  background: var(--bp-lemon);
+  border-radius: 22px;
+  padding: 16px;
+  gap: 20px;
+  grid-template-columns: minmax(220px, 34%) minmax(0, 1fr);
+  align-items: center;
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-feature-card img {
+  height: 290px;
+  border-radius: 16px;
+  background: var(--bp-paper);
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-feature-copy {
+  padding: 8px 16px 8px 4px;
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-feature-copy h2 {
+  font-family: var(--stall-head);
+  font-weight: 900;
+  font-size: 32px;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  color: var(--bp-ink);
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-feature-copy p {
+  color: color-mix(in srgb, var(--bp-ink) 84%, transparent);
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-feature-copy .pc-stall-btn.is-primary {
+  background: var(--bp-ink);
+  color: var(--stall-hero);
+  border-color: var(--bp-ink);
+  border-radius: 999px;
+}
+
+/* ─── Browse the stall grid & cards ────────────────────────────────────────── */
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-list-heading h2 {
+  font-family: var(--stall-head);
+  font-weight: 900;
+  font-size: 36px;
+  letter-spacing: -0.03em;
+  color: var(--bp-ink);
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-tab {
+  background: var(--bp-paper);
+  color: var(--bp-ink);
+  border: 1.5px solid var(--bp-ink);
+  border-radius: 999px;
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-tab.is-active {
+  background: var(--bp-ink);
+  color: var(--stall-hero);
+  border-color: var(--bp-ink);
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-card {
+  background: var(--bp-paper);
+  border: 1px solid var(--stall-line);
+  border-radius: 16px;
+  padding: 10px 10px 14px;
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-item-pic {
+  border-radius: 12px;
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-card h3 {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--bp-ink);
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-sold {
+  background: var(--stall-sold-bg);
+  color: var(--stall-sold-ink);
+}
+
+/* ─── Share this stall (lavender card) ─────────────────────────────────────── */
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-sharing {
+  background: var(--bp-lilac);
+  color: var(--bp-ink);
+  border-radius: 22px;
+  padding: 24px 28px;
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-sharing h2 {
+  font-family: var(--stall-head);
+  font-weight: 900;
+  font-size: 30px;
+  letter-spacing: -0.025em;
+  color: var(--bp-ink);
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-sharing .pc-stall-btn.is-primary {
+  background: var(--bp-ink);
+  color: var(--stall-hero);
+  border-color: var(--bp-ink);
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-sharing .pc-stall-btn:not(.is-primary) {
+  background: var(--bp-paper);
+  color: var(--bp-ink);
+  border: 1.5px solid var(--bp-ink);
+}
+
+/* ─── Footer (strong contrast for Sage nit) ────────────────────────────────── */
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-footer {
+  border-top: 1px solid color-mix(in srgb, var(--bp-ink) 12%, transparent);
+  margin-top: 12px;
+  padding: 18px 0 28px;
+  color: var(--bp-ink);
+  font-size: 13px;
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-footer a {
+  color: var(--bp-ink);
+  font-weight: 600;
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-report-link {
+  color: var(--bp-berry);
+  font-weight: 600;
+}
+
+/* ─── Item Page: Cream Info Card + Bubble Tag Add-to-Cart Button ────────────── */
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-details {
+  background: var(--bp-paper);
+  border: 1.5px solid var(--stall-line);
+  border-radius: 20px;
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-details h1 {
+  font-family: var(--stall-head);
+  font-weight: 900;
+  font-size: 36px;
+  letter-spacing: -0.025em;
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-price-box {
+  background: color-mix(in srgb, var(--bp-lemon) 55%, var(--bp-paper));
+  border: 1px solid color-mix(in srgb, var(--bp-ink) 16%, transparent);
+  border-radius: 14px;
+}
+
+/* Bubble Tag treatment on primary item Add to cart button */
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-item-actions .pc-stall-btn.is-primary {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  background: var(--bp-lemon);
+  color: var(--bp-ink);
+  border: 1.5px solid var(--bp-ink);
+  border-radius: 12px 24px 24px 12px;
+  padding-right: 22px;
+  min-height: 48px;
+  font-weight: 800;
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--bp-ink) 14%, transparent);
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-item-actions .pc-stall-btn.is-primary:hover {
+  background: color-mix(in srgb, var(--bp-lemon) 88%, var(--bp-ink));
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-item-actions .pc-stall-btn:not(.is-primary) {
+  background: var(--bp-paper);
+  color: var(--bp-ink);
+  border: 1.5px solid var(--bp-ink);
+}
+
+/* ─── Cart Drawer: Raspberry header + Starburst + Berry Tactile Checkout ───── */
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-drawer {
+  background: var(--bp-paper);
+  padding: 0 0 22px;
+  gap: 14px;
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-drawer-header {
+  position: relative;
+  overflow: hidden;
+  background: var(--bp-berry);
+  color: var(--stall-hero);
+  padding: 22px 20px;
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-drawer-header::after {
+  content: "";
+  position: absolute;
+  right: 112px;
+  bottom: -22px;
+  width: 64px;
+  height: 64px;
+  background: var(--bp-pink);
+  mask: url("/themes/bubblegum-pop/surfaces/starburst.svg") center / contain no-repeat;
+  -webkit-mask: url("/themes/bubblegum-pop/surfaces/starburst.svg") center / contain no-repeat;
+  pointer-events: none;
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-drawer-eyebrow,
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-drawer-header h1 {
+  color: var(--stall-hero);
+  position: relative;
+  z-index: 1;
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-drawer-header h1 {
+  font-family: var(--stall-head);
+  font-weight: 900;
+  font-size: 32px;
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-drawer-header .pc-stall-icon-btn {
+  position: relative;
+  z-index: 2;
+  background: transparent;
+  color: var(--stall-hero);
+  border-color: color-mix(in srgb, var(--stall-hero) 40%, transparent);
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-drawer-items,
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-drawer-totals,
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-drawer-foot,
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-bundle-note,
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-drawer-empty,
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-drawer > [aria-label="Postage options"] {
+  margin-left: 18px;
+  margin-right: 18px;
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-drawer-item {
+  border-color: var(--stall-line);
+  border-radius: 14px;
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-drawer-totals {
+  background: var(--bp-lilac);
+  border-color: transparent;
+  border-radius: 16px;
+}
+
+/* Berry Tactile checkout button with lavender lip shadow */
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-drawer-foot .pc-stall-btn.is-primary {
+  background: var(--bp-berry);
+  color: var(--stall-hero);
+  border: 0;
+  border-radius: 999px;
+  min-height: 48px;
+  font-weight: 800;
+  box-shadow: 0 4px 0 var(--bp-lilac);
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-drawer-foot .pc-stall-btn.is-primary:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 var(--bp-lilac);
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-drawer-foot .pc-stall-btn:not(.is-primary) {
+  background: transparent;
+  border-color: transparent;
+  color: var(--bp-berry);
+  font-weight: 700;
+}
+
+/* Visible keyboard focus ring separate from hover */
+.pc-stall-root[data-stall-theme="bubblegum-pop"] :is(a, button, input, select):focus-visible {
+  outline: 2px solid var(--bp-ink);
+  outline-offset: 2px;
+}
+
+/* ─── Mobile (390px) ────────────────────────────────────────────────────────── */
+
+@media (max-width: 650px) {
+  .pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-mast {
+    padding: 0 16px;
+    margin: 0 -16px 14px;
+    min-height: 58px;
+    gap: 10px;
+  }
+
+  .pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-mast-nav {
+    display: none;
+  }
+
+  .pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-mast-brand {
+    font-size: 18px;
+  }
+
+  .pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-hero {
+    height: 220px;
+    border-radius: 18px;
+  }
+
+  .pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-hero > img {
+    width: 48%;
+  }
+
+  .pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-hero::before {
+    left: 48%;
+    top: 52%;
+    width: 82px;
+    height: 82px;
+  }
+
+  .pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-hero::after {
+    left: 54%;
+    top: 66%;
+    width: 34px;
+    height: 34px;
+  }
+
+  .pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-hero-type {
+    left: 5%;
+    max-width: 43%;
+    gap: 8px;
+  }
+
+  .pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-hero-type strong {
+    font-size: 32px;
+  }
+
+  .pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-hero-type small {
+    font-size: 9.5px;
+    letter-spacing: 0.08em;
+  }
+
+  .pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-profile {
+    margin-top: 14px;
+    padding: 16px;
+  }
+
+  .pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-feature-card {
+    padding: 12px;
+    gap: 14px;
+    grid-template-columns: 1fr;
+  }
+
+  .pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-feature-card img {
+    height: 260px;
+  }
+
+  .pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-feature-copy {
+    padding: 4px 6px 8px;
+  }
+
+  .pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-feature-copy h2 {
+    font-size: 26px;
+  }
+
+  .pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-list-heading h2 {
+    font-size: 28px;
+  }
+
+  .pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-sharing {
+    padding: 18px;
+  }
+
+  .pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-sharing h2 {
+    font-size: 24px;
+  }
+
+  .pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-drawer {
+    padding: 0 0 18px;
+  }
+
+  .pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-drawer::before {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pc-stall-root[data-stall-theme="bubblegum-pop"] * {
+    transition: none !important;
+  }
+}

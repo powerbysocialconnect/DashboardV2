@@ -1,0 +1,755 @@
+/* ─── Kicks Vault (Sole Index) — Stall Theme 03 (FREE tier) ──────────────────
+   All colours, fonts and radii read from --stall-* CSS vars (lib/stalls/look.ts)
+   with explicit cross-platform fallback stacks so Mac/Android match cleanly.
+   ─────────────────────────────────────────────────────────────────────────── */
+
+.pc-stall-root[data-stall-theme="kicks-vault"] {
+  --kv-head: "Impact", "Arial Narrow Bold", "Arial Narrow", "Roboto Condensed", system-ui, sans-serif;
+  --kv-body: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+  --kv-paper: var(--stall-base);
+  --kv-steel: var(--stall-surface);
+  --kv-ink: var(--stall-ink);
+  --kv-muted: var(--stall-mute);
+  --kv-accent: var(--stall-accent);
+  --kv-line: var(--stall-line);
+  --kv-dark: var(--stall-hero-bg, var(--stall-ink));
+  --kv-on-dark: var(--stall-hero, #ffffff);
+  font-family: var(--kv-body);
+  background: var(--kv-paper);
+  color: var(--kv-ink);
+}
+
+/* ─── Masthead ──────────────────────────────────────────────────────────────── */
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-mast {
+  min-height: 66px;
+  height: auto;
+  padding: 0 24px;
+  margin: 0 -24px 18px;
+  background: var(--kv-paper);
+  border-bottom: 1px solid var(--kv-ink);
+  max-width: none;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-mast-brand {
+  font-family: var(--kv-head);
+  font-weight: 400;
+  font-size: 22px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--kv-ink);
+  min-height: 44px;
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-mast-nav {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  margin-left: auto;
+  margin-right: 4px;
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-nav-dropdown {
+  position: relative;
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-nav-trigger,
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 6px;
+  background: transparent;
+  border: 0;
+  font-family: var(--kv-body);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--kv-ink);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-nav-trigger:hover,
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-nav-link:hover {
+  color: var(--kv-accent);
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-nav-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: -8px;
+  min-width: 186px;
+  padding: 6px;
+  background: var(--kv-paper);
+  border: 1px solid var(--kv-ink);
+  border-radius: 2px;
+  box-shadow: 0 10px 22px color-mix(in srgb, var(--kv-ink) 16%, transparent);
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-nav-item {
+  width: 100%;
+  text-align: left;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  font-family: var(--kv-body);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--kv-ink);
+  cursor: pointer;
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-nav-item:hover,
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-nav-item.is-active {
+  background: var(--kv-steel);
+  font-weight: 700;
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-mast-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-cart-trigger {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 2px;
+  border: 1px solid var(--kv-ink);
+  background: var(--kv-paper);
+  color: var(--kv-ink);
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-demo-pill {
+  background: var(--kv-steel);
+  color: var(--kv-ink);
+  border: 1px solid var(--kv-line);
+  border-radius: 2px;
+}
+
+/* ─── Dark Split Hero (ink left + sneaker photo right) ─────────────────────── */
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-hero {
+  background: var(--kv-dark);
+  color: var(--kv-on-dark);
+  border-radius: 2px;
+  height: 360px;
+  position: relative;
+  overflow: hidden;
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-hero > img {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: auto;
+  width: 48%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-hero-type {
+  left: 4.5%;
+  top: 50%;
+  transform: translateY(-50%);
+  max-width: 44%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-hero-type small {
+  order: 1;
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: color-mix(in srgb, var(--kv-on-dark) 82%, transparent);
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-hero-type strong {
+  order: 2;
+  font-family: var(--kv-head);
+  font-weight: 400;
+  font-style: normal;
+  font-size: 64px;
+  line-height: 0.96;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+  color: var(--kv-on-dark);
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-hero-subline {
+  order: 3;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.4;
+  color: color-mix(in srgb, var(--kv-on-dark) 90%, transparent);
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-hero-type .pc-stall-hero-cta.pc-stall-btn.is-primary {
+  order: 4;
+  margin-top: 6px;
+  background: var(--kv-on-dark);
+  color: var(--kv-ink);
+  border: 1px solid var(--kv-on-dark);
+  border-radius: 2px;
+  padding: 0 20px;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* ─── Desktop Home Grid: Left Seller Card + Right Pinned/Grid ───────────────── */
+
+@media (min-width: 900px) {
+  .pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-main:has(.pc-stall-profile) {
+    display: grid;
+    grid-template-columns: 288px minmax(0, 1fr);
+    column-gap: 24px;
+    row-gap: 22px;
+    align-items: start;
+  }
+
+  .pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-main:has(.pc-stall-profile) > .pc-stall-mast,
+  .pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-main:has(.pc-stall-profile) > .pc-stall-footer,
+  .pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-main:has(.pc-stall-profile) > [data-pc-section="share_stall"],
+  .pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-main:has(.pc-stall-profile) > [data-pc-section="reviews"],
+  .pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-main:has(.pc-stall-profile) > [data-pc-section="media_embed"] {
+    grid-column: 1 / -1;
+  }
+
+  .pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-main:has(.pc-stall-profile) > [data-pc-section="profile"] {
+    display: contents;
+  }
+
+  .pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-main:has(.pc-stall-profile) .pc-stall-hero {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-main:has(.pc-stall-profile) .pc-stall-profile {
+    grid-column: 1;
+    grid-row: 3;
+    position: static;
+  }
+
+  .pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-main:has(.pc-stall-profile) .pc-stall-side-cats {
+    display: flex;
+    flex-direction: column;
+    grid-column: 1;
+    grid-row: 4;
+    align-self: start;
+    padding-top: 4px;
+  }
+
+  .pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-main:has(.pc-stall-profile) .pc-stall-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-main:has(.pc-stall-profile) > [data-pc-section="pinned_item"] {
+    grid-column: 2;
+    grid-row: 3;
+    margin-top: 0;
+  }
+
+  .pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-main:has(.pc-stall-profile) > [data-pc-section="catalog"] {
+    grid-column: 2;
+    grid-row: 4;
+    margin-top: 0;
+  }
+}
+
+/* ─── Seller Profile Card ───────────────────────────────────────────────────── */
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-profile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 20px;
+  background: var(--kv-paper);
+  border: 1px solid var(--kv-ink);
+  border-radius: 2px;
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-avatar {
+  width: 48px;
+  height: 48px;
+  margin: 0;
+  border: 0;
+  border-radius: 2px;
+  background: var(--kv-ink);
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-side-cats {
+  display: none;
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-side-cats-title {
+  margin: 0 0 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--kv-line);
+  font-family: var(--kv-body);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--kv-muted);
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-side-cat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 2px;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--kv-line) 75%, transparent);
+  font-family: var(--kv-body);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--kv-ink);
+  cursor: pointer;
+  text-align: left;
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-side-cat:hover,
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-side-cat.is-active {
+  font-weight: 700;
+  color: var(--kv-accent);
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-profile h1 {
+  font-family: var(--kv-head);
+  font-weight: 400;
+  font-size: 26px;
+  line-height: 1.06;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-status,
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-trader-badge {
+  background: var(--kv-steel);
+  color: var(--kv-ink);
+  border: 1px solid var(--kv-line);
+  border-radius: 2px;
+  padding: 4px 10px;
+  font-size: 12px;
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-status::before {
+  display: none;
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-social-link {
+  width: 44px;
+  height: 44px;
+  border-radius: 2px;
+  border: 1px solid var(--kv-line);
+  background: var(--kv-paper);
+  color: var(--kv-ink);
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-actions {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  align-self: stretch;
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-btn {
+  border-radius: 2px;
+  font-family: var(--kv-body);
+  font-weight: 700;
+  min-height: 44px;
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-btn.is-primary {
+  background: var(--kv-ink);
+  color: var(--kv-on-dark);
+  border-color: var(--kv-ink);
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-btn:not(.is-primary) {
+  background: var(--kv-paper);
+  color: var(--kv-ink);
+  border: 1px solid var(--kv-ink);
+}
+
+/* ─── Pinned Pair (photo left + text right on steel panel) ──────────────────── */
+
+.pc-stall-root[data-stall-theme="kicks-vault"] [data-pc-section="pinned_item"] > .pc-stall-kicker {
+  display: none;
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-feature-card {
+  background: var(--kv-steel);
+  border: 1px solid var(--kv-line);
+  border-radius: 2px;
+  padding: 0;
+  gap: 0;
+  grid-template-columns: minmax(220px, 46%) minmax(0, 1fr);
+  align-items: stretch;
+  overflow: hidden;
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-feature-card > img {
+  width: 100%;
+  height: 100%;
+  min-height: 290px;
+  border-radius: 0;
+  object-fit: cover;
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-feature-copy {
+  padding: 28px 32px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-feature-copy h2 {
+  font-family: var(--kv-head);
+  font-weight: 400;
+  font-size: 36px;
+  line-height: 1.04;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+  color: var(--kv-ink);
+}
+
+/* ─── Browse pairs grid & cards ─────────────────────────────────────────────── */
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-list-heading h2 {
+  font-family: var(--kv-head);
+  font-weight: 400;
+  font-size: 36px;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+  color: var(--kv-ink);
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-tab {
+  border-radius: 2px;
+  border: 1px solid var(--kv-line);
+  background: var(--kv-steel);
+  color: var(--kv-ink);
+  font-weight: 600;
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-tab.is-active {
+  background: var(--kv-ink);
+  color: var(--kv-on-dark);
+  border-color: var(--kv-ink);
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-card {
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-item-pic {
+  background: var(--kv-steel);
+  border: 1px solid var(--kv-line);
+  border-radius: 2px;
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-card h3 {
+  font-family: var(--kv-head);
+  font-size: 18px;
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--kv-ink);
+  margin-top: 10px;
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-sold {
+  background: var(--kv-paper);
+  color: var(--kv-ink);
+  border: 1px solid var(--kv-line);
+  border-radius: 2px;
+}
+
+/* ─── Share block (dark) ────────────────────────────────────────────────────── */
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-sharing {
+  background: var(--kv-dark);
+  color: var(--kv-on-dark);
+  border-radius: 2px;
+  padding: 24px 28px;
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-sharing h2 {
+  font-family: var(--kv-head);
+  font-weight: 400;
+  font-size: 28px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--kv-on-dark);
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-sharing .pc-stall-btn.is-primary {
+  background: var(--kv-on-dark);
+  color: var(--kv-ink);
+  border-color: var(--kv-on-dark);
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-sharing .pc-stall-btn:not(.is-primary) {
+  background: transparent;
+  color: var(--kv-on-dark);
+  border-color: color-mix(in srgb, var(--kv-on-dark) 55%, transparent);
+}
+
+/* ─── Footer (real link, crisp ink on off-white paper) ──────────────────────── */
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-footer {
+  border-top: 1px solid var(--kv-line);
+  margin-top: 16px;
+  padding: 18px 0 28px;
+  color: var(--kv-ink);
+  font-size: 13px;
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-footer a {
+  color: var(--kv-ink);
+  font-weight: 600;
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-report-link {
+  color: var(--kv-accent);
+  font-weight: 600;
+}
+
+/* ─── Item Page ─────────────────────────────────────────────────────────────── */
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-details {
+  background: var(--kv-paper);
+  border: 1px solid var(--kv-line);
+  border-radius: 2px;
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-details h1 {
+  font-family: var(--kv-head);
+  font-weight: 400;
+  font-size: 38px;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-reviews-head h2,
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-more h2 {
+  font-family: var(--kv-head);
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-price-box {
+  background: var(--kv-steel);
+  border: 1px solid var(--kv-line);
+  border-radius: 2px;
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-item-actions .pc-stall-btn.is-primary {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  border-radius: 2px;
+  min-height: 48px;
+}
+
+/* ─── Cart Drawer (plain item prices + ink radio dots) ─────────────────────── */
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-drawer {
+  background: var(--kv-paper);
+  padding: 0 0 22px;
+  gap: 14px;
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-drawer-header {
+  background: var(--kv-steel);
+  color: var(--kv-ink);
+  border-bottom: 1px solid var(--kv-line);
+  padding: 20px;
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-drawer-header h1 {
+  font-family: var(--kv-head);
+  font-weight: 400;
+  font-size: 32px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--kv-ink);
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-drawer-eyebrow {
+  color: var(--kv-muted);
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-drawer-items,
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-drawer-totals,
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-drawer-foot,
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-bundle-note,
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-drawer-empty,
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-drawer-allin-note,
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-drawer > [aria-label="Postage options"] {
+  margin-left: 18px;
+  margin-right: 18px;
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-drawer-item {
+  border-color: var(--kv-line);
+  border-radius: 2px;
+  background: var(--kv-paper);
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-drawer-allin-note {
+  font-size: 12px;
+  color: var(--kv-muted);
+  margin-top: -6px;
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-drawer-totals {
+  background: var(--kv-steel);
+  border: 1px solid var(--kv-line);
+  border-radius: 2px;
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-drawer input[type="radio"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  border: 1.5px solid var(--kv-ink);
+  background: var(--kv-paper);
+  margin: 0;
+  cursor: pointer;
+  accent-color: var(--kv-ink);
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-drawer input[type="radio"]:checked {
+  background: var(--kv-ink);
+  box-shadow: inset 0 0 0 3.5px var(--kv-paper);
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-drawer-foot .pc-stall-btn.is-primary {
+  border-radius: 2px;
+  min-height: 48px;
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-drawer-foot .pc-stall-btn:not(.is-primary) {
+  background: transparent;
+  border-color: transparent;
+  color: var(--kv-ink);
+}
+
+/* Visible keyboard focus ring separate from hover */
+.pc-stall-root[data-stall-theme="kicks-vault"] :is(a, button, input, select):focus-visible {
+  outline: 2px solid var(--kv-ink);
+  outline-offset: 2px;
+}
+
+/* ─── Mobile (390px) ────────────────────────────────────────────────────────── */
+
+@media (max-width: 650px) {
+  .pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-mast {
+    padding: 0 16px;
+    margin: 0 -16px 14px;
+    min-height: 58px;
+    gap: 10px;
+  }
+
+  .pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-mast-nav {
+    display: none;
+  }
+
+  .pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-hero {
+    height: auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-hero > img {
+    position: static;
+    width: 100%;
+    height: 220px;
+    order: 1;
+  }
+
+  .pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-hero-type {
+    position: static;
+    transform: none;
+    max-width: none;
+    padding: 20px 18px 22px;
+    gap: 8px;
+    order: 2;
+  }
+
+  .pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-hero-type strong {
+    font-size: 40px;
+  }
+
+  .pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-profile {
+    margin-top: 14px;
+    padding: 16px;
+  }
+
+  .pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-feature-card {
+    grid-template-columns: 1fr;
+  }
+
+  .pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-feature-card > img {
+    height: 220px;
+    min-height: 220px;
+  }
+
+  .pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-feature-copy {
+    padding: 18px;
+  }
+
+  .pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-feature-copy h2 {
+    font-size: 28px;
+  }
+
+  .pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-list-heading h2 {
+    font-size: 28px;
+  }
+
+  .pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-sharing {
+    padding: 18px;
+  }
+
+  .pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-sharing h2 {
+    font-size: 24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pc-stall-root[data-stall-theme="kicks-vault"] * {
+    transition: none !important;
+  }
+}

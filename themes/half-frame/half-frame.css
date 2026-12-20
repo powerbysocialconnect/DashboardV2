@@ -1,0 +1,988 @@
+/* ─── Half Frame (Grain Cabinet) — Stall Theme 06 (FREE tier, homepage) ──────
+   All colours, fonts and radii read from --stall-* CSS vars (lib/stalls/look.ts)
+   with explicit cross-platform fallback stacks so Mac/Android match cleanly.
+   ─────────────────────────────────────────────────────────────────────────── */
+
+.pc-stall-root[data-stall-theme="half-frame"] {
+  --hf-head: "Impact", "Arial Narrow Bold", "Arial Narrow", "Roboto Condensed", system-ui, sans-serif;
+  --hf-body: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+  --hf-paper: var(--stall-base, #faf6ed);
+  --hf-sand: var(--stall-surface, #efe5d4);
+  --hf-ink: var(--stall-ink, #241c17);
+  --hf-muted: var(--stall-mute, #635449);
+  --hf-brown: var(--stall-accent, #653915);
+  --hf-ochre: var(--stall-hero-pink, #f3bd64);
+  --hf-line: var(--stall-line, #ccbea9);
+  --hf-white: #ffffff;
+  font-family: var(--hf-body);
+  background: var(--hf-paper);
+  color: var(--hf-ink);
+}
+
+/* ─── Masthead ──────────────────────────────────────────────────────────────── */
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-mast {
+  min-height: 64px;
+  height: auto;
+  padding: 0 24px;
+  margin: 0 -24px 18px;
+  background: var(--hf-paper);
+  border-bottom: 1px solid var(--hf-line);
+  max-width: none;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-mast-brand {
+  font-family: var(--hf-head);
+  font-weight: 400;
+  font-size: 21px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--hf-ink);
+  min-height: 44px;
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-mast-nav {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-left: auto;
+  margin-right: 4px;
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-nav-dropdown {
+  position: relative;
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-nav-trigger,
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  font-family: var(--hf-body);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--hf-ink);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-nav-trigger:hover,
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-nav-link:hover {
+  background: var(--hf-sand);
+  border-color: var(--hf-line);
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-nav-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  min-width: 196px;
+  padding: 4px;
+  background: var(--hf-white);
+  border: 1px solid var(--hf-line);
+  border-radius: 2px;
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--hf-ink) 14%, transparent);
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-nav-item {
+  width: 100%;
+  text-align: left;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  font-family: var(--hf-body);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--hf-ink);
+  cursor: pointer;
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-nav-item:hover,
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-nav-item.is-active {
+  background: var(--hf-sand);
+  color: var(--hf-ink);
+  font-weight: 700;
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-mast-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-demo-pill {
+  background: var(--hf-sand);
+  color: var(--hf-brown);
+  border: 1px solid var(--hf-line);
+  border-radius: 2px;
+  font-weight: 700;
+}
+
+/* ─── Hero (50/50 split on desktop) ─────────────────────────────────────────── */
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-hero {
+  position: relative;
+  height: auto;
+  min-height: 390px;
+  aspect-ratio: auto;
+  border-radius: 2px;
+  overflow: hidden;
+  border: 1px solid var(--hf-line);
+  background: var(--hf-ink);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: stretch;
+  padding: 0;
+  margin-bottom: 18px;
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-hero-type {
+  position: relative;
+  inset: auto;
+  transform: none;
+  pointer-events: auto;
+  grid-column: 1;
+  grid-row: 1;
+  padding: 38px 36px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 12px;
+  background: var(--hf-ink);
+  color: var(--hf-white);
+  text-align: left;
+  z-index: 2;
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-hero-type small {
+  order: -1;
+  margin: 0;
+  font-family: var(--hf-body);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--hf-ochre);
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-hero-type strong {
+  margin: 0;
+  font-family: var(--hf-head);
+  font-weight: 400;
+  font-size: clamp(46px, 5.8vw, 76px);
+  line-height: 0.94;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+  color: var(--hf-white);
+  white-space: pre-line;
+}
+
+/* Highlight the second line in ochre for crisp dark-panel contrast */
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-hero-type strong::first-line {
+  color: var(--hf-white);
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-hero-subline {
+  margin: 2px 0 0;
+  font-family: var(--hf-body);
+  font-size: 16px;
+  line-height: 1.45;
+  color: #efe5d4;
+  max-width: 34ch;
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-hero-type .pc-stall-hero-cta.pc-stall-btn.is-primary {
+  margin-top: 8px;
+  background: var(--hf-white);
+  color: var(--hf-ink);
+  border: 1px solid var(--hf-white);
+  border-radius: 2px;
+  padding: 0 22px;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-hero-type .pc-stall-hero-cta.pc-stall-btn.is-primary:hover {
+  background: var(--hf-ochre);
+  border-color: var(--hf-ochre);
+  color: var(--hf-ink);
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-hero > img {
+  position: relative;
+  inset: auto;
+  grid-column: 2;
+  grid-row: 1;
+  width: 100%;
+  height: 100%;
+  min-height: 390px;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+}
+
+/* ─── Seller Profile Bar ────────────────────────────────────────────────────── */
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-profile {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 14px 18px;
+  padding: 18px 22px;
+  margin-bottom: 18px;
+  background: var(--hf-white);
+  border: 1px solid var(--hf-line);
+  border-radius: 2px;
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-avatar {
+  width: 52px;
+  height: 52px;
+  margin: 0;
+  border: 0;
+  border-radius: 2px;
+  background: var(--hf-ink);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-profile-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-title-row h1 {
+  margin: 0;
+  font-family: var(--hf-head);
+  font-weight: 400;
+  font-size: 26px;
+  line-height: 1.05;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--hf-ink);
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-status {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 2px;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 9px;
+  background: var(--hf-ochre);
+  color: var(--hf-ink);
+  border: 1px solid color-mix(in srgb, var(--hf-ink) 16%, transparent);
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-trader-badge {
+  border-radius: 2px;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 9px;
+  background: var(--hf-sand);
+  color: var(--hf-ink);
+  border: 1px solid var(--hf-line);
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-meta {
+  margin: 0;
+  font-size: 13px;
+  color: var(--hf-muted);
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-bio {
+  margin: 2px 0 0;
+  font-size: 14px;
+  color: var(--hf-muted);
+  line-height: 1.45;
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-social {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-social-link {
+  width: 44px;
+  height: 44px;
+  border-radius: 2px;
+  border: 1px solid var(--hf-line);
+  background: var(--hf-white);
+  color: var(--hf-ink);
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-actions {
+  display: flex;
+  align-items: center;
+  align-self: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-actions .pc-stall-btn.is-primary {
+  background: var(--hf-brown);
+  color: var(--hf-white);
+  border: 1px solid var(--hf-brown);
+  border-radius: 2px;
+  min-height: 44px;
+  padding: 0 18px;
+  font-weight: 700;
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-actions .pc-stall-btn:not(.is-primary) {
+  background: var(--hf-white);
+  color: var(--hf-ink);
+  border: 1px solid var(--hf-line);
+  border-radius: 2px;
+  min-height: 44px;
+  padding: 0 16px;
+  font-weight: 600;
+}
+
+/* ─── Pinned Camera (46% photo column, button left-aligned under prices) ────── */
+
+.pc-stall-root[data-stall-theme="half-frame"] [data-pc-section="pinned_item"] {
+  margin: 0 0 30px;
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-kicker {
+  color: var(--hf-brown);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-feature-card {
+  display: grid;
+  grid-template-columns: minmax(340px, 46%) minmax(0, 1fr);
+  gap: 36px;
+  align-items: center;
+  padding: 24px 32px;
+  background: var(--hf-sand);
+  border: 1px solid var(--hf-line);
+  border-radius: 2px;
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-feature-card > div:first-child {
+  position: relative;
+  border-radius: 2px;
+  overflow: hidden;
+  background: var(--hf-white);
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-feature-card > div:first-child img {
+  width: 100%;
+  aspect-ratio: 16 / 11;
+  object-fit: cover;
+  display: block;
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-feature-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 10px;
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-feature-copy h2 {
+  margin: 0;
+  font-family: var(--hf-head);
+  font-weight: 400;
+  font-size: clamp(38px, 4.2vw, 54px);
+  line-height: 0.98;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+  color: var(--hf-ink);
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-feature-copy .pc-stall-price strong,
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-feature-copy strong {
+  font-size: 26px;
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-feature-copy .pc-stall-btn.is-primary {
+  margin-top: 8px;
+  align-self: flex-start;
+  background: var(--hf-brown);
+  color: var(--hf-white);
+  border: 1px solid var(--hf-brown);
+  border-radius: 2px;
+  min-height: 44px;
+  padding: 0 22px;
+  font-weight: 700;
+}
+
+/* ─── Browse the Cabinet / Catalog ──────────────────────────────────────────── */
+
+.pc-stall-root[data-stall-theme="half-frame"] [data-pc-section="catalog"] {
+  margin-bottom: 34px;
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-list-heading {
+  margin-bottom: 12px;
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-list-heading h2 {
+  margin: 0;
+  font-family: var(--hf-head);
+  font-weight: 400;
+  font-size: 32px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--hf-ink);
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-tab {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 2px;
+  border: 1px solid var(--hf-line);
+  background: var(--hf-white);
+  color: var(--hf-ink);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-tab:hover {
+  background: var(--hf-sand);
+  border-color: var(--hf-brown);
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-tab.is-active,
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-tab[aria-pressed="true"] {
+  background: var(--hf-brown);
+  border-color: var(--hf-brown);
+  color: var(--hf-white);
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-card {
+  background: var(--hf-white);
+  border: 1px solid var(--hf-line);
+  border-radius: 2px;
+  overflow: hidden;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--hf-brown);
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-item-pic {
+  border-radius: 2px;
+  overflow: hidden;
+  background: var(--hf-sand);
+  margin-bottom: 10px;
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-card h3 {
+  font-family: var(--hf-body);
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--hf-ink);
+  margin: 0 0 4px;
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-sold {
+  background: var(--hf-ink);
+  color: var(--hf-white);
+  border-radius: 2px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* ─── Share Block ───────────────────────────────────────────────────────────── */
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-sharing {
+  background: var(--hf-ink);
+  color: var(--hf-white);
+  border-radius: 2px;
+  padding: 24px 28px;
+  margin-bottom: 24px;
+  display: grid;
+  grid-template-columns: 108px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 18px 24px;
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-qr-box {
+  width: 108px;
+  height: 108px;
+  border-radius: 2px;
+  background: var(--hf-white);
+  padding: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-qr-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-sharing h2 {
+  margin: 0 0 4px;
+  font-family: var(--hf-head);
+  font-weight: 400;
+  font-size: 26px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--hf-white);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-sharing p {
+  margin: 0;
+  color: #efe5d4;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-sharing .pc-stall-btn {
+  background: var(--hf-white);
+  color: var(--hf-ink);
+  border: 1px solid var(--hf-white);
+  border-radius: 2px;
+  min-height: 44px;
+  padding: 0 16px;
+  font-weight: 700;
+}
+
+/* ─── Footer ────────────────────────────────────────────────────────────────── */
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-footer {
+  background: var(--hf-paper);
+  color: var(--hf-ink);
+  border-top: 1px solid var(--hf-line);
+  padding: 20px 0 28px;
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-footer a,
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-footer button {
+  color: var(--hf-ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-footer .pc-stall-report-link,
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-footer button {
+  color: var(--hf-muted);
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-footer a:hover {
+  color: var(--hf-brown);
+  text-decoration: underline;
+}
+
+/* ─── Item Page ─────────────────────────────────────────────────────────────── */
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-item-detail h1,
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-item-head h1 {
+  font-family: var(--hf-head);
+  font-weight: 400;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+  color: var(--hf-ink);
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-more h2,
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-reviews-head h2 {
+  font-family: var(--hf-head);
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--hf-ink);
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-gallery-main {
+  border-radius: 2px;
+  border: 1px solid var(--hf-line);
+  background: var(--hf-white);
+  overflow: hidden;
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-thumb {
+  border-radius: 2px;
+  border: 1px solid var(--hf-line);
+  background: var(--hf-white);
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-thumb.is-active {
+  border-color: var(--hf-brown);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--hf-brown) 22%, transparent);
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-price-box {
+  background: var(--hf-white);
+  border: 1px solid var(--hf-line);
+  border-radius: 2px;
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-item-actions .pc-stall-btn.is-primary {
+  background: var(--hf-brown);
+  color: var(--hf-white);
+  border: 1px solid var(--hf-brown);
+  border-radius: 2px;
+  min-height: 46px;
+  font-weight: 700;
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-item-actions .pc-stall-btn.is-primary:hover {
+  background: var(--hf-ink);
+  border-color: var(--hf-ink);
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-item-actions .pc-stall-btn:not(.is-primary) {
+  background: var(--hf-white);
+  color: var(--hf-ink);
+  border: 1px solid var(--hf-line);
+  border-radius: 2px;
+  min-height: 44px;
+  font-weight: 600;
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] input[type="radio"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  border: 2px solid var(--hf-line);
+  background: var(--hf-white);
+  display: inline-grid;
+  place-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] input[type="radio"]:checked {
+  border-color: var(--hf-brown);
+  background: var(--hf-white);
+  box-shadow: inset 0 0 0 4px var(--hf-brown);
+}
+
+/* ─── Cart Drawer ───────────────────────────────────────────────────────────── */
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-drawer {
+  background: var(--hf-paper);
+  color: var(--hf-ink);
+  border-left: 1px solid var(--hf-line);
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-drawer-header {
+  border-bottom: 1px solid var(--hf-line);
+  background: var(--hf-paper);
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-drawer-header h1,
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-drawer-header h2 {
+  font-family: var(--hf-head);
+  font-weight: 400;
+  font-size: 28px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--hf-ink);
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-drawer-item {
+  border-bottom: 1px solid var(--hf-line);
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-drawer-totals {
+  border-top: 1px solid var(--hf-line);
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-drawer-foot .pc-stall-btn.is-primary {
+  background: var(--hf-brown);
+  color: var(--hf-white);
+  border: 1px solid var(--hf-brown);
+  border-radius: 2px;
+  min-height: 46px;
+  font-weight: 700;
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-drawer-foot .pc-stall-btn.is-primary:hover {
+  background: var(--hf-ink);
+  border-color: var(--hf-ink);
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-drawer-foot .pc-stall-btn:not(.is-primary) {
+  background: var(--hf-white);
+  color: var(--hf-ink);
+  border: 1px solid var(--hf-line);
+  border-radius: 2px;
+  min-height: 44px;
+}
+
+/* ─── Focus Visible ─────────────────────────────────────────────────────────── */
+
+.pc-stall-root[data-stall-theme="half-frame"] :is(a, button, input, select):focus-visible {
+  outline: 2px solid var(--hf-brown);
+  outline-offset: 2px;
+}
+
+/* ─── Mobile (390px) ────────────────────────────────────────────────────────── */
+
+@media (max-width: 899px) {
+  .pc-stall-root[data-stall-theme="half-frame"] .pc-stall-mast {
+    margin: 0 -16px 14px;
+    padding: 4px 16px 0;
+    gap: 4px 10px;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+
+  .pc-stall-root[data-stall-theme="half-frame"] .pc-stall-mast-nav {
+    display: flex;
+    order: 3;
+    width: calc(100% + 32px);
+    margin: 4px -16px 0;
+    padding: 2px 16px;
+    border-top: 1px solid var(--hf-line);
+    background: var(--hf-paper);
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .pc-stall-root[data-stall-theme="half-frame"] .pc-stall-nav-dropdown {
+    position: relative;
+    flex: 1 1 auto;
+  }
+
+  .pc-stall-root[data-stall-theme="half-frame"] .pc-stall-nav-trigger,
+  .pc-stall-root[data-stall-theme="half-frame"] .pc-stall-nav-link {
+    min-height: 44px;
+    padding: 0 12px;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+
+  .pc-stall-root[data-stall-theme="half-frame"] .pc-stall-nav-menu {
+    position: absolute;
+    top: calc(100% + 2px);
+    left: 0;
+    width: calc(100vw - 32px);
+    max-width: 358px;
+    padding: 6px;
+    background: var(--hf-white);
+    border: 1px solid var(--hf-line);
+    border-radius: 2px;
+    box-shadow: 0 10px 24px color-mix(in srgb, var(--hf-ink) 14%, transparent);
+    z-index: 40;
+  }
+
+  .pc-stall-root[data-stall-theme="half-frame"] .pc-stall-nav-item {
+    min-height: 44px;
+  }
+
+  .pc-stall-root[data-stall-theme="half-frame"] .pc-stall-hero {
+    display: flex;
+    flex-direction: column;
+    min-height: auto;
+  }
+
+  .pc-stall-root[data-stall-theme="half-frame"] .pc-stall-hero > img {
+    order: 1;
+    position: relative !important;
+    inset: auto !important;
+    width: 100% !important;
+    min-height: 0 !important;
+    height: 220px !important;
+    object-fit: cover !important;
+  }
+
+  .pc-stall-root[data-stall-theme="half-frame"] .pc-stall-hero-type {
+    order: 2;
+    position: relative !important;
+    inset: auto !important;
+    transform: none !important;
+    pointer-events: auto !important;
+    padding: 22px 18px 24px;
+    gap: 8px;
+  }
+
+  .pc-stall-root[data-stall-theme="half-frame"] .pc-stall-hero-type strong {
+    font-size: 42px;
+  }
+
+  .pc-stall-root[data-stall-theme="half-frame"] .pc-stall-profile {
+    grid-template-columns: 44px minmax(0, 1fr);
+    align-items: start;
+    padding: 16px;
+    gap: 10px 12px;
+  }
+
+  .pc-stall-root[data-stall-theme="half-frame"] .pc-stall-avatar {
+    width: 44px;
+    height: 44px;
+  }
+
+  .pc-stall-root[data-stall-theme="half-frame"] .pc-stall-actions {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .pc-stall-root[data-stall-theme="half-frame"] .pc-stall-feature-card {
+    grid-template-columns: 1fr;
+    gap: 16px;
+    padding: 14px;
+  }
+
+  .pc-stall-root[data-stall-theme="half-frame"] .pc-stall-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .pc-stall-root[data-stall-theme="half-frame"] .pc-stall-sharing {
+    grid-template-columns: 84px minmax(0, 1fr);
+    padding: 18px;
+    gap: 14px;
+    align-items: center;
+  }
+
+  .pc-stall-root[data-stall-theme="half-frame"] .pc-stall-qr-box {
+    width: 84px;
+    height: 84px;
+  }
+
+  .pc-stall-root[data-stall-theme="half-frame"] .pc-stall-sharing h2 {
+    font-size: 20px;
+  }
+
+  .pc-stall-root[data-stall-theme="half-frame"] .pc-stall-share-actions {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  /* Item page mobile: eliminate empty strip below square photo */
+  .pc-stall-root[data-stall-theme="half-frame"] .pc-stall-slides figure {
+    aspect-ratio: 1 / 1;
+    background: transparent;
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .pc-stall-root[data-stall-theme="half-frame"] .pc-stall-slides figure img {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+    display: block;
+  }
+
+  /* Item page mobile: horizontal cards for More from this stall */
+  .pc-stall-root[data-stall-theme="half-frame"] .pc-stall-more-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .pc-stall-root[data-stall-theme="half-frame"] .pc-stall-more-grid .pc-stall-card {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    column-gap: 14px;
+    row-gap: 4px;
+    align-items: center;
+    padding: 10px;
+  }
+
+  .pc-stall-root[data-stall-theme="half-frame"] .pc-stall-more-grid .pc-stall-card figure {
+    display: contents;
+  }
+
+  .pc-stall-root[data-stall-theme="half-frame"] .pc-stall-more-grid .pc-stall-card figure img,
+  .pc-stall-root[data-stall-theme="half-frame"] .pc-stall-more-grid .pc-stall-card .pc-stall-photo-empty {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    width: 96px;
+    height: 96px;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+    border-radius: 2px;
+  }
+
+  .pc-stall-root[data-stall-theme="half-frame"] .pc-stall-more-grid .pc-stall-card figcaption {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: end;
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--hf-ink);
+  }
+
+  .pc-stall-root[data-stall-theme="half-frame"] .pc-stall-more-grid .pc-stall-card .pc-stall-price {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: start;
+  }
+
+  .pc-stall-root[data-stall-theme="half-frame"] .pc-stall-more-grid .pc-stall-price-incl {
+    white-space: nowrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pc-stall-root[data-stall-theme="half-frame"] * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

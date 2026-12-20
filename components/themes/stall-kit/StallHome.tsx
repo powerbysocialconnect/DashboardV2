@@ -79,13 +79,31 @@ interface CardItem {
 }
 
 export function StallHome({ preset, items, sec, order, pick, link, itemHref, sampleHref }: StallHomeProps) {
-  const { look, stall, name, location, isPreview, isSample, reportLabel, sectionStyle, lookbook } = useStall();
+  const { look, stall, name, location, isPreview, isSample, reportLabel, sectionStyle, lookbook, headerNav, sidebarCategories } = useStall();
   const { sample } = preset;
   const icons = look.iconSet;
   const [category, setCategory] = useState("All");
+  const [navOpen, setNavOpen] = useState(false);
   const [messaging, setMessaging] = useState(false);
   const [notice, setNotice] = useState<{ place: string; text: string } | null>(null);
   const address = `https://${link}`;
+  const navRef = React.useRef<HTMLDivElement | null>(null);
+
+  React.useEffect(() => {
+    if (!navOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setNavOpen(false);
+    };
+    const onClick = (e: MouseEvent) => {
+      if (navRef.current && !navRef.current.contains(e.target as Node)) setNavOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onClick);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onClick);
+    };
+  }, [navOpen]);
 
   const noticeAt = (place: string) =>
     notice?.place === place ? (
@@ -239,6 +257,8 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
     const { style, ...marks } = shell("profile");
     const heroTitle = balanceTitle(pick(s.heroTitle, sample.heroTitle, stall ? name : ""));
     const subtitle = pick(s.heroSubtitle, sample.heroSubtitle);
+    const heroSubline = str(s.heroSubline) || (isSample ? str(sample.heroSubline) : "");
+    const heroCtaLabel = str(s.heroCtaLabel) || (isSample ? str(sample.heroCtaLabel) : "");
     const bio = pick(s.bio, sample.bio, stall?.bio);
     const longest = Math.max(1, ...heroTitle.split("\n").map((l) => l.length));
     const open = stall?.open !== false && s.isOpen !== false;
@@ -252,11 +272,25 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
       <div key="profile" data-pc-section="profile" data-editor-section={marks["data-editor-section"]}>
         <header className="pc-stall-hero" style={heroVars}>
           {banner ? <img src={banner} alt="" /> : null}
-          {heroTitle || subtitle ? (
+          {heroTitle || subtitle || heroSubline || heroCtaLabel ? (
             <div className="pc-stall-hero-type">
               {lookbook && str(s.heroKicker) ? <span className="pc-stall-hero-kicker">{str(s.heroKicker)}</span> : null}
               {heroTitle ? <strong>{heroTitle}</strong> : null}
               {subtitle ? <small>{subtitle}</small> : null}
+              {heroSubline ? <p className="pc-stall-hero-subline">{heroSubline}</p> : null}
+              {heroCtaLabel ? (
+                <a
+                  href="#catalog"
+                  className="pc-stall-btn is-primary pc-stall-hero-cta"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    const el = document.querySelector('[data-pc-section="catalog"]');
+                    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+                  }}
+                >
+                  {heroCtaLabel}
+                </a>
+              ) : null}
             </div>
           ) : null}
           {lookbook && str(s.heroCaption) ? <p className="pc-stall-hero-caption">{str(s.heroCaption)}</p> : null}
@@ -308,6 +342,32 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
           </div>
           <StallContactSheet mode={messaging ? "message" : null} onClose={() => setMessaging(false)} />
         </section>
+        {sidebarCategories ? (
+          <nav className="pc-stall-side-cats" aria-label="Categories">
+            <p className="pc-stall-side-cats-title">Categories</p>
+            {["All", ...categories].map((cat) => {
+              const label = cat === "All" ? "All pairs" : cat;
+              const active = activeCategory === cat;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  className={active ? "pc-stall-side-cat is-active" : "pc-stall-side-cat"}
+                  onClick={() => {
+                    setCategory(cat);
+                    const el = document.querySelector('[data-pc-section="catalog"]');
+                    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+                  }}
+                >
+                  <span>{label}</span>
+                  <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M3 8h10M9 4l4 4-4 4" />
+                  </svg>
+                </button>
+              );
+            })}
+          </nav>
+        ) : null}
       </div>
     );
   }
@@ -464,10 +524,78 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
     );
   }
 
+  const jumpToSection = (sectionId: string) => {
+    const el = document.querySelector(`[data-pc-section="${sectionId}"]`);
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const mastNav = headerNav ? (
+    <>
+      <div className="pc-stall-nav-dropdown" ref={navRef}>
+        <button
+          type="button"
+          className="pc-stall-nav-trigger"
+          aria-expanded={navOpen}
+          aria-haspopup="menu"
+          onClick={() => setNavOpen((v) => !v)}
+        >
+          <span>Items</span>
+          <svg
+            viewBox="0 0 16 16"
+            width="14"
+            height="14"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+            style={{ transform: navOpen ? "rotate(180deg)" : undefined, transition: "transform 0.15s ease" }}
+          >
+            <path d="m4 6 4 4 4-4" />
+          </svg>
+        </button>
+        {navOpen ? (
+          <div className="pc-stall-nav-menu" role="menu">
+            {["All", ...categories].map((cat) => {
+              const label = cat === "All" ? "All items" : cat;
+              const active = activeCategory === cat;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  role="menuitem"
+                  className={active ? "pc-stall-nav-item is-active" : "pc-stall-nav-item"}
+                  onClick={() => {
+                    setCategory(cat);
+                    setNavOpen(false);
+                    jumpToSection("catalog");
+                  }}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
+      </div>
+      <a
+        href="#share-stall"
+        className="pc-stall-nav-link"
+        onClick={(e) => {
+          e.preventDefault();
+          jumpToSection("share_stall");
+        }}
+      >
+        Share stall
+      </a>
+    </>
+  ) : undefined;
+
   const render = (type: string): React.ReactNode => {
     switch (type) {
       case "stall_header":
-        return <StallMasthead showSampleBadge={sec("header").showSampleBadge !== false} />;
+        return <StallMasthead showSampleBadge={sec("header").showSampleBadge !== false} nav={mastNav} />;
       case "stall_profile":
         return renderProfile();
       case "stall_pinned_item":

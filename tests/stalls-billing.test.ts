@@ -453,14 +453,19 @@ test("SHOULD-FIX a: a refunded theme still selected shows the starter theme; the
   assert.equal(await stallRenderThemeCode(admin as any, { id: "s1", lane: null }, "mochi-cat"), "mochi-cat");
 });
 
-test("SHOULD-FIX a/c: Mochi included with Plus is written down as owned, so it is kept after cancelling", async () => {
+test("SHOULD-FIX a/c: paid themes included with Plus are written down as owned, so they are kept after cancelling", async () => {
   const { admin, tables } = fakeDb({ stores: [store()], stall_subscriptions: [], products: [], stall_theme_catalog: [], stall_theme_purchases: [] });
   await syncStallSubscription(admin, subscription());
-  assert.equal(tables.stall_theme_purchases.length, 1);
-  assert.equal(tables.stall_theme_purchases[0].theme_code, "mochi-cat");
-  assert.equal(tables.stall_theme_purchases[0].stripe_payment_intent_id, null);
+  const ownedCodes = tables.stall_theme_purchases.map((row: any) => row.theme_code).sort();
+  assert.deepEqual(ownedCodes, ["bubblegum-pop", "mochi-cat", "sneaker-flare", "velvet-blush"]);
+  for (const row of tables.stall_theme_purchases as any[]) {
+    assert.equal(row.stripe_payment_intent_id, null);
+  }
   const basic = { id: "s1", lane: "stall", current_plan_name: "stall-basic" };
   assert.equal(await stallRenderThemeCode(admin as any, basic, "mochi-cat"), "mochi-cat");
+  assert.equal(await stallRenderThemeCode(admin as any, basic, "bubblegum-pop"), "bubblegum-pop");
+  assert.equal(await stallRenderThemeCode(admin as any, basic, "sneaker-flare"), "sneaker-flare");
+  assert.equal(await stallRenderThemeCode(admin as any, basic, "velvet-blush"), "velvet-blush");
 });
 
 test("SHOULD-FIX b: cancelling at period end keeps the plan and the items until the subscription really ends", async () => {

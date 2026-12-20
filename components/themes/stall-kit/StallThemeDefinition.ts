@@ -266,6 +266,14 @@ export interface StallThemePresetOptions {
   freeOnPlans?: readonly string[];
   /** Optional decorative mascot image rendered in the cart drawer header. */
   cartMascot?: string;
+  /** Optional desktop masthead navigation (Items dropdown + Share stall link). Off for other themes. */
+  headerNav?: boolean;
+  /** Optional: show plain item prices in cart rows with the one-time 50p per-order fee note, and sample postage in preview. */
+  allInCart?: boolean;
+  /** Optional: always format prices with two decimal places. */
+  exactPrices?: boolean;
+  /** Optional: render a desktop CATEGORIES list below the seller card in the left column. */
+  sidebarCategories?: boolean;
   /**
    * Opt-in editorial layout: wordmark masthead, hero kicker and caption, portrait cards with
    * item details and a second photo, and the lookbook item page and cart. Off for other themes.
@@ -291,6 +299,8 @@ export interface StallThemePresetOptions {
     stallName: string;
     heroTitle: string;
     heroSubtitle: string;
+    heroSubline?: string;
+    heroCtaLabel?: string;
     bannerImage: string;
     bannerFocus: "left" | "center" | "right";
     avatarImage: string;
@@ -401,6 +411,12 @@ export function createStallThemeDefinition(opts: StallThemePresetOptions): Theme
         },
         text("heroTitle", "Banner headline", opts.sample.heroTitle, { isDemo: true, hint: "Leave as it is to use your stall's own name." }),
         text("heroSubtitle", "Banner tagline", opts.sample.heroSubtitle, { isDemo: true }),
+        ...(opts.sample.heroSubline !== undefined
+          ? [text("heroSubline", "Banner description", opts.sample.heroSubline, { isDemo: true, liveValue: "" })]
+          : []),
+        ...(opts.sample.heroCtaLabel !== undefined
+          ? [text("heroCtaLabel", "Banner button label", opts.sample.heroCtaLabel, { isDemo: true, liveValue: "" })]
+          : []),
         ...(opts.lookbook
           ? [
               text("heroKicker", "Line above the headline", opts.sample.heroKicker ?? "", { isDemo: true, liveValue: "" }),

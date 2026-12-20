@@ -30,10 +30,20 @@ export interface StallThemeOffer {
 export const DEFAULT_STALL_THEME_CATALOG: Readonly<Record<string, StallThemeOffer>> = {
   "replay-rack": { code: "replay-rack", kind: "starter", priceTier: null, includedInPlus: true },
   "static-fm": { code: "static-fm", kind: "starter", priceTier: null, includedInPlus: true },
+  "poppy-pink": { code: "poppy-pink", kind: "starter", priceTier: null, includedInPlus: true },
+  "kicks-vault": { code: "kicks-vault", kind: "starter", priceTier: null, includedInPlus: true },
+  "half-frame": { code: "half-frame", kind: "starter", priceTier: null, includedInPlus: true },
   // Mochi Cat: GBP 2.99 one-off on Basic, free on Plus and Pro.
   "mochi-cat": { code: "mochi-cat", kind: "paid", priceTier: "299", includedInPlus: true },
+  // Bubblegum Pop: Plus theme (free on Plus and Pro, GBP 2.99 one-off on Basic).
+  "bubblegum-pop": { code: "bubblegum-pop", kind: "paid", priceTier: "299", includedInPlus: true },
+  // Plus themes: locked on Basic (buy one-off for GBP 2.99 or upgrade to Plus), free on Plus and Pro (founder-confirmed, 20 Dec 2026).
+  "sneaker-flare": { code: "sneaker-flare", kind: "paid", priceTier: "299", includedInPlus: true },
+  "velvet-blush": { code: "velvet-blush", kind: "paid", priceTier: "299", includedInPlus: true },
   // Editorial Lookbook: the first Pro-only theme.
   "editorial-lookbook": { code: "editorial-lookbook", kind: "pro_only", priceTier: null, includedInPlus: false },
+  // Still Kiln: Pro-only ceramics stall theme.
+  "still-kiln": { code: "still-kiln", kind: "pro_only", priceTier: null, includedInPlus: false },
 };
 
 /** A row of public.stall_theme_catalog. */

@@ -31,18 +31,39 @@ const FALLBACK_NAMES: Record<string, string> = {
   "editorial-lookbook": "Editorial Lookbook",
 };
 
+function LockIcon() {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      width="12"
+      height="12"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="3.25" y="7" width="9.5" height="6.5" rx="1.6" />
+      <path d="M5.25 7V5a2.75 2.75 0 0 1 5.5 0v2" />
+    </svg>
+  );
+}
+
 function stateNote(theme: ShopTheme) {
   switch (theme.state) {
     case "owned":
-      return "Bought. Yours to keep.";
+      return "Bought for your stall. Yours to keep.";
     case "included":
-      return "Included in your plan.";
+      return "Included in your stall plan.";
     case "starter":
-      return "Free for everyone.";
+      return "Free for every stall.";
     case "pro_only":
-      return "Only on Stall Pro.";
+      return "Included on Stall Pro. Upgrade your stall to unlock.";
     case "buy":
-      return theme.freeOn ? `Buy once, or get it free on Stall ${theme.freeOn}.` : "Buy once, yours to keep.";
+      return theme.freeOn
+        ? `Buy once for your stall, or get it included on Stall ${theme.freeOn}.`
+        : "Buy once for your stall, yours to keep.";
     default:
       return "";
   }
@@ -138,25 +159,44 @@ export default function StallThemePage() {
             const def = getThemeByCode(theme.code);
             const name = def?.name ?? FALLBACK_NAMES[theme.code] ?? theme.code;
             const current = theme.code === currentCode;
+            const locked = !current && !theme.allowed && (theme.state === "buy" || theme.state === "pro_only");
             const working = busy === theme.code;
             return (
-              <section key={theme.code} className={`pc-sd-card pc-sd-theme-card${current ? " is-wanted" : ""}`}>
-                {def ? (
-                  <img src={`/themes/${theme.code}/preview.png`} alt={`${name} on a phone`} />
-                ) : (
-                  <div className="pc-sd-theme-soon" aria-hidden="true">
-                    {name.slice(0, 1)}
-                  </div>
-                )}
+              <section
+                key={theme.code}
+                className={`pc-sd-card pc-sd-theme-card${current ? " is-wanted" : ""}${locked ? " is-locked" : ""}`}
+                data-locked={locked ? "true" : undefined}
+              >
+                <div className="pc-sd-theme-media">
+                  {def ? (
+                    <img src={`/themes/${theme.code}/preview.png`} alt={`${name} stall preview`} />
+                  ) : (
+                    <div className="pc-sd-theme-soon" aria-hidden="true">
+                      {name.slice(0, 1)}
+                    </div>
+                  )}
+                  {locked ? (
+                    <span className="pc-sd-theme-lock-pill" aria-label="Locked theme">
+                      <LockIcon />
+                      <span>Locked</span>
+                    </span>
+                  ) : null}
+                </div>
                 <div>
                   <div className="pc-sd-feature-head">
                     <h2>{name}</h2>
                     {current ? (
                       <span className="pc-sd-badge is-ok">On your stall</span>
-                    ) : theme.state === "buy" && theme.priceLabel ? (
-                      <span className="pc-sd-badge">{theme.priceLabel}</span>
+                    ) : theme.state === "buy" ? (
+                      <span className="pc-sd-badge is-locked">
+                        <LockIcon />
+                        <span>{theme.priceLabel ? `Locked · ${theme.priceLabel}` : "Locked · Plus"}</span>
+                      </span>
                     ) : theme.state === "pro_only" ? (
-                      <span className="pc-sd-badge">Pro</span>
+                      <span className="pc-sd-badge is-locked">
+                        <LockIcon />
+                        <span>Locked · Pro</span>
+                      </span>
                     ) : null}
                   </div>
                   <p className="pc-sd-hint">{def?.description ?? ""}</p>
@@ -167,12 +207,18 @@ export default function StallThemePage() {
                         Edit my design
                       </Link>
                     ) : theme.allowed ? (
-                      <button type="button" className="pc-sd-btn is-primary" disabled={busy !== null} onClick={() => setWanted({ code: theme.code, name })}>
+                      <button
+                        type="button"
+                        className="pc-sd-btn is-primary"
+                        disabled={busy !== null}
+                        onClick={() => setWanted({ code: theme.code, name })}
+                      >
                         Use this theme
                       </button>
                     ) : theme.state === "pro_only" ? (
                       <Link href="/dashboard/stall/plan?plan=pro" className="pc-sd-btn is-primary">
-                        Get it on Pro
+                        <LockIcon />
+                        <span>Upgrade to Pro</span>
                       </Link>
                     ) : (
                       <>
@@ -182,17 +228,25 @@ export default function StallThemePage() {
                           disabled={busy !== null || !theme.buyable}
                           onClick={() => void buy(theme.code)}
                         >
-                          {working ? "Opening checkout..." : theme.priceLabel ? `Buy for ${theme.priceLabel}` : "Buy this theme"}
+                          {working ? "Opening checkout..." : theme.priceLabel ? `Buy theme · ${theme.priceLabel}` : "Buy theme"}
                         </button>
-                        {theme.freeOn === "Plus" ? (
-                          <Link href="/dashboard/stall/plan?plan=plus" className="pc-sd-btn">
-                            Get it free on Plus
+                        {theme.freeOn ? (
+                          <Link
+                            href={`/dashboard/stall/plan?plan=${theme.freeOn.toLowerCase()}`}
+                            className="pc-sd-btn"
+                          >
+                            Upgrade to {theme.freeOn}
                           </Link>
                         ) : null}
                       </>
                     )}
                     {def && !current ? (
-                      <a className="pc-sd-btn" href={`/theme-preview/${theme.code}?showcase=1`} target="_blank" rel="noopener noreferrer">
+                      <a
+                        className="pc-sd-btn"
+                        href={`/theme-preview/${theme.code}?showcase=1`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
                         Preview
                       </a>
                     ) : null}

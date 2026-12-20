@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isUuid } from "@/lib/products/handle";
-import { openDomainStall } from "@/lib/stalls/domainRoute";
+import { openDomainStore } from "@/lib/stalls/domainRoute";
 import { domainOrderView, loadOwnedOrder, resumeDomainOrder } from "@/lib/stalls/domainPurchase";
 import { realPurchaseDeps } from "@/lib/stalls/domainDeps";
 import { purchaseFail } from "@/lib/stalls/domainPurchaseRoute";
@@ -9,7 +9,7 @@ import { purchaseFail } from "@/lib/stalls/domainPurchaseRoute";
 export async function GET(_req: NextRequest, props: { params: Promise<{ id: string; orderId: string }> }) {
   try {
     const { id, orderId } = await props.params;
-    const opened = await openDomainStall(id, { requireAllowed: false });
+    const opened = await openDomainStore(id, { requireAllowed: false });
     if ("error" in opened) return opened.error;
     if (!isUuid(orderId)) return NextResponse.json({ error: "Order not found." }, { status: 404 });
     const admin = opened.access.admin;

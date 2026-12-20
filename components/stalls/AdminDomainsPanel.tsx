@@ -28,7 +28,8 @@ export type AdminDomainAction =
   | "mark_purchased_dns_pending"
   | "connect_vercel"
   | "mark_active"
-  | "cannot_register_refund";
+  | "cannot_register_refund"
+  | "mark_renewed";
 
 export interface AdminDomainContact {
   firstName: string;
@@ -46,6 +47,7 @@ export interface AdminDomainContact {
 export interface AdminDomainOrderRow {
   id: string;
   store_id: string;
+  /** stall, store or website. Old rows have no lane and are stalls. */
   lane?: "stall" | "store" | "website";
   stall_name: string;
   stall_subdomain: string | null;
@@ -151,8 +153,11 @@ function formatContactSummary(c: AdminDomainContact | null): string {
 
 export function AdminDomainsPanel({
   onNotice,
+  onQueueCount,
 }: {
   onNotice: (msg: string | null) => void;
+  /** Tells the page how many orders need an admin, for the tab badge. */
+  onQueueCount?: (n: number) => void;
 }) {
   const [orders, setOrders] = useState<AdminDomainOrderRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -225,6 +230,10 @@ export function AdminDomainsPanel({
     [orders]
   );
 
+  useEffect(() => {
+    if (!loading) onQueueCount?.(queueCount);
+  }, [loading, queueCount, onQueueCount]);
+
   async function runAction(
     order: AdminDomainOrderRow,
     action: AdminDomainAction,
@@ -254,7 +263,9 @@ export function AdminDomainsPanel({
               ? "Connected to Vercel"
               : action === "mark_active"
                 ? "Marked active and emailed owner"
-                : "Refunded in full via Stripe";
+                : action === "mark_renewed"
+                  ? "Marked renewed for another year"
+                  : "Refunded in full via Stripe";
         onNotice(json.message || `${order.domain}: ${label}.`);
         setRefundTarget(null);
         setRefundReason("");
@@ -281,7 +292,7 @@ export function AdminDomainsPanel({
         <div>
           <h2 className="text-lg font-bold text-slate-900">Manual domain fulfilment</h2>
           <p className="text-sm text-slate-600">
-            Buy paid domains in the owner&apos;s name on Cloudflare (cheapest renewal), update DNS, connect to Vercel, then mark active.
+            Buy paid domains in the owner&apos;s name at Cloudflare (cheapest renewal), update DNS, connect to Vercel, then mark active. Each order shows whether it is for a stall, a store or a website.
           </p>
         </div>
         <button
@@ -369,6 +380,7 @@ export function AdminDomainsPanel({
             const canMarkPurchased = ord.status === "domain_upgrade_needed";
             const canConnect =
               ord.status === "purchased_dns_pending" || ord.status === "connecting";
+            const canMarkRenewed = ord.renewal_due === true && ["purchased_dns_pending", "connecting", "active"].includes(ord.status);
             const canMarkActive =
               ord.status === "purchased_dns_pending" || ord.status === "connecting";
             const canRefund =
@@ -400,6 +412,12 @@ export function AdminDomainsPanel({
                         className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${meta.badgeClass}`}
                       >
                         {meta.label}
+                      </span>
+                      <span
+                        className="rounded-full border border-slate-300 bg-white px-2.5 py-0.5 text-xs font-semibold capitalize text-slate-800"
+                        data-testid="domain-lane"
+                      >
+                        {ord.lane ?? "stall"}
                       </span>
                       {ord.renewal_due ? (
                         <span className="rounded-full border border-orange-300 bg-orange-50 px-2.5 py-0.5 text-xs font-semibold text-orange-900">
@@ -474,7 +492,7 @@ export function AdminDomainsPanel({
                   <p className="text-xs text-slate-600">Note: {ord.admin_note}</p>
                 ) : null}
 
-                {canMarkPurchased || canConnect || canMarkActive || canRefund ? (
+                {canMarkPurchased || canConnect || canMarkActive || canRefund || canMarkRenewed ? (
                   <div className="flex flex-wrap gap-2 pt-1">
                     {canMarkPurchased ? (
                       <button
@@ -521,6 +539,22 @@ export function AdminDomainsPanel({
                           <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                         )}
                         <span>Mark active</span>
+                      </button>
+                    ) : null}
+
+                    {canMarkRenewed ? (
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => void runAction(ord, "mark_renewed")}
+                        className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-orange-300 bg-orange-50 px-3.5 text-sm font-semibold text-orange-900 hover:bg-orange-100 disabled:opacity-50"
+                      >
+                        {busyKey === `${ord.id}:mark_renewed` ? (
+                          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                        ) : (
+                          <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                        )}
+                        <span>Mark renewed</span>
                       </button>
                     ) : null}
 

@@ -38,11 +38,11 @@ export async function realPurchaseDeps(admin: SupabaseClient, actorId: string): 
     },
     alertAdmin: async (kind, order) => {
       const { stallName } = await ownerOf(order);
-      await emailAdminDomainAlert(kind, order, stallName);
+      return emailAdminDomainAlert(kind, order, stallName);
     },
     remindOwner: async (order) => {
       const { email, stallName } = await ownerOf(order);
-      await emailDomainRenewalReminder(order, email, stallName);
+      return emailDomainRenewalReminder(order, email, stallName);
     },
   };
 }

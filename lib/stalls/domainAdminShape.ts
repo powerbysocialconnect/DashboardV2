@@ -34,6 +34,7 @@ const ACTION_MAP: Record<string, DomainAdminAction> = {
   check: "check",
   cannot_register_refund: "cannot_register",
   cannot_register: "cannot_register",
+  mark_renewed: "mark_renewed",
 };
 
 export function parseAdminAction(v: unknown): DomainAdminAction | null {
@@ -45,6 +46,7 @@ export function adminOrderJson(o: AdminDomainOrderRow) {
   return {
     id: o.orderId,
     store_id: o.stall.id,
+    lane: o.lane,
     stall_name: o.stall.name,
     stall_subdomain: o.stall.subdomain,
     owner_name: c ? `${c.firstName} ${c.lastName}`.trim() : null,

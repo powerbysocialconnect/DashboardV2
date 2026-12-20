@@ -9,8 +9,8 @@ import { purchaseFail } from "@/lib/stalls/domainPurchaseRoute";
 import { DomainServiceError } from "@/lib/domains/service";
 
 const MESSAGES: Record<string, string> = {
-  mark_purchased: "Marked as purchased. Now connect it to the stall.",
-  connect: "Connected to the stall. It goes live when the domain address works.",
+  mark_purchased: "Marked as purchased. Now connect it.",
+  connect: "Connected. It goes live when the domain address works.",
   check: "Checked.",
   cannot_register: "Refunded in full and the owner is told.",
 };

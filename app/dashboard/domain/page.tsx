@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DomainPurchase } from "@/components/dashboard/DomainPurchase";
-import { StallDomainBuyCard } from "@/components/stalls/StallDomainBuyCard";
+import { StallDomainBuyCard, type DomainLane, type DomainOrderStatus } from "@/components/stalls/StallDomainBuyCard";
 import "@/components/stalls/stall-dashboard.css";
 import { DOMAIN_PRICE_GBP, type DomainOffer } from "@/lib/domains/purchase";
 import { Badge } from "@/components/ui/badge";
@@ -106,6 +106,40 @@ export default function DomainPage() {
   const [justPaid, setJustPaid] = useState(false);
   const [paymentDelayed, setPaymentDelayed] = useState(false);
 
+  // New self-serve manual-fulfilment domain buying state (all lanes).
+  const [domainBuy, setDomainBuy] = useState<{
+    lane: DomainLane;
+    allowed: boolean;
+    message?: string;
+    upgradeUrl?: string;
+    purchaseAvailable: boolean;
+    orders: DomainOrderStatus[];
+  } | null>(null);
+
+  const loadDomainBuy = useCallback(async (storeId: string) => {
+    try {
+      const res = await fetch(
+        `/api/dashboard/stores/${encodeURIComponent(storeId)}/stall-domains`,
+        { cache: "no-store" }
+      );
+      if (!res.ok) return;
+      const data = await res.json();
+      setDomainBuy({
+        lane:
+          data.lane === "website" || data.lane === "stall" || data.lane === "store"
+            ? data.lane
+            : "store",
+        allowed: Boolean(data.allowed),
+        message: typeof data.message === "string" ? data.message : undefined,
+        upgradeUrl: typeof data.upgradeUrl === "string" ? data.upgradeUrl : undefined,
+        purchaseAvailable: Boolean(data.purchaseAvailable),
+        orders: Array.isArray(data.orders) ? (data.orders as DomainOrderStatus[]) : [],
+      });
+    } catch {
+      // leave hidden on network failure
+    }
+  }, []);
+
   const loadOffer = useCallback(async (storeId: string) => {
     try {
       const res = await fetch(`/api/dashboard/domains/purchase?storeId=${encodeURIComponent(storeId)}`, {
@@ -154,7 +188,11 @@ export default function DomainPage() {
       }
 
       setStore(storeData as Store);
-      await Promise.all([loadDomains(storeData.id), loadOffer(storeData.id)]);
+      await Promise.all([
+        loadDomains(storeData.id),
+        loadOffer(storeData.id),
+        loadDomainBuy(storeData.id),
+      ]);
       setLoading(false);
 
       // Returning from Stripe checkout.
@@ -166,7 +204,7 @@ export default function DomainPage() {
       }
     }
     init();
-  }, [supabase, loadDomains, loadOffer]);
+  }, [supabase, loadDomains, loadOffer, loadDomainBuy]);
 
   // The payment is recorded by a Stripe webhook, which can land a few seconds after the redirect.
   const awaitingPaymentRecord = justPaid && offer?.state !== "requested" && offer?.state !== "awaiting_name";
@@ -783,23 +821,46 @@ export default function DomainPage() {
                 </div>
               )}
 
-              {store && !paidPending && !justPaid && (
-                <StallDomainBuyCard
-                  baseUrl={`/api/dashboard/stores/${store.id}/stall-domains`}
-                  lane={w.site === "website" ? "website" : "store"}
-                  purchaseAvailable={true}
-                  onFocusConnect={(prefill) => {
-                    setSetupMode("self");
-                    if (prefill) setDomainInput(prefill);
-                    requestAnimationFrame(() => {
-                      const el = document.getElementById("custom-domain-input");
-                      el?.focus();
-                      el?.scrollIntoView({ behavior: "smooth", block: "center" });
-                    });
-                  }}
-                  onChanged={() => loadDomains(store.id)}
-                />
-              )}
+              {store &&
+                !paidPending &&
+                !justPaid &&
+                domainBuy?.purchaseAvailable &&
+                (domainBuy.allowed ? (
+                  <StallDomainBuyCard
+                    baseUrl={`/api/dashboard/stores/${store.id}/stall-domains`}
+                    lane={domainBuy.lane}
+                    purchaseAvailable={domainBuy.purchaseAvailable}
+                    orders={domainBuy.orders}
+                    onFocusConnect={(prefill) => {
+                      setSetupMode("self");
+                      if (prefill) setDomainInput(prefill);
+                      requestAnimationFrame(() => {
+                        const el = document.getElementById("custom-domain-input");
+                        el?.focus();
+                        el?.scrollIntoView({ behavior: "smooth", block: "center" });
+                      });
+                    }}
+                    onChanged={() =>
+                      Promise.all([loadDomains(store.id), loadDomainBuy(store.id)]).then(() => {})
+                    }
+                  />
+                ) : (
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-lg border bg-muted/40 p-5">
+                    <div className="flex items-start gap-3">
+                      <Lock className="h-5 w-5 text-muted-foreground mt-0.5 shrink-0" />
+                      <div>
+                        <p className="font-medium text-sm">Buy a new domain</p>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          {domainBuy.message ||
+                            "Upgrade your plan to buy and connect a custom domain."}
+                        </p>
+                      </div>
+                    </div>
+                    <Button asChild size="sm" className="shrink-0">
+                      <Link href={domainBuy.upgradeUrl || "/dashboard/billing"}>Upgrade</Link>
+                    </Button>
+                  </div>
+                ))}
             </>
           )}
           <DomainTroubleshooting />

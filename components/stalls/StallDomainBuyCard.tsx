@@ -163,8 +163,9 @@ export function StallDomainBuyCard({
   onFocusConnect,
   onChanged,
 }: {
+  /** "stall", "store" or "website": the words used for the owner's own thing. */
+  lane?: "stall" | "store" | "website";
   baseUrl: string;
-  lane?: DomainLane;
   purchaseAvailable: boolean;
   orders?: DomainOrderStatus[];
   activeOrderId?: string | null;

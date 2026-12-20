@@ -130,11 +130,6 @@ export function registrarMode(env: Record<string, string | undefined> = process.
   return "off";
 }
 
-/** Buying is on when payments work. Registering is by hand unless the automatic switch below is on. */
-export function stallDomainPurchaseAvailable(env: Record<string, string | undefined> = process.env): boolean {
-  return Boolean(env.STRIPE_SECRET_KEY);
-}
-
 /** Automatic registration after payment: off unless STALL_AUTO_DOMAIN_BUY=1 and a registrar is usable. */
 export function autoBuyEnabled(env: Record<string, string | undefined> = process.env): boolean {
   return env.STALL_AUTO_DOMAIN_BUY === "1" && registrarMode(env) !== "off";

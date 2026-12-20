@@ -1,0 +1,167 @@
+/* The frame around the demo stall. Neutral on purpose: the stall inside keeps its own theme colours. */
+.pc-demo {
+  --demo-ink: #17171a;
+  --demo-ink-2: #2a2a30;
+  --demo-paper: #fbfaf7;
+  --demo-line: rgba(255, 255, 255, 0.16);
+  --demo-accent: #ffd84d;
+  position: relative;
+}
+
+.pc-demo-bar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  background: var(--demo-ink);
+  color: var(--demo-paper);
+  border-bottom: 1px solid var(--demo-line);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.pc-demo-bar-label {
+  display: none;
+  flex: none;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+
+.pc-demo-themes {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x proximity;
+  flex: 1;
+  min-width: 0;
+}
+.pc-demo-themes::-webkit-scrollbar {
+  display: none;
+}
+.pc-demo-themes li {
+  flex: none;
+  scroll-snap-align: start;
+}
+
+.pc-demo-theme {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--demo-line);
+  color: var(--demo-paper);
+  background: transparent;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.pc-demo-theme:hover {
+  background: var(--demo-ink-2);
+}
+.pc-demo-theme[aria-current="page"] {
+  background: var(--demo-paper);
+  color: var(--demo-ink);
+  border-color: var(--demo-paper);
+}
+.pc-demo-theme:focus-visible,
+.pc-demo-cta-btn:focus-visible {
+  outline: 3px solid var(--demo-accent);
+  outline-offset: 2px;
+}
+
+.pc-demo-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: var(--demo-accent);
+  color: var(--demo-ink);
+}
+.pc-demo-theme[data-tier="free"] .pc-demo-chip {
+  background: #b9f0c9;
+}
+.pc-demo-theme[data-tier="pro"] .pc-demo-chip {
+  background: #f3c1ff;
+}
+
+.pc-demo-spacer {
+  height: 96px;
+}
+
+.pc-demo-cta {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+  background: var(--demo-ink);
+  color: var(--demo-paper);
+  border-top: 1px solid var(--demo-line);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.pc-demo-cta p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.3;
+  text-align: center;
+}
+.pc-demo-cta-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: 999px;
+  background: var(--demo-accent);
+  color: var(--demo-ink);
+  font-size: 16px;
+  font-weight: 800;
+  text-decoration: none;
+}
+.pc-demo-cta-btn:hover {
+  filter: brightness(1.05);
+}
+
+@media (min-width: 768px) {
+  .pc-demo-bar {
+    padding: 8px 24px;
+  }
+  .pc-demo-bar-label {
+    display: block;
+  }
+  .pc-demo-spacer {
+    height: 72px;
+  }
+  .pc-demo-cta {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+  }
+  .pc-demo-cta p {
+    font-size: 15px;
+  }
+}

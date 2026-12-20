@@ -19,6 +19,8 @@ export interface StallContextValue {
   isPreview: boolean;
   /** Example content is on show: a preview, or a stall without its first item. */
   isSample: boolean;
+  /** The public "try a demo stall" pages: Checkout, Message seller, Make an offer and Share only show a note. */
+  isDemo: boolean;
   hideBranding: boolean;
   reportLabel: string;
   /** Optional decorative mascot image rendered in the cart drawer header. */
@@ -81,6 +83,9 @@ function readCart(key: string): StallCartItem[] {
 
 const atMost = (item: StallCartItem, quantity: number) =>
   Math.max(1, Math.min(quantity, item.oneOfOne ? 1 : item.stock ?? 99));
+
+/** What the demo stall says when a button that would really act is pressed. */
+export const DEMO_STALL_NOTE = "This is a demo stall. Nothing is sent or charged here.";
 
 /** The buyer's postage choice, kept like the cart so it survives a page change. */
 export function useStallPostageChoice(storageKey: string | null) {

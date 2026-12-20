@@ -10,7 +10,7 @@ import {
   poundsToPence,
 } from "@/lib/stalls/pricing";
 import { computeCartPostageMinor } from "@/lib/stalls/shipping";
-import { useStall } from "./StallContext";
+import { DEMO_STALL_NOTE, useStall } from "./StallContext";
 import { LookbookCartBody } from "./StallLookbook";
 import { StallIcon } from "./StallIcons";
 import { StallPhoto } from "./StallParts";
@@ -39,7 +39,7 @@ export function StallCartDrawer() {
 }
 
 function OpenCartDrawer() {
-  const { cart, name: stallName, look, cartMascot, lookbook, allInCart, postage, stall, isPreview, isSample } = useStall();
+  const { cart, name: stallName, look, cartMascot, lookbook, allInCart, postage, stall, isPreview, isSample, isDemo } = useStall();
   const { items } = cart;
   const iconSet = look.iconSet;
   const currency = normalizeStallCurrency(stall?.currency);
@@ -119,7 +119,7 @@ function OpenCartDrawer() {
   async function startCheckout() {
     setCheckoutMessage("");
     if (isPreview || isSample || !stall?.subdomain) {
-      setCheckoutMessage("This is a sample preview. Checkout opens on live stalls.");
+      setCheckoutMessage(isDemo ? DEMO_STALL_NOTE : "This is a sample preview. Checkout opens on live stalls.");
       return;
     }
     if (!stall.checkoutReady) {

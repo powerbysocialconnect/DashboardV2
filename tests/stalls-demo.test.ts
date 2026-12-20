@@ -1,0 +1,78 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import {
+  DEMO_DEFAULT_THEME,
+  buildDemoStore,
+  demoHref,
+  listDemoThemes,
+  resolveDemoTheme,
+  stallThemeTier,
+} from "../lib/stalls/demoStall";
+import { getAllThemes } from "../lib/themes/registry";
+import { getThemeLane } from "../lib/billing/plans";
+
+test("tier chip: the plan a theme comes with at no extra cost", () => {
+  assert.equal(stallThemeTier({ minPlan: "Stall Basic" }), "Free");
+  assert.equal(stallThemeTier({ minPlan: "Basic", pricePence: 0 }), "Free");
+  assert.equal(stallThemeTier({ minPlan: "Stall Basic", pricePence: 299, freeOnPlans: ["stall-plus", "stall-pro"] }), "Plus");
+  assert.equal(stallThemeTier({ minPlan: "Stall Plus", pricePence: 299, freeOnPlans: ["stall-plus", "stall-pro"] }), "Plus");
+  assert.equal(stallThemeTier({ minPlan: "Stall Pro", freeOnPlans: ["stall-pro"] }), "Pro");
+  assert.equal(stallThemeTier({ minPlan: "Stall Pro" }), "Pro");
+  assert.equal(stallThemeTier({ minPlan: "Stall Plus" }), "Plus");
+});
+
+test("the switcher lists every registered Stall theme and nothing else, the default first", () => {
+  const list = listDemoThemes();
+  const stallCodes = getAllThemes()
+    .filter((t) => getThemeLane(t.code, t.websiteOnly, t.stallOnly) === "stall")
+    .map((t) => t.code)
+    .sort();
+  assert.deepEqual(list.map((t) => t.code).sort(), stallCodes);
+  assert.ok(list.length >= 1);
+  assert.equal(list[0].code, DEMO_DEFAULT_THEME);
+  for (const t of list) assert.ok(["Free", "Plus", "Pro"].includes(t.tier));
+});
+
+test("store and website themes and unknown codes are not demo stalls", () => {
+  assert.equal(resolveDemoTheme("core"), null);
+  assert.equal(resolveDemoTheme("beauty-klub"), null);
+  assert.equal(resolveDemoTheme("nope"), null);
+  assert.equal(resolveDemoTheme(undefined)?.code, DEMO_DEFAULT_THEME);
+});
+
+test("the demo store has no stall rows behind it and keeps links on the demo pages", () => {
+  const store = buildDemoStore("replay-rack") as Record<string, unknown>;
+  assert.equal(store.stall, undefined);
+  assert.equal(store.stallDemoBase, "/stalls/replay-rack");
+  assert.equal(buildDemoStore(DEMO_DEFAULT_THEME).stallDemoBase, "/stalls");
+  assert.equal(demoHref("static-fm"), "/stalls/static-fm");
+});
+
+test("demo pages are noindex, need no login and touch no database", () => {
+  for (const f of ["app/stalls/page.tsx", "app/stalls/[theme]/page.tsx"]) {
+    const src = readFileSync(f, "utf8");
+    assert.match(src, /index: false/);
+    assert.doesNotMatch(src, /supabase|getUser|redirect\(/i);
+  }
+  for (const f of ["components/stalls/demo/DemoStallView.tsx", "components/stalls/demo/DemoStallClient.tsx", "lib/stalls/demoStall.ts"]) {
+    assert.doesNotMatch(readFileSync(f, "utf8"), /supabase|fetch\(|stripe/i);
+  }
+  assert.match(readFileSync("components/stalls/demo/DemoStallShell.tsx", "utf8"), /href="\/register"/);
+  assert.match(readFileSync("components/stalls/demo/DemoStallView.tsx", "utf8"), /hideBranding: false/);
+});
+
+test("the demos host is a reserved platform subdomain, not a store lookup", () => {
+  const src = readFileSync("proxy.ts", "utf8");
+  const block = src.match(/PLATFORM_RESERVED_SUBDOMAINS = new Set\(\[([\s\S]*?)\]\)/);
+  assert.ok(block);
+  assert.match(block[1], /"demos"/);
+});
+
+test("a Plus theme chip reads Plus / Pro; Free and Pro keep their name", () => {
+  const byCode = new Map(listDemoThemes().map((t) => [t.code, t]));
+  assert.equal(byCode.get("mochi-cat")?.tierLabel, "Plus / Pro");
+  for (const t of byCode.values()) {
+    assert.equal(t.tierLabel, t.tier === "Plus" ? "Plus / Pro" : t.tier);
+  }
+});

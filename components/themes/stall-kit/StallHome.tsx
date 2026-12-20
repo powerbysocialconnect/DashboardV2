@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import type { StallItemData } from "@/lib/stalls/item";
 import { sanitizeHex } from "@/lib/stalls/social";
-import { useStall } from "./StallContext";
+import { DEMO_STALL_NOTE, useStall } from "./StallContext";
 import { StallContactSheet } from "./StallContactSheet";
 import { StallEmbed } from "./StallEmbed";
 import { StallArrowRight, StallIcon } from "./StallIcons";
@@ -79,7 +79,7 @@ interface CardItem {
 }
 
 export function StallHome({ preset, items, sec, order, pick, link, itemHref, sampleHref }: StallHomeProps) {
-  const { look, stall, name, location, isPreview, isSample, reportLabel, sectionStyle, lookbook, headerNav, sidebarCategories } = useStall();
+  const { look, stall, name, location, isPreview, isSample, isDemo, reportLabel, sectionStyle, lookbook, headerNav, sidebarCategories } = useStall();
   const { sample } = preset;
   const icons = look.iconSet;
   const [category, setCategory] = useState("All");
@@ -124,6 +124,7 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
   };
 
   async function copyLink(place: string) {
+    if (isDemo) return setNotice({ place, text: DEMO_STALL_NOTE });
     try {
       await navigator.clipboard.writeText(address);
       setNotice({ place, text: "Link copied." });
@@ -133,6 +134,7 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
   }
 
   async function shareStall() {
+    if (isDemo) return setNotice({ place: "profile", text: DEMO_STALL_NOTE });
     if (typeof navigator.share !== "function") return copyLink("profile");
     try {
       await navigator.share({ title: name, url: address });
@@ -329,7 +331,7 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
             <button
               type="button"
               className="pc-stall-btn is-primary"
-              onClick={() => setMessaging(true)}
+              onClick={() => (isDemo ? setNotice({ place: "profile", text: DEMO_STALL_NOTE }) : setMessaging(true))}
             >
               <StallIcon set={icons} name="message" />
               <span>{str(s.messageButtonLabel) || "Message seller"}</span>

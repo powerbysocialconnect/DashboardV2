@@ -103,6 +103,8 @@ function StallInner({ preset, look, props }: StallInnerProps) {
   const { sections, subdomain } = useStorefront();
   const isPreview = Boolean(props.isPreview);
   const store = (props.store ?? {}) as unknown as Record<string, unknown>;
+  // The public demo pages (/stalls/<theme>) set this to their own path, so links stay on the demo.
+  const demoBase = typeof store.stallDemoBase === "string" && store.stallDemoBase.startsWith("/") ? store.stallDemoBase : null;
   const stall = (store.stall ?? null) as PublicStallInfo | null;
   const { sample } = preset;
 
@@ -141,7 +143,7 @@ function StallInner({ preset, look, props }: StallInnerProps) {
     if (view) params.set("pf", view);
     if (id) params.set("item", id);
     const query = params.toString();
-    return `/theme-preview/${preset.code}${query ? `?${query}` : ""}`;
+    return `${demoBase ?? `/theme-preview/${preset.code}`}${query ? `?${query}` : ""}`;
   };
   const itemHref = (item: StallItemData) =>
     isPreview ? previewHref("product", item.id) : buildLink(productPath({ id: item.id, handle: item.handle }));
@@ -163,6 +165,7 @@ function StallInner({ preset, look, props }: StallInnerProps) {
     homeHref: isPreview ? previewHref("") : buildLink("/"),
     isPreview,
     isSample,
+    isDemo: demoBase !== null,
     hideBranding: sec("footer").hideBranding === true && (stall ? stall.canHideBranding : true),
     reportLabel: str(sec("footer").reportLabel) || "Report stall",
     cartMascot: preset.cartMascot,

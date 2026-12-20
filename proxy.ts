@@ -23,6 +23,8 @@ const PLATFORM_RESERVED_SUBDOMAINS = new Set([
   "dashboard",
   "api",
   "app",
+  // Public demo stall host (serves app/stalls, not a store lookup).
+  "demos",
 ]);
 
 function isPlatformControlPlaneHost(host: string, rootDomain: string): boolean {

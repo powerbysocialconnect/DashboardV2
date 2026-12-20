@@ -252,7 +252,7 @@ const sneakerFlareTheme = createStallThemeDefinition(SNEAKER_FLARE_PRESET);
 const gridToken = sneakerFlareTheme.editableTokens?.find((t) => t.key === "gridColumns");
 if (gridToken) gridToken.defaultValue = "4";
 const cornersToken = sneakerFlareTheme.editableTokens?.find((t) => t.key === "corners");
-if (cornersToken) cornersToken.defaultValue = "12px";
+if (cornersToken) cornersToken.defaultValue = "medium";
 
 export const theme = sneakerFlareTheme;
 export default sneakerFlareTheme;

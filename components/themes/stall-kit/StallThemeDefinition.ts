@@ -557,9 +557,9 @@ export function createStallThemeDefinition(opts: StallThemePresetOptions): Theme
             { key: "sold", label: "Sold", type: "boolean", defaultValue: false },
             text("size", "Size", ""),
             text("condition", "Condition", ""),
+            { key: "postage", label: "Postage (£)", type: "number", defaultValue: opts.sample.pinnedPostage, min: 0, step: 0.01 },
             ...(opts.lookbook
               ? [
-                  { key: "postage", label: "Postage (£)", type: "number" as const, defaultValue: opts.sample.pinnedPostage, min: 0, step: 0.01 },
                   text("ref", "Reference line", ""),
                   text("tag", "Photo tag", ""),
                   img("altImage", "Second photo", ""),

@@ -7,7 +7,6 @@ import {
   AlertTriangle,
   CheckCircle2,
   Download,
-  Filter,
   Gift,
   Infinity as InfinityIcon,
   Lock,
@@ -19,6 +18,10 @@ import {
   Wrench,
 } from "lucide-react";
 import { StallSheet } from "@/components/stalls/StallSheet";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
 import { STALL_REPORT_REASONS } from "@/lib/stalls/moderation";
 import { getStallPlanLimits, type StallPlanTier } from "@/lib/stalls/plans";
 import "@/components/stalls/stall-dashboard.css";
@@ -143,7 +146,6 @@ export default function AdminStallsPage() {
   const [tab, setTab] = useState<TabKey>("stalls");
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<FilterKey>("all");
-  const [filterSheetOpen, setFilterSheetOpen] = useState(false);
 
   const [stalls, setStalls] = useState<AdminStallRow[]>([]);
   const [reports, setReports] = useState<AdminReportRow[]>([]);
@@ -481,18 +483,19 @@ export default function AdminStallsPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-5 overflow-x-hidden pb-12">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Stalls</h1>
-          <p className="text-sm text-muted-foreground">
-            Moderation, buyer reports, gifted plans, and DAC7 / UK DPR exports.
-          </p>
-        </div>
-      </header>
+    <div className="w-full space-y-6 overflow-x-hidden pb-12">
+      <div>
+        <h1 className="text-3xl font-bold tracking-tight">Stalls</h1>
+        <p className="text-muted-foreground">
+          Moderation, buyer reports, gifted plans, and DAC7 / UK DPR exports
+        </p>
+      </div>
 
-      {/* Phone-first horizontal scrollable tab strip with 44px tap targets */}
-      <nav aria-label="Stalls admin sections" className="flex gap-2 overflow-x-auto pb-1">
+      {/* Same segmented tabs as the rest of admin; scrolls sideways on phones */}
+      <nav
+        aria-label="Stalls admin sections"
+        className="flex max-w-full gap-1 overflow-x-auto rounded-md bg-muted p-1 text-muted-foreground sm:inline-flex"
+      >
         {(
           [
             { key: "stalls", label: `Stalls (${stalls.length})` },
@@ -510,10 +513,10 @@ export default function AdminStallsPage() {
               type="button"
               aria-current={isActive ? "page" : undefined}
               onClick={() => setTab(item.key)}
-              className={`min-h-[44px] shrink-0 rounded-md border px-4 text-sm font-semibold ${
+              className={`min-h-[40px] shrink-0 whitespace-nowrap rounded-sm px-3 text-sm font-medium transition-all ${
                 isActive
-                  ? "border-slate-900 bg-slate-900 text-white"
-                  : "border-slate-300 bg-white text-slate-800 hover:bg-slate-50"
+                  ? "bg-background text-foreground shadow-sm"
+                  : "hover:text-foreground"
               }`}
             >
               {item.label}
@@ -523,81 +526,82 @@ export default function AdminStallsPage() {
       </nav>
 
       {error ? (
-        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+        <div role="alert" className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
           {error}
         </div>
       ) : null}
       {notice ? (
-        <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+        <div role="status" className="rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
           {notice}
         </div>
       ) : null}
 
       {tab === "stalls" ? (
-        <section className="space-y-4">
-          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-            <div className="flex flex-1 items-center gap-2">
-              <div className="relative flex-1">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
-                <input
-                  type="search"
-                  inputMode="search"
-                  autoComplete="off"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search stalls"
-                  aria-label="Search stalls"
-                  className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-base text-slate-900 placeholder:text-slate-400"
-                />
+        <section className="space-y-6">
+          <Card>
+            <CardContent className="pt-6">
+              <div className="flex flex-col gap-4 sm:flex-row">
+                <div className="relative flex-1">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                  <Input
+                    type="search"
+                    inputMode="search"
+                    autoComplete="off"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Search stalls or emails..."
+                    aria-label="Search stalls"
+                    className="min-h-[44px] pl-9"
+                  />
+                </div>
+                <Select value={filter} onValueChange={(v) => setFilter(v as FilterKey)}>
+                  <SelectTrigger className="min-h-[44px] w-full sm:w-[200px]" aria-label="Filter stalls">
+                    <SelectValue placeholder="All stalls" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {FILTER_OPTIONS.map((f) => (
+                      <SelectItem key={f.key} value={f.key}>
+                        {f.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
-              <button
-                type="button"
-                onClick={() => setFilterSheetOpen(true)}
-                className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-semibold text-slate-800 md:hidden"
-              >
-                <Filter className="h-4 w-4" aria-hidden="true" />
-                <span>{FILTER_OPTIONS.find((f) => f.key === filter)?.label || "Filters"}</span>
-              </button>
-            </div>
+            </CardContent>
+          </Card>
 
-            <div className="hidden flex-wrap gap-1.5 md:flex">
-              {FILTER_OPTIONS.map((f) => (
-                <button
-                  key={f.key}
-                  type="button"
-                  onClick={() => setFilter(f.key)}
-                  className={`min-h-[44px] rounded-md px-3.5 text-sm font-medium ${
-                    filter === f.key
-                      ? "bg-slate-900 text-white"
-                      : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-                  }`}
-                >
-                  {f.label}
-                </button>
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-lg">
+                {loading ? "Stalls" : `${stalls.length} ${stalls.length === 1 ? "stall" : "stalls"}`}
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+          {loading ? (
+            <div className="space-y-3" aria-busy="true" aria-label="Loading stalls">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <Skeleton key={i} className="h-12 w-full" />
               ))}
             </div>
-          </div>
-
-          {loading ? (
-            <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500">
-              Loading stalls...
-            </div>
           ) : stalls.length === 0 ? (
-            <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500">
-              No stalls match this filter.
+            <div className="py-12 text-center">
+              <p className="text-lg font-medium text-muted-foreground">No stalls found</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {search || filter !== "all" ? "Try another search or filter." : "Stalls show up here once sellers open them."}
+              </p>
             </div>
           ) : (
             <>
               {/* Desktop table */}
-              <div className="hidden overflow-x-auto rounded-xl border border-slate-200 bg-white md:block">
+              <div className="hidden overflow-x-auto rounded-md border md:block">
                 <table className="w-full border-collapse text-left text-sm">
                   <thead>
-                    <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                      <th className="px-4 py-3">Stall</th>
-                      <th className="px-4 py-3">Plan</th>
-                      <th className="px-4 py-3">Status &amp; Flags</th>
-                      <th className="px-4 py-3">Items / Reports</th>
-                      <th className="px-4 py-3 text-right">Actions</th>
+                    <tr className="border-b text-sm text-muted-foreground">
+                      <th className="h-12 px-4 font-medium">Stall</th>
+                      <th className="h-12 px-4 font-medium">Plan</th>
+                      <th className="h-12 px-4 font-medium">Status &amp; flags</th>
+                      <th className="h-12 px-4 font-medium">Items / reports</th>
+                      <th className="h-12 px-4 text-right font-medium">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -606,7 +610,7 @@ export default function AdminStallsPage() {
                       const isClosed = !s.stall_open || s.stall_paused || Boolean(s.stall_closed_at);
                       const isGifted = s.plan_source === "admin_gift";
                       return (
-                        <tr key={s.id} className="hover:bg-slate-50/70">
+                        <tr key={s.id} className="transition-colors hover:bg-muted/50">
                           <td className="px-4 py-3">
                             <div className="font-semibold text-slate-900">{s.name}</div>
                             <div className="text-xs text-slate-500">
@@ -783,7 +787,7 @@ export default function AdminStallsPage() {
                   const isClosed = !s.stall_open || s.stall_paused || Boolean(s.stall_closed_at);
                   const isGifted = s.plan_source === "admin_gift";
                   return (
-                    <article key={s.id} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
+                    <article key={s.id} className="space-y-3 rounded-lg border border-slate-200 bg-white p-4">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <h2 className="truncate text-base font-bold text-slate-900">{s.name}</h2>
@@ -892,21 +896,21 @@ export default function AdminStallsPage() {
                         <button
                           type="button"
                           onClick={() => openPlanPicker(s)}
-                          className="min-h-[44px] rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800"
+                          className="min-h-[44px] rounded-md border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800"
                         >
                           Gift plan
                         </button>
                         <button
                           type="button"
                           onClick={() => openUnlimited(s)}
-                          className="min-h-[44px] rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800"
+                          className="min-h-[44px] rounded-md border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800"
                         >
                           Unlimited items
                         </button>
                         <button
                           type="button"
                           onClick={() => openBuyerProtection(s)}
-                          className="min-h-[44px] rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800"
+                          className="min-h-[44px] rounded-md border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800"
                         >
                           Buyer Protection
                         </button>
@@ -917,7 +921,7 @@ export default function AdminStallsPage() {
                               setModReason("");
                               setModTarget({ storeId: s.id, stallName: s.name, action: "reopen" });
                             }}
-                            className="min-h-[44px] rounded-xl bg-emerald-600 px-3 text-sm font-semibold text-white"
+                            className="min-h-[44px] rounded-md bg-emerald-600 px-3 text-sm font-semibold text-white"
                           >
                             Reopen
                           </button>
@@ -928,7 +932,7 @@ export default function AdminStallsPage() {
                               setModReason("");
                               setModTarget({ storeId: s.id, stallName: s.name, action: "close" });
                             }}
-                            className="min-h-[44px] rounded-xl bg-red-600 px-3 text-sm font-semibold text-white"
+                            className="min-h-[44px] rounded-md bg-red-600 px-3 text-sm font-semibold text-white"
                           >
                             Close stall
                           </button>
@@ -940,18 +944,20 @@ export default function AdminStallsPage() {
               </div>
             </>
           )}
+            </CardContent>
+          </Card>
         </section>
       ) : null}
 
       {tab === "reports" ? (
         <section className="space-y-3">
           {reports.length === 0 ? (
-            <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500">
+            <div className="rounded-md border border-slate-200 bg-white p-6 text-sm text-slate-500">
               No buyer or seller reports yet.
             </div>
           ) : (
             reports.map((r) => (
-              <article key={r.id} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
+              <article key={r.id} className="space-y-3 rounded-lg border border-slate-200 bg-white p-4">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -998,7 +1004,7 @@ export default function AdminStallsPage() {
                           href={url}
                           target="_blank"
                           rel="noreferrer"
-                          className="block h-16 w-16 overflow-hidden rounded-xl border border-slate-200 bg-slate-100"
+                          className="block h-16 w-16 overflow-hidden rounded-md border border-slate-200 bg-slate-100"
                         >
                           <img
                             src={url}
@@ -1019,7 +1025,7 @@ export default function AdminStallsPage() {
                         setModReason("");
                         setModTarget({ storeId: r.store_id, stallName: r.stall_name, action: "warn", reportId: r.id });
                       }}
-                      className="min-h-[44px] rounded-xl border border-slate-200 px-3 text-sm font-semibold text-slate-800"
+                      className="min-h-[44px] rounded-md border border-slate-200 px-3 text-sm font-semibold text-slate-800"
                     >
                       Warn
                     </button>
@@ -1037,7 +1043,7 @@ export default function AdminStallsPage() {
                             productTitle: r.product_title,
                           });
                         }}
-                        className="min-h-[44px] rounded-xl border border-slate-200 px-3 text-sm font-semibold text-slate-800"
+                        className="min-h-[44px] rounded-md border border-slate-200 px-3 text-sm font-semibold text-slate-800"
                       >
                         Hide item
                       </button>
@@ -1053,7 +1059,7 @@ export default function AdminStallsPage() {
                           reportId: r.id,
                         });
                       }}
-                      className="min-h-[44px] rounded-xl border border-amber-300 bg-amber-50 px-3 text-sm font-semibold text-amber-900"
+                      className="min-h-[44px] rounded-md border border-amber-300 bg-amber-50 px-3 text-sm font-semibold text-amber-900"
                     >
                       Freeze payouts
                     </button>
@@ -1063,7 +1069,7 @@ export default function AdminStallsPage() {
                         setModReason("");
                         setModTarget({ storeId: r.store_id, stallName: r.stall_name, action: "pause", reportId: r.id });
                       }}
-                      className="min-h-[44px] rounded-xl border border-slate-200 px-3 text-sm font-semibold text-slate-800"
+                      className="min-h-[44px] rounded-md border border-slate-200 px-3 text-sm font-semibold text-slate-800"
                     >
                       Pause
                     </button>
@@ -1073,7 +1079,7 @@ export default function AdminStallsPage() {
                         setModReason("");
                         setModTarget({ storeId: r.store_id, stallName: r.stall_name, action: "close", reportId: r.id });
                       }}
-                      className="min-h-[44px] rounded-xl bg-red-600 px-3 text-sm font-semibold text-white"
+                      className="min-h-[44px] rounded-md bg-red-600 px-3 text-sm font-semibold text-white"
                     >
                       Close stall
                     </button>
@@ -1088,7 +1094,7 @@ export default function AdminStallsPage() {
                           reportId: r.id,
                         });
                       }}
-                      className="min-h-[44px] rounded-xl border border-slate-200 px-3 text-sm font-medium text-slate-600"
+                      className="min-h-[44px] rounded-md border border-slate-200 px-3 text-sm font-medium text-slate-600"
                     >
                       Dismiss
                     </button>
@@ -1111,12 +1117,12 @@ export default function AdminStallsPage() {
       {tab === "audit" ? (
         <section className="space-y-3">
           {auditLog.length === 0 ? (
-            <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500">
+            <div className="rounded-md border border-slate-200 bg-white p-6 text-sm text-slate-500">
               No admin plan or moderation changes logged yet.
             </div>
           ) : (
             auditLog.map((a) => (
-              <article key={a.id} className="rounded-2xl border border-slate-200 bg-white p-4 text-sm">
+              <article key={a.id} className="rounded-lg border border-slate-200 bg-white p-4 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <strong className="text-slate-900">
                     {a.stall_name} · {a.action.replace(/_/g, " ")}
@@ -1138,7 +1144,7 @@ export default function AdminStallsPage() {
       ) : null}
 
       {tab === "dac7" ? (
-        <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
+        <section className="space-y-4 rounded-lg border border-slate-200 bg-white p-4 sm:p-6">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <h2 className="text-lg font-bold text-slate-900">DAC7 / UK DPR yearly export</h2>
@@ -1151,7 +1157,7 @@ export default function AdminStallsPage() {
                 aria-label="Tax year"
                 value={dac7Year}
                 onChange={(e) => setDac7Year(Number(e.target.value))}
-                className="min-h-[44px] rounded-xl border border-slate-200 bg-white px-3 text-base text-slate-900"
+                className="min-h-[44px] rounded-md border border-slate-200 bg-white px-3 text-base text-slate-900"
               >
                 {[currentYear - 1, currentYear, currentYear + 1].map((y) => (
                   <option key={y} value={y}>
@@ -1161,7 +1167,7 @@ export default function AdminStallsPage() {
               </select>
               <a
                 href={`/api/admin/stalls/dac7-export?year=${dac7Year}&format=csv`}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white hover:bg-slate-800"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-md bg-slate-900 px-4 text-sm font-semibold text-white hover:bg-slate-800"
               >
                 <Download className="h-4 w-4" aria-hidden="true" />
                 <span>Export CSV</span>
@@ -1178,7 +1184,7 @@ export default function AdminStallsPage() {
           ) : (
             <div className="space-y-2">
               {dac7Rows.map((row) => (
-                <div key={row.store_id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50 p-3 text-sm">
+                <div key={row.store_id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-100 bg-slate-50 p-3 text-sm">
                   <div>
                     <strong className="text-slate-900">{row.stall_name}</strong>
                     <div className="text-xs text-slate-500">
@@ -1197,29 +1203,6 @@ export default function AdminStallsPage() {
           )}
         </section>
       ) : null}
-
-      {/* Mobile filter bottom sheet */}
-      <StallSheet open={filterSheetOpen} onClose={() => setFilterSheetOpen(false)} title="Filter stalls">
-        <div className="grid grid-cols-2 gap-2">
-          {FILTER_OPTIONS.map((f) => (
-            <button
-              key={f.key}
-              type="button"
-              onClick={() => {
-                setFilter(f.key);
-                setFilterSheetOpen(false);
-              }}
-              className={`min-h-[44px] rounded-xl px-3 text-sm font-semibold ${
-                filter === f.key
-                  ? "bg-slate-900 text-white"
-                  : "border border-slate-200 bg-white text-slate-800"
-              }`}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
-      </StallSheet>
 
       {/* Admin plan picker sheet */}
       <StallSheet
@@ -1242,7 +1225,7 @@ export default function AdminStallsPage() {
                   key={tier}
                   type="button"
                   onClick={() => setGiftTier(tier)}
-                  className={`min-h-[44px] rounded-xl border px-2.5 text-center text-xs font-semibold sm:text-sm ${
+                  className={`min-h-[44px] rounded-md border px-2.5 text-center text-xs font-semibold sm:text-sm ${
                     giftTier === tier
                       ? "border-slate-900 bg-slate-900 text-white"
                       : "border-slate-200 bg-white text-slate-800"
@@ -1260,7 +1243,7 @@ export default function AdminStallsPage() {
               type="date"
               value={giftUntil}
               onChange={(e) => setGiftUntil(e.target.value)}
-              className="min-h-[44px] w-full rounded-xl border border-slate-200 px-3 text-base text-slate-900"
+              className="min-h-[44px] w-full rounded-md border border-slate-200 px-3 text-base text-slate-900"
             />
           </label>
 
@@ -1271,12 +1254,12 @@ export default function AdminStallsPage() {
               value={giftNote}
               onChange={(e) => setGiftNote(e.target.value)}
               placeholder="e.g. friend"
-              className="min-h-[44px] w-full rounded-xl border border-slate-200 px-3 text-base text-slate-900"
+              className="min-h-[44px] w-full rounded-md border border-slate-200 px-3 text-base text-slate-900"
             />
           </label>
 
           {giftWarnMsg ? (
-            <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+            <div role="alert" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
               {giftWarnMsg}
             </div>
           ) : null}
@@ -1285,7 +1268,7 @@ export default function AdminStallsPage() {
             <button
               type="button"
               onClick={() => setGiftTarget(null)}
-              className="min-h-[44px] rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700"
+              className="min-h-[44px] rounded-md border border-slate-200 px-4 text-sm font-semibold text-slate-700"
             >
               Cancel
             </button>
@@ -1294,7 +1277,7 @@ export default function AdminStallsPage() {
                 type="button"
                 disabled={giftSaving}
                 onClick={() => submitGiftPlan(true)}
-                className="min-h-[44px] rounded-xl bg-amber-600 px-4 text-sm font-semibold text-white"
+                className="min-h-[44px] rounded-md bg-amber-600 px-4 text-sm font-semibold text-white"
               >
                 {giftSaving ? "Saving..." : "Confirm & cancel paid plan"}
               </button>
@@ -1303,7 +1286,7 @@ export default function AdminStallsPage() {
                 type="button"
                 disabled={giftSaving}
                 onClick={() => submitGiftPlan(false)}
-                className="min-h-[44px] rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white"
+                className="min-h-[44px] rounded-md bg-slate-900 px-4 text-sm font-semibold text-white"
               >
                 {giftSaving ? "Saving..." : "Save free plan"}
               </button>
@@ -1329,7 +1312,7 @@ export default function AdminStallsPage() {
               role="switch"
               aria-checked={unlimOn}
               onClick={() => setUnlimOn((v) => !v)}
-              className="flex min-h-[56px] w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 text-left"
+              className="flex min-h-[56px] w-full items-center justify-between gap-3 rounded-md border border-slate-200 bg-white px-4 text-left"
             >
               <span className="flex items-center gap-2 text-sm font-semibold text-slate-900">
                 <InfinityIcon className="h-5 w-5 text-violet-700" aria-hidden="true" />
@@ -1359,7 +1342,7 @@ export default function AdminStallsPage() {
               <button
                 type="button"
                 onClick={() => setUnlimTarget(null)}
-                className="min-h-[44px] rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700"
+                className="min-h-[44px] rounded-md border border-slate-200 px-4 text-sm font-semibold text-slate-700"
               >
                 Cancel
               </button>
@@ -1367,7 +1350,7 @@ export default function AdminStallsPage() {
                 type="button"
                 disabled={unlimSaving || unlimOn === (unlimTarget.unlimited_items === true)}
                 onClick={submitUnlimited}
-                className="min-h-[44px] rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white disabled:opacity-50"
+                className="min-h-[44px] rounded-md bg-slate-900 px-4 text-sm font-semibold text-white disabled:opacity-50"
               >
                 {unlimSaving ? "Saving..." : "Save"}
               </button>
@@ -1393,7 +1376,7 @@ export default function AdminStallsPage() {
               role="switch"
               aria-checked={bpOn}
               onClick={() => setBpOn((v) => !v)}
-              className="flex min-h-[56px] w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 text-left"
+              className="flex min-h-[56px] w-full items-center justify-between gap-3 rounded-md border border-slate-200 bg-white px-4 text-left"
             >
               <span className="flex items-center gap-2 text-sm font-semibold text-slate-900">
                 <ShieldCheck className="h-5 w-5 text-violet-700" aria-hidden="true" />
@@ -1423,7 +1406,7 @@ export default function AdminStallsPage() {
               <button
                 type="button"
                 onClick={() => setBpTarget(null)}
-                className="min-h-[44px] rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700"
+                className="min-h-[44px] rounded-md border border-slate-200 px-4 text-sm font-semibold text-slate-700"
               >
                 Cancel
               </button>
@@ -1431,7 +1414,7 @@ export default function AdminStallsPage() {
                 type="button"
                 disabled={bpSaving || bpOn === (bpTarget.buyer_protection_enabled !== false)}
                 onClick={submitBuyerProtection}
-                className="min-h-[44px] rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white disabled:opacity-50"
+                className="min-h-[44px] rounded-md bg-slate-900 px-4 text-sm font-semibold text-white disabled:opacity-50"
               >
                 {bpSaving ? "Saving..." : "Save"}
               </button>
@@ -1464,21 +1447,21 @@ export default function AdminStallsPage() {
               onChange={(e) => setModReason(e.target.value)}
               required={modTarget?.action === "close" || modTarget?.action === "warn"}
               placeholder="Explain the decision..."
-              className="w-full rounded-xl border border-slate-200 p-3 text-base text-slate-900"
+              className="w-full rounded-md border border-slate-200 p-3 text-base text-slate-900"
             />
           </label>
           <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
             <button
               type="button"
               onClick={() => setModTarget(null)}
-              className="min-h-[44px] rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700"
+              className="min-h-[44px] rounded-md border border-slate-200 px-4 text-sm font-semibold text-slate-700"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={modSaving}
-              className="min-h-[44px] rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white"
+              className="min-h-[44px] rounded-md bg-slate-900 px-4 text-sm font-semibold text-white"
             >
               {modSaving ? "Saving..." : "Confirm"}
             </button>

@@ -1,26 +1,26 @@
 import { NextRequest, NextResponse } from "next/server";
 import { stripe } from "@/lib/stripe";
-import { openDomainStall } from "@/lib/stalls/domainRoute";
+import { openDomainStore } from "@/lib/stalls/domainRoute";
 import { startDomainPurchase } from "@/lib/stalls/domainPurchase";
 import { autoRegistrar } from "@/lib/stalls/domainRegistrar";
-import { stallDomainPurchaseOn } from "@/lib/stalls/domains";
+import { domainPurchaseOn } from "@/lib/stalls/domains";
 import { purchaseFail } from "@/lib/stalls/domainPurchaseRoute";
 
 /**
- * Buy a domain for the stall. Plus and Pro only, checked here on the server. This only creates the order and the
+ * Buy a domain for a stall, store or website. Plan-gated by lane, checked here on the server. This only creates the order and the
  * Stripe checkout: nothing is registered until the payment succeeds, and then an admin registers it.
  */
 export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await props.params;
-    const opened = await openDomainStall(id, { requireAllowed: true });
+    const opened = await openDomainStore(id, { requireAllowed: true });
     if ("error" in opened) return opened.error;
-    if (!stallDomainPurchaseOn()) {
+    if (!domainPurchaseOn()) {
       return NextResponse.json({ error: "Buying a domain is not switched on yet.", code: "NOT_AVAILABLE" }, { status: 501 });
     }
     const { access, store } = opened;
     if (access.isAdmin && access.user.id !== store.owner_id) {
-      return NextResponse.json({ error: "Only the stall owner can buy a domain.", code: "OWNER_ONLY" }, { status: 403 });
+      return NextResponse.json({ error: "Only the owner can buy a domain.", code: "OWNER_ONLY" }, { status: 403 });
     }
     const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
     const admin = access.admin;
@@ -32,6 +32,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
       { stripe, admin, origin: req.nextUrl.origin, registrar: await autoRegistrar() },
       {
         store,
+        lane: opened.lane,
         userId: store.owner_id,
         customer: {
           customerId:

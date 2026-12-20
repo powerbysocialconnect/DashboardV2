@@ -14,8 +14,24 @@ export const STALL_DOMAIN_UPGRADE_URL = "/dashboard/stall/plan?plan=plus";
  * Buying a domain through PixeoCommerce. OFF by default: it needs STALL_DOMAIN_PURCHASE=1 (and payments set up),
  * so a push cannot take real domain money until the founder flips it.
  */
-export function stallDomainPurchaseOn(env: Record<string, string | undefined> = process.env): boolean {
-  return env.STALL_DOMAIN_PURCHASE === "1" && Boolean(env.STRIPE_SECRET_KEY);
+export function domainPurchaseOn(env: Record<string, string | undefined> = process.env): boolean {
+  return (env.DOMAIN_PURCHASE === "1" || env.STALL_DOMAIN_PURCHASE === "1") && Boolean(env.STRIPE_SECRET_KEY);
+}
+
+/** Kept for the stall code and tests: the same switch now serves stalls, stores and websites. */
+export const stallDomainPurchaseOn = domainPurchaseOn;
+
+/** The plan rule for stores and websites: the same Starter-and-up custom domain rule as connecting your own. */
+export function storeDomainGate(entitlements: { customDomainAllowed: boolean }, lane: "store" | "website"): StallDomainGate {
+  if (!entitlements.customDomainAllowed) {
+    return {
+      allowed: false,
+      code: "PLAN_UPGRADE_REQUIRED",
+      message: `Your own domain is not included in this ${lane} plan. Upgrade to add one.`,
+      upgradeUrl: "/dashboard/billing",
+    };
+  }
+  return { allowed: true, tier: "plus" };
 }
 
 export type StallDomainGate =

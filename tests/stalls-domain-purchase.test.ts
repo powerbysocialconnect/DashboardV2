@@ -462,14 +462,14 @@ test("a subscription update that is not a renewal keeps the reminder stamps and 
   const before = row(t, id).expires_at;
   row(t, id).stripe_subscription_id = "sub_1";
   const sub = (end: number) => ({ id: "sub_1", status: "active", cancel_at_period_end: false, metadata: { kind: "stall_domain" }, current_period_end: end, items: { data: [] } }) as any;
-  const sameEnd = Math.floor(new Date(before).getTime() / 1000) + 3600; // within a day: not a renewal
+  const sameEnd = Math.floor(new Date(before!).getTime() / 1000) + 3600; // within a day: not a renewal
   await syncStallDomainSubscription(t.db.admin, sub(sameEnd), { stripe: t.fs.stripe, fresh: true });
   assert.equal(row(t, id).expires_at, before);
   assert.ok(row(t, id).renewal_owner_reminded_at);
   assert.equal(await runDomainRenewalReminders(t.db.admin, t.deps), 0);
   // a real renewal moves the date a year on and re-arms the reminders
   await syncStallDomainSubscription(t.db.admin, sub(sameEnd + 365 * 86400), { stripe: t.fs.stripe, fresh: true });
-  assert.ok(new Date(row(t, id).expires_at).getTime() > new Date(before).getTime() + 300 * 86_400_000);
+  assert.ok(new Date(row(t, id).expires_at!).getTime() > new Date(before!).getTime() + 300 * 86_400_000);
   assert.equal(row(t, id).renewal_owner_reminded_at, null);
 });
 
@@ -519,9 +519,9 @@ test("admin can mark a domain renewed: the date moves on a year and the reminder
   t.deps.remindOwner = async () => {};
   t.deps.alertAdmin = async () => {};
   await runDomainRenewalReminders(t.db.admin, t.deps);
-  const before = new Date(row(t, id).expires_at).getTime();
+  const before = new Date(row(t, id).expires_at!).getTime();
   await adminDomainAction(t.db.admin, id, "mark_renewed", t.deps);
-  const after = new Date(row(t, id).expires_at).getTime();
+  const after = new Date(row(t, id).expires_at!).getTime();
   assert.ok(after - before > 360 * 86_400_000 && after - before < 370 * 86_400_000);
   assert.equal(row(t, id).renewal_owner_reminded_at, null);
   assert.equal((await listAdminDomainOrders(t.db.admin)).length, 0);

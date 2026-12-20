@@ -31,6 +31,7 @@ import {
   stallDomainPriceMinor,
   stallDomainTablePriceMinor,
 } from "./domainPricing";
+import { laneDomainPath, laneOrStall, type DomainLane } from "./domainLane";
 import { createWithTax, StallBillingError, stallCurrencyOf } from "./stallBilling";
 
 type Admin = SupabaseClient;
@@ -54,6 +55,11 @@ export type DomainOrderStatus =
 export const OPEN_QUEUE_STATUSES: DomainOrderStatus[] = ["domain_upgrade_needed", "registering", "purchased", "connected", "refund_failed"];
 
 export interface DomainOrderRow {
+  /** stall, store or website. Rows from before lanes existed are stalls. */
+  lane?: DomainLane | null;
+  renewal_owner_reminded_at?: string | null;
+  renewal_admin_alerted_at?: string | null;
+  admin_alerted_at?: string | null;
   id: string;
   store_id: string;
   user_id: string;
@@ -234,14 +240,15 @@ export function searchRateOk(storeId: string, now = Date.now()): boolean {
 export async function searchDomains(
   admin: Admin,
   deps: QuoteDeps,
-  query: string
+  query: string,
+  lane: DomainLane = "stall"
 ): Promise<{ query: string; results: DomainSearchResult[]; unsupported: { tld: string; message: string }[] }> {
   const parsed = parseDomainQuery(query);
   if (!parsed) throw new DomainPurchaseError("Enter a domain name, like mybrand or mybrand.com.", 400, "INVALID_DOMAIN");
   const asked = parsed.tld && isStallDomainTld(parsed.tld) ? parsed.tld : null;
   const unsupported =
     parsed.tld && !asked
-      ? [{ tld: parsed.tld, message: `We do not sell .${parsed.tld} here. Buy it from any registrar, then connect it to your stall.` }]
+      ? [{ tld: parsed.tld, message: `We do not sell .${parsed.tld} here. Buy it from any registrar, then connect it to your ${lane}.` }]
       : [];
   const tlds: string[] = asked
     ? [asked, ...STALL_DOMAIN_DEFAULT_TLDS.filter((t) => t !== asked)]
@@ -285,6 +292,8 @@ export async function startDomainPurchase(
   deps: StartDeps,
   input: {
     store: { id: string; country?: string | null; stall_shipping_config?: unknown };
+    /** stall, store or website (default stall). Decides the wording and where checkout returns to. */
+    lane?: DomainLane;
     userId: string;
     customer: { customerId?: string | null; email?: string | null };
     domain: string;
@@ -294,11 +303,12 @@ export async function startDomainPurchase(
   }
 ): Promise<{ orderId: string; checkoutUrl: string; domain: string; priceMinor: number; currency: "GBP" }> {
   const { admin, stripe } = deps;
+  const lane: DomainLane = input.lane ?? "stall";
   const parsed = parseDomainQuery(input.domain);
   if (!parsed || !parsed.tld) throw new DomainPurchaseError("Enter the full domain, like mybrand.com.", 400, "INVALID_DOMAIN");
   if (!isStallDomainTld(parsed.tld)) {
     throw new DomainPurchaseError(
-      `We do not sell .${parsed.tld} here. Buy it from any registrar, then connect it to your stall.`,
+      `We do not sell .${parsed.tld} here. Buy it from any registrar, then connect it to your ${input.lane ?? "stall"}.`,
       400,
       "UNSUPPORTED_TLD"
     );
@@ -327,7 +337,7 @@ export async function startDomainPurchase(
   }
   const priceMinor = quote.priceMinor;
 
-  // Close this stall's earlier unpaid checkouts, so two tabs cannot both be paid.
+  // Close this one's earlier unpaid checkouts, so two tabs cannot both be paid.
   const { data: earlier } = await admin
     .from("stall_domain_orders")
     .select("id, stripe_session_id")
@@ -362,6 +372,7 @@ export async function startDomainPurchase(
       availability: quote.availability === "available" ? "available" : "unconfirmed",
       expected_price_usd: quote.expectedPriceUsd,
       contact: contact.contact,
+      lane,
       registrar: deps.registrar?.name ?? "manual",
     })
     .select("id")
@@ -373,7 +384,7 @@ export async function startDomainPurchase(
   const orderId = (order as { id: string }).id;
 
   const metadata = { kind: "stall_domain", orderId, storeId: input.store.id, domain };
-  const base = `${deps.origin}/dashboard/stall/domain`;
+  const base = `${deps.origin}${laneDomainPath(lane)}`;
   const { country } = stallCurrencyOf(input.store);
   const customerParams = input.customer.customerId
     ? { customer: input.customer.customerId }
@@ -866,6 +877,7 @@ interface DomainRow {
 }
 
 export async function domainOrderView(admin: Admin, order: DomainOrderRow, now = Date.now()): Promise<DomainOrderView> {
+  const lane = laneOrStall(order.lane);
   const base = {
     orderId: order.id,
     domain: order.domain,
@@ -892,7 +904,7 @@ export async function domainOrderView(admin: Admin, order: DomainOrderRow, now =
         refunded: false,
       };
     case "purchased":
-      return { ...base, state: "pending", detail: "connecting", message: "Your domain is registered. We are connecting it to your stall.", refunded: false };
+      return { ...base, state: "pending", detail: "connecting", message: `Your domain is registered. We are connecting it to your ${lane}.`, refunded: false };
     case "failed_refunded":
       return {
         ...base,
@@ -919,7 +931,7 @@ export async function domainOrderView(admin: Admin, order: DomainOrderRow, now =
       const rows = (data ?? []) as DomainRow[];
       const main = rows.find((r) => !r.redirect_target) ?? rows[0];
       if (order.status === "active") {
-        return { ...base, state: "active", detail: "active", message: `${order.domain} is live on your stall.`, refunded: false, ...(main ? { domainId: main.id } : {}) };
+        return { ...base, state: "active", detail: "active", message: `${order.domain} is live on your ${lane}.`, refunded: false, ...(main ? { domainId: main.id } : {}) };
       }
       return {
         ...base,
@@ -1060,6 +1072,8 @@ export interface AdminDomainOrderRow {
   amountMinor: number;
   currency: string;
   availability: "available" | "unconfirmed";
+  lane: DomainLane;
+  /** The stall, store or website this order belongs to (the key stays "stall" for the existing screen). */
   stall: { id: string; name: string | null; subdomain: string | null };
   ownerEmail: string | null;
   contact: RegistrantContact | null;
@@ -1123,6 +1137,7 @@ export async function listAdminDomainOrders(
       amountMinor: o.price_minor,
       currency: o.currency,
       availability: o.availability,
+      lane: laneOrStall(o.lane),
       stall: { id: o.store_id, name: store?.name ?? null, subdomain: store?.subdomain ?? null },
       ownerEmail: emails.get(o.user_id) ?? null,
       contact: o.contact,

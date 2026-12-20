@@ -124,6 +124,20 @@ export default function AdminStallsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // New paid domain orders (stall, store or website) and renewals waiting for an admin: shown on the Domains tab.
+  const [domainQueue, setDomainQueue] = useState(0);
+  useEffect(() => {
+    let off = false;
+    fetch("/api/admin/stalls/domains", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (!off && j && Array.isArray(j.orders)) setDomainQueue(j.orders.length);
+      })
+      .catch(() => {});
+    return () => {
+      off = true;
+    };
+  }, []);
 
   // Plan picker sheet state
   const [giftTarget, setGiftTarget] = useState<AdminStallRow | null>(null);
@@ -295,7 +309,7 @@ export default function AdminStallsPage() {
           [
             { key: "stalls", label: `Stalls (${stalls.length})` },
             { key: "reports", label: `Reports${openReportsCount > 0 ? ` (${openReportsCount})` : ""}` },
-            { key: "domains", label: "Domains" },
+            { key: "domains", label: `Domains${domainQueue > 0 ? ` (${domainQueue})` : ""}` },
             { key: "themes", label: "Themes" },
             { key: "audit", label: "Audit log" },
             { key: "dac7", label: "DAC7 / UK DPR" },
@@ -759,7 +773,7 @@ export default function AdminStallsPage() {
         </section>
       ) : null}
 
-      {tab === "domains" ? <AdminDomainsPanel onNotice={setNotice} /> : null}
+      {tab === "domains" ? <AdminDomainsPanel onNotice={setNotice} onQueueCount={setDomainQueue} /> : null}
 
       {tab === "themes" ? <AdminThemesPanel onNotice={setNotice} /> : null}
 

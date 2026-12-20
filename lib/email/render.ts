@@ -21,6 +21,8 @@ export interface EmailStoreBrand {
   showPlatformBadge?: boolean;
   /** True for PixeoCommerce Stalls so shared email labels say "stall" instead of "store"/"shop". */
   isStall?: boolean;
+  /** True for website-mode sites so shared email labels say "website" instead of "store". */
+  isWebsite?: boolean;
 }
 
 export interface EmailItem {
@@ -297,7 +299,7 @@ function shopCard(brand: EmailStoreBrand, palette: EmailPalette): string {
     (safeLogoUrl(brand.logoUrl) ? `<div><strong>${e(brand.name)}</strong></div>` : "") +
     (help ? `<div style="font-size:13px;">${textLink(help, `mailto:${help}`)}</div>` : "");
   return card(
-    heading(brand.isStall ? "Stall information" : "Shop information") +
+    heading(brand.isStall ? "Stall information" : brand.isWebsite ? "Website information" : "Shop information") +
       table(
         `<tr><td class="stack" valign="middle" style="padding-right:10px;">${identity}</td>` +
           (help
@@ -396,7 +398,7 @@ const orderMeta = (number: string, date: string | null) =>
 
 const visitStore = (brand: EmailStoreBrand) => {
   const url = safeUrl(brand.storefrontUrl);
-  return url ? { label: brand.isStall ? "Visit stall" : "Visit store", url } : null;
+  return url ? { label: brand.isStall ? "Visit stall" : brand.isWebsite ? "View website" : "Visit store", url } : null;
 };
 
 const textBody = (parts: (string | null | false | undefined)[]) =>
@@ -547,7 +549,7 @@ export function renderMerchantAlert(input: MerchantAlertInput): RenderedEmail {
   const { brand, orderNumber } = input;
   const palette = buildPalette(brand.accent);
   const subject = `New order ${orderNumber} · ${brand.name}`;
-  const intro = `${orderNumber} is ready to review in your ${input.brand.isStall ? "stall" : "store"} dashboard.`;
+  const intro = `${orderNumber} is ready to review in your ${input.brand.isStall ? "stall" : input.brand.isWebsite ? "website" : "store"} dashboard.`;
   const total = formatMoney(input.total, input.currency);
   const email = safeEmail(input.customerEmail);
   const dashboard = safeUrl(input.dashboardUrl);
@@ -1016,6 +1018,8 @@ export interface StallEmailInput {
   facts?: [string, string][];
   note?: string | null;
   unsubscribeUrl: string;
+  /** Footer link wording. Default "Turn off stall emails". */
+  unsubscribeLabel?: string;
 }
 
 export function renderStallEmail(input: StallEmailInput): RenderedEmail {
@@ -1041,7 +1045,7 @@ export function renderStallEmail(input: StallEmailInput): RenderedEmail {
       )
     : "";
   const note = input.note ? `<p ${MUTED}margin:14px 2px 0;font-size:13px;line-height:20px;">${e(input.note)}</p>` : "";
-  const unsubscribe = `<div style="margin-top:8px;">${textLink("Turn off stall emails", input.unsubscribeUrl)}</div>`;
+  const unsubscribe = `<div style="margin-top:8px;">${textLink(input.unsubscribeLabel || "Turn off stall emails", input.unsubscribeUrl)}</div>`;
 
   return {
     subject: input.subject,
@@ -1067,7 +1071,7 @@ export function renderStallEmail(input: StallEmailInput): RenderedEmail {
       "",
       `${input.cta.label}: ${input.cta.url}`,
       ...storeFooterText(input.brand),
-      `Turn off stall emails: ${input.unsubscribeUrl}`,
+      `${input.unsubscribeLabel || "Turn off stall emails"}: ${input.unsubscribeUrl}`,
     ]),
   };
 }

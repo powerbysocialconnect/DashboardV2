@@ -47,6 +47,8 @@ export interface AdminDomainContact {
 export interface AdminDomainOrderRow {
   id: string;
   store_id: string;
+  /** stall, store or website. Old rows have no lane and are stalls. */
+  lane?: "stall" | "store" | "website";
   stall_name: string;
   stall_subdomain: string | null;
   owner_name: string | null;
@@ -144,8 +146,11 @@ function formatContactSummary(c: AdminDomainContact | null): string {
 
 export function AdminDomainsPanel({
   onNotice,
+  onQueueCount,
 }: {
   onNotice: (msg: string | null) => void;
+  /** Tells the page how many orders need an admin, for the tab badge. */
+  onQueueCount?: (n: number) => void;
 }) {
   const [orders, setOrders] = useState<AdminDomainOrderRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -213,6 +218,10 @@ export function AdminDomainsPanel({
     [orders]
   );
 
+  useEffect(() => {
+    if (!loading) onQueueCount?.(queueCount);
+  }, [loading, queueCount, onQueueCount]);
+
   async function runAction(
     order: AdminDomainOrderRow,
     action: AdminDomainAction,
@@ -271,7 +280,7 @@ export function AdminDomainsPanel({
         <div>
           <h2 className="text-lg font-bold text-slate-900">Manual domain fulfilment</h2>
           <p className="text-sm text-slate-600">
-            Buy paid domains in the owner&apos;s name, update DNS, connect to Vercel, then mark active.
+            Buy paid domains in the owner&apos;s name at Cloudflare (cheapest renewal), update DNS, connect to Vercel, then mark active. Each order shows whether it is for a stall, a store or a website.
           </p>
         </div>
         <button
@@ -359,6 +368,12 @@ export function AdminDomainsPanel({
                         className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${meta.badgeClass}`}
                       >
                         {meta.label}
+                      </span>
+                      <span
+                        className="rounded-full border border-slate-300 bg-white px-2.5 py-0.5 text-xs font-semibold capitalize text-slate-800"
+                        data-testid="domain-lane"
+                      >
+                        {ord.lane ?? "stall"}
                       </span>
                       {ord.renewal_due ? (
                         <span className="rounded-full border border-orange-300 bg-orange-50 px-2.5 py-0.5 text-xs font-semibold text-orange-900">

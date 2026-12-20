@@ -3,7 +3,9 @@ import { assertStoreOwnerOrAdmin } from "@/lib/themes/themeEditorAccess";
 import { isUuid } from "@/lib/products/handle";
 import { DomainServiceError } from "@/lib/domains/service";
 import { isStallStore } from "./plans";
-import { stallDomainGate, type StallDomainGate } from "./domains";
+import { stallDomainGate, storeDomainGate, type StallDomainGate } from "./domains";
+import { domainLaneOf, type DomainLane } from "./domainLane";
+import { getStoreEntitlements } from "@/lib/billing/enforcement";
 
 // "*": the closed/paused columns come with B4a and may not exist here yet; isStallBlocked reads them if present.
 const COLUMNS = "*";
@@ -38,4 +40,29 @@ export async function ownedDomainId(admin: { from: (t: string) => any }, storeId
   if (!isUuid(domainId)) return false;
   const { data } = await admin.from("store_domains").select("id").eq("id", domainId).eq("store_id", storeId).maybeSingle();
   return Boolean(data);
+}
+
+/**
+ * Owner (or admin) of a stall, store or website, with its lane and the plan gate. Stalls use the Stall Plus/Pro
+ * rule, stores and websites use the same custom-domain rule as connecting your own domain (getStoreEntitlements).
+ * `requireAllowed` refuses plans without a custom domain and blocked stalls.
+ */
+export async function openDomainStore(storeId: string, opts: { requireAllowed: boolean }) {
+  if (!isUuid(storeId)) return { error: fail("Not found.", 404) } as const;
+  const access = await assertStoreOwnerOrAdmin(storeId);
+  if ("error" in access) return { error: fail(access.error ?? "Not allowed.", access.status ?? 403) } as const;
+  const { data: store } = await access.admin.from("stores").select(COLUMNS).eq("id", storeId).maybeSingle();
+  if (!store) return { error: fail("Not found.", 404) } as const;
+  let lane: DomainLane = domainLaneOf(store);
+  let gate: StallDomainGate;
+  if (lane === "stall") {
+    gate = stallDomainGate(store);
+  } else {
+    const entitlements = await getStoreEntitlements(access.admin, storeId);
+    // The effective plan (admin override first) wins: a plan with no products is a website.
+    if (entitlements.maxProducts === 0) lane = "website";
+    gate = storeDomainGate(entitlements, lane);
+  }
+  if (opts.requireAllowed && !gate.allowed) return { error: gateResponse(gate) } as const;
+  return { access, store, gate, lane } as const;
 }

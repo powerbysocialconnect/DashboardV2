@@ -46,6 +46,7 @@ export function adminOrderJson(o: AdminDomainOrderRow) {
   return {
     id: o.orderId,
     store_id: o.stall.id,
+    lane: o.lane,
     stall_name: o.stall.name,
     stall_subdomain: o.stall.subdomain,
     owner_name: c ? `${c.firstName} ${c.lastName}`.trim() : null,

@@ -56,7 +56,7 @@ export interface DomainOrderStatus {
   years?: number;
 }
 
-function describeOrder(ord: DomainOrderStatus): {
+function describeOrder(ord: DomainOrderStatus, lane: string): {
   label: string;
   tone: "ok" | "wait" | "bad";
   description: string;
@@ -106,7 +106,7 @@ function describeOrder(ord: DomainOrderStatus): {
       tone: "wait",
       description:
         ord.message ||
-        "Your domain is registered. We are configuring DNS so it points to your stall.",
+        `Your domain is registered. We are configuring DNS so it points to your ${lane}.`,
     };
   }
   if (ord.detail === "connecting") {
@@ -114,7 +114,7 @@ function describeOrder(ord: DomainOrderStatus): {
       label: "Connecting",
       tone: "wait",
       description:
-        ord.message || "Connecting your domain to your stall and securing HTTPS.",
+        ord.message || `Connecting your domain to your ${lane} and securing HTTPS.`,
     };
   }
   return {
@@ -153,7 +153,10 @@ export function StallDomainBuyCard({
   cancelledReturn,
   onFocusConnect,
   onChanged,
+  lane = "stall",
 }: {
+  /** "stall", "store" or "website": the words used for the owner's own thing. */
+  lane?: "stall" | "store" | "website";
   baseUrl: string;
   purchaseAvailable: boolean;
   orders?: DomainOrderStatus[];
@@ -376,7 +379,7 @@ export function StallDomainBuyCard({
       {orders.length > 0 ? (
         <div className="pc-sd-group" aria-live="polite">
           {orders.map((ord) => {
-            const view = describeOrder(ord);
+            const view = describeOrder(ord, lane);
             return (
               <div
                 key={ord.orderId}

@@ -137,11 +137,10 @@ test("stall settings refuse a Plus icon shape from a Basic stall and accept it f
   assert.notEqual((await call("outline")).status, 403);
 });
 
-test("the Mochi Cat pack has real button styles behind its attribute", async () => {
+test("the Mochi Cat pack has real button styles behind its attribute (ears, not a forced radius)", async () => {
   const { readFileSync } = await import("node:fs");
   const css = readFileSync("components/themes/stall-kit/stall.css", "utf8");
   assert.match(css, /\[data-stall-btn-pack="mochi-cat"\]\s+\.pc-stall-btn::before/);
-  assert.match(css, /\[data-stall-btn-pack="mochi-cat"\]\s+\.pc-stall-btn::after/);
 });
 
 test("a stall's saved button style is unchanged when its plan allows it", () => {
@@ -149,4 +148,13 @@ test("a stall's saved button style is unchanged when its plan allows it", () => 
     for (const style of styles) assert.equal(keep({ buttonStyle: style }, plan).buttonStyle, style, `${plan} ${style}`);
   }
   assert.equal(keep({}, "stall-basic").buttonStyle, undefined, "no saved choice stays no choice");
+});
+
+test("the Mochi Cat pack leaves the chosen button shape alone", async () => {
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync("components/themes/stall-kit/stall.css", "utf8");
+  const start = css.indexOf("Button pack: Mochi Cat");
+  const block = css.slice(start, css.indexOf("Sections & Pinned Item"));
+  assert.ok(start > 0);
+  assert.doesNotMatch(block, /border-radius\s*:/, "the pack must not force a corner radius");
 });

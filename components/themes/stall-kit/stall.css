@@ -453,44 +453,49 @@
   color: var(--stall-btn-bg);
 }
 
-/* Button pack: Mochi Cat (Pro). Cat ears on every button, on any theme. Shapes come from the
-   chosen button style; the ears take the button's own line colour so they match all styles. */
+/* Button pack: Mochi Cat (Pro). Cat ears on every stall button, on any theme.
+   The pack does NOT touch the button's corner radius: the chosen button style keeps its own
+   shape (pill, rounded, square, hard shadow, outline) and the ears sit on top of it.
+   Ear colour follows the button so the ears read as part of it: the fill on a filled (primary)
+   button, the border colour on a light or secondary button, the text colour on an outline
+   button. Text-only buttons get no ears. */
 .pc-stall-root[data-stall-btn-pack="mochi-cat"] .pc-stall-btn {
   position: relative;
-  margin-top: 6px;
-  border-radius: 18px;
+  margin-top: 10px;
+  --ear: var(--l);
 }
 
-.pc-stall-root[data-stall-btn-pack="mochi-cat"] .pc-stall-btn::before,
-.pc-stall-root[data-stall-btn-pack="mochi-cat"] .pc-stall-btn::after {
-  content: "";
-  position: absolute;
-  top: -6px;
-  width: 14px;
-  height: 11px;
-  background: var(--l);
-  clip-path: polygon(50% 0, 100% 100%, 0 100%);
-  pointer-events: none;
+.pc-stall-root[data-stall-btn-pack="mochi-cat"] .pc-stall-btn.is-primary {
+  --ear: var(--b);
 }
 
 .pc-stall-root[data-stall-btn-pack="mochi-cat"] .pc-stall-btn::before {
-  left: 13px;
-  transform: rotate(-12deg);
+  content: "";
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: -10px;
+  height: 14px;
+  background: var(--ear);
+  pointer-events: none;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 14' preserveAspectRatio='none'%3E%3Cpath d='M2 14 L11 2 L20 14 Z' fill='%23000' stroke='%23000' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E") left bottom / 22px 100% no-repeat, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 14' preserveAspectRatio='none'%3E%3Cpath d='M2 14 L11 2 L20 14 Z' fill='%23000' stroke='%23000' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E") right bottom / 22px 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 14' preserveAspectRatio='none'%3E%3Cpath d='M2 14 L11 2 L20 14 Z' fill='%23000' stroke='%23000' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E") left bottom / 22px 100% no-repeat, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 14' preserveAspectRatio='none'%3E%3Cpath d='M2 14 L11 2 L20 14 Z' fill='%23000' stroke='%23000' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E") right bottom / 22px 100% no-repeat;
 }
 
-.pc-stall-root[data-stall-btn-pack="mochi-cat"] .pc-stall-btn::after {
-  right: 13px;
-  transform: rotate(12deg);
+.pc-stall-root[data-stall-btn-pack="mochi-cat"][data-stall-btn="outline"] .pc-stall-btn {
+  --ear: currentColor;
 }
 
-.pc-stall-root[data-stall-btn-pack="mochi-cat"][data-stall-btn="outline"] .pc-stall-btn::before,
-.pc-stall-root[data-stall-btn-pack="mochi-cat"][data-stall-btn="outline"] .pc-stall-btn::after {
-  background: currentColor;
+.pc-stall-root[data-stall-btn-pack="mochi-cat"][data-stall-btn="soft"] .pc-stall-btn.is-primary {
+  --ear: color-mix(in srgb, var(--stall-btn-bg) 22%, var(--stall-bg));
 }
 
-.pc-stall-root[data-stall-btn-pack="mochi-cat"][data-stall-btn="text"] .pc-stall-btn::before,
-.pc-stall-root[data-stall-btn-pack="mochi-cat"][data-stall-btn="text"] .pc-stall-btn::after {
+.pc-stall-root[data-stall-btn-pack="mochi-cat"][data-stall-btn="text"] .pc-stall-btn::before {
   display: none;
+}
+
+.pc-stall-root[data-stall-btn-pack="mochi-cat"] .pc-stall-btn[disabled]::before {
+  opacity: 0.5;
 }
 
 /* ─── Sections & Pinned Item ────────────────────────────────────────────────── */

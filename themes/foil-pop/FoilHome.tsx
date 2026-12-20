@@ -51,7 +51,7 @@ export interface FoilHomeProps {
 const BODY = ["profile", "pinned_item", "media_embed", "catalog", "reviews", "promo_banner", "section_photos", "promo_banner_2", "share_stall"];
 
 export function FoilHome({ preset, items, sections, sec, pick, header, link, itemHref, sampleHref, initialCategory }: FoilHomeProps) {
-  const { stall, name, location, avatar, isPreview, isSample, isDemo, reportLabel, sectionStyle } = useStall();
+  const { stall, name, location, avatar, isPreview, isSample, isLiveEmpty = false, isDemo, reportLabel, sectionStyle } = useStall();
   const { sample } = preset;
   const [category, setCategory] = useState(initialCategory);
   const [contact, setContact] = useState<ContactMode | null>(null);
@@ -131,7 +131,8 @@ export function FoilHome({ preset, items, sections, sec, pick, header, link, ite
   const caption = worded(pinned.detailCaption, "Foil finish · detail", "Photo 2", real);
 
   const sampleClick = () => {
-    if (stall && isSample) setSampleNotice(true);
+    // Buyers on a live stall with no items never see the owner's "add your first item" note.
+    if (stall && isSample && !isLiveEmpty) setSampleNotice(true);
   };
   const sampleTap = sampleNotice ? (
     <p className="fp-notice" role="status">

@@ -109,7 +109,10 @@ function NoirEditorialInner({ look, props }: { look: StallLook; props: ThemeLayo
 
   const view = isPreview ? search?.get("pf") || search?.get("page") || "" : "";
   const cartView = view === "cart" || view === "cart-empty";
-  const startItems = useMemo(() => (view === "cart-empty" ? [] : sampleCartItems()), [view]);
+  const startItems = useMemo(
+    () => (isPreview && view !== "cart-empty" ? sampleCartItems() : []),
+    [isPreview, view]
+  );
   const cart = useStallCart(isPreview ? null : `pixeo-stall-cart-${subdomain}`, startItems, cartView);
   const postageChoice = useStallPostageChoice(isPreview ? null : `pixeo-stall-postage-${subdomain}`);
 
@@ -138,6 +141,10 @@ function NoirEditorialInner({ look, props }: { look: StallLook; props: ThemeLayo
   const navCategories = isSample
     ? sample.categories
     : [...new Set(items.map((i) => i.category).filter(Boolean))];
+  const headerSec = sec("header");
+  const homeLabel = str(headerSec.homeLabel) || "Stall";
+  const itemsLabel = str(headerSec.itemsLabel) || "Items";
+  const allLabel = str(headerSec.allLabel) || "All items";
 
   const productSlug = useMemo(() => {
     if (!pathname) return null;
@@ -195,6 +202,9 @@ function NoirEditorialInner({ look, props }: { look: StallLook; props: ThemeLayo
         item={wanted ?? samplePinnedItem()}
         moreItems={more}
         categories={navCategories}
+        homeLabel={homeLabel}
+        itemsLabel={itemsLabel}
+        allLabel={allLabel}
       />
     );
   } else if (liveProduct && !hasOfferParam) {
@@ -216,6 +226,9 @@ function NoirEditorialInner({ look, props }: { look: StallLook; props: ThemeLayo
         item={liveProduct}
         moreItems={more}
         categories={navCategories}
+        homeLabel={homeLabel}
+        itemsLabel={itemsLabel}
+        allLabel={allLabel}
       />
     );
   } else if (props.children) {

@@ -38,12 +38,18 @@ export interface NoirEditorialItemPageProps {
   item: StallItemData;
   moreItems: NoirMoreItem[];
   categories: string[];
+  homeLabel?: string;
+  itemsLabel?: string;
+  allLabel?: string;
 }
 
 export function NoirEditorialItemPage({
   item,
   moreItems,
   categories,
+  homeLabel,
+  itemsLabel,
+  allLabel,
 }: NoirEditorialItemPageProps) {
   const { name, location, avatar, homeHref, stall, cart, hideBranding, postage, isSample } = useStall();
   const currency = normalizeStallCurrency(stall?.currency);
@@ -166,6 +172,9 @@ export function NoirEditorialItemPage({
         categories={categories}
         activeCategory={item.category || "All"}
         backHref={homeHref}
+        homeLabel={homeLabel}
+        itemsLabel={itemsLabel}
+        allLabel={allLabel}
         onSelectCategory={() => {
           window.location.href = `${homeHref}#ne-catalog`;
         }}

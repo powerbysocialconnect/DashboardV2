@@ -243,8 +243,13 @@ export function NoirEditorialHome({
 
   const shareSec = sec("share_stall");
   const shareEnabled = shareSec.enabled !== false;
-  const shareHeading = str(shareSec.heading) || "Share this stall";
+  const shareHeading = hasKey(shareSec, "heading") ? str(shareSec.heading) : "Share this stall";
   const shareQr = isSample ? str(shareSec.qrImage) || sample.qrImage : undefined;
+
+  const headerSec = sec("header");
+  const homeLabel = str(headerSec.homeLabel) || "Stall";
+  const itemsLabel = str(headerSec.itemsLabel) || "Items";
+  const allLabel = str(headerSec.allLabel) || "All items";
 
   async function copyLink(place: string) {
     try {
@@ -271,6 +276,9 @@ export function NoirEditorialHome({
         activeCategory={activeCategory}
         onSelectCategory={setActiveCategory}
         onShare={shareStall}
+        homeLabel={homeLabel}
+        itemsLabel={itemsLabel}
+        allLabel={allLabel}
       />
 
       {/* ─── Hero Campaign Banner (1600×520 upload slot) ──────────────────── */}
@@ -287,19 +295,23 @@ export function NoirEditorialHome({
         ) : null}
         <div className="ne-hero-copy">
           <span className="ne-eyebrow">{name}</span>
-          <h1 className="ne-hero-title">
-            <span className="ne-hero-line1">{heroFirst}</span>
-            <em className="ne-hero-line2">{heroSecond}</em>
-          </h1>
-          <p className="ne-hero-script ne-mobile-script">{heroScript}</p>
-          <p className="ne-hero-sub">{heroSub}</p>
-          <a href={heroBtnUrl} className="ne-btn ne-btn-outline ne-hero-cta">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M5 12h14M13 6l6 6-6 6" />
-            </svg>
-            <span>{heroBtnLabel}</span>
-          </a>
-          <p className="ne-hero-script ne-desktop-script">{heroScript}</p>
+          {heroFirst || heroSecond ? (
+            <h1 className="ne-hero-title">
+              {heroFirst ? <span className="ne-hero-line1">{heroFirst}</span> : null}
+              {heroSecond ? <em className="ne-hero-line2">{heroSecond}</em> : null}
+            </h1>
+          ) : null}
+          {heroScript ? <p className="ne-hero-script ne-mobile-script">{heroScript}</p> : null}
+          {heroSub ? <p className="ne-hero-sub">{heroSub}</p> : null}
+          {heroBtnLabel ? (
+            <a href={heroBtnUrl} className="ne-btn ne-btn-outline ne-hero-cta">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M5 12h14M13 6l6 6-6 6" />
+              </svg>
+              <span>{heroBtnLabel}</span>
+            </a>
+          ) : null}
+          {heroScript ? <p className="ne-hero-script ne-desktop-script">{heroScript}</p> : null}
         </div>
       </section>
 
@@ -381,7 +393,7 @@ export function NoirEditorialHome({
         <div className="ne-catalog-head">
           <div className="ne-rule-title">
             <span className="ne-rule" />
-            <h2 className="ne-catalog-title">{catalogHeading}</h2>
+            {catalogHeading ? <h2 className="ne-catalog-title">{catalogHeading}</h2> : null}
             <span className="ne-rule" />
           </div>
           <div className="ne-cat-links" role="tablist" aria-label="Filter items">
@@ -445,23 +457,27 @@ export function NoirEditorialHome({
               >
                 <img src={promoImage} alt={promoHeading} className="ne-promo-img" />
                 <div className="ne-promo-copy">
-                  <p className="ne-promo-script">{promoScript}</p>
-                  <h2 className="ne-promo-title">
-                    {promoHeading.trim().toUpperCase() === "THE NIGHT IS YOURS." ? (
-                      <>
-                        <span>THE NIGHT</span>
-                        <em>IS YOURS.</em>
-                      </>
-                    ) : (
-                      promoHeading
-                    )}
-                  </h2>
-                  <a href={promoUrl} className="ne-btn ne-btn-outline ne-promo-cta">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <path d="M5 12h14M13 6l6 6-6 6" />
-                    </svg>
-                    <span>{promoButton}</span>
-                  </a>
+                  {promoScript ? <p className="ne-promo-script">{promoScript}</p> : null}
+                  {promoHeading ? (
+                    <h2 className="ne-promo-title">
+                      {promoHeading.trim().toUpperCase() === "THE NIGHT IS YOURS." ? (
+                        <>
+                          <span>THE NIGHT</span>
+                          <em>IS YOURS.</em>
+                        </>
+                      ) : (
+                        promoHeading
+                      )}
+                    </h2>
+                  ) : null}
+                  {promoButton ? (
+                    <a href={promoUrl} className="ne-btn ne-btn-outline ne-promo-cta">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M5 12h14M13 6l6 6-6 6" />
+                      </svg>
+                      <span>{promoButton}</span>
+                    </a>
+                  ) : null}
                 </div>
               </section>
             );
@@ -472,7 +488,7 @@ export function NoirEditorialHome({
 
       {/* ─── Ticker Strip (editable, pauseable, reduced-motion safe) ──────── */}
       {(() => {
-        if (!tickerEnabled) return null;
+        if (!tickerEnabled || !tickerText) return null;
         switch ("stall_ticker_strip") {
           case "stall_ticker_strip":
             return (
@@ -511,7 +527,7 @@ export function NoirEditorialHome({
               <StallQRCode url={address} fallbackImageSrc={shareQr} alt={`QR code for ${name}`} />
             </div>
             <div>
-              <h2 className="ne-share-title">{shareHeading}</h2>
+              {shareHeading ? <h2 className="ne-share-title">{shareHeading}</h2> : null}
               <p className="ne-share-sub">Scan to open {name}.</p>
             </div>
           </div>

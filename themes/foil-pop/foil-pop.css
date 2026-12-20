@@ -111,7 +111,7 @@
 .fp-root .fp-badge {
   flex: none;
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: 4px;
   background: var(--stall-tint);
   font-size: 11px;
 }
@@ -124,7 +124,7 @@
   right: -3px;
   min-width: 18px;
   height: 18px;
-  border-radius: 999px;
+  border-radius: 4px;
   background: var(--stall-accent);
   color: var(--stall-buttonink);
   font-size: 11px;

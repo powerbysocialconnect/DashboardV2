@@ -11,8 +11,8 @@ import { notFound } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
-// Shown in the browser tab when a store has no icon or logo. Same file the dashboard shows.
-const PLATFORM_BROWSER_ICON = "/pimain2.png";
+// Browser-tab icon when a store has no icon or logo: a 64px copy of the PixeoCommerce dashboard icon.
+const PLATFORM_BROWSER_ICON = "/pimain2-64.png";
 
 interface StorefrontLayoutProps {
   children: React.ReactNode;

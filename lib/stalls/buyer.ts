@@ -3,7 +3,8 @@ import type { SupabaseClient, User } from "@supabase/supabase-js";
 import type { NextRequest } from "next/server";
 import { redirect } from "next/navigation";
 import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/server";
-import { BUYER_COOKIE, readBuyerCookie } from "./buyerTokens";
+import { BUYER_COOKIE, provesEmail, readBuyerCookie, sessionClaims } from "./buyerTokens";
+import { lockIfUnproven } from "./lockUnproven";
 import { isStallStore } from "./plans";
 
 export interface Buyer {
@@ -15,6 +16,10 @@ export interface Buyer {
 /** Records that this account owns this email, then brings in its past guest orders and chats. */
 export async function proveBuyer(admin: SupabaseClient, user: Pick<User, "id" | "email" | "created_at">) {
   const email = user.email!.toLowerCase();
+  // A lock that has not run yet means an earlier password may still work.
+  const lock = await admin.from("stall_buyer_locks").select("user_id").eq("user_id", user.id).maybeSingle();
+  if (lock.error) throw lock.error;
+  if (lock.data) throw new Error("Buyer account is waiting to be locked");
   const { data: existing } = await admin
     .from("stall_buyer_accounts")
     .select("user_id")
@@ -56,22 +61,32 @@ const googleProves = (user: User) =>
   );
 
 /**
- * The buyer from the pixeocommerce.com sign-in, only once their email is proven (code or Google).
- * A password sign-in alone is not proof.
+ * The buyer from the pixeocommerce.com sign-in, only if this session was made with an emailed code or
+ * Google and the account's email is proven. A password session never counts, whatever the account.
  */
-export async function sessionBuyer(admin: SupabaseClient = createAdminClient()): Promise<Buyer | null> {
+export async function sessionBuyer(
+  admin: SupabaseClient = createAdminClient()
+): Promise<(Buyer & { sessionId: string }) | null> {
   const supabase = await createServerSupabaseClient();
   const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  if (!session) return null;
+  // Supabase checks this exact token, so its claims can be trusted.
+  const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = await supabase.auth.getUser(session.access_token);
   if (!user?.email) return null;
+  const { sessionId, methods } = sessionClaims(session.access_token);
+  if (!sessionId || !provesEmail(methods)) return null;
   const email = user.email.toLowerCase();
   const { data } = await admin.from("stall_buyer_accounts").select("proven_email").eq("user_id", user.id).maybeSingle();
   if (data?.proven_email !== email) {
     if (!googleProves(user)) return null;
+    await lockIfUnproven(admin, user.id, sessionId);
     await proveBuyer(admin, user);
   }
-  return { userId: user.id, email, name: await profileName(admin, user.id) };
+  return { userId: user.id, email, name: await profileName(admin, user.id), sessionId };
 }
 
 /** The sign-in cookie, or on a stall's own domain the cookie that works for that stall only. */
@@ -82,12 +97,14 @@ export async function getStallBuyer(
 ): Promise<Buyer | null> {
   const fromStall = storeId ? readBuyerCookie(request.cookies.get(BUYER_COOKIE)?.value, storeId) : null;
   if (fromStall) {
-    const { data } = await admin
-      .from("stall_buyer_accounts")
-      .select("proven_email")
-      .eq("user_id", fromStall)
-      .maybeSingle();
-    if (data) return { userId: fromStall, email: data.proven_email, name: await profileName(admin, fromStall) };
+    const { userId, sessionId } = fromStall;
+    // Signing out, a password change, the lock and account deletion all end the session.
+    const alive = await admin.rpc("stall_session_alive", { p_user: userId, p_session: sessionId });
+    if (alive.error) throw alive.error;
+    if (alive.data) {
+      const { data } = await admin.from("stall_buyer_accounts").select("proven_email").eq("user_id", userId).maybeSingle();
+      if (data) return { userId, email: data.proven_email, name: await profileName(admin, userId) };
+    }
   }
   if (!request.cookies.getAll().some((c) => c.name.startsWith("sb-"))) return null;
   return sessionBuyer(admin);

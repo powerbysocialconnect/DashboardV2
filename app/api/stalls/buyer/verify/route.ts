@@ -5,7 +5,7 @@ import { chatFailure, digest, ipLimited, overLimit, readBody, refuse, reply } fr
 import { cleanEmail, cleanMessage } from "@/lib/stalls/messageRules";
 import { loadChatStall } from "@/lib/stalls/messaging";
 import { proveBuyer } from "@/lib/stalls/buyer";
-import { lockEarlierSignIns } from "@/lib/stalls/lockUnproven";
+import { lockIfUnproven, markUnproven } from "@/lib/stalls/lockUnproven";
 import {
   BUYER_COOKIE,
   BUYER_COOKIE_SECONDS,
@@ -13,6 +13,7 @@ import {
   isStallOwnHost,
   requestHost,
   sameOrigin,
+  sessionClaims,
 } from "@/lib/stalls/buyerTokens";
 import { getVerifiedStoreDomains } from "@/lib/stores/origin";
 
@@ -51,10 +52,18 @@ export async function POST(request: NextRequest) {
           auth: { persistSession: false, autoRefreshToken: false },
         })
       : await createServerSupabaseClient();
+    await markUnproven(admin, email);
     const { data, error } = await supabase.auth.verifyOtp({ email, token: code, type: "email" });
     const user = data?.user;
     if (error || !user?.email || !data.session) return refuse(WRONG, 400);
-    await lockEarlierSignIns(admin, user, data.session.access_token);
+    const { sessionId } = sessionClaims(data.session.access_token);
+    try {
+      await lockIfUnproven(admin, user.id, sessionId);
+    } catch (err) {
+      // Never leave a sign-in behind an account that could not be locked. The mark makes the retry lock it.
+      await supabase.auth.signOut({ scope: "local" });
+      throw err;
+    }
 
     const name = cleanMessage(body.name).replace(/\s+/g, " ").slice(0, 60);
     if (name) {
@@ -65,7 +74,7 @@ export async function POST(request: NextRequest) {
 
     const res = reply({ ok: true, email: user.email });
     if (storeId) {
-      res.cookies.set(BUYER_COOKIE, buyerCookieValue(user.id, storeId), {
+      res.cookies.set(BUYER_COOKIE, buyerCookieValue(user.id, storeId, sessionId), {
         httpOnly: true,
         sameSite: "lax",
         secure: process.env.NODE_ENV === "production",

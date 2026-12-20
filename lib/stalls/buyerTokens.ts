@@ -14,20 +14,37 @@ function sign(value: string) {
   return createHmac("sha256", secret).update(`stall-buyer:${value}`).digest("base64url");
 }
 
-export function buyerCookieValue(userId: string, storeId: string, now = Date.now()) {
-  const payload = `${userId}.${storeId}.${Math.floor(now / 1000) + BUYER_COOKIE_SECONDS}`;
+export function buyerCookieValue(userId: string, storeId: string, sessionId: string, now = Date.now()) {
+  const payload = `${userId}.${storeId}.${sessionId}.${Math.floor(now / 1000) + BUYER_COOKIE_SECONDS}`;
   return `${payload}.${sign(payload)}`;
 }
 
-/** The buyer a cookie names, only for the stall it was made for. */
-export function readBuyerCookie(value: unknown, storeId: string, now = Date.now()): string | null {
+/** What a cookie we signed says, or null. The caller still checks that the sign-in behind it is alive. */
+export function verifyBuyerCookie(value: unknown, now = Date.now()) {
   if (typeof value !== "string") return null;
-  const [userId, store, expires, signature, extra] = value.split(".");
-  if (!signature || extra !== undefined || store !== storeId || !(Number(expires) * 1000 > now)) return null;
-  const expected = Buffer.from(sign(`${userId}.${store}.${expires}`));
+  const [userId, storeId, sessionId, expires, signature, extra] = value.split(".");
+  if (!signature || extra !== undefined || !(Number(expires) * 1000 > now)) return null;
+  const expected = Buffer.from(sign(`${userId}.${storeId}.${sessionId}.${expires}`));
   const given = Buffer.from(signature);
-  return expected.length === given.length && timingSafeEqual(expected, given) ? userId : null;
+  if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
+  return { userId, storeId, sessionId };
 }
+
+/** The buyer a cookie names, only for the stall it was made for. */
+export function readBuyerCookie(value: unknown, storeId: string, now = Date.now()) {
+  const cookie = verifyBuyerCookie(value, now);
+  return cookie?.storeId === storeId ? cookie : null;
+}
+
+/** The session id and sign-in methods inside an access token that Supabase has already accepted. */
+export function sessionClaims(accessToken: string) {
+  const claims = JSON.parse(Buffer.from(accessToken.split(".")[1], "base64url").toString());
+  const amr = Array.isArray(claims.amr) ? (claims.amr as Array<{ method?: string }>) : [];
+  return { sessionId: String(claims.session_id ?? ""), methods: amr.map((a) => a.method) };
+}
+
+/** An emailed code or Google. A password alone never shows who owns an address. */
+export const provesEmail = (methods: Array<string | undefined>) => methods.includes("otp") || methods.includes("oauth");
 
 export const sha = (value: string) => createHash("sha256").update(value).digest("hex");
 

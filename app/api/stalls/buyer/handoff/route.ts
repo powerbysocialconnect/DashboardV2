@@ -61,15 +61,15 @@ export async function GET(request: NextRequest) {
       .eq("state", sha(state))
       .is("used_at", null)
       .gt("expires_at", new Date().toISOString())
-      .select("user_id, store_id, return_path")
+      .select("user_id, store_id, return_path, session_id")
       .maybeSingle();
     if (error) throw error;
-    if (!row) return refuse(EXPIRED, 400);
+    if (!row?.session_id) return refuse(EXPIRED, 400);
     const verified = (await getVerifiedStoreDomains(admin, row.store_id)).domains;
     if (!verified.includes(host.split(":")[0])) return refuse(EXPIRED, 400);
 
     const res = NextResponse.redirect(`${protocol}://${host}${row.return_path}`, 303);
-    res.cookies.set(BUYER_COOKIE, buyerCookieValue(row.user_id, row.store_id), {
+    res.cookies.set(BUYER_COOKIE, buyerCookieValue(row.user_id, row.store_id, row.session_id), {
       httpOnly: true,
       sameSite: "lax",
       secure: secure(),
@@ -103,6 +103,7 @@ export async function POST(request: NextRequest) {
     const { error } = await admin.from("stall_buyer_handoffs").insert({
       code_hash: sha(code),
       user_id: buyer.userId,
+      session_id: buyer.sessionId,
       store_id: stall.id,
       host: target.host,
       return_path: target.path,

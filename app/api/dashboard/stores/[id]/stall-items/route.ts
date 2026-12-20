@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { assertStoreOwnerOrAdmin } from "@/lib/themes/themeEditorAccess";
-import { getStallPlanLimits, isStallStore, validateStallItemForPlan } from "@/lib/stalls/plans";
+import { getStallPlanLimits, isStallStore, stallItemCap, validateStallItemForPlan } from "@/lib/stalls/plans";
 import { validateStallDigitalFilePath } from "@/lib/stalls/moneyRules";
 import {
   DIGITAL_NOT_READY,
@@ -23,7 +23,7 @@ async function openStall(storeId: string, access: Awaited<ReturnType<typeof asse
   if ("error" in access) return { error: fail(access.error ?? "Not allowed.", access.status ?? 403) } as const;
   const { data: store } = await access.admin
     .from("stores")
-    .select("id, name, subdomain, lane, branding, current_plan_name, seller_type, business_contact")
+    .select("id, name, subdomain, lane, branding, current_plan_name, unlimited_items, seller_type, business_contact")
     .eq("id", storeId)
     .maybeSingle();
   if (!store || !isStallStore(store)) return { error: fail("This is not a stall.", 404) } as const;
@@ -103,6 +103,8 @@ export async function GET(_request: NextRequest, props: Props) {
   return NextResponse.json({
     store,
     limits: getStallPlanLimits(store.current_plan_name),
+    unlimitedItems: store.unlimited_items === true,
+    itemCap: stallItemCap(store.current_plan_name, store.unlimited_items === true),
     itemCount: list.length,
     pinnedCount: list.filter((it: { pinned?: boolean | null }) => it.pinned === true).length,
     items: list,
@@ -140,6 +142,7 @@ export async function POST(request: NextRequest, props: Props) {
   if (!counts) return fail("We could not check your plan. Please try again.", 500);
   const check = validateStallItemForPlan({
     planName: store.current_plan_name,
+    unlimitedItems: store.unlimited_items === true,
     isNewItem: true,
     existingItemCount: counts.items,
     existingPinnedCount: counts.pinned,
@@ -199,6 +202,7 @@ export async function PATCH(request: NextRequest, props: Props) {
     if (action === "pin") {
       const check = validateStallItemForPlan({
         planName: store.current_plan_name,
+        unlimitedItems: store.unlimited_items === true,
         isNewItem: false,
         existingItemCount: counts.items,
         existingPinnedCount: counts.pinned,
@@ -237,6 +241,7 @@ export async function PATCH(request: NextRequest, props: Props) {
     const { item } = parsed;
     const check = validateStallItemForPlan({
       planName: store.current_plan_name,
+      unlimitedItems: store.unlimited_items === true,
       isNewItem: false,
       existingItemCount: counts.items,
       existingPinnedCount: counts.pinned,

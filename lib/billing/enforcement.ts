@@ -49,6 +49,24 @@ async function getAdminOverrideSlug(
   }
 }
 
+/**
+ * True when an admin has lifted the item cap for this one stall (stores.unlimited_items).
+ * Any read problem, such as the column not existing yet, counts as "not unlimited" so the cap holds.
+ */
+export async function isUnlimitedItemsStore(supabase: SupabaseClient, storeId: string): Promise<boolean> {
+  try {
+    const { data, error } = await supabase
+      .from("stores")
+      .select("unlimited_items")
+      .eq("id", storeId)
+      .maybeSingle();
+    if (error) return false;
+    return (data as { unlimited_items?: boolean | null } | null)?.unlimited_items === true;
+  } catch {
+    return false;
+  }
+}
+
 export async function getStoreEntitlements(
   supabase: SupabaseClient,
   storeId: string,
@@ -62,8 +80,11 @@ export async function getStoreEntitlements(
   if (!rpcError && row) {
     const resolved = resolveStorePlan({ current_plan_name: row.plan_slug });
     const plan = resolved.plan;
+    // The database function already returns no cap for an unlimited stall; this keeps the app
+    // correct on a database that does not have that change yet.
+    const unlimited = await isUnlimitedItemsStore(supabase, storeId);
     const maxProducts: number | null =
-      row.max_products === null || row.max_products === undefined
+      unlimited || row.max_products === null || row.max_products === undefined
         ? null
         : Number(row.max_products);
     const currentProducts = Number(row.current_products ?? 0);
@@ -97,7 +118,8 @@ export async function getStoreEntitlements(
   const override = await getAdminOverrideSlug(supabase, storeId);
   const resolved = resolveStorePlan({ current_plan_name: override ?? fallbackPlanName });
   const plan = resolved.plan;
-  const maxProducts = !plan ? 0 : plan.maxProducts === -1 ? null : plan.maxProducts;
+  const unlimited = await isUnlimitedItemsStore(supabase, storeId);
+  const maxProducts = unlimited ? null : !plan ? 0 : plan.maxProducts === -1 ? null : plan.maxProducts;
   const { count } = await supabase
     .from("products")
     .select("id", { count: "exact", head: true })
@@ -140,6 +162,10 @@ export async function checkProductLimit(
   // Same rule as the insert trigger: admin override, then the store's plan, else no products.
   const override = await getAdminOverrideSlug(supabase, storeId);
   const { plan } = resolveStorePlan({ current_plan_name: override ?? planName });
+
+  if (await isUnlimitedItemsStore(supabase, storeId)) {
+    return { allowed: true, currentCount: 0, maxAllowed: -1 };
+  }
 
   if (!plan) {
     return {

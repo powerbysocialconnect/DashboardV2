@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
         admin
           .from("stores")
           .select(
-            "id, name, subdomain, owner_id, seller_type, current_plan_name, plan_source, gifted_until, gifted_by, gift_note, stall_open, stall_paused, stall_closed_reason, stall_closed_at, payouts_frozen, auto_flagged, auto_flag_reason, auto_flagged_at, created_at"
+            "id, name, subdomain, owner_id, seller_type, current_plan_name, plan_source, gifted_until, gifted_by, gift_note, unlimited_items, unlimited_items_by, unlimited_items_at, stall_open, stall_paused, stall_closed_reason, stall_closed_at, payouts_frozen, auto_flagged, auto_flag_reason, auto_flagged_at, created_at"
           )
           .eq("lane", "stall")
           .order("created_at", { ascending: false })
@@ -54,6 +54,9 @@ export async function GET(request: NextRequest) {
       gifted_until: string | null;
       gifted_by: string | null;
       gift_note: string | null;
+      unlimited_items: boolean | null;
+      unlimited_items_by: string | null;
+      unlimited_items_at: string | null;
       stall_open: boolean;
       stall_paused: boolean;
       stall_closed_reason: string | null;
@@ -106,7 +109,8 @@ export async function GET(request: NextRequest) {
     const adminIds = Array.from(
       new Set(auditList.map((a) => a.admin_id).filter((id): id is string => Boolean(id)))
     );
-    const profileIds = Array.from(new Set([...ownerIds, ...adminIds]));
+    const setterIds = stallsList.map((s) => s.unlimited_items_by).filter((id): id is string => Boolean(id));
+    const profileIds = Array.from(new Set([...ownerIds, ...adminIds, ...setterIds]));
     const productIds = Array.from(
       new Set(reportsList.map((r) => r.product_id).filter((id): id is string => Boolean(id)))
     );
@@ -153,6 +157,8 @@ export async function GET(request: NextRequest) {
           ...s,
           owner_email: owner?.email ?? null,
           owner_name: owner?.full_name ?? null,
+          unlimited_items: s.unlimited_items === true,
+          unlimited_items_by_email: s.unlimited_items_by ? profileMap.get(s.unlimited_items_by)?.email ?? null : null,
           items_count: itemCountByStore.get(s.id) ?? 0,
           open_reports_count: openReportsCount,
           total_reports_count: totalReportsCount,

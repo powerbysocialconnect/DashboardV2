@@ -318,6 +318,7 @@ export default function DashboardLayout({
             planName: store.current_plan_name ?? null,
             planSource: (store as { plan_source?: string | null }).plan_source ?? null,
             giftedUntil: (store as { gifted_until?: string | null }).gifted_until ?? null,
+            unlimitedItems: (store as { unlimited_items?: boolean | null }).unlimited_items === true,
             currency: stallCurrencyOf(store as { country?: string | null; stall_shipping_config?: unknown }).currency,
             url: storeUrl,
           }}

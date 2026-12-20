@@ -147,8 +147,27 @@ export function shouldShowStallItemNudge(currentCount: number, maxItems: number)
   return currentCount / maxItems >= 0.8;
 }
 
+/**
+ * The most items a stall may hold, or null when an admin has made it unlimited.
+ * Only the stored admin flag lifts the cap; a plan never does.
+ */
+export function stallItemCap(
+  planName: string | null | undefined,
+  unlimitedItems?: boolean | null
+): number | null {
+  return unlimitedItems === true ? null : getStallPlanLimits(planName).maxItems;
+}
+
+/** "Unlimited" for an admin-lifted stall, else the plan's number. */
+export function stallItemCapLabel(planName: string | null | undefined, unlimitedItems?: boolean | null): string {
+  const cap = stallItemCap(planName, unlimitedItems);
+  return cap === null ? "Unlimited" : String(cap);
+}
+
 export interface StallItemValidationInput {
   planName: string | null | undefined;
+  /** Set by an admin only (stores.unlimited_items). Lifts the item count cap, nothing else. */
+  unlimitedItems?: boolean | null;
   isNewItem: boolean;
   existingItemCount: number;
   existingPinnedCount: number;
@@ -181,7 +200,8 @@ export function validateStallItemForPlan(
 ): StallItemValidationResult {
   const limits = getStallPlanLimits(input.planName);
 
-  if (input.isNewItem && input.existingItemCount >= limits.maxItems) {
+  const itemCap = stallItemCap(input.planName, input.unlimitedItems);
+  if (input.isNewItem && itemCap !== null && input.existingItemCount >= itemCap) {
     return {
       ok: false,
       code: "ITEM_LIMIT_REACHED",

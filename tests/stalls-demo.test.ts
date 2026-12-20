@@ -58,7 +58,10 @@ test("demo pages are noindex, need no login and touch no database", () => {
   for (const f of ["components/stalls/demo/DemoStallView.tsx", "components/stalls/demo/DemoStallClient.tsx", "lib/stalls/demoStall.ts"]) {
     assert.doesNotMatch(readFileSync(f, "utf8"), /supabase|fetch\(|stripe/i);
   }
-  assert.match(readFileSync("components/stalls/demo/DemoStallShell.tsx", "utf8"), /href="\/register"/);
+  // The CTA is a plain link to the dashboard register page, carrying the current theme (stall entry).
+  const shell = readFileSync("components/stalls/demo/DemoStallShell.tsx", "utf8");
+  assert.match(shell, /<a href=\{ctaHref\}/);
+  assert.match(shell, /stallRegisterHref\(\{ plan: "basic", theme: current/);
   assert.match(readFileSync("components/stalls/demo/DemoStallView.tsx", "utf8"), /hideBranding: false/);
 });
 

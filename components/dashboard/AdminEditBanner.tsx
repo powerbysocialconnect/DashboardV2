@@ -4,9 +4,20 @@ import { useState } from "react";
 import { LogOut, ShieldCheck } from "lucide-react";
 import { exitAdminEditMode } from "@/lib/dashboard/activeStore";
 
-/** Shown on every dashboard screen while an admin edits a client's store. */
-export function AdminEditBanner({ storeName }: { storeName: string }) {
+/** Shown on every dashboard screen while an admin edits a client's store or stall. */
+export function AdminEditBanner({
+  storeName,
+  entityLabel = "store",
+}: {
+  storeName: string;
+  entityLabel?: "store" | "stall";
+}) {
   const [leaving, setLeaving] = useState(false);
+  const fallbackName = entityLabel === "stall" ? "this stall" : "this store";
+  const saveCopy =
+    entityLabel === "stall"
+      ? " Changes save to the owner's stall and show in its History."
+      : " Changes save to the client's store and show in its History.";
   return (
     <div
       role="status"
@@ -14,8 +25,8 @@ export function AdminEditBanner({ storeName }: { storeName: string }) {
     >
       <ShieldCheck aria-hidden className="h-5 w-5 shrink-0" />
       <p className="min-w-0 flex-1 text-sm leading-snug">
-        You&apos;re editing <strong className="font-semibold break-words">{storeName || "this store"}</strong> as admin.
-        <span className="hidden text-white/80 sm:inline"> Changes save to the client&apos;s store and show in its History.</span>
+        You&apos;re editing <strong className="font-semibold break-words">{storeName || fallbackName}</strong> as admin.
+        <span className="hidden text-white/80 sm:inline">{saveCopy}</span>
       </p>
       <button
         type="button"

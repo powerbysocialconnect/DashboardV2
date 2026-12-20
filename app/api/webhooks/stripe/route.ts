@@ -33,6 +33,7 @@ import {
   handleStallDomainCheckoutExpired,
   syncStallDomainSubscription,
 } from "@/lib/stalls/domainPurchase";
+import { handleStallSetupServiceCheckout } from "@/lib/stalls/setupServiceServer";
 import { realPurchaseDeps } from "@/lib/stalls/domainDeps";
 import { autoRegistrar } from "@/lib/stalls/domainRegistrar";
 
@@ -292,6 +293,9 @@ async function handleCheckoutCompleted(
 
   // Stall theme shop and Plus/Pro plan checkouts (lib/stalls/stallBilling.ts)
   if (await handleStallBillingCheckout(supabase, session, { stripe: stallStripe })) return;
+
+  // Paid Stall Setup Service one-off checkout (lib/stalls/setupServiceServer.ts)
+  if ((await handleStallSetupServiceCheckout(supabase, session)).handled) return;
 
   // Platform add-on checkout: £10/month Reviews add-on
   if (session.metadata?.addons === "reviews-monthly" && session.metadata?.storeId) {

@@ -7,8 +7,10 @@ import {
 } from "@/lib/stalls/money";
 import { isStallStore } from "@/lib/stalls/plans";
 import { readStallShippingConfig } from "@/lib/stalls/shipping";
+import { STALL_SETUP_NOT_BOOKED_ERROR } from "@/lib/stalls/setupService";
+import { hasActiveStallSetupAccess } from "@/lib/stalls/setupServiceServer";
 
-async function verifyOwnerOrAdmin(storeId: string) {
+async function verifyOwnerOrAdmin(storeId: string, ownerOnly = false) {
   const userClient = await createServerSupabaseClient();
   const {
     data: { user },
@@ -26,8 +28,20 @@ async function verifyOwnerOrAdmin(storeId: string) {
   if (!store) return { error: NextResponse.json({ error: "Stall not found" }, { status: 404 }) };
   if (!isStallStore(store)) return { error: NextResponse.json({ error: "Not a stall" }, { status: 400 }) };
   if (store.owner_id !== user.id) {
+    if (ownerOnly) {
+      return {
+        error: NextResponse.json(
+          { error: "Only the stall owner can ship, cancel, or refund orders." },
+          { status: 403 }
+        ),
+      };
+    }
     const { data: profile } = await admin.from("profiles").select("is_admin").eq("id", user.id).maybeSingle();
     if (!profile?.is_admin) return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
+    const { active } = await hasActiveStallSetupAccess(admin, store.id);
+    if (!active) {
+      return { error: NextResponse.json({ error: STALL_SETUP_NOT_BOOKED_ERROR }, { status: 403 }) };
+    }
   }
   return { admin, store };
 }
@@ -64,7 +78,7 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ id: stri
  */
 export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
   const { id } = await props.params;
-  const auth = await verifyOwnerOrAdmin(id);
+  const auth = await verifyOwnerOrAdmin(id, true);
   if ("error" in auth) return auth.error;
   const { admin, store } = auth;
 

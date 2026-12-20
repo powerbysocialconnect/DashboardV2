@@ -93,11 +93,17 @@ export function isAdminActingOnClientStore(
 /** Dashboard screens that stay with the owner: plan and billing. */
 export const ADMIN_EDIT_OWNER_ONLY_PATHS = ["/dashboard/billing"];
 
+/** Stall screens that stay with the owner: payouts/Connect and plan billing. */
+export const ADMIN_EDIT_STALL_OWNER_ONLY_PATHS = [
+  "/dashboard/stall/payouts",
+  "/dashboard/stall/plan",
+];
+
 /**
  * Screens an admin can read but not change: shipping, cancelling and refunding
  * an order email the buyer or move the owner's money.
  */
-export const ADMIN_EDIT_VIEW_ONLY_PATHS = ["/dashboard/orders"];
+export const ADMIN_EDIT_VIEW_ONLY_PATHS = ["/dashboard/orders", "/dashboard/stall/orders"];
 
 function matchesPath(pathname: string, base: string): boolean {
   return pathname === base || pathname.startsWith(`${base}/`);
@@ -105,6 +111,10 @@ function matchesPath(pathname: string, base: string): boolean {
 
 export function isAdminEditOwnerOnlyPath(pathname: string): boolean {
   return ADMIN_EDIT_OWNER_ONLY_PATHS.some((p) => matchesPath(pathname, p));
+}
+
+export function isAdminEditStallOwnerOnlyPath(pathname: string): boolean {
+  return ADMIN_EDIT_STALL_OWNER_ONLY_PATHS.some((p) => matchesPath(pathname, p));
 }
 
 export function isAdminEditViewOnlyPath(pathname: string): boolean {

@@ -5,6 +5,9 @@ import { uploadThemeAsset } from "@/lib/themes/themeAssetUpload";
 import { getStoreEntitlements } from "@/lib/billing/enforcement";
 import { resolveStorePlan } from "@/lib/billing/resolveStorePlan";
 import { logStoreAction } from "@/lib/admin/logStoreAction";
+import { isStallStore } from "@/lib/stalls/plans";
+import { STALL_SETUP_NOT_BOOKED_ERROR } from "@/lib/stalls/setupService";
+import { hasActiveStallSetupAccess } from "@/lib/stalls/setupServiceServer";
 
 /**
  * POST /api/dashboard/stores/[id]/theme-assets
@@ -36,7 +39,7 @@ export async function POST(
     const [{ data: store }, { data: profile }] = await Promise.all([
       admin
         .from("stores")
-        .select("id, owner_id, public_status, current_plan_name")
+        .select("id, owner_id, public_status, current_plan_name, lane")
         .eq("id", storeId)
         .maybeSingle(),
       admin.from("profiles").select("is_admin").eq("id", user.id).maybeSingle(),
@@ -53,6 +56,13 @@ export async function POST(
 
     if (store.public_status === "trashed" && !isAdmin) {
       return NextResponse.json({ error: "Store is in trash" }, { status: 403 });
+    }
+
+    if (isStallStore(store) && store.owner_id !== user.id) {
+      const { active } = await hasActiveStallSetupAccess(admin, store.id);
+      if (!active) {
+        return NextResponse.json({ error: STALL_SETUP_NOT_BOOKED_ERROR }, { status: 403 });
+      }
     }
 
     const formData = await request.formData();

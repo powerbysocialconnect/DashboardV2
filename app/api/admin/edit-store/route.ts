@@ -20,12 +20,14 @@ async function respond(outcome: RouteOutcome) {
   return NextResponse.json(outcome.body, { status: outcome.status });
 }
 
-/** Start editing a client's store as admin. Body: { storeId }. */
+/** Start editing a client's store or stall as admin. Body: { storeId, founderOverride?, reason? }. */
 export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => ({}));
   const outcome = await startAdminEdit({
     userId: await currentUserId(),
     storeId: body?.storeId,
+    founderOverride: body?.founderOverride === true,
+    overrideReason: body?.reason,
     admin: createAdminClient(),
   });
   return respond(outcome);

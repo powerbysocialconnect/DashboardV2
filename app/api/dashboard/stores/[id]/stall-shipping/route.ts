@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/server";
+import { assertStoreOwnerOrAdmin } from "@/lib/themes/themeEditorAccess";
 import { currencyForCountry } from "@/lib/stalls/currencies";
 import { isStallStore } from "@/lib/stalls/plans";
 import {
@@ -10,31 +10,25 @@ import {
   type ShippingCapOverride,
 } from "@/lib/stalls/shipping";
 
-async function verifyOwnerOrAdmin(storeId: string) {
-  const userClient = await createServerSupabaseClient();
-  const {
-    data: { user },
-    error,
-  } = await userClient.auth.getUser();
-  if (error || !user) return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
-
-  const admin = createAdminClient();
+async function loadStallForShipping(
+  admin: Extract<Awaited<ReturnType<typeof assertStoreOwnerOrAdmin>>, { admin: unknown }>["admin"],
+  storeId: string
+) {
   const { data: store } = await admin
     .from("stores")
     .select("id, owner_id, lane, current_plan_name, country, currency, stall_shipping_config")
     .eq("id", storeId)
     .maybeSingle();
 
-  if (!store) return { error: NextResponse.json({ error: "Stall not found" }, { status: 404 }) };
-  if (!isStallStore(store)) return { error: NextResponse.json({ error: "Not a stall" }, { status: 400 }) };
-  if (store.owner_id !== user.id) {
-    const { data: profile } = await admin.from("profiles").select("is_admin").eq("id", user.id).maybeSingle();
-    if (!profile?.is_admin) return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
-  }
-  return { admin, store };
+  if (!store) return { error: NextResponse.json({ error: "Stall not found" }, { status: 404 }) } as const;
+  if (!isStallStore(store)) return { error: NextResponse.json({ error: "Not a stall" }, { status: 400 }) } as const;
+  return { store } as const;
 }
 
-async function loadCapOverrides(admin: ReturnType<typeof createAdminClient>, countryCode: string) {
+async function loadCapOverrides(
+  admin: Extract<Awaited<ReturnType<typeof assertStoreOwnerOrAdmin>>, { admin: unknown }>["admin"],
+  countryCode: string
+) {
   const { data } = await admin
     .from("stall_shipping_cap_overrides")
     .select("country_code, carrier_name, service_name, soft_cap_minor, hard_cap_minor")
@@ -65,14 +59,16 @@ async function loadCapOverrides(admin: ReturnType<typeof createAdminClient>, cou
  */
 export async function GET(req: NextRequest, props: { params: Promise<{ id: string }> }) {
   const { id } = await props.params;
-  const auth = await verifyOwnerOrAdmin(id);
-  if ("error" in auth) return auth.error;
-  const { admin, store } = auth;
+  const access = await assertStoreOwnerOrAdmin(id);
+  if ("error" in access) return NextResponse.json({ error: access.error }, { status: access.status });
+  const loaded = await loadStallForShipping(access.admin, id);
+  if ("error" in loaded) return loaded.error;
+  const { store } = loaded;
 
   const config = readStallShippingConfig(store.stall_shipping_config, store.country || "GB");
   const requestedCountry = req.nextUrl.searchParams.get("country")?.trim().toUpperCase() || config.countryCode;
   const countryCarriers = getCountryCarriers(requestedCountry) ?? getCountryCarriers("GB");
-  const overrides = await loadCapOverrides(admin, countryCarriers?.countryCode ?? "GB");
+  const overrides = await loadCapOverrides(access.admin, countryCarriers?.countryCode ?? "GB");
 
   return NextResponse.json({
     config,
@@ -88,9 +84,11 @@ export async function GET(req: NextRequest, props: { params: Promise<{ id: strin
  */
 export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
   const { id } = await props.params;
-  const auth = await verifyOwnerOrAdmin(id);
-  if ("error" in auth) return auth.error;
-  const { admin, store } = auth;
+  const access = await assertStoreOwnerOrAdmin(id, { area: "Shipping", detail: "Updated stall shipping" });
+  if ("error" in access) return NextResponse.json({ error: access.error }, { status: access.status });
+  const loaded = await loadStallForShipping(access.admin, id);
+  if ("error" in loaded) return loaded.error;
+  const { store } = loaded;
 
   const raw = await req.json().catch(() => null);
   const countryCode =
@@ -98,13 +96,13 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ id: str
       ? String((raw as Record<string, unknown>).countryCode).trim().toUpperCase()
       : store.country || "GB";
 
-  const overrides = await loadCapOverrides(admin, countryCode);
+  const overrides = await loadCapOverrides(access.admin, countryCode);
   const parsed = parseStallShippingConfig(raw, overrides);
   if (!parsed.ok) {
     return NextResponse.json({ error: parsed.error }, { status: 400 });
   }
 
-  const { error } = await admin
+  const { error } = await access.admin
     .from("stores")
     .update({
       country: parsed.config.countryCode,
@@ -114,5 +112,5 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ id: str
     .eq("id", store.id);
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  return NextResponse.json({ ok: true, config: parsed.config, warnings: parsed.warnings });
+  return access.logSaved(NextResponse.json({ ok: true, config: parsed.config, warnings: parsed.warnings }));
 }

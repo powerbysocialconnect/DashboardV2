@@ -1,5 +1,8 @@
 import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/server";
 import { savedResponseLogger } from "@/lib/admin/editStoreServer";
+import { isStallStore } from "@/lib/stalls/plans";
+import { STALL_SETUP_NOT_BOOKED_ERROR } from "@/lib/stalls/setupService";
+import { hasActiveStallSetupAccess } from "@/lib/stalls/setupServiceServer";
 
 /**
  * logAs: pass on saves, and return the final response through access.logSaved(...).
@@ -24,7 +27,7 @@ export async function assertStoreOwnerOrAdmin(
   const [{ data: store }, { data: profile }] = await Promise.all([
     admin
       .from("stores")
-      .select("id, owner_id, public_status, subdomain, name, current_plan_name")
+      .select("id, owner_id, public_status, subdomain, name, current_plan_name, lane")
       .eq("id", storeId)
       .maybeSingle(),
     admin.from("profiles").select("is_admin").eq("id", user.id).maybeSingle(),
@@ -41,6 +44,13 @@ export async function assertStoreOwnerOrAdmin(
 
   if (store.public_status === "trashed" && !isAdmin) {
     return { error: "Store is in trash", status: 403 } as const;
+  }
+
+  if (isStallStore(store) && store.owner_id !== user.id) {
+    const { active } = await hasActiveStallSetupAccess(admin, store.id);
+    if (!active) {
+      return { error: STALL_SETUP_NOT_BOOKED_ERROR, status: 403 } as const;
+    }
   }
 
   const logSaved = savedResponseLogger({ userId: user.id, store, logAs, admin });

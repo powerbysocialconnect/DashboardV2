@@ -5,7 +5,11 @@ import { activeStoreFilter, getActiveStoreTarget, type ActiveStoreTarget } from 
 import { SiteSwitcher } from "@/components/dashboard/SiteSwitcher";
 import type { DashboardSite } from "@/lib/dashboard/ownerSites";
 import { AdminEditBanner, AdminEditNotice } from "@/components/dashboard/AdminEditBanner";
-import { isAdminEditViewOnlyPath, isAdminEditOwnerOnlyPath } from "@/lib/admin/editStore";
+import {
+  isAdminEditViewOnlyPath,
+  isAdminEditOwnerOnlyPath,
+  isAdminEditStallOwnerOnlyPath,
+} from "@/lib/admin/editStore";
 import { useRouter, usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import DashboardShell, { isSiteModeHiddenDashboardPath } from "@/components/dashboard/dashboard-shell";
@@ -312,8 +316,9 @@ export default function DashboardLayout({
         stallUrl={storeUrl}
         isAdmin={isAdmin}
         unreadMessages={unreadMessages + unreadStallChats}
-        topBanner={adminEditing ? <AdminEditBanner storeName={store.name ?? ""} /> : undefined}
+        topBanner={adminEditing ? <AdminEditBanner storeName={store.name ?? ""} entityLabel="stall" /> : undefined}
         siteSwitcher={sites.length > 1 ? <SiteSwitcher sites={sites} activeId={store.id} /> : undefined}
+        hiddenHrefs={adminEditing ? ["/dashboard/stall/payouts", "/dashboard/stall/plan"] : undefined}
         onSignOut={handleSignOut}
       >
         <ActiveStallContext.Provider
@@ -327,18 +332,32 @@ export default function DashboardLayout({
             buyerProtection: (store as { buyer_protection_enabled?: boolean | null }).buyer_protection_enabled !== false,
             currency: stallCurrencyOf(store as { country?: string | null; stall_shipping_config?: unknown }).currency,
             url: storeUrl,
+            adminEditing,
           }}
         >
           <StoreStatusBanner
             store={store}
             onStoreUpdated={(patch) => setStore((prev) => (prev ? { ...prev, ...patch } : prev))}
           />
+          {adminEditing && isAdminEditViewOnlyPath(pathname) ? (
+            <AdminEditNotice
+              title="Orders are view only for admins"
+              body="You can read every order here. Only the stall owner can ship, cancel, or refund an order."
+            />
+          ) : null}
           {adminEditing && isMessagesPage ? (
             <AdminEditNotice
-              title="Reply to this client from the admin side"
-              body="Messages with the client live on the stall's admin page, so your replies come from the team."
-              href={`/admin/stores/${store.id}?tab=messages`}
-              linkLabel="Open messages"
+              title="Reply to this owner from the admin side"
+              body="Messages with the stall owner live on the admin Stalls page, so your replies come from the team."
+              href="/admin/stalls"
+              linkLabel="Open admin Stalls"
+            />
+          ) : adminEditing && isAdminEditStallOwnerOnlyPath(pathname) ? (
+            <AdminEditNotice
+              title="Payouts and plan billing stay with the stall owner"
+              body="Admins cannot view or change payouts, bank details, or plan billing for a stall."
+              href="/dashboard/stall"
+              linkLabel="Back to stall overview"
             />
           ) : (
             children

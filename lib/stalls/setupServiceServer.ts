@@ -1,0 +1,198 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type Stripe from "stripe";
+import { formatStallMoney, type StallCurrency } from "./currencies";
+import {
+  computeAccessUntil,
+  findActiveStallSetupRequest,
+  formatStallHistoryLine,
+  sanitizeSetupNotes,
+  STALL_SETUP_METADATA_TYPE,
+  type StallOwnerHistoryItem,
+  type StallSetupRequestRow,
+} from "./setupService";
+
+const REQUEST_COLUMNS =
+  "id, store_id, owner_id, stripe_session_id, stripe_payment_intent_id, amount_minor, currency, notes, status, paid_at, access_until, started_at, completed_at, completed_by, closed_at, closed_by, is_founder_override, override_reason, override_by, created_at, updated_at";
+
+export interface StallSetupPriceInfo {
+  priceId: string;
+  unitAmount: number;
+  currency: string;
+  formatted: string;
+}
+
+/**
+ * Fetches the live/test Stripe Price configured in STRIPE_STALL_SETUP_PRICE.
+ * Never hardcodes a price amount.
+ */
+export async function getStallSetupPrice(stripe: Stripe): Promise<StallSetupPriceInfo | null> {
+  const priceId = (process.env.STRIPE_STALL_SETUP_PRICE ?? "").trim();
+  if (!priceId) return null;
+  try {
+    const price = await stripe.prices.retrieve(priceId);
+    if (!price.active || price.type !== "one_time" || typeof price.unit_amount !== "number") {
+      return null;
+    }
+    const rawCurrency = (price.currency || "gbp").toUpperCase();
+    const currency: StallCurrency =
+      rawCurrency === "USD" || rawCurrency === "EUR" ? rawCurrency : "GBP";
+    return {
+      priceId: price.id,
+      unitAmount: price.unit_amount,
+      currency,
+      formatted: formatStallMoney(price.unit_amount, currency),
+    };
+  } catch (err) {
+    console.error("[stall-setup-service] failed to retrieve Stripe price:", err instanceof Error ? err.message : "unknown");
+    return null;
+  }
+}
+
+export async function loadStallSetupRequests(
+  admin: SupabaseClient,
+  storeId: string
+): Promise<StallSetupRequestRow[]> {
+  const { data, error } = await admin
+    .from("stall_setup_requests")
+    .select(REQUEST_COLUMNS)
+    .eq("store_id", storeId)
+    .order("created_at", { ascending: false })
+    .limit(20);
+  if (error) {
+    console.error("[stall-setup-service] failed to load requests:", error.message);
+    return [];
+  }
+  return (data ?? []) as StallSetupRequestRow[];
+}
+
+export async function hasActiveStallSetupAccess(
+  admin: SupabaseClient,
+  storeId: string,
+  now: Date = new Date()
+): Promise<{ active: boolean; request: StallSetupRequestRow | null }> {
+  const { data, error } = await admin
+    .from("stall_setup_requests")
+    .select(REQUEST_COLUMNS)
+    .eq("store_id", storeId)
+    .in("status", ["paid", "in_progress"])
+    .gt("access_until", now.toISOString())
+    .order("access_until", { ascending: false })
+    .limit(5);
+
+  if (error) {
+    console.error("[stall-setup-service] access check query failed:", error.message);
+    return { active: false, request: null };
+  }
+  const active = findActiveStallSetupRequest((data ?? []) as StallSetupRequestRow[], now);
+  return { active: Boolean(active), request: active };
+}
+
+/**
+ * Webhook handler for checkout.session.completed (and async_payment_succeeded).
+ * Strictly idempotent on stripe_session_id: replayed webhooks return { handled: true, created: false }.
+ */
+export async function handleStallSetupServiceCheckout(
+  admin: SupabaseClient,
+  session: Stripe.Checkout.Session,
+  now: Date = new Date()
+): Promise<{ handled: boolean; created: boolean; requestId?: string }> {
+  if (session.metadata?.type !== STALL_SETUP_METADATA_TYPE) {
+    return { handled: false, created: false };
+  }
+  if (session.payment_status && session.payment_status !== "paid") {
+    return { handled: true, created: false };
+  }
+
+  const storeId = (session.metadata?.store_id ?? "").trim();
+  const ownerId = (session.metadata?.owner_id ?? "").trim();
+  if (!storeId || !ownerId) {
+    console.error("[stall-setup-service] webhook session missing store_id or owner_id:", session.id);
+    return { handled: true, created: false };
+  }
+
+  const paidAtIso = now.toISOString();
+  const accessUntilIso = computeAccessUntil(now);
+  const paymentIntentId =
+    typeof session.payment_intent === "string"
+      ? session.payment_intent
+      : session.payment_intent?.id ?? null;
+  const notes = sanitizeSetupNotes(session.metadata?.notes ?? null);
+
+  const { data, error } = await admin
+    .from("stall_setup_requests")
+    .insert({
+      store_id: storeId,
+      owner_id: ownerId,
+      stripe_session_id: session.id,
+      stripe_payment_intent_id: paymentIntentId,
+      amount_minor: typeof session.amount_total === "number" ? session.amount_total : null,
+      currency: (session.currency || "gbp").toUpperCase(),
+      notes,
+      status: "paid",
+      paid_at: paidAtIso,
+      access_until: accessUntilIso,
+      updated_at: paidAtIso,
+    })
+    .select("id")
+    .single();
+
+  if (error) {
+    if (error.code === "23505") {
+      return { handled: true, created: false };
+    }
+    throw new Error(`Failed to create stall_setup_requests row: ${error.message}`);
+  }
+
+  // Record a History entry for visibility (non-fatal if logging fails).
+  const { error: logErr } = await admin.from("store_admin_actions").insert({
+    store_id: storeId,
+    action_type: "stall_setup_booked",
+    action_details: {
+      what: "Booked Stall Setup Service",
+      request_id: data.id,
+      stripe_session_id: session.id,
+    },
+    admin_user_id: ownerId,
+  });
+  if (logErr) {
+    console.error("[stall-setup-service] history log failed:", logErr.message);
+  }
+
+  return { handled: true, created: true, requestId: data.id as string };
+}
+
+const OWNER_VISIBLE_ACTION_TYPES = [
+  "admin_edit",
+  "admin_edit_started",
+  "admin_edit_ended",
+  "stall_setup_done",
+  "founder_override_edit_started",
+];
+
+/** Loads owner-visible "Changed by PixeoCommerce" history lines for a stall. */
+export async function loadOwnerStallHistory(
+  admin: SupabaseClient,
+  storeId: string
+): Promise<StallOwnerHistoryItem[]> {
+  const { data, error } = await admin
+    .from("store_admin_actions")
+    .select("id, action_type, action_details, created_at")
+    .eq("store_id", storeId)
+    .in("action_type", OWNER_VISIBLE_ACTION_TYPES)
+    .order("created_at", { ascending: false })
+    .limit(50);
+
+  if (error) {
+    console.error("[stall-setup-service] failed to load history:", error.message);
+    return [];
+  }
+
+  return (
+    (data ?? []) as Array<{
+      id: string;
+      action_type: string;
+      action_details?: Record<string, unknown> | null;
+      created_at: string;
+    }>
+  ).map(formatStallHistoryLine);
+}

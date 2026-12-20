@@ -5,15 +5,18 @@ import { AdminThemesPanel } from "@/components/stalls/AdminThemesPanel";
 import { AdminDomainsPanel } from "@/components/stalls/AdminDomainsPanel";
 import {
   AlertTriangle,
+  CheckCircle2,
   Download,
   Filter,
   Gift,
   Infinity as InfinityIcon,
   Lock,
+  Pencil,
   Search,
   ShieldAlert,
   ShieldCheck,
   Unlock,
+  Wrench,
 } from "lucide-react";
 import { StallSheet } from "@/components/stalls/StallSheet";
 import { STALL_REPORT_REASONS } from "@/lib/stalls/moderation";
@@ -50,6 +53,17 @@ interface AdminStallRow {
   items_count: number;
   open_reports_count: number;
   total_reports_count: number;
+  setup_request?: {
+    id: string;
+    status: "paid" | "in_progress" | "done" | "closed";
+    active: boolean;
+    notes: string | null;
+    paid_at: string;
+    access_until: string;
+    days_left: number;
+    is_founder_override: boolean;
+    override_reason: string | null;
+  } | null;
   created_at: string;
 }
 
@@ -102,10 +116,11 @@ interface Dac7Row {
 }
 
 type TabKey = "stalls" | "reports" | "domains" | "themes" | "audit" | "dac7";
-type FilterKey = "all" | "open" | "closed" | "gifted" | "reported" | "flagged";
+type FilterKey = "all" | "setup_booked" | "open" | "closed" | "gifted" | "reported" | "flagged";
 
 const FILTER_OPTIONS: Array<{ key: FilterKey; label: string }> = [
   { key: "all", label: "All" },
+  { key: "setup_booked", label: "Setup booked" },
   { key: "open", label: "Open" },
   { key: "closed", label: "Closed" },
   { key: "gifted", label: "Gifted" },
@@ -166,6 +181,13 @@ export default function AdminStallsPage() {
   const [bpOn, setBpOn] = useState(true);
   const [bpSaving, setBpSaving] = useState(false);
 
+  // Paid Stall Setup Service + Founder override state
+  const [canFounderOverride, setCanFounderOverride] = useState(false);
+  const [setupBusyId, setSetupBusyId] = useState<string | null>(null);
+  const [overrideTarget, setOverrideTarget] = useState<AdminStallRow | null>(null);
+  const [overrideReason, setOverrideReason] = useState("");
+  const [overrideSaving, setOverrideSaving] = useState(false);
+
   // Moderation sheet state
   const [modTarget, setModTarget] = useState<{
     storeId: string;
@@ -199,6 +221,7 @@ export default function AdminStallsPage() {
         setStalls(json.stalls ?? []);
         setReports(json.reports ?? []);
         setAuditLog(json.auditLog ?? []);
+        setCanFounderOverride(json.can_founder_override === true);
       }
     } catch {
       setError("Network error while loading stalls.");
@@ -234,6 +257,82 @@ export default function AdminStallsPage() {
     () => reports.filter((r) => r.status === "open").length,
     [reports]
   );
+
+  async function startEditStall(stall: AdminStallRow) {
+    setSetupBusyId(stall.id);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await fetch("/api/admin/edit-store", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ storeId: stall.id }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(json.error || "Could not open this stall for editing.");
+        return;
+      }
+      window.location.assign(json.redirect || "/dashboard/stall");
+    } catch {
+      setError("Network error while opening stall.");
+    } finally {
+      setSetupBusyId(null);
+    }
+  }
+
+  async function markSetupDone(stall: AdminStallRow) {
+    setSetupBusyId(stall.id);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await fetch(`/api/admin/stalls/${stall.id}/setup-request`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "done" }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(json.error || "Could not mark setup as done.");
+        return;
+      }
+      setNotice(`Marked ${stall.name} setup as done and ended team access.`);
+      await loadData();
+    } catch {
+      setError("Network error while marking setup as done.");
+    } finally {
+      setSetupBusyId(null);
+    }
+  }
+
+  async function submitFounderOverride(e: React.FormEvent) {
+    e.preventDefault();
+    if (!overrideTarget) return;
+    setOverrideSaving(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/admin/edit-store", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          storeId: overrideTarget.id,
+          founderOverride: true,
+          reason: overrideReason,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(json.error || "Could not start founder override.");
+        return;
+      }
+      setOverrideTarget(null);
+      window.location.assign(json.redirect || "/dashboard/stall");
+    } catch {
+      setError("Network error while starting founder override.");
+    } finally {
+      setOverrideSaving(false);
+    }
+  }
 
   function openPlanPicker(stall: AdminStallRow) {
     const limits = getStallPlanLimits(stall.current_plan_name);
@@ -562,7 +661,18 @@ export default function AdminStallsPage() {
                                   Payouts frozen
                                 </span>
                               ) : null}
+                              {s.setup_request?.active ? (
+                                <span className="inline-flex items-center gap-1 rounded-md border border-teal-200 bg-teal-50 px-2 py-0.5 text-xs font-semibold text-teal-800">
+                                  <Wrench className="h-3 w-3" aria-hidden="true" />
+                                  Setup booked · {s.setup_request.days_left}d left
+                                </span>
+                              ) : null}
                             </div>
+                            {s.setup_request?.active && s.setup_request.notes ? (
+                              <div className="mt-1 text-xs text-slate-700">
+                                Setup notes: {s.setup_request.notes}
+                              </div>
+                            ) : null}
                             {s.stall_closed_reason ? (
                               <div className="mt-1 text-xs text-slate-500">Reason: {s.stall_closed_reason}</div>
                             ) : s.auto_flag_reason ? (
@@ -577,6 +687,40 @@ export default function AdminStallsPage() {
                           </td>
                           <td className="px-4 py-3 text-right">
                             <div className="inline-flex flex-wrap justify-end gap-2">
+                              {s.setup_request?.active ? (
+                                <>
+                                  <button
+                                    type="button"
+                                    disabled={setupBusyId === s.id}
+                                    onClick={() => void startEditStall(s)}
+                                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md bg-slate-900 px-3 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
+                                  >
+                                    <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                                    Edit this stall
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={setupBusyId === s.id}
+                                    onClick={() => void markSetupDone(s)}
+                                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-teal-300 bg-teal-50 px-3 text-xs font-semibold text-teal-900 hover:bg-teal-100 disabled:opacity-60"
+                                  >
+                                    <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                    Mark setup done
+                                  </button>
+                                </>
+                              ) : canFounderOverride ? (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setOverrideReason("");
+                                    setOverrideTarget(s);
+                                  }}
+                                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+                                >
+                                  <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                                  Founder edit
+                                </button>
+                              ) : null}
                               <button
                                 type="button"
                                 onClick={() => openPlanPicker(s)}
@@ -689,7 +833,19 @@ export default function AdminStallsPage() {
                             Payouts frozen
                           </span>
                         ) : null}
+                        {s.setup_request?.active ? (
+                          <span className="inline-flex items-center gap-1 rounded-md border border-teal-200 bg-teal-50 px-2.5 py-1 font-semibold text-teal-800">
+                            <Wrench className="h-3 w-3" aria-hidden="true" />
+                            Setup booked · {s.setup_request.days_left}d left
+                          </span>
+                        ) : null}
                       </div>
+
+                      {s.setup_request?.active && s.setup_request.notes ? (
+                        <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700">
+                          <strong>Setup notes:</strong> {s.setup_request.notes}
+                        </div>
+                      ) : null}
 
                       <div className="text-xs text-slate-600">
                         {s.items_count} items · {s.open_reports_count} open reports
@@ -697,6 +853,40 @@ export default function AdminStallsPage() {
                       </div>
 
                       <div className="grid grid-cols-2 gap-2 pt-1">
+                        {s.setup_request?.active ? (
+                          <>
+                            <button
+                              type="button"
+                              disabled={setupBusyId === s.id}
+                              onClick={() => void startEditStall(s)}
+                              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md bg-slate-900 px-3 text-sm font-semibold text-white disabled:opacity-60"
+                            >
+                              <Pencil className="h-4 w-4" aria-hidden="true" />
+                              Edit this stall
+                            </button>
+                            <button
+                              type="button"
+                              disabled={setupBusyId === s.id}
+                              onClick={() => void markSetupDone(s)}
+                              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md border border-teal-300 bg-teal-50 px-3 text-sm font-semibold text-teal-900 disabled:opacity-60"
+                            >
+                              <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                              Mark done
+                            </button>
+                          </>
+                        ) : canFounderOverride ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOverrideReason("");
+                              setOverrideTarget(s);
+                            }}
+                            className="col-span-2 inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-800"
+                          >
+                            <Pencil className="h-4 w-4" aria-hidden="true" />
+                            Founder edit
+                          </button>
+                        ) : null}
                         <button
                           type="button"
                           onClick={() => openPlanPicker(s)}
@@ -1289,6 +1479,47 @@ export default function AdminStallsPage() {
               className="min-h-[44px] rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white"
             >
               {modSaving ? "Saving..." : "Confirm"}
+            </button>
+          </div>
+        </form>
+      </StallSheet>
+
+      <StallSheet
+        open={Boolean(overrideTarget)}
+        onClose={() => setOverrideTarget(null)}
+        title={overrideTarget ? `Founder edit: ${overrideTarget.name}` : "Founder edit"}
+      >
+        <form onSubmit={submitFounderOverride} className="space-y-4">
+          <p className="text-sm text-slate-600">
+            This stall has not booked the Stall Setup Service. Founder override grants 24 hours of audited support
+            editing access and logs your reason.
+          </p>
+          <label className="block space-y-1.5">
+            <span className="text-sm font-semibold text-slate-800">Reason (required)</span>
+            <textarea
+              rows={3}
+              required
+              minLength={5}
+              value={overrideReason}
+              onChange={(e) => setOverrideReason(e.target.value)}
+              placeholder="Explain why you are opening this stall for support or moderation..."
+              className="w-full rounded-md border border-slate-200 p-3 text-base text-slate-900"
+            />
+          </label>
+          <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+            <button
+              type="button"
+              onClick={() => setOverrideTarget(null)}
+              className="min-h-[44px] rounded-md border border-slate-200 px-4 text-sm font-semibold text-slate-700"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={overrideSaving}
+              className="min-h-[44px] rounded-md bg-slate-900 px-4 text-sm font-semibold text-white"
+            >
+              {overrideSaving ? "Opening..." : "Open stall"}
             </button>
           </div>
         </form>

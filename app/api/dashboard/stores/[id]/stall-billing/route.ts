@@ -13,6 +13,12 @@ export async function GET(_req: NextRequest, { params }: Props) {
     const opened = await openBillingStall(id);
     if ("error" in opened) return opened.error;
     const { access, store } = opened;
+    if (access.user.id !== store.owner_id) {
+      return NextResponse.json(
+        { error: "Only the stall owner can manage stall billing." },
+        { status: 403 }
+      );
+    }
     const sub = await loadStallSubscription(access.admin, id);
     const { currency } = stallCurrencyOf(store);
     const display = STALL_PLAN_DISPLAY_PRICES[currency];

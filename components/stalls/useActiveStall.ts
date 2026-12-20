@@ -21,6 +21,8 @@ export interface ActiveStall {
   currency?: StallCurrency;
   /** Public address, or undefined when the stall has no link yet. */
   url?: string;
+  /** True while a platform admin is editing this stall via admin edit mode. */
+  adminEditing?: boolean;
 }
 
 export const ActiveStallContext = createContext<ActiveStall | null>(null);

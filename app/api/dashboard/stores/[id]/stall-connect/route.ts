@@ -26,14 +26,12 @@ async function verifyOwnerOrAdmin(storeId: string) {
     return { error: NextResponse.json({ error: "Not a stall" }, { status: 400 }) };
   }
   if (store.owner_id !== user.id) {
-    const { data: profile } = await admin
-      .from("profiles")
-      .select("is_admin")
-      .eq("id", user.id)
-      .maybeSingle();
-    if (!profile?.is_admin) {
-      return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
-    }
+    return {
+      error: NextResponse.json(
+        { error: "Only the stall owner can manage payouts and bank details." },
+        { status: 403 }
+      ),
+    };
   }
   return { admin, store, user };
 }

@@ -165,3 +165,77 @@ export async function sendStallPlanChangedEmail(
     console.error("[stalls-email] plan change failed:", input.storeId, err instanceof Error ? err.message : "unknown");
   }
 }
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+/** Sent when an admin marks a paid Stall Setup Service request as Done. */
+export async function sendStallSetupDoneEmail(
+  admin: SupabaseClient,
+  input: { storeId: string; requestId: string }
+): Promise<void> {
+  try {
+    const target = await loadStallAndOwner(admin, input.storeId);
+    if (!target) return;
+    const base = appBaseUrl();
+    const dashboardUrl = `${base}/dashboard/stall`;
+    const rootDomain = (process.env.NEXT_PUBLIC_ROOT_DOMAIN || "pixeocommerce.com")
+      .replace(/^https?:\/\//, "")
+      .replace(/\/+$/, "");
+    const stallUrl = target.subdomain ? `https://${target.subdomain}.${rootDomain}` : null;
+    const greeting = target.firstName ? `Hi ${target.firstName},` : "Hi,";
+    const safeName = escapeHtml(target.storeName);
+
+    const subject = "Your stall is set up";
+    const text = [
+      greeting,
+      "",
+      `Your stall (${target.storeName}) is set up and ready to review.`,
+      "Our temporary team editing access has now ended, and every change we made is listed in your stall dashboard.",
+      "",
+      `Open your stall dashboard: ${dashboardUrl}`,
+      ...(stallUrl ? [`View your stall: ${stallUrl}`] : []),
+      "",
+      "PixeoCommerce",
+    ].join("\n");
+
+    const html = `<!doctype html>
+<html>
+  <body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#141312;background:#fafafa;margin:0;padding:24px;">
+    <div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e5e0da;border-radius:8px;padding:28px;">
+      <p style="margin:0 0 12px;font-size:15px;">${escapeHtml(greeting)}</p>
+      <h1 style="margin:0 0 12px;font-size:22px;line-height:1.3;">Your stall is set up</h1>
+      <p style="margin:0 0 14px;font-size:15px;line-height:1.55;color:#4a443f;">
+        We&apos;ve finished setting up <strong>${safeName}</strong>. Our temporary editing access has now ended, and every change we made is listed in your stall dashboard.
+      </p>
+      <p style="margin:20px 0 0;">
+        <a href="${escapeHtml(dashboardUrl)}" style="display:inline-block;background:#141312;color:#ffffff;text-decoration:none;font-weight:600;font-size:14px;padding:11px 18px;border-radius:6px;">
+          Open your stall dashboard
+        </a>
+      </p>
+      ${
+        stallUrl
+          ? `<p style="margin:14px 0 0;font-size:13px;color:#6b625d;">View your stall: <a href="${escapeHtml(stallUrl)}" style="color:#141312;">${escapeHtml(stallUrl)}</a></p>`
+          : ""
+      }
+    </div>
+  </body>
+</html>`;
+
+    await sendResendEmail({
+      to: target.email,
+      subject,
+      html,
+      text,
+      idempotencyKey: `stall-setup-done-${input.requestId}`,
+    });
+  } catch (err) {
+    console.error("[stalls-email] setup-done failed:", input.requestId, err instanceof Error ? err.message : "unknown");
+  }
+}

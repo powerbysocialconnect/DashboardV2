@@ -9,6 +9,7 @@ import {
 } from "@/lib/billing/closeSiteSubscription";
 import { needsPlanAfterRestore, offlineUntilPaid } from "@/lib/stores/restoreSite";
 import { clearHostResolutionCache } from "@/lib/stores/hostname";
+import { isStallStore } from "@/lib/stalls/plans";
 
 type OwnerLifecycleAction = "disable" | "enable" | "close" | "restore";
 
@@ -53,7 +54,7 @@ export async function POST(
   const admin = createAdminClient();
   const { data: store, error: storeError } = await admin
     .from("stores")
-    .select("id, owner_id, subdomain, public_status, billing_status, is_disabled, disabled_reason")
+    .select("id, owner_id, subdomain, lane, public_status, billing_status, is_disabled, disabled_reason")
     .eq("id", storeId)
     .single();
 
@@ -63,6 +64,12 @@ export async function POST(
 
   let isAdmin = false;
   if (store.owner_id !== user.id) {
+    if (isStallStore(store)) {
+      return NextResponse.json(
+        { error: "Only the stall owner can close or delete a stall." },
+        { status: 403 }
+      );
+    }
     const { data: profile } = await admin
       .from("profiles")
       .select("is_admin")

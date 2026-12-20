@@ -46,6 +46,7 @@ export function StallDashboardShell({
   unreadMessages = 0,
   topBanner,
   siteSwitcher,
+  hiddenHrefs,
   bare = false,
   onSignOut,
   children,
@@ -57,6 +58,7 @@ export function StallDashboardShell({
   unreadMessages?: number;
   topBanner?: ReactNode;
   siteSwitcher?: ReactNode;
+  hiddenHrefs?: string[];
   /** Setup has no stall yet, so its menu only has "Sign out". */
   bare?: boolean;
   onSignOut: () => Promise<void>;
@@ -66,6 +68,9 @@ export function StallDashboardShell({
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirmSignOut, setConfirmSignOut] = useState(false);
   const closeMenu = () => setMenuOpen(false);
+  const hiddenSet = new Set(hiddenHrefs ?? []);
+  const visibleNavItems = bare ? [] : NAV_ITEMS.filter((it) => !hiddenSet.has(it.href));
+  const visibleMoreItems = bare ? [] : MORE_ITEMS.filter((it) => !hiddenSet.has(it.href));
 
   const renderNav = (items: Array<{ label: string; href: string; icon: StallDashIconName }>) => (
     <>
@@ -130,7 +135,7 @@ export function StallDashboardShell({
     <div className={`pc-sd-wrap${bare ? " is-bare" : ""}`}>
       <aside className="pc-sd-sidebar">
         {brand}
-        {renderNav(bare ? [] : NAV_ITEMS)}
+        {renderNav(visibleNavItems)}
       </aside>
       <div className="pc-sd-page">
         {topBanner}
@@ -218,7 +223,7 @@ export function StallDashboardShell({
       )}
 
       <StallSheet open={menuOpen} title={bare ? "Menu" : "More"} onClose={closeMenu}>
-        {renderNav(bare ? [] : MORE_ITEMS)}
+        {renderNav(visibleMoreItems)}
       </StallSheet>
       <SignOutConfirmDialog
         open={confirmSignOut}

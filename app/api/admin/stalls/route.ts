@@ -1,6 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { domainErrorResponse, requireAdminUser } from "@/lib/domains/auth";
+import {
+  daysLeftOnSetupRequest,
+  findActiveStallSetupRequest,
+  isActiveStallSetupRequest,
+  isFounderForStallOverride,
+  type StallSetupRequestRow,
+} from "@/lib/stalls/setupService";
 
 /**
  * GET /api/admin/stalls?search=&filter=all|open|closed|gifted|reported|flagged
@@ -8,7 +15,7 @@ import { domainErrorResponse, requireAdminUser } from "@/lib/domains/auth";
  */
 export async function GET(request: NextRequest) {
   try {
-    await requireAdminUser();
+    const { user: adminUser } = await requireAdminUser();
     const admin = createAdminClient();
 
     const search = request.nextUrl.searchParams.get("search")?.trim().toLowerCase() || "";
@@ -121,7 +128,7 @@ export async function GET(request: NextRequest) {
     );
     const storeIds = stallsList.map((s) => s.id);
 
-    const [{ data: profiles }, { data: products }, { data: storeProducts }] = await Promise.all([
+    const [{ data: profiles }, { data: products }, { data: storeProducts }, { data: setupRows }] = await Promise.all([
       profileIds.length > 0
         ? admin.from("profiles").select("id, email, full_name").in("id", profileIds)
         : Promise.resolve({ data: [] as ProfileRow[] }),
@@ -131,7 +138,22 @@ export async function GET(request: NextRequest) {
       storeIds.length > 0
         ? admin.from("products").select("id, store_id, active").in("store_id", storeIds)
         : Promise.resolve({ data: [] as StoreProductRow[] }),
+      storeIds.length > 0
+        ? admin
+            .from("stall_setup_requests")
+            .select("id, store_id, owner_id, status, notes, paid_at, access_until, completed_at, closed_at, is_founder_override, override_reason, created_at")
+            .in("store_id", storeIds)
+            .order("created_at", { ascending: false })
+        : Promise.resolve({ data: [] as StallSetupRequestRow[] }),
     ]);
+
+    const setupByStore = new Map<string, StallSetupRequestRow[]>();
+    for (const row of (setupRows ?? []) as StallSetupRequestRow[]) {
+      const list = setupByStore.get(row.store_id) ?? [];
+      list.push(row);
+      setupByStore.set(row.store_id, list);
+    }
+    const now = new Date();
 
     const profileMap = new Map(((profiles ?? []) as ProfileRow[]).map((p) => [p.id, p]));
     const productMap = new Map(((products ?? []) as ProductTitleRow[]).map((p) => [p.id, p.name]));
@@ -158,6 +180,9 @@ export async function GET(request: NextRequest) {
         const owner = profileMap.get(s.owner_id);
         const openReportsCount = openReportsByStore.get(s.id) ?? 0;
         const totalReportsCount = totalReportsByStore.get(s.id) ?? 0;
+        const storeSetupRows = setupByStore.get(s.id) ?? [];
+        const activeSetup = findActiveStallSetupRequest(storeSetupRows, now);
+        const latestSetup = activeSetup ?? storeSetupRows[0] ?? null;
         return {
           ...s,
           owner_email: owner?.email ?? null,
@@ -169,6 +194,19 @@ export async function GET(request: NextRequest) {
           items_count: itemCountByStore.get(s.id) ?? 0,
           open_reports_count: openReportsCount,
           total_reports_count: totalReportsCount,
+          setup_request: latestSetup
+            ? {
+                id: latestSetup.id,
+                status: latestSetup.status,
+                active: isActiveStallSetupRequest(latestSetup, now),
+                notes: latestSetup.notes ?? null,
+                paid_at: latestSetup.paid_at,
+                access_until: latestSetup.access_until,
+                days_left: daysLeftOnSetupRequest(latestSetup, now),
+                is_founder_override: latestSetup.is_founder_override === true,
+                override_reason: latestSetup.override_reason ?? null,
+              }
+            : null,
         };
       })
       .filter((s) => {
@@ -181,6 +219,7 @@ export async function GET(request: NextRequest) {
         if (filter === "gifted") return s.plan_source === "admin_gift";
         if (filter === "reported") return s.open_reports_count > 0;
         if (filter === "flagged") return s.auto_flagged === true;
+        if (filter === "setup_booked") return s.setup_request?.active === true;
         return true;
       });
 
@@ -211,10 +250,17 @@ export async function GET(request: NextRequest) {
       admin_email: a.admin_id ? profileMap.get(a.admin_id)?.email ?? null : "System",
     }));
 
+    const canFounderOverride = isFounderForStallOverride({
+      id: adminUser.id,
+      email: adminUser.email,
+      is_admin: true,
+    });
+
     return NextResponse.json({
       stalls: enrichedStalls,
       reports: enrichedReports,
       auditLog: enrichedAudit,
+      can_founder_override: canFounderOverride,
     });
   } catch (err) {
     return domainErrorResponse(err);

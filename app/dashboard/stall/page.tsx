@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { DashIcon } from "@/components/stalls/StallIcon";
 import { StallItemMeter } from "@/components/stalls/StallItemMeter";
+import { StallSetupServiceCard } from "@/components/stalls/StallSetupServiceCard";
 import { StallLoadState, StallPageHead } from "@/components/stalls/StallDashboardShell";
 import { useActiveStall, useStallData } from "@/components/stalls/useActiveStall";
 import { getStallPlanLimits } from "@/lib/stalls/plans";
@@ -143,6 +144,7 @@ export default function StallOverviewPage() {
                 once it opens.
               </p>
             </section>
+            <StallSetupServiceCard />
           </div>
         </div>
       )}

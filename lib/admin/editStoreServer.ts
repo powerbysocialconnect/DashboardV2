@@ -2,6 +2,8 @@ import { cookies } from "next/headers";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { resolveOwnerSite } from "@/lib/dashboard/ownerSitesServer";
+import { isStallStore } from "@/lib/stalls/plans";
+import { hasActiveStallSetupAccess } from "@/lib/stalls/setupServiceServer";
 import {
   ADMIN_EDIT_COOKIE,
   ADMIN_EDIT_LOG_WINDOW_MS,
@@ -17,6 +19,7 @@ export type AdminEditStore = {
   name: string;
   subdomain: string;
   owner_id: string | null;
+  lane?: string | null;
 };
 
 export function adminEditCookieOptions() {
@@ -46,7 +49,7 @@ export async function getAdminEditTarget(
   const [profileRes, storeRes] = await Promise.all([
     admin.from("profiles").select("id, is_admin").eq("id", userId).maybeSingle(),
     storeId
-      ? admin.from("stores").select("id, name, subdomain, owner_id").eq("id", storeId).maybeSingle()
+      ? admin.from("stores").select("id, name, subdomain, owner_id, lane").eq("id", storeId).maybeSingle()
       : Promise.resolve({ data: null, error: null }),
   ]);
   // A failed lookup is not "no admin session": falling back to the admin's own
@@ -58,7 +61,20 @@ export async function getAdminEditTarget(
     cookieValue: raw,
     store: (storeRes.data as AdminEditStore | null) ?? null,
   });
-  if (decision.mode === "admin") return decision.store;
+  if (decision.mode === "admin") {
+    if (isStallStore(decision.store) && decision.store.owner_id !== userId) {
+      const { active } = await hasActiveStallSetupAccess(admin, decision.store.id);
+      if (!active) {
+        try {
+          jar.delete(ADMIN_EDIT_COOKIE);
+        } catch {
+          // Not writable here (Server Component render). The next API call clears it.
+        }
+        return null;
+      }
+    }
+    return decision.store;
+  }
   if (decision.clearCookie) {
     try {
       jar.delete(ADMIN_EDIT_COOKIE);

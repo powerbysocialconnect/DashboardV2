@@ -3,6 +3,9 @@ import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/se
 import { checkStorageLimit, getStoreStorageUsedMb } from "@/lib/billing/usage";
 import { resolveStorePlan } from "@/lib/billing/resolveStorePlan";
 import { noteNonOwnerSave } from "@/lib/admin/editStoreServer";
+import { isStallStore } from "@/lib/stalls/plans";
+import { STALL_SETUP_NOT_BOOKED_ERROR } from "@/lib/stalls/setupService";
+import { hasActiveStallSetupAccess } from "@/lib/stalls/setupServiceServer";
 
 export async function POST(req: NextRequest) {
   try {
@@ -38,7 +41,7 @@ export async function POST(req: NextRequest) {
     if (storeId) {
       const { data: store } = await adminSupabase
         .from("stores")
-        .select("id, owner_id, public_status, current_plan_name")
+        .select("id, owner_id, public_status, current_plan_name, lane")
         .eq("id", storeId)
         .maybeSingle();
 
@@ -55,6 +58,12 @@ export async function POST(req: NextRequest) {
       }
       if (!store || (store.owner_id !== user.id && !isAdmin)) {
         return NextResponse.json({ error: "Forbidden: store not owned by user" }, { status: 403 });
+      }
+      if (isStallStore(store) && store.owner_id !== user.id) {
+        const { active } = await hasActiveStallSetupAccess(adminSupabase, store.id);
+        if (!active) {
+          return NextResponse.json({ error: STALL_SETUP_NOT_BOOKED_ERROR }, { status: 403 });
+        }
       }
       uploadStore = store;
       if (store.public_status === "trashed") {

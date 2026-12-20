@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import {
   AlertCircle,
   CheckCircle2,
+  Clock,
   Loader2,
   Search,
   ShieldCheck,
@@ -12,12 +13,13 @@ import type { RegistrantContact } from "@/lib/vercel/registrar";
 
 export interface DomainSearchResultItem {
   domain: string;
-  tld: "com" | "shop" | "store";
+  tld: string;
   available: boolean;
   priceMinor: number;
   currency: "GBP";
   renewalMinor: number;
-  unavailableReason?: "taken" | "lookup_failed";
+  availabilityConfirmed?: boolean;
+  unavailableReason?: "taken" | "lookup_failed" | "unconfirmed";
 }
 
 export interface DomainSearchResponse {
@@ -27,23 +29,101 @@ export interface DomainSearchResponse {
   unsupported?: Array<{ tld: string; message: string }>;
 }
 
+export type DomainOrderDetail =
+  | "awaiting_payment"
+  | "domain_upgrade_needed"
+  | "paid"
+  | "registering"
+  | "purchased_dns_pending"
+  | "connecting"
+  | "waiting_dns"
+  | "active"
+  | "cannot_register"
+  | "refunded"
+  | "cancelled";
+
 export interface DomainOrderStatus {
   orderId: string;
   domain: string;
   state: "pending" | "active" | "failed";
-  detail:
-    | "awaiting_payment"
-    | "registering"
-    | "connecting"
-    | "waiting_dns"
-    | "refunded"
-    | "cancelled";
+  detail: DomainOrderDetail;
   message?: string;
   refunded: boolean;
   domainId?: string;
   expiresAt?: string;
   priceMinor: number;
   currency: string;
+  years?: number;
+}
+
+function describeOrder(ord: DomainOrderStatus): {
+  label: string;
+  tone: "ok" | "wait" | "bad";
+  description: string;
+} {
+  if (ord.state === "active" || ord.detail === "active") {
+    return {
+      label: "Live",
+      tone: "ok",
+      description:
+        ord.message ||
+        "Your domain is registered and live. We have emailed you a confirmation.",
+    };
+  }
+  if (ord.refunded || ord.detail === "refunded" || ord.detail === "cannot_register") {
+    return {
+      label: "Refunded",
+      tone: "bad",
+      description:
+        ord.message ||
+        "We could not register this domain and refunded your payment in full via Stripe.",
+    };
+  }
+  if (ord.detail === "cancelled") {
+    return {
+      label: "Cancelled",
+      tone: "bad",
+      description: ord.message || "Checkout was cancelled. You were not charged.",
+    };
+  }
+  if (ord.state === "failed") {
+    return {
+      label: "Needs attention",
+      tone: "bad",
+      description: ord.message || "We could not complete this domain order.",
+    };
+  }
+  if (ord.detail === "awaiting_payment") {
+    return {
+      label: "Awaiting payment",
+      tone: "wait",
+      description: ord.message || "Complete payment in Stripe to submit your domain request.",
+    };
+  }
+  if (ord.detail === "purchased_dns_pending" || ord.detail === "waiting_dns") {
+    return {
+      label: "Setting up DNS",
+      tone: "wait",
+      description:
+        ord.message ||
+        "Your domain is registered. We are configuring DNS so it points to your stall.",
+    };
+  }
+  if (ord.detail === "connecting") {
+    return {
+      label: "Connecting",
+      tone: "wait",
+      description:
+        ord.message || "Connecting your domain to your stall and securing HTTPS.",
+    };
+  }
+  return {
+    label: ord.detail === "registering" ? "Registering" : "Domain upgrade needed",
+    tone: "wait",
+    description:
+      ord.message ||
+      "Paid. Our team is registering this domain in your name and will email you when it is live.",
+  };
 }
 
 const EMPTY_CONTACT: RegistrantContact = {
@@ -286,57 +366,50 @@ export function StallDomainBuyCard({
         <span className="pc-sd-badge is-neutral">From £15/yr</span>
       </div>
       <p className="pc-sd-hint">
-        Search available <b>.com</b>, <b>.shop</b>, and <b>.store</b> domains.
-        The domain is registered in your name and connects to your stall
-        automatically. Want a <b>.co.uk</b> or <b>.uk</b>? Buy it from any UK
-        registrar and connect it above.
+        Search for any domain ending, including <b>.com</b>, <b>.co.uk</b>,{" "}
+        <b>.uk</b>, <b>.shop</b>, and <b>.store</b>. Pay once via Stripe and our
+        team registers the domain in your name, sets up DNS, and emails you when
+        it is live. Availability is confirmed by hand before registration (full
+        refund if unavailable).
       </p>
 
       {orders.length > 0 ? (
         <div className="pc-sd-group" aria-live="polite">
-          {orders.map((ord) => (
-            <div
-              key={ord.orderId}
-              className="pc-sd-card"
-              style={{ boxShadow: "none", marginBottom: 8 }}
-            >
-              <div className="pc-sd-feature-head">
-                <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
-                  {ord.state === "pending" ? (
-                    <Loader2 size={16} className="animate-spin" aria-hidden="true" />
-                  ) : ord.state === "active" ? (
-                    <CheckCircle2 size={16} aria-hidden="true" />
-                  ) : (
-                    <AlertCircle size={16} aria-hidden="true" />
-                  )}
-                  <span style={{ fontWeight: 600, overflowWrap: "anywhere" }}>
-                    {ord.domain}
+          {orders.map((ord) => {
+            const view = describeOrder(ord);
+            return (
+              <div
+                key={ord.orderId}
+                className="pc-sd-card"
+                style={{ boxShadow: "none", marginBottom: 8 }}
+              >
+                <div className="pc-sd-feature-head" style={{ flexWrap: "wrap", gap: 8 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+                    {view.tone === "ok" ? (
+                      <CheckCircle2 size={16} aria-hidden="true" />
+                    ) : view.tone === "bad" ? (
+                      <AlertCircle size={16} aria-hidden="true" />
+                    ) : ord.detail === "connecting" || ord.detail === "awaiting_payment" ? (
+                      <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Clock size={16} aria-hidden="true" />
+                    )}
+                    <span style={{ fontWeight: 600, overflowWrap: "anywhere" }}>
+                      {ord.domain}
+                    </span>
+                  </div>
+                  <span
+                    className={`pc-sd-badge ${view.tone === "ok" ? "is-ok" : "is-neutral"}`}
+                  >
+                    {view.label}
                   </span>
                 </div>
-                <span
-                  className={`pc-sd-badge ${ord.state === "active" ? "is-ok" : "is-neutral"}`}
-                >
-                  {ord.state === "active"
-                    ? "Active"
-                    : ord.state === "failed"
-                      ? ord.refunded
-                        ? "Refunded"
-                        : "Failed"
-                      : "Pending"}
-                </span>
+                <p className="pc-sd-hint" style={{ marginTop: 4 }}>
+                  {view.description}
+                </p>
               </div>
-              <p className="pc-sd-hint" style={{ marginTop: 4 }}>
-                {ord.message ||
-                  (ord.state === "pending"
-                    ? "Setting up your domain. This updates automatically."
-                    : ord.state === "active"
-                      ? "Your domain is registered and connected."
-                      : ord.refunded
-                        ? "Registration failed and your payment was refunded automatically."
-                        : "Registration could not be completed.")}
-              </p>
-            </div>
-          ))}
+            );
+          })}
         </div>
       ) : null}
 
@@ -398,16 +471,19 @@ export function StallDomainBuyCard({
                   {item.available ? (
                     <>
                       {formatMoney(item.priceMinor, item.currency)} first year · Renews at{" "}
-                      {formatMoney(item.renewalMinor, item.currency)}/yr until cancelled
+                      {formatMoney(item.renewalMinor, item.currency)}/yr until cancelled ·{" "}
+                      {item.availabilityConfirmed === false || item.unavailableReason === "unconfirmed"
+                        ? "We will confirm availability before registering"
+                        : "Looks available — we confirm when registering"}
                     </>
                   ) : item.unavailableReason === "lookup_failed" ? (
-                    "Could not verify availability right now."
+                    "We could not check automatically. Our team will confirm availability before registering."
                   ) : (
                     "Already taken"
                   )}
                 </p>
               </div>
-              {item.available && canBuy ? (
+              {(item.available || item.unavailableReason === "lookup_failed") && canBuy ? (
                 <button
                   type="button"
                   className="pc-sd-btn is-primary"
@@ -422,7 +498,7 @@ export function StallDomainBuyCard({
                 </button>
               ) : (
                 <span className="pc-sd-badge is-neutral">
-                  {item.available ? "Unavailable" : item.unavailableReason === "lookup_failed" ? "Retry" : "Taken"}
+                  {item.available ? "Unavailable" : "Taken"}
                 </span>
               )}
             </div>
@@ -571,8 +647,9 @@ export function StallDomainBuyCard({
             </button>
           </div>
           <p className="pc-sd-hint" style={{ marginTop: 8 }}>
-            You pay via Stripe first. We only register the domain after payment succeeds, and if
-            registration fails we refund automatically.
+            You pay via Stripe first. Our team registers the domain in your name
+            after payment and emails you when it is live. If we cannot register
+            it, we refund your payment in full.
           </p>
         </form>
       ) : null}

@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { AdminThemesPanel } from "@/components/stalls/AdminThemesPanel";
+import { AdminDomainsPanel } from "@/components/stalls/AdminDomainsPanel";
 import {
   AlertTriangle,
   Download,
@@ -90,7 +91,7 @@ interface Dac7Row {
   qualifies_2000_eur: string;
 }
 
-type TabKey = "stalls" | "reports" | "themes" | "audit" | "dac7";
+type TabKey = "stalls" | "reports" | "domains" | "themes" | "audit" | "dac7";
 type FilterKey = "all" | "open" | "closed" | "gifted" | "reported" | "flagged";
 
 const FILTER_OPTIONS: Array<{ key: FilterKey; label: string }> = [
@@ -294,6 +295,7 @@ export default function AdminStallsPage() {
           [
             { key: "stalls", label: `Stalls (${stalls.length})` },
             { key: "reports", label: `Reports${openReportsCount > 0 ? ` (${openReportsCount})` : ""}` },
+            { key: "domains", label: "Domains" },
             { key: "themes", label: "Themes" },
             { key: "audit", label: "Audit log" },
             { key: "dac7", label: "DAC7 / UK DPR" },
@@ -756,6 +758,8 @@ export default function AdminStallsPage() {
           )}
         </section>
       ) : null}
+
+      {tab === "domains" ? <AdminDomainsPanel onNotice={setNotice} /> : null}
 
       {tab === "themes" ? <AdminThemesPanel onNotice={setNotice} /> : null}
 

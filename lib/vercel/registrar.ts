@@ -10,7 +10,9 @@
  * - tokenScopeCheck() (read-only probe for Diuse)
  *
  * Safety:
- * - Only .com, .shop, and .store are offered for purchase (.co.uk / .uk are not supported by Vercel Registrar).
+ * - Automatic Vercel buying is DISABLED by default (manual fulfilment mode).
+ *   Set STALL_AUTO_DOMAIN_BUY=1 (and STALL_DOMAIN_REGISTRAR=vercel) to opt in.
+ * - Only .com, .shop, and .store are offered for automated purchase (.co.uk / .uk are not supported by Vercel Registrar).
  * - In mock/test mode (STALL_DOMAIN_REGISTRAR=mock, STALL_DOMAIN_MOCK=1, or NODE_ENV=test),
  *   buy() NEVER hits the live Vercel purchase endpoint.
  */
@@ -91,6 +93,14 @@ const MOCK_PRICES_USD: Record<PurchasableStallTld, { purchase: number; renewal: 
   shop: { purchase: 2.99, renewal: 38.39 },
   store: { purchase: 1.49, renewal: 44.0 },
 };
+
+/**
+ * Off by default: manual fulfilment is the active flow.
+ * Only returns true when explicitly enabled via STALL_AUTO_DOMAIN_BUY=1.
+ */
+export function isAutoDomainBuyEnabled(): boolean {
+  return process.env.STALL_AUTO_DOMAIN_BUY === "1";
+}
 
 export function isDomainMockMode(): boolean {
   return process.env.STALL_DOMAIN_MOCK === "1" || process.env.STALL_DOMAIN_REGISTRAR === "mock";
@@ -431,6 +441,15 @@ export const vercelRegistrar = {
         orderRef: `mock_${support.domain}_${Date.now()}`,
         expiresAt: nextYear.toISOString(),
       };
+    }
+
+    if (!isAutoDomainBuyEnabled()) {
+      throw new RegistrarError(
+        "auto_buy_disabled",
+        "Automatic Vercel domain buying is disabled (manual fulfilment mode). Set STALL_AUTO_DOMAIN_BUY=1 to enable.",
+        false,
+        403
+      );
     }
 
     const data = await registrarFetch<{

@@ -502,7 +502,7 @@ export function RoseReverieHome({
           <span>A stall by {sellerName}</span>
           {!hideBranding ? (
             <span>
-              Made with <a href="https://pixeocommerce.com" target="_blank" rel="noopener noreferrer">PixeoCommerce</a>
+              Made with <a href="https://www.pixeocommerce.com" target="_blank" rel="noopener noreferrer">PixeoCommerce</a>
             </span>
           ) : null}
         </div>

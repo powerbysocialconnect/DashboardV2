@@ -28,18 +28,38 @@ export function RoseReverieHeader({
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement | null>(null);
+  const browseTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const menuItemRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const count = cart.items.reduce((sum, item) => sum + item.quantity, 0);
   const ownHeader = sectionStyle("header");
 
   useEffect(() => {
     if (!browseOpen) return;
+    const firstItem = menuItemRefs.current[0];
+    if (firstItem) firstItem.focus();
     function handleOutside(e: MouseEvent) {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
         setBrowseOpen(false);
       }
     }
     function handleKey(e: KeyboardEvent) {
-      if (e.key === "Escape") setBrowseOpen(false);
+      if (e.key === "Escape") {
+        setBrowseOpen(false);
+        browseTriggerRef.current?.focus();
+        return;
+      }
+      if (e.key === "ArrowDown" || e.key === "ArrowUp" || e.key === "Home" || e.key === "End") {
+        const items = menuItemRefs.current.filter((el): el is HTMLButtonElement => Boolean(el));
+        if (items.length === 0) return;
+        e.preventDefault();
+        const current = items.indexOf(document.activeElement as HTMLButtonElement);
+        let next = 0;
+        if (e.key === "Home") next = 0;
+        else if (e.key === "End") next = items.length - 1;
+        else if (e.key === "ArrowDown") next = current < 0 ? 0 : (current + 1) % items.length;
+        else next = current <= 0 ? items.length - 1 : current - 1;
+        items[next]?.focus();
+      }
     }
     document.addEventListener("mousedown", handleOutside);
     document.addEventListener("keydown", handleKey);
@@ -55,6 +75,7 @@ export function RoseReverieHeader({
     onSelectCategory(cat);
     setBrowseOpen(false);
     setMenuOpen(false);
+    browseTriggerRef.current?.focus();
     const el = document.getElementById("rr-catalog");
     if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
   }
@@ -127,11 +148,18 @@ export function RoseReverieHeader({
           </a>
           <div className="rr-nav-dropdown" ref={dropdownRef}>
             <button
+              ref={browseTriggerRef}
               type="button"
               className="rr-nav-link rr-nav-trigger"
               aria-expanded={browseOpen}
               aria-haspopup="menu"
               onClick={() => setBrowseOpen((v) => !v)}
+              onKeyDown={(e) => {
+                if ((e.key === "ArrowDown" || e.key === "ArrowUp") && !browseOpen) {
+                  e.preventDefault();
+                  setBrowseOpen(true);
+                }
+              }}
             >
               <span>Browse</span>
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -141,6 +169,9 @@ export function RoseReverieHeader({
             {browseOpen ? (
               <div className="rr-nav-menu" role="menu">
                 <button
+                  ref={(el) => {
+                    menuItemRefs.current[0] = el;
+                  }}
                   type="button"
                   role="menuitem"
                   className={`rr-nav-item${activeCategory === "All" ? " is-active" : ""}`}
@@ -148,9 +179,12 @@ export function RoseReverieHeader({
                 >
                   New in
                 </button>
-                {navCategories.map((cat) => (
+                {navCategories.map((cat, idx) => (
                   <button
                     key={cat}
+                    ref={(el) => {
+                      menuItemRefs.current[idx + 1] = el;
+                    }}
                     type="button"
                     role="menuitem"
                     className={`rr-nav-item${activeCategory === cat ? " is-active" : ""}`}

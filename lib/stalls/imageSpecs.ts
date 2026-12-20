@@ -273,7 +273,90 @@ export function resolveStallImageSpec(
         },
       };
     }
+    if (themeCode === "rose-reverie") {
+      return {
+        ...base,
+        label: "Rose Reverie hero banner",
+        recommendedWidth: 1600,
+        recommendedHeight: 520,
+        minWidth: 1136,
+        minHeight: 370,
+        aspectLabel: "3.1:1 wide",
+        targetRatio: 1600 / 520,
+        minRatio: 2.0,
+        maxRatio: 4.5,
+        cropNote:
+          "Rose Reverie splits the hero on desktop (blush copy left, photo right) and stacks the photo full-width on 390 px phones. Keep the model centred in the right half, clear of the bottom-right polaroids.",
+        cropDiagram: {
+          label: "Hero banner crop",
+          desktopWidth: 1440,
+          desktopHeight: 520,
+          mobileWidth: 390,
+          mobileHeight: 320,
+          supportsFocus: true,
+          safeZone: {
+            leftPct: 50,
+            topPct: 8,
+            widthPct: 40,
+            heightPct: 78,
+            label: "Model safe zone",
+          },
+        },
+      };
+    }
     return base;
+  }
+
+  if (themeCode === "rose-reverie" && sec.startsWith("promo_banner") && key === "image") {
+    const base = STALL_IMAGE_SPECS.banner;
+    return {
+      ...base,
+      label: "Promo banner",
+      recommendedWidth: 1600,
+      recommendedHeight: 520,
+      minWidth: 1136,
+      minHeight: 370,
+      aspectLabel: "3.1:1 wide",
+      targetRatio: 1600 / 520,
+      minRatio: 2.0,
+      maxRatio: 4.5,
+      cropNote:
+        "Shown full-width at 1600 × 520 px with the cream headline panel on the left on desktop and stacked above the panel on 390 px phones. Keep faces on the right half.",
+      cropDiagram: {
+        label: "Promo banner crop",
+        desktopWidth: 1280,
+        desktopHeight: 416,
+        mobileWidth: 358,
+        mobileHeight: 220,
+        safeZone: {
+          leftPct: 48,
+          topPct: 8,
+          widthPct: 46,
+          heightPct: 84,
+          label: "Subject safe zone",
+        },
+      },
+    };
+  }
+
+  if (
+    themeCode === "rose-reverie" &&
+    (key === "polaroidoneimage" || key === "polaroidtwoimage")
+  ) {
+    return {
+      ...STALL_IMAGE_SPECS.itemPhoto,
+      label: key === "polaroidoneimage" ? "Hero polaroid 1" : "Hero polaroid 2",
+      recommendedWidth: 800,
+      recommendedHeight: 900,
+      minWidth: 400,
+      minHeight: 450,
+      aspectLabel: "8:9 portrait",
+      targetRatio: 8 / 9,
+      minRatio: 0.65,
+      maxRatio: 1.35,
+      cropNote:
+        "Shown inside the tilted polaroid frame on the bottom corners of the hero. Keep the focal point centred.",
+    };
   }
 
   if (key === "bgphotourl") return STALL_IMAGE_SPECS.pageBackground;
@@ -288,13 +371,78 @@ export function resolveStallImageSpec(
           "Mochi Cat shows your profile photo at 90 × 90 px on desktop and 72 × 72 px on phones using contain fit. Transparent PNG or 1:1 works best.",
       };
     }
+    if (themeCode === "rose-reverie") {
+      return {
+        ...base,
+        recommendedWidth: 400,
+        recommendedHeight: 400,
+        minWidth: 240,
+        minHeight: 240,
+        cropNote:
+          "Rose Reverie shows your seller avatar in a 56 × 56 px circle on the stall strip (44 × 44 px on item pages). Keep your face or monogram centred.",
+      };
+    }
     return base;
   }
 
   if (key === "previewcover") return STALL_IMAGE_SPECS.embedCover;
   if (key === "altimage") return STALL_IMAGE_SPECS.itemAltPhoto;
 
+  if (themeCode === "rose-reverie" && sec.startsWith("pinned_item") && key === "secondaryimage") {
+    return {
+      ...STALL_IMAGE_SPECS.pinnedItem,
+      label: "Pinned editorial photo",
+      recommendedWidth: 1200,
+      recommendedHeight: 1200,
+      minWidth: 600,
+      minHeight: 600,
+      aspectLabel: "1:1 square (4:5 safe zone)",
+      cropNote:
+        "Shown beside the pinned item on desktop (3:4 portrait crop). Keep the subject inside the central 4:5 safe zone.",
+      cropDiagram: {
+        label: "Editorial crop",
+        desktopWidth: 1200,
+        desktopHeight: 1200,
+        mobileWidth: 358,
+        mobileHeight: 448,
+        safeZone: {
+          leftPct: 10,
+          topPct: 0,
+          widthPct: 80,
+          heightPct: 100,
+          label: "Central 4:5 safe zone",
+        },
+      },
+    };
+  }
+
   if (sec.startsWith("pinned_item") && key === "image") {
+    if (themeCode === "rose-reverie") {
+      return {
+        ...STALL_IMAGE_SPECS.pinnedItem,
+        recommendedWidth: 1200,
+        recommendedHeight: 1200,
+        minWidth: 600,
+        minHeight: 600,
+        aspectLabel: "1:1 square (4:5 safe zone)",
+        cropNote:
+          "Rose Reverie shows the pinned item in a tall portrait frame (4:5 on 390 px phones). Keep the garment inside the central 4:5 safe zone.",
+        cropDiagram: {
+          label: "Pinned item crop",
+          desktopWidth: 1200,
+          desktopHeight: 1200,
+          mobileWidth: 358,
+          mobileHeight: 448,
+          safeZone: {
+            leftPct: 10,
+            topPct: 0,
+            widthPct: 80,
+            heightPct: 100,
+            label: "Central 4:5 safe zone",
+          },
+        },
+      };
+    }
     if (themeCode === "editorial-lookbook") {
       return {
         ...STALL_IMAGE_SPECS.pinnedItem,
@@ -313,6 +461,32 @@ export function resolveStallImageSpec(
   }
 
   if (sec.startsWith("catalog") && key === "image") {
+    if (themeCode === "rose-reverie") {
+      return {
+        ...STALL_IMAGE_SPECS.itemPhoto,
+        recommendedWidth: 1200,
+        recommendedHeight: 1200,
+        minWidth: 600,
+        minHeight: 600,
+        aspectLabel: "1:1 square (4:5 safe zone)",
+        cropNote:
+          "Rose Reverie shows item photos near-square in the stall grid and 4:5 portrait on the item page gallery. Keep items inside the central 4:5 safe zone.",
+        cropDiagram: {
+          label: "Item photo crop",
+          desktopWidth: 1200,
+          desktopHeight: 1200,
+          mobileWidth: 358,
+          mobileHeight: 448,
+          safeZone: {
+            leftPct: 10,
+            topPct: 0,
+            widthPct: 80,
+            heightPct: 100,
+            label: "Central 4:5 safe zone",
+          },
+        },
+      };
+    }
     if (themeCode === "editorial-lookbook") {
       return {
         ...STALL_IMAGE_SPECS.itemPhoto,

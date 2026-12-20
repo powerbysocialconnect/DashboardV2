@@ -193,8 +193,10 @@
 }
 
 .rr-icon-btn {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -267,7 +269,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  min-height: 36px;
+  min-height: 44px;
   padding: 0 8px;
   background: transparent;
   border: 0;
@@ -598,7 +600,7 @@
 }
 
 .rr-seller-actions .rr-btn {
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 18px;
   font-size: 12.5px;
 }
@@ -1060,10 +1062,12 @@
 
 .rr-gallery-zoom {
   position: absolute;
-  top: 14px;
-  right: 14px;
-  width: 36px;
-  height: 36px;
+  top: 10px;
+  right: 10px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
   background: rgba(255, 249, 247, 0.92);
   border: 1px solid var(--rr-line);
   color: var(--rr-ink);
@@ -1325,8 +1329,10 @@
 }
 
 .rr-more-arrows button {
-  width: 34px;
-  height: 34px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
   border: 0;
   background: transparent;
   color: var(--rr-ink);
@@ -1379,8 +1385,10 @@
   position: absolute;
   top: 14px;
   right: 14px;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
   background: var(--rr-paper);
   border: 1px solid var(--rr-line);
   color: var(--rr-ink);
@@ -1417,6 +1425,11 @@
   font-size: 32px;
   letter-spacing: -0.015em;
   color: var(--rr-ink);
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-drawer-body {
+  justify-content: flex-start;
+  align-content: start;
 }
 
 .pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-drawer-item {

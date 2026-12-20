@@ -408,7 +408,7 @@ export function RoseReverieItemPage({
           {!hideBranding ? (
             <span>
               Made with{" "}
-              <a href="https://pixeocommerce.com" target="_blank" rel="noopener noreferrer">
+              <a href="https://www.pixeocommerce.com" target="_blank" rel="noopener noreferrer">
                 PixeoCommerce
               </a>
             </span>

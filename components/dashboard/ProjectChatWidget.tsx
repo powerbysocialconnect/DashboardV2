@@ -482,14 +482,14 @@ export function ProjectChatWidget({
         <Button
           type="button"
           onClick={() => setOpen(true)}
-          className="h-12 rounded-full px-4 shadow-lg relative"
+          className="h-12 rounded-md px-4 shadow-lg relative"
         >
           <MessageSquare className="h-4 w-4 mr-2" />
           Messages
           {unreadCount > 0 && (
             <Badge
               variant="destructive"
-              className="ml-2 h-5 min-w-5 px-1.5 rounded-full text-[10px]"
+              className="ml-2 h-5 min-w-5 px-1.5 rounded-md text-[10px]"
             >
               {unreadCount}
             </Badge>

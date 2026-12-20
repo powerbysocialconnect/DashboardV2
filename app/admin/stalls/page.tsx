@@ -508,7 +508,7 @@ export default function AdminStallsPage() {
               type="button"
               aria-current={isActive ? "page" : undefined}
               onClick={() => setTab(item.key)}
-              className={`min-h-[44px] shrink-0 rounded-full border px-4 text-sm font-semibold ${
+              className={`min-h-[44px] shrink-0 rounded-md border px-4 text-sm font-semibold ${
                 isActive
                   ? "border-slate-900 bg-slate-900 text-white"
                   : "border-slate-300 bg-white text-slate-800 hover:bg-slate-50"
@@ -564,7 +564,7 @@ export default function AdminStallsPage() {
                   key={f.key}
                   type="button"
                   onClick={() => setFilter(f.key)}
-                  className={`min-h-[44px] rounded-full px-3.5 text-sm font-medium ${
+                  className={`min-h-[44px] rounded-md px-3.5 text-sm font-medium ${
                     filter === f.key
                       ? "bg-slate-900 text-white"
                       : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
@@ -615,19 +615,19 @@ export default function AdminStallsPage() {
                             <div className="flex flex-wrap items-center gap-1.5">
                               <span className="font-medium text-slate-900">{plan.shortLabel}</span>
                               {isGifted ? (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-700">
+                                <span className="inline-flex items-center gap-1 rounded-md bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-700">
                                   <Gift className="h-3 w-3" aria-hidden="true" />
                                   Gifted
                                 </span>
                               ) : null}
                               {s.unlimited_items ? (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-2 py-0.5 text-xs font-semibold text-violet-700">
+                                <span className="inline-flex items-center gap-1 rounded-md bg-violet-50 px-2 py-0.5 text-xs font-semibold text-violet-700">
                                   <InfinityIcon className="h-3 w-3" aria-hidden="true" />
                                   Unlimited items
                                 </span>
                               ) : null}
                               {s.buyer_protection_enabled === false ? (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800">
+                                <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800">
                                   <ShieldCheck className="h-3 w-3" aria-hidden="true" />
                                   Buyer Protection off
                                 </span>
@@ -643,20 +643,20 @@ export default function AdminStallsPage() {
                           <td className="px-4 py-3">
                             <div className="flex flex-wrap gap-1.5">
                               <span
-                                className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                                className={`rounded-md px-2.5 py-0.5 text-xs font-semibold ${
                                   isClosed ? "bg-slate-200 text-slate-800" : "bg-emerald-50 text-emerald-700"
                                 }`}
                               >
                                 {s.stall_closed_at ? "Closed" : s.stall_paused ? "Paused" : s.stall_open ? "Open" : "Closed"}
                               </span>
                               {s.auto_flagged ? (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
+                                <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
                                   <AlertTriangle className="h-3 w-3" aria-hidden="true" />
                                   Flagged
                                 </span>
                               ) : null}
                               {s.payouts_frozen ? (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-semibold text-red-700">
+                                <span className="inline-flex items-center gap-1 rounded-md bg-red-100 px-2.5 py-0.5 text-xs font-semibold text-red-700">
                                   <Lock className="h-3 w-3" aria-hidden="true" />
                                   Payouts frozen
                                 </span>
@@ -791,7 +791,7 @@ export default function AdminStallsPage() {
                           <p className="truncate text-xs text-slate-500">{s.owner_email || "No email"}</p>
                         </div>
                         <span
-                          className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${
+                          className={`shrink-0 rounded-md px-2.5 py-1 text-xs font-semibold ${
                             isClosed ? "bg-slate-200 text-slate-800" : "bg-emerald-50 text-emerald-700"
                           }`}
                         >
@@ -800,35 +800,35 @@ export default function AdminStallsPage() {
                       </div>
 
                       <div className="flex flex-wrap gap-1.5 text-xs">
-                        <span className="rounded-full bg-slate-100 px-2.5 py-1 font-semibold text-slate-800">
+                        <span className="rounded-md bg-slate-100 px-2.5 py-1 font-semibold text-slate-800">
                           {plan.shortLabel}
                         </span>
                         {isGifted ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-1 font-semibold text-indigo-700">
+                          <span className="inline-flex items-center gap-1 rounded-md bg-indigo-50 px-2.5 py-1 font-semibold text-indigo-700">
                             <Gift className="h-3 w-3" aria-hidden="true" />
                             Gifted{s.gifted_until ? ` · ${formatShortDate(s.gifted_until)}` : ""}
                           </span>
                         ) : null}
                         {s.unlimited_items ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-2.5 py-1 font-semibold text-violet-700">
+                          <span className="inline-flex items-center gap-1 rounded-md bg-violet-50 px-2.5 py-1 font-semibold text-violet-700">
                             <InfinityIcon className="h-3 w-3" aria-hidden="true" />
                             Unlimited items
                           </span>
                         ) : null}
                         {s.buyer_protection_enabled === false ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 font-semibold text-amber-800">
+                          <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 px-2.5 py-1 font-semibold text-amber-800">
                             <ShieldCheck className="h-3 w-3" aria-hidden="true" />
                             Buyer Protection off
                           </span>
                         ) : null}
                         {s.auto_flagged ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 font-semibold text-amber-800">
+                          <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-2.5 py-1 font-semibold text-amber-800">
                             <AlertTriangle className="h-3 w-3" aria-hidden="true" />
                             Flagged
                           </span>
                         ) : null}
                         {s.payouts_frozen ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2.5 py-1 font-semibold text-red-700">
+                          <span className="inline-flex items-center gap-1 rounded-md bg-red-100 px-2.5 py-1 font-semibold text-red-700">
                             <Lock className="h-3 w-3" aria-hidden="true" />
                             Payouts frozen
                           </span>
@@ -956,7 +956,7 @@ export default function AdminStallsPage() {
                       <ShieldAlert className="h-4 w-4 text-amber-600" aria-hidden="true" />
                       <strong className="text-base text-slate-900">{r.stall_name}</strong>
                       <span
-                        className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                        className={`rounded-md px-2.5 py-0.5 text-xs font-semibold ${
                           r.status === "open"
                             ? "bg-amber-100 text-amber-800"
                             : "bg-slate-100 text-slate-700"

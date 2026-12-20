@@ -68,7 +68,7 @@ export async function PATCH(
   const body = await request.json().catch(() => ({}));
   const { data: current } = await access.admin
     .from("stores")
-    .select("id, owner_id, lane, branding, current_plan_name, subdomain")
+    .select("id, owner_id, lane, branding, current_plan_name, subdomain, seller_type, business_contact")
     .eq("id", storeId)
     .single();
 
@@ -80,11 +80,12 @@ export async function PATCH(
   if (!isOwner) {
     const changingSubdomain =
       typeof body.subdomain === "string" && body.subdomain.trim() !== current.subdomain;
-    if (
-      changingSubdomain ||
-      body.seller_type !== undefined ||
-      body.business_contact !== undefined
-    ) {
+    const changingSellerType =
+      body.seller_type !== undefined && body.seller_type !== current.seller_type;
+    const changingBusinessContact =
+      body.business_contact !== undefined &&
+      JSON.stringify(body.business_contact ?? null) !== JSON.stringify(current.business_contact ?? null);
+    if (changingSubdomain || changingSellerType || changingBusinessContact) {
       return NextResponse.json(
         { error: "Only the stall owner can change the stall link or trader legal details." },
         { status: 403 }
@@ -111,7 +112,7 @@ export async function PATCH(
   if (typeof body.stall_bio === "string") {
     patch.stall_bio = body.stall_bio.trim().slice(0, 400) || null;
   }
-  if (body.seller_type === "private" || body.seller_type === "trader") {
+  if (isOwner && (body.seller_type === "private" || body.seller_type === "trader")) {
     patch.seller_type = body.seller_type;
     if (body.seller_type === "private") {
       patch.business_contact = null;

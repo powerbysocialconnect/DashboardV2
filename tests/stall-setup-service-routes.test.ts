@@ -120,6 +120,8 @@ function makeQuery(table: string) {
             public_status: "published",
             current_plan_name: "Stall Pro",
             branding: {},
+            seller_type: "private",
+            business_contact: null,
             ...(updatePatch ?? {}),
           },
           error: null,
@@ -266,9 +268,12 @@ describe("Paid Stall Setup Service — route-level behaviour", () => {
     const okRes = await settingsRoute.PATCH(
       jsonReq(`http://localhost/api/dashboard/stores/${STALL_ID}/stall-settings`, "PATCH", {
         name: "Updated Vintage Corner",
+        subdomain: "vintage-corner",
         stall_bio: "Hand-picked vintage",
         stall_location: "Bath",
         stall_open: false,
+        seller_type: "private",
+        business_contact: null,
       }),
       { params: Promise.resolve({ id: STALL_ID }) }
     );
@@ -276,6 +281,8 @@ describe("Paid Stall Setup Service — route-level behaviour", () => {
     const savedPatch = testState.lastSettingsPatch as Record<string, unknown> | null;
     assert.equal(savedPatch?.name, "Updated Vintage Corner");
     assert.equal(savedPatch?.stall_open, false);
+    assert.equal(savedPatch?.seller_type, undefined);
+    assert.equal(savedPatch?.business_contact, undefined);
   });
 
   it("stall-domains connect, remove, and primary reject non-owner admin even with active setup access", async () => {

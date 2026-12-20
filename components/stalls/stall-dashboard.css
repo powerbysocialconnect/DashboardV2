@@ -121,7 +121,7 @@
 }
 
 .pc-sd-view {
-  border-radius: 24px;
+  border-radius: 8px;
 }
 
 .pc-sd-dot {
@@ -142,7 +142,7 @@
   margin-left: auto;
   min-width: 22px;
   padding: 2px 6px;
-  border-radius: 20px;
+  border-radius: 6px;
   background: #e09aad;
   color: #171715;
   font-size: 12px;
@@ -154,7 +154,7 @@
 }
 
 .pc-sd-shell {
-  padding: 24px 37px 44px;
+  padding: 24px 37px 96px;
   max-width: 1440px;
 }
 
@@ -198,7 +198,7 @@
   font-size: 11px;
   font-weight: 730;
   padding: 4px 8px;
-  border-radius: 20px;
+  border-radius: 6px;
   background: #f4ecee;
   color: #72364a;
   white-space: nowrap;
@@ -1463,7 +1463,7 @@
   .pc-sd-bnav-add-pill {
     width: 34px;
     height: 30px;
-    border-radius: 99px;
+    border-radius: 6px;
     background: #151413;
     color: #ffffff;
     display: inline-flex;
@@ -1494,7 +1494,7 @@
     min-width: 16px;
     height: 16px;
     padding: 0 4px;
-    border-radius: 99px;
+    border-radius: 6px;
     background: #b3261e;
     color: #ffffff;
     font-size: 10px;

@@ -36,9 +36,13 @@ async function verifyOwnerOrAdmin(storeId: string, ownerOnly = false) {
         ),
       };
     }
-    const { data: profile } = await admin.from("profiles").select("is_admin").eq("id", user.id).maybeSingle();
+    const { data: profile } = await admin.from("profiles").select("is_admin, email").eq("id", user.id).maybeSingle();
     if (!profile?.is_admin) return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
-    const { active } = await hasActiveStallSetupAccess(admin, store.id);
+    const { active } = await hasActiveStallSetupAccess(admin, store.id, {
+      id: user.id,
+      email: profile.email ?? user.email ?? null,
+      is_admin: true,
+    });
     if (!active) {
       return { error: NextResponse.json({ error: STALL_SETUP_NOT_BOOKED_ERROR }, { status: 403 }) };
     }

@@ -35,8 +35,8 @@ Object.assign(globalThis, {
   IS_REACT_ACT_ENVIRONMENT: true,
 });
 // happy-dom reports failed <link>/<img> loads as non-bubbling error events; they are not app errors.
-win.addEventListener("error", (event: Event) => {
-  if ((event.target as Node | null) !== win) event.stopImmediatePropagation();
+(win as unknown as EventTarget).addEventListener("error", (event: Event) => {
+  if (event.target !== (win as unknown)) event.stopImmediatePropagation();
 }, true);
 
 const services: SellerShippingService[] = [

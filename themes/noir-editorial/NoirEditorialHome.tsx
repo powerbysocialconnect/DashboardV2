@@ -14,6 +14,29 @@ import type { StallThemePresetOptions } from "@/components/themes/stall-kit/Stal
 import { NoirEditorialHeader } from "./NoirEditorialHeader";
 
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+const hasKey = (rec: SectionRecord, key: string) => Object.prototype.hasOwnProperty.call(rec, key);
+
+function colourDotClass(colour?: string): string {
+  const key = (colour || "").trim().toLowerCase().replace(/[^a-z]+/g, "-");
+  const known = new Set([
+    "black", "onyx", "charcoal", "graphite", "grey", "gray", "silver",
+    "pearl", "ivory", "white", "cream", "beige", "tan", "brown", "navy",
+    "blue", "red", "green", "pink",
+  ]);
+  return known.has(key) ? ` is-colour-${key}` : "";
+}
+
+function renderItalicTail(title: string, italicPhrase?: string) {
+  if (!italicPhrase || !title.includes(italicPhrase)) return title;
+  const idx = title.indexOf(italicPhrase);
+  return (
+    <>
+      {title.slice(0, idx)}
+      <em>{italicPhrase}</em>
+      {title.slice(idx + italicPhrase.length)}
+    </>
+  );
+}
 
 interface HomeCard {
   key: string;
@@ -75,20 +98,44 @@ export function NoirEditorialHome({
 
   const address = `https://${link}`;
   const profileSec = sec("profile");
-  const heroTitle = str(profileSec.heroTitle) || sample.heroTitle;
+  const heroTitle = hasKey(profileSec, "heroTitle")
+    ? str(profileSec.heroTitle)
+    : isSample
+      ? sample.heroTitle
+      : "The collection";
   const heroLines = heroTitle.split(/\r?\n/).filter(Boolean);
-  const heroFirst = heroLines[0] ?? "AFTER";
-  const heroSecond = heroLines.slice(1).join(" ") || "HOURS.";
-  const heroSub = str(profileSec.heroSubtitle) || sample.heroSubtitle;
-  const heroScript = str(profileSec.heroScript) || "The late edit";
-  const heroWatermark = str(profileSec.heroWatermark) || "VA";
-  const heroBtnLabel = str(profileSec.heroButtonLabel) || "Shop now";
+  const heroFirst = heroLines[0] ?? "";
+  const heroSecond = heroLines.slice(1).join(" ");
+  const heroSub = hasKey(profileSec, "heroSubtitle")
+    ? str(profileSec.heroSubtitle)
+    : isSample
+      ? sample.heroSubtitle
+      : "Browse all items.";
+  const heroScript = hasKey(profileSec, "heroScript")
+    ? str(profileSec.heroScript)
+    : isSample
+      ? "The late edit"
+      : "";
+  const heroWatermark = hasKey(profileSec, "heroWatermark")
+    ? str(profileSec.heroWatermark)
+    : isSample
+      ? "VA"
+      : "";
+  const heroBtnLabel = hasKey(profileSec, "heroButtonLabel")
+    ? str(profileSec.heroButtonLabel)
+    : isSample
+      ? "Shop now"
+      : "Browse items";
   const heroBtnUrl = str(profileSec.heroButtonUrl) || "#ne-catalog";
   const bannerImage = str(profileSec.bannerImage) || sample.bannerImage;
-  const bio = pick(profileSec.bio, sample.bio, stall?.bio);
+  const bio = hasKey(profileSec, "bio") ? str(profileSec.bio) : pick(profileSec.bio, sample.bio, stall?.bio);
 
   const catalogSec = sec("catalog");
-  const catalogHeading = pick(catalogSec.heading, sample.catalogHeading);
+  const catalogHeading = hasKey(catalogSec, "heading")
+    ? str(catalogSec.heading)
+    : isSample
+      ? sample.catalogHeading
+      : "All items";
   const ownRows = catalogSec.items;
   const sampleRows = (Array.isArray(ownRows) ? ownRows : sample.items) as Array<Record<string, unknown>>;
   const allCards: HomeCard[] = isSample
@@ -148,15 +195,31 @@ export function NoirEditorialHome({
 
   const promoSec = sec("promo_banner");
   const promoEnabled = promoSec.enabled !== false;
-  const promoScript = str(promoSec.scriptLine) || "Make it an evening";
-  const promoHeading = str(promoSec.heading) || "THE NIGHT IS YOURS.";
-  const promoButton = str(promoSec.buttonLabel) || "Shop now";
+  const promoScript = hasKey(promoSec, "scriptLine")
+    ? str(promoSec.scriptLine)
+    : isSample
+      ? "Make it an evening"
+      : "";
+  const promoHeading = hasKey(promoSec, "heading")
+    ? str(promoSec.heading)
+    : isSample
+      ? "THE NIGHT IS YOURS."
+      : "Browse the stall";
+  const promoButton = hasKey(promoSec, "buttonLabel")
+    ? str(promoSec.buttonLabel)
+    : isSample
+      ? "Shop now"
+      : "Browse items";
   const promoUrl = str(promoSec.buttonUrl) || "#ne-catalog";
-  const promoImage = str(promoSec.image) || "/themes/noir-editorial/banners/midnight-pair.webp";
+  const promoImage = str(promoSec.image) || "/themes/noir-editorial/banner/evening-edit.png";
 
   const tickerSec = sec("ticker_strip");
   const tickerEnabled = tickerSec.enabled !== false;
-  const tickerText = str(tickerSec.text) || "NEW DROPS WEEKLY";
+  const tickerText = hasKey(tickerSec, "text")
+    ? str(tickerSec.text)
+    : isSample
+      ? "New drops weekly"
+      : "Browse all items";
   const tickerSpeed = Math.max(8, Number(tickerSec.speedSeconds) || 24);
 
   const shareSec = sec("share_stall");
@@ -206,10 +269,10 @@ export function NoirEditorialHome({
         <div className="ne-hero-copy">
           <span className="ne-eyebrow">{name}</span>
           <h1 className="ne-hero-title">
-            <span>{heroFirst}</span>
-            <em>{heroSecond}</em>
+            <span className="ne-hero-line1">{heroFirst}</span>
+            <em className="ne-hero-line2">{heroSecond}</em>
           </h1>
-          <p className="ne-hero-script">{heroScript}</p>
+          <p className="ne-hero-script ne-mobile-script">{heroScript}</p>
           <p className="ne-hero-sub">{heroSub}</p>
           <a href={heroBtnUrl} className="ne-btn ne-btn-outline ne-hero-cta">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -217,6 +280,7 @@ export function NoirEditorialHome({
             </svg>
             <span>{heroBtnLabel}</span>
           </a>
+          <p className="ne-hero-script ne-desktop-script">{heroScript}</p>
         </div>
       </section>
 
@@ -229,7 +293,8 @@ export function NoirEditorialHome({
           <div>
             <h2 className="ne-seller-name">{name}</h2>
             <p className="ne-seller-meta">
-              {location || "Leeds, UK"} · {stall?.trader ? "Trader seller" : "Individual seller"}
+              {location ? `${location} · ` : ""}
+              {stall?.trader ? "Trader seller" : "Individual seller"}
             </p>
           </div>
         </div>
@@ -268,7 +333,9 @@ export function NoirEditorialHome({
             </div>
             <div className="ne-pinned-copy">
               <span className="ne-eyebrow">Pinned item</span>
-              <h2 className="ne-pinned-title">{pinnedItem.title}</h2>
+              <h2 className="ne-pinned-title">
+                {renderItalicTail(pinnedItem.title, isSample ? "Zip Set" : undefined)}
+              </h2>
               {pinnedItem.meta ? <p className="ne-pinned-meta">{pinnedItem.meta}</p> : null}
               <NoirPriceBlock price={pinnedItem.price} postage={pinnedItem.postage} />
               {pinnedItem.href ? (
@@ -326,7 +393,7 @@ export function NoirEditorialHome({
                 <NoirPriceBlock price={c.price} postage={c.postage} />
                 {c.colour ? (
                   <p className="ne-card-colour">
-                    <span className="ne-colour-dot" aria-hidden="true" />
+                    <span className={`ne-colour-dot${colourDotClass(c.colour)}`} aria-hidden="true" />
                     <span>{c.colour}</span>
                   </p>
                 ) : null}
@@ -360,7 +427,16 @@ export function NoirEditorialHome({
                 <img src={promoImage} alt={promoHeading} className="ne-promo-img" />
                 <div className="ne-promo-copy">
                   <p className="ne-promo-script">{promoScript}</p>
-                  <h2 className="ne-promo-title">{promoHeading}</h2>
+                  <h2 className="ne-promo-title">
+                    {promoHeading.trim().toUpperCase() === "THE NIGHT IS YOURS." ? (
+                      <>
+                        <span>THE NIGHT</span>
+                        <em>IS YOURS.</em>
+                      </>
+                    ) : (
+                      promoHeading
+                    )}
+                  </h2>
                   <a href={promoUrl} className="ne-btn ne-btn-outline ne-promo-cta">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                       <path d="M5 12h14M13 6l6 6-6 6" />

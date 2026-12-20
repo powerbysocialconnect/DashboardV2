@@ -123,10 +123,7 @@ function NoirEditorialInner({ look, props }: { look: StallLook; props: ThemeLayo
     homeHref: isPreview ? previewHref("") : buildLink("/"),
     isPreview,
     isSample,
-    hideBranding:
-      !isSample &&
-      (stall ? stall.canHideBranding : false) &&
-      sec("footer").hideBranding !== false,
+    hideBranding: sec("footer").hideBranding === true && (stall ? stall.canHideBranding : true),
     reportLabel: str(sec("footer").reportLabel) || "Report stall",
     lookbook: false,
     postage: {

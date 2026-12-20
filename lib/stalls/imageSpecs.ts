@@ -343,16 +343,16 @@ export function resolveStallImageSpec(
     return {
       ...base,
       label: "Second campaign banner",
-      recommendedWidth: 1600,
-      recommendedHeight: 520,
-      minWidth: 1136,
-      minHeight: 370,
-      aspectLabel: "3.08:1 wide",
-      targetRatio: 1600 / 520,
-      minRatio: 2.0,
-      maxRatio: 4.5,
+      recommendedWidth: 1902,
+      recommendedHeight: 827,
+      minWidth: 1200,
+      minHeight: 520,
+      aspectLabel: "2.3:1 wide",
+      targetRatio: 1902 / 827,
+      minRatio: 1.8,
+      maxRatio: 3.4,
       cropNote:
-        "Full-bleed 1600 × 520 px banner (\"THE NIGHT IS YOURS.\"). Keep headline area clear and subjects inside x 440–1160, y 72–448.",
+        "Full-bleed 1902 × 827 px banner (\"THE NIGHT IS YOURS.\"). Frame subjects left and right, keeping the central area clear for the headline.",
       cropDiagram: {
         label: "Second banner crop",
         desktopWidth: 1600,
@@ -598,7 +598,7 @@ export function resolveStallImageSpec(
         minHeight: 600,
         aspectLabel: "1:1 square (4:5 safe zone)",
         cropNote:
-          "Noir Editorial shows item photos in 4:5 portrait cards and item galleries. Keep items inside the central 4:5 safe zone.",
+          "Noir Editorial shows item photos in tall portrait grid cards and a 1:1 square item gallery. Keep the full product inside the central frame.",
         cropDiagram: {
           label: "Item photo crop",
           desktopWidth: 1200,

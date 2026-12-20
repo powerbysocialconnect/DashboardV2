@@ -223,19 +223,38 @@ if (announcementSection) {
   for (const f of announcementSection.fields) {
     if (f.key === "text") {
       f.defaultValue = "New drops weekly";
-      f.liveValue = "New drops weekly";
+      f.liveValue = "Welcome to our stall";
     }
   }
 }
 
 const profileSection = noirEditorialTheme.editableSections?.find((s) => s.id === "profile");
 if (profileSection) {
+  for (const f of profileSection.fields) {
+    if (f.key === "heroTitle") {
+      f.defaultValue = "AFTER\nHOURS.";
+      f.liveValue = "The collection";
+    } else if (f.key === "heroSubtitle") {
+      f.defaultValue = "Going-out sets, dresses and sharp separates.";
+      f.liveValue = "Browse all items.";
+    }
+  }
   profileSection.fields.push(
-    { key: "heroScript", label: "Hero script line", type: "text", defaultValue: "The late edit", liveValue: "The late edit" },
-    { key: "heroWatermark", label: "Hero watermark text", type: "text", defaultValue: "VA", liveValue: "VA" },
-    { key: "heroButtonLabel", label: "Hero button label", type: "text", defaultValue: "Shop now", liveValue: "Shop now" },
+    { key: "heroScript", label: "Hero script line", type: "text", defaultValue: "The late edit", liveValue: "" },
+    { key: "heroWatermark", label: "Hero watermark text", type: "text", defaultValue: "VA", liveValue: "" },
+    { key: "heroButtonLabel", label: "Hero button label", type: "text", defaultValue: "Shop now", liveValue: "Browse items" },
     { key: "heroButtonUrl", label: "Hero button link", type: "url", defaultValue: "#ne-catalog" }
   );
+}
+
+const catalogSection = noirEditorialTheme.editableSections?.find((s) => s.id === "catalog");
+if (catalogSection) {
+  for (const f of catalogSection.fields) {
+    if (f.key === "heading") {
+      f.defaultValue = "New in";
+      f.liveValue = "All items";
+    }
+  }
 }
 
 if (noirEditorialTheme.editableSections) {
@@ -250,17 +269,11 @@ if (noirEditorialTheme.editableSections) {
     defaultEnabled: true,
     reorderable: true,
     fields: [
-      { key: "scriptLine", label: "Script line", type: "text" as const, defaultValue: "Make it an evening", liveValue: "Make it an evening" },
-      { key: "heading", label: "Headline", type: "text" as const, defaultValue: "THE NIGHT IS YOURS.", liveValue: "THE NIGHT IS YOURS." },
-      { key: "buttonLabel", label: "Button label", type: "text" as const, defaultValue: "Shop now", liveValue: "Shop now" },
+      { key: "scriptLine", label: "Script line", type: "text" as const, defaultValue: "Make it an evening", liveValue: "" },
+      { key: "heading", label: "Headline", type: "text" as const, defaultValue: "THE NIGHT IS YOURS.", liveValue: "Browse the stall" },
+      { key: "buttonLabel", label: "Button label", type: "text" as const, defaultValue: "Shop now", liveValue: "Browse items" },
       { key: "buttonUrl", label: "Button link", type: "url" as const, defaultValue: "#ne-catalog" },
-      {
-        key: "image",
-        label: "Banner image (1600 × 520)",
-        type: "image" as const,
-        defaultValue: "/themes/noir-editorial/banners/midnight-pair.webp",
-        helpText: "Recommended 1600 × 520 px (3.08:1). Keep subjects inside x 440–1160.",
-      },
+      { key: "image", label: "Banner image (1902 × 827)", type: "image" as const, defaultValue: "/themes/noir-editorial/banner/evening-edit.png", helpText: "Recommended 1902 × 827 px (2.3:1). Keep the central area clear for the headline." },
     ],
   };
   const tickerSection = {
@@ -274,7 +287,7 @@ if (noirEditorialTheme.editableSections) {
     defaultEnabled: true,
     reorderable: true,
     fields: [
-      { key: "text", label: "Ticker text", type: "text" as const, defaultValue: "New drops weekly", liveValue: "New drops weekly" },
+      { key: "text", label: "Ticker text", type: "text" as const, defaultValue: "New drops weekly", liveValue: "Browse all items" },
       { key: "speedSeconds", label: "Speed (seconds per loop)", type: "text" as const, defaultValue: "24", liveValue: "24" },
     ],
   };

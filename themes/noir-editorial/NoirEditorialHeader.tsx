@@ -26,7 +26,7 @@ export function NoirEditorialHeader({
   const count = cart.items.reduce((sum, item) => sum + item.quantity, 0);
   const ownHeader = sectionStyle("header");
 
-  const navCategories = categories.length > 0 ? categories : ["Sets", "Dresses", "Tops", "Boots"];
+  const navCategories = categories;
 
   useEffect(() => {
     if (!itemsOpen) return;
@@ -126,7 +126,7 @@ export function NoirEditorialHeader({
                   className={`ne-dropdown-item${activeCategory === "All" ? " is-active" : ""}`}
                   onClick={() => pickCategory("All")}
                 >
-                  New in
+                  All items
                 </button>
                 {navCategories.map((cat, idx) => (
                   <button
@@ -144,7 +144,7 @@ export function NoirEditorialHeader({
             ) : null}
           </div>
           <a href={`${homeHref}#ne-catalog`} className="ne-nav-link" onClick={() => onSelectCategory("All")}>
-            New in
+            All items
           </a>
         </nav>
 
@@ -205,8 +205,8 @@ export function NoirEditorialHeader({
               </svg>
             </button>
           </div>
-          <button type="button" role="menuitem" className="ne-mobile-item is-active" onClick={() => pickCategory("All")}>
-            New in
+          <button type="button" role="menuitem" className={`ne-mobile-item${activeCategory === "All" ? " is-active" : ""}`} onClick={() => pickCategory("All")}>
+            All items
           </button>
           {navCategories.map((cat) => (
             <button key={cat} type="button" role="menuitem" className="ne-mobile-item" onClick={() => pickCategory(cat)}>

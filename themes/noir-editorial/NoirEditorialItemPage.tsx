@@ -43,12 +43,13 @@ export function NoirEditorialItemPage({
   const photos = item.photos.length > 0 ? item.photos : [""];
   const [photoIdx, setPhotoIdx] = useState(0);
 
-  const sizes = item.sizes.length > 0 ? item.sizes : item.size ? [item.size] : isSample ? ["XS", "S", "M", "L"] : ["One size"];
+  const sizes = item.sizes.length > 0 ? item.sizes : item.size ? [item.size] : isSample ? ["XS", "S", "M", "L"] : [];
   const showSizePicker =
     sizes.length > 1 || (sizes.length === 1 && sizes[0].trim().toLowerCase() !== "one size");
   const colours = item.colours.length > 0 ? item.colours : isSample ? ["Black"] : [];
-  const [selectedSize, setSelectedSize] = useState(sizes[0]);
-  const [selectedColour] = useState(colours[0] ?? "");
+  const [selectedSize, setSelectedSize] = useState(sizes[0] ?? "");
+  const [selectedColour, setSelectedColour] = useState(colours[0] ?? "");
+  const isSold = !isSample && item.stock <= 0;
 
   const serviceOptions =
     postage?.services && postage.services.length > 0
@@ -104,13 +105,14 @@ export function NoirEditorialItemPage({
   );
 
   function handleAddToCart() {
+    if (isSold) return;
     cart.add({
       id: item.id,
       name: item.title,
       pricePounds: item.pricePounds,
       postagePounds: activeService.priceMinor / 100,
       image: photos[0] ?? "",
-      meta: [selectedColour, selectedSize].filter(Boolean).join(" · "),
+      meta: [selectedColour, selectedSize && selectedSize.toLowerCase() !== "one size" ? selectedSize : ""].filter(Boolean).join(" · "),
       quantity: 1,
       oneOfOne: item.oneOfOne,
       stock: item.stock,
@@ -138,10 +140,12 @@ export function NoirEditorialItemPage({
   }
 
   const thumbLabel = (idx: number) => {
-    if (idx === 0) return "Front view";
-    if (idx === 1) return "Back view";
-    if (idx === 2) return isSample ? "Zip detail" : "Detail";
-    return `View ${idx + 1}`;
+    if (isSample) {
+      if (idx === 0) return "Front view";
+      if (idx === 1) return "Back view";
+      if (idx === 2) return "Zip detail";
+    }
+    return `Photo ${idx + 1}`;
   };
 
   return (
@@ -219,7 +223,24 @@ export function NoirEditorialItemPage({
 
             <hr className="ne-divider" />
 
-            {selectedColour ? (
+            {colours.length > 1 ? (
+              <div className="ne-size-group">
+                <span className="ne-field-label">Colour</span>
+                <div className="ne-size-grid">
+                  {colours.map((col) => (
+                    <button
+                      key={col}
+                      type="button"
+                      className={`ne-size-btn${col === selectedColour ? " is-active" : ""}`}
+                      aria-pressed={col === selectedColour}
+                      onClick={() => setSelectedColour(col)}
+                    >
+                      {col}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : selectedColour ? (
               <div className="ne-colour-row">
                 <span className="ne-colour-dot" aria-hidden="true" />
                 <span>{selectedColour}</span>
@@ -280,12 +301,24 @@ export function NoirEditorialItemPage({
               </div>
             </fieldset>
 
-            <button type="button" className="ne-btn ne-btn-primary ne-btn-block" onClick={handleAddToCart}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M6 8h12l1 12H5L6 8Z" />
-                <path d="M9 8V6a3 3 0 0 1 6 0v2" />
-              </svg>
-              <span>Add to cart</span>
+            <button
+              type="button"
+              className="ne-btn ne-btn-primary ne-btn-block"
+              disabled={isSold}
+              aria-disabled={isSold || undefined}
+              onClick={handleAddToCart}
+            >
+              {isSold ? (
+                <span>Sold</span>
+              ) : (
+                <>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M6 8h12l1 12H5L6 8Z" />
+                    <path d="M9 8V6a3 3 0 0 1 6 0v2" />
+                  </svg>
+                  <span>Add to cart</span>
+                </>
+              )}
             </button>
 
             <div className="ne-secondary-actions">
@@ -338,7 +371,8 @@ export function NoirEditorialItemPage({
                 <div>
                   <strong>{name}</strong>
                   <p>
-                    {location || "Leeds, UK"} · {stall?.trader ? "Trader seller" : "Individual seller"}
+                    {location ? `${location} · ` : ""}
+                    {stall?.trader ? "Trader seller" : "Individual seller"}
                   </p>
                 </div>
               </div>

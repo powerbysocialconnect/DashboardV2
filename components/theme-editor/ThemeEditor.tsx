@@ -1385,6 +1385,7 @@ export function ThemeEditor({
               </button>
               <ThemeHelpTip
                 tipKey="panel.theme_settings"
+                themeCode={themeCode}
                 className="mr-1 h-7 w-7 shrink-0 text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
               />
             </div>
@@ -1450,6 +1451,7 @@ export function ThemeEditor({
                             {helpKey ? (
                               <ThemeHelpTip
                                 tipKey={helpKey}
+                                themeCode={themeCode}
                                 className="h-7 w-7 shrink-0 text-muted-foreground hover:text-foreground"
                               />
                             ) : null}

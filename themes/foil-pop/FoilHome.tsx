@@ -51,7 +51,7 @@ export interface FoilHomeProps {
 const BODY = ["profile", "pinned_item", "media_embed", "catalog", "reviews", "promo_banner", "section_photos", "promo_banner_2", "share_stall"];
 
 export function FoilHome({ preset, items, sections, sec, pick, header, link, itemHref, sampleHref, initialCategory }: FoilHomeProps) {
-  const { stall, name, location, avatar, isPreview, isSample, isDemo, reportLabel, sectionStyle } = useStall();
+  const { stall, name, location, avatar, isPreview, isSample, isLiveEmpty = false, isDemo, reportLabel, sectionStyle } = useStall();
   const { sample } = preset;
   const [category, setCategory] = useState(initialCategory);
   const [contact, setContact] = useState<ContactMode | null>(null);
@@ -91,7 +91,7 @@ export function FoilHome({ preset, items, sections, sec, pick, header, link, ite
   const cards: Card[] = isSample
     ? sampleRows.map((row, i) => ({
         key: `${str(row.id) || "sample"}-${i}`,
-        title: real ? "Sample item" : str(row.title) || "Sample item",
+        title: real ? "Your item" : str(row.title) || "Sample item",
         category: real ? "" : str(row.category),
         meta: real ? "" : [str(row.size), str(row.condition)].filter(Boolean).join(" · "),
         price: Number(row.price) || 0,
@@ -109,7 +109,7 @@ export function FoilHome({ preset, items, sections, sec, pick, header, link, ite
 
   const demoPinned: Card = {
     key: "pinned",
-    title: real ? "Sample item" : worded(pinned.title, sample.pinnedTitle, "", false) || sample.pinnedTitle,
+    title: real ? "Your item" : worded(pinned.title, sample.pinnedTitle, "", false) || sample.pinnedTitle,
     category: "",
     meta: real ? "" : worded(pinned.meta, sample.pinnedMeta, "", false),
     price: Number(pinned.price ?? sample.pinnedPrice),
@@ -131,7 +131,8 @@ export function FoilHome({ preset, items, sections, sec, pick, header, link, ite
   const caption = worded(pinned.detailCaption, "Foil finish · detail", "Photo 2", real);
 
   const sampleClick = () => {
-    if (stall && isSample) setSampleNotice(true);
+    // Buyers on a live stall with no items never see the owner's "add your first item" note.
+    if (stall && isSample && !isLiveEmpty) setSampleNotice(true);
   };
   const sampleTap = sampleNotice ? (
     <p className="fp-notice" role="status">
@@ -341,7 +342,7 @@ export function FoilHome({ preset, items, sections, sec, pick, header, link, ite
               <>
                 <div className="fp-card-photo">
                   <StallPhoto src={c.image} alt={c.title} />
-                  {c.sold ? <span className="fp-tag is-sold">Sold</span> : c.sample ? <span className="fp-tag">Sample</span> : null}
+                  {c.sold ? <span className="fp-tag is-sold">Sold</span> : null}
                 </div>
                 <h3>{c.title}</h3>
                 {c.meta ? <p>{c.meta}</p> : null}
@@ -355,7 +356,8 @@ export function FoilHome({ preset, items, sections, sec, pick, header, link, ite
                 </a>
               );
             }
-            return c.sample ? (
+            // A live stall's placeholder cards are plain, not buttons, so they do not look tappable.
+            return c.sample && !isLiveEmpty ? (
               <button key={c.key} type="button" className="fp-card" onClick={sampleClick}>
                 {inner}
               </button>

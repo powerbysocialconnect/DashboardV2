@@ -1,5 +1,6 @@
 "use client";
 
+import { isLiveEmptyStall } from "@/components/themes/stall-kit/liveEmpty";
 import React, { useMemo } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { ThemeFrame, useStoreLink, useStorefront, type ThemeLayoutProps } from "@/components/themes/shared/ThemeFrame";
@@ -87,6 +88,8 @@ function FoilPopInner({ look, props }: { look: StallLook; props: ThemeLayoutProp
     return (props.products ?? []).map((p) => toStallItem(p, names));
   }, [stall, props.products, props.categories]);
   const isSample = items.length === 0;
+  // A live stall with no items keeps its demo photo only; see FoilHome.
+  const isLiveEmpty = isLiveEmptyStall({ stall, isPreview, itemCount: items.length });
 
   const pick = (value: unknown, example: string, fromStall = "") => {
     const own = str(value);
@@ -140,7 +143,8 @@ function FoilPopInner({ look, props }: { look: StallLook; props: ThemeLayoutProp
   const previewItem = previewItemView
     ? items.find((i) => i.id === search?.get("item")) ?? items.find((i) => i.pinned) ?? items[0] ?? null
     : null;
-  const demoItemPage = previewItemView && !previewItem;
+  // A live stall with no items never opens an example product page.
+  const demoItemPage = previewItemView && !previewItem && !isLiveEmpty;
   // An accepted-offer link keeps the shared item page, which knows the agreed price.
   const shownItem = previewItemView ? previewItem : search?.get("offer") ? null : liveItem;
 
@@ -159,6 +163,7 @@ function FoilPopInner({ look, props }: { look: StallLook; props: ThemeLayoutProp
     homeHref,
     isPreview,
     isSample,
+    isLiveEmpty,
     isDemo: demoBase !== null,
     hideBranding: sec("footer").hideBranding === true && (stall ? stall.canHideBranding : true),
     reportLabel: str(sec("footer").reportLabel) || "Report stall",
@@ -187,7 +192,7 @@ function FoilPopInner({ look, props }: { look: StallLook; props: ThemeLayoutProp
     allItems: worded(headerSec.allItemsLabel, "All items", "All items", Boolean(stall)) || "All items",
     categories,
     address: `https://${link}`,
-    sampleBadge: isSample && headerSec.showSampleBadge === true,
+    sampleBadge: isSample && !isLiveEmpty && headerSec.showSampleBadge === true,
   };
 
   const itemSec = sec("item_page");

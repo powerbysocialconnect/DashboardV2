@@ -87,6 +87,8 @@ export function NavSidebar(props: NavSidebarProps = {}) {
           "fixed top-0 left-0 h-full w-full md:w-[400px] bg-[var(--pc-surface)] z-[90] transition-transform duration-500 ease-out",
           isSidebarOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full"
         )}
+        aria-hidden={!isSidebarOpen}
+        inert={!isSidebarOpen}
       >
         <div className="flex flex-col h-full p-8 md:p-12">
           <div className="flex justify-between items-center mb-10 shrink-0">

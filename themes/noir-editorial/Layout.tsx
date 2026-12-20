@@ -1,5 +1,6 @@
 "use client";
 
+import { isLiveEmptyStall, showsExampleContent } from "@/components/themes/stall-kit/liveEmpty";
 import React, { useMemo } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { ThemeFrame, useStoreLink, useStorefront, type ThemeLayoutProps } from "@/components/themes/shared/ThemeFrame";
@@ -80,7 +81,9 @@ function NoirEditorialInner({ look, props }: { look: StallLook; props: ThemeLayo
     const names = new Map((props.categories ?? []).map((c) => [String(c.id), c.name]));
     return (props.products ?? []).map((p) => toStallItem(p, names));
   }, [stall, props.products, props.categories]);
-  const isSample = items.length === 0;
+  // A live stall with no items keeps the example photos and layout, but never example prices, names or links.
+  const isLiveEmpty = isLiveEmptyStall({ stall, isPreview, itemCount: items.length });
+  const isSample = showsExampleContent({ stall, isPreview, itemCount: items.length });
 
   const pick = (value: unknown, example: string, fromStall = "") => {
     const own = str(value);
@@ -128,6 +131,7 @@ function NoirEditorialInner({ look, props }: { look: StallLook; props: ThemeLayo
     homeHref: isPreview ? previewHref("") : buildLink("/"),
     isPreview,
     isSample,
+    isLiveEmpty,
     isDemo: demoBase !== null,
     hideBranding: sec("footer").hideBranding === true && (stall ? stall.canHideBranding : true),
     reportLabel: str(sec("footer").reportLabel) || "Report stall",
@@ -172,7 +176,8 @@ function NoirEditorialInner({ look, props }: { look: StallLook; props: ThemeLayo
   const hasOfferParam = Boolean(search?.get("offer"));
 
   let page: React.ReactNode;
-  if (cartView || view === "product") {
+  // A live stall with no items never opens an example product page.
+  if ((cartView || view === "product") && !isLiveEmpty) {
     const wanted =
       items.find((i) => i.id === search?.get("item")) ?? items.find((i) => i.pinned) ?? items[0] ?? null;
     const more = isSample

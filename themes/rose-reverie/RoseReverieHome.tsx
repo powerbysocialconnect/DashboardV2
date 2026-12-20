@@ -75,7 +75,7 @@ export function RoseReverieHome({
   itemHref,
   sampleHref,
 }: RoseReverieHomeProps) {
-  const { stall, name, location, avatar, isPreview, isSample, isDemo, hideBranding, reportLabel, sectionStyle } = useStall();
+  const { stall, name, location, avatar, isPreview, isSample, isLiveEmpty = false, isDemo, hideBranding, reportLabel, sectionStyle } = useStall();
   const { sample } = preset;
 
   const [activeCategory, setActiveCategory] = useState("All");
@@ -122,7 +122,19 @@ export function RoseReverieHome({
       : "All items";
   const ownRows = catalogSec.items;
   const sampleRows = (Array.isArray(ownRows) ? ownRows : sample.items) as Array<Record<string, unknown>>;
-  const allCards: HomeCard[] = isSample
+  // A live stall with no items keeps the demo photos, with neutral words and no price or link.
+  const allCards: HomeCard[] = isLiveEmpty
+    ? sampleRows.slice(0, 3).map((row, i) => ({
+        key: `placeholder-${i}`,
+        title: "Your item",
+        category: "",
+        price: 0,
+        postage: 0,
+        image: str(row.image),
+        sold: false,
+        href: null,
+      }))
+    : isSample
     ? sampleRows.map((row, i) => ({
         key: `${str(row.id) || "sample"}-${i}`,
         title: str(row.title) || "Sample item",
@@ -196,7 +208,18 @@ export function RoseReverieHome({
           kicker: `Pinned by ${sellerName}`,
           href: itemHref(realPinned),
         }
-      : null;
+      : isLiveEmpty
+        ? {
+            title: "Your item",
+            meta: "",
+            price: 0,
+            postage: 0,
+            image: str(pinnedSec.image) || sample.pinnedImage,
+            secondaryImage: "",
+            kicker: `Pinned by ${sellerName}`,
+            href: null,
+          }
+        : null;
 
   const promoSec = sec("promo_banner");
   const promoEnabled = promoSec.enabled !== false;
@@ -415,7 +438,7 @@ export function RoseReverieHome({
                   {c.sold ? <span className="rr-badge-sold">Sold</span> : null}
                 </div>
                 <h3 className="rr-card-title">{c.title}</h3>
-                <RosePriceBlock price={c.price} postage={c.postage} />
+                {isLiveEmpty ? null : <RosePriceBlock price={c.price} postage={c.postage} />}
               </>
             );
             return c.href ? (
@@ -451,7 +474,7 @@ export function RoseReverieHome({
               <span className="rr-eyebrow">{pinnedItem.kicker}</span>
               <h2 className="rr-pinned-title">{pinnedItem.title}</h2>
               {pinnedItem.meta ? <p className="rr-pinned-meta">{pinnedItem.meta}</p> : null}
-              <RosePriceBlock price={pinnedItem.price} postage={pinnedItem.postage} />
+              {isLiveEmpty ? null : <RosePriceBlock price={pinnedItem.price} postage={pinnedItem.postage} />}
               {pinnedItem.href ? (
                 <a href={pinnedItem.href} className="rr-btn rr-btn-primary rr-pinned-cta">
                   View item

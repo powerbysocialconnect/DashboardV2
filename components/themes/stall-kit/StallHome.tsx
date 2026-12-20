@@ -79,7 +79,7 @@ interface CardItem {
 }
 
 export function StallHome({ preset, items, sec, order, pick, link, itemHref, sampleHref }: StallHomeProps) {
-  const { look, stall, name, location, isPreview, isSample, isDemo, reportLabel, sectionStyle, lookbook, headerNav, sidebarCategories } = useStall();
+  const { look, stall, name, location, isPreview, isSample, isLiveEmpty = false, isDemo, reportLabel, sectionStyle, lookbook, headerNav, sidebarCategories } = useStall();
   const { sample } = preset;
   const icons = look.iconSet;
   const [category, setCategory] = useState("All");
@@ -161,7 +161,21 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
 
   const ownRows = sec("catalog").items;
   const sampleRows = (Array.isArray(ownRows) ? ownRows : sample.items) as Array<Record<string, unknown>>;
-  const cards: CardItem[] = isSample
+  // A live stall with no items keeps the demo photos, with neutral words and no price, link or cart action.
+  const cards: CardItem[] = isLiveEmpty
+    ? sampleRows.slice(0, 3).map((row, i) => ({
+        key: `placeholder-${i}`,
+        title: "Your item",
+        category: "",
+        price: 0,
+        postage: 0,
+        digital: false,
+        was: null,
+        image: str(row.image),
+        sold: false,
+        href: null,
+      }))
+    : isSample
     ? sampleRows.map((row, i) => ({
         key: `${str(row.id) || "sample"}-${i}`,
         title: str(row.title) || "Sample item",
@@ -202,7 +216,7 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
         {lookbook && c.ref ? <p className="pc-stall-card-ref">{c.ref}</p> : null}
         <h3>{c.title}</h3>
         {lookbook && c.specs ? <p className="pc-stall-card-specs">{c.specs}</p> : null}
-        <StallPrice price={c.price} postage={c.postage} was={c.was} digital={c.digital} />
+        {isLiveEmpty ? null : <StallPrice price={c.price} postage={c.postage} was={c.was} digital={c.digital} />}
       </>
     );
     return c.href ? (
@@ -377,14 +391,14 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
   function renderPinned() {
     const s = sec("pinned_item");
     const pinned = items.filter((i) => i.pinned).slice(0, stall?.maxPinned ?? 0);
-    if (!isSample && pinned.length === 0) return null;
+    if (!isSample && !isLiveEmpty && pinned.length === 0) return null;
     const first: StallItemData | undefined = pinned[0];
-    const title = first ? first.title : str(s.title) || sample.pinnedTitle;
+    const title = first ? first.title : isLiveEmpty ? "Your item" : str(s.title) || sample.pinnedTitle;
     const meta = first
       ? [first.size ? `Size ${first.size}` : "", first.condition].filter(Boolean).join(" · ")
-      : str(s.meta) || sample.pinnedMeta;
+      : isLiveEmpty ? "" : str(s.meta) || sample.pinnedMeta;
     const image = first ? (first.photos[0] ?? "") : str(s.image) || sample.pinnedImage;
-    const href = first ? itemHref(first) : sampleHref;
+    const href = first ? itemHref(first) : isLiveEmpty ? null : sampleHref;
     const label = str(s.buttonLabel) || "View item";
     return (
       <section key="pinned_item" className="pc-stall-section" {...shell("pinned_item")}>
@@ -395,19 +409,21 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
         <div className="pc-stall-feature-card">
           <div>
             <StallPhoto src={image} alt={title} />
-            {!first && stall ? <span className="pc-stall-sample">Sample</span> : null}
+            {!first && stall && !isLiveEmpty ? <span className="pc-stall-sample">Sample</span> : null}
           </div>
           <div className="pc-stall-feature-copy">
             {lookbook ? <span className="pc-stall-kicker">{str(s.kicker) || "Pinned item"}</span> : null}
             <h2>{title}</h2>
             {meta ? <p>{meta}</p> : null}
-            <StallPrice
-              price={first ? first.pricePounds : Number(s.price ?? sample.pinnedPrice) || 0}
-              postage={first ? first.postagePounds : sample.pinnedPostage}
-              was={first?.wasPounds}
-              digital={first?.digital}
-            />
-            {lookbook ? (
+            {isLiveEmpty ? null : (
+              <StallPrice
+                price={first ? first.pricePounds : Number(s.price ?? sample.pinnedPrice) || 0}
+                postage={first ? first.postagePounds : sample.pinnedPostage}
+                was={first?.wasPounds}
+                digital={first?.digital}
+              />
+            )}
+            {isLiveEmpty ? null : lookbook ? (
               <a href="#pc-stall-catalogue" className="pc-stall-btn is-primary">
                 <span>{label}</span>
                 <StallArrowRight />

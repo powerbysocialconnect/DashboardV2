@@ -62,6 +62,8 @@ function productCountLabel(count?: number | null): string | null {
 }
 
 export interface CategoryPickerProps {
+  /** "stall" on a stall theme, "store" otherwise. */
+  liveWord?: "store" | "stall";
   mode: "single" | "multi";
   categories: PickerCategory[];
   /** Selected category id (single mode). */
@@ -91,6 +93,7 @@ export function CategoryPicker({
   categoriesEndpoint,
   uploadEndpoint,
   onCategoryCreated,
+  liveWord = "store",
 }: CategoryPickerProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -144,7 +147,7 @@ export function CategoryPicker({
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
               <div className="min-w-0">
                 <p className="font-medium">{CATEGORY_REMOVED_WARNING}</p>
-                <p className="text-[11px] text-amber-900/80">Hidden on your live store until you pick another.</p>
+                <p className="text-[11px] text-amber-900/80">Hidden on your live {liveWord} until you pick another.</p>
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-1">

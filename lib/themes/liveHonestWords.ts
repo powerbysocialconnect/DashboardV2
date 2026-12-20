@@ -14,6 +14,7 @@
  *   (`section._confirmedSamples`) is kept untouched, unless it is a claim field
  *   (see ./sampleClaims): claims are never kept from a saved confirmation.
  */
+import { liveSiteWords } from "./liveSiteWord";
 import { getThemeByCode } from "./registry";
 import type { CartDrawerConfig, ProductPageConfig } from "./storefrontConfig";
 import type { ThemeDefinition } from "./types";
@@ -1052,7 +1053,7 @@ function withoutConfirmations(ctx?: Record<string, any>): Record<string, any> | 
  * - `confirmed`: the owner chose "Use these words" (non-claim field only); show Undo.
  * - null: owner text, or already neutral.
  */
-export function getLiveSampleFieldState(
+function getLiveSampleFieldStateRaw(
   themeCode: string,
   sectionType: string,
   sectionId: string,
@@ -1081,6 +1082,18 @@ export function getLiveSampleFieldState(
 }
 
 /** True when the field still holds sample words the owner has not confirmed (claims are never confirmed). */
+export function getLiveSampleFieldState(
+  themeCode: string,
+  sectionType: string,
+  sectionId: string,
+  fieldKey: string,
+  currentValue: unknown,
+  sectionContext?: Record<string, any>
+): LiveSampleFieldState | null {
+  const state = getLiveSampleFieldStateRaw(themeCode, sectionType, sectionId, fieldKey, currentValue, sectionContext);
+  return state ? { ...state, text: liveSiteWords(state.text, themeCode) } : null;
+}
+
 export function isUnconfirmedSample(state: LiveSampleFieldState | null): boolean {
   return state?.kind === "sample";
 }

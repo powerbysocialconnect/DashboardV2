@@ -11,6 +11,9 @@ import { notFound } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
+// Browser-tab icon when a store has no icon or logo: a 64px copy of the PixeoCommerce dashboard icon.
+const PLATFORM_BROWSER_ICON = "/pimain2-64.png";
+
 interface StorefrontLayoutProps {
   children: React.ReactNode;
   params: Promise<{ subdomain: string }>;
@@ -21,8 +24,8 @@ export async function generateMetadata({ params }: Pick<StorefrontLayoutProps, "
   const access = await getStorefrontRequest(subdomain);
   if (!access) return storefrontNoIndex;
 
-  // Browser icon: the saved icon, else the store logo, else the platform default.
-  const icon = resolveBrowserIcon(access.store);
+  // Browser icon: the saved icon, else the store logo, else the PixeoCommerce icon the dashboard uses.
+  const icon = resolveBrowserIcon(access.store) ?? PLATFORM_BROWSER_ICON;
   const iconMetadata: Metadata = icon ? { icons: { icon, shortcut: icon, apple: icon } } : {};
   if (!access.client || access.state === "password_locked") {
     return { ...storefrontNoIndex, ...iconMetadata };

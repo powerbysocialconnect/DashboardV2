@@ -29,9 +29,35 @@ export function RoseReverieHeader({
   const [searchOpen, setSearchOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement | null>(null);
   const browseTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const menuButtonRef = useRef<HTMLButtonElement | null>(null);
+  const searchButtonRef = useRef<HTMLButtonElement | null>(null);
   const menuItemRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const count = cart.items.reduce((sum, item) => sum + item.quantity, 0);
   const ownHeader = sectionStyle("header");
+
+  function closeSearch() {
+    setSearchOpen(false);
+    onSearchChange?.("");
+    searchButtonRef.current?.focus();
+  }
+
+  // Escape closes the phone menu or the search bar. It is skipped while the cart
+  // drawer or the Browse dropdown is open, since those are the top layer.
+  useEffect(() => {
+    if (!menuOpen && !searchOpen) return;
+    function handleEscape(e: KeyboardEvent) {
+      if (e.key !== "Escape" || cart.open || browseOpen) return;
+      if (menuOpen) {
+        setMenuOpen(false);
+        menuButtonRef.current?.focus();
+      } else {
+        closeSearch();
+      }
+    }
+    document.addEventListener("keydown", handleEscape);
+    return () => document.removeEventListener("keydown", handleEscape);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [menuOpen, searchOpen, cart.open, browseOpen, onSearchChange]);
 
   useEffect(() => {
     if (!browseOpen) return;
@@ -92,6 +118,7 @@ export function RoseReverieHeader({
           <div className="rr-header-left">
             <button
               type="button"
+              ref={menuButtonRef}
               className="rr-icon-btn rr-mobile-only"
               aria-label={menuOpen ? "Close menu" : "Open menu"}
               aria-expanded={menuOpen}
@@ -110,10 +137,11 @@ export function RoseReverieHeader({
 
             <button
               type="button"
+              ref={searchButtonRef}
               className="rr-icon-btn rr-desktop-only"
               aria-label="Search items"
               aria-expanded={searchOpen}
-              onClick={() => setSearchOpen((v) => !v)}
+              onClick={() => (searchOpen ? closeSearch() : setSearchOpen(true))}
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <circle cx="11" cy="11" r="6.5" />

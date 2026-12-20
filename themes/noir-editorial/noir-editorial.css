@@ -830,10 +830,6 @@
 @media (prefers-reduced-motion: reduce) {
   .ne-ticker-track {
     animation: none;
-    justify-content: center;
-    width: 100%;
-    flex-wrap: wrap;
-    gap: 12px 28px;
   }
 }
 
@@ -1628,4 +1624,251 @@
     grid-template-columns: 1fr;
     gap: 14px;
   }
+}
+
+/* ─── Mockup match ──────────────────────────────────────────────────────────
+   The shared stall kit styles `.pc-stall-root img/h1/h2`, which outranks the
+   single-class rules above. These selectors restore the mockup's crops and
+   lettering. Heading colour is left to the kit so owner colours still apply. */
+
+.ne-root.pc-stall-root .ne-hero-title,
+.ne-root.pc-stall-root .ne-pinned-title,
+.ne-root.pc-stall-root .ne-item-title {
+  letter-spacing: 0.01em;
+}
+
+.ne-root.pc-stall-root .ne-promo-title {
+  letter-spacing: 0.02em;
+}
+
+.ne-root.pc-stall-root .ne-seller-name,
+.ne-root.pc-stall-root .ne-share-title,
+.ne-root.pc-stall-root .ne-section-title,
+.ne-root.pc-stall-root .pc-stall-drawer-header h1 {
+  letter-spacing: 0;
+}
+
+.ne-root.pc-stall-root .ne-catalog-title {
+  font-family: var(--ne-body);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+
+/* Uploads use the 1600 x 520 size guide; the sample campaign photo is 2:1. */
+.ne-root .ne-hero {
+  width: 100%;
+  aspect-ratio: 1600 / 520;
+  min-height: 460px;
+  max-height: 860px;
+}
+
+.ne-root .ne-hero.is-demo-photo {
+  aspect-ratio: 2 / 1;
+}
+
+.ne-root.pc-stall-root .ne-hero-img {
+  object-fit: cover;
+  object-position: center;
+}
+
+.ne-root.pc-stall-root .ne-hero.is-demo-photo .ne-hero-img {
+  object-position: left top;
+}
+
+.ne-root .ne-promo {
+  max-height: 780px;
+}
+
+.ne-root.pc-stall-root .ne-promo-img {
+  object-position: center top;
+}
+
+/* Seller photos follow the 4:5 safe zone; the sample photos are full length. */
+.ne-root .ne-card-media,
+.ne-root .ne-pinned-media {
+  aspect-ratio: 4 / 5;
+}
+
+.ne-root .ne-more-media {
+  aspect-ratio: 1 / 1;
+}
+
+.ne-root .ne-page,
+.ne-root .ne-page .ne-btn {
+  font-weight: 400;
+}
+
+@media (min-width: 1200px) {
+  .ne-root .ne-seller-strip,
+  .ne-root .ne-catalog,
+  .ne-root .ne-item-main,
+  .ne-root .ne-share,
+  .ne-root .ne-footer {
+    max-width: 1440px;
+    padding-left: 112px;
+    padding-right: 112px;
+  }
+
+  .ne-root .ne-header-inner {
+    padding-left: 112px;
+    padding-right: 112px;
+  }
+}
+
+@media (min-width: 961px) {
+  .ne-root .is-sample .ne-hero-copy {
+    width: 47.2%;
+    max-width: 800px;
+    padding: 56px 24px;
+  }
+
+  .ne-root.pc-stall-root .is-sample .ne-hero-title {
+    font-size: clamp(60px, 7.3vw, 126px);
+  }
+
+  .ne-root .is-sample .ne-hero-sub {
+    font-size: clamp(13px, 1.11vw, 16px);
+  }
+
+  .ne-root.pc-stall-root .is-sample .ne-item-title {
+    font-size: clamp(36px, 3.8vw, 56px);
+  }
+
+  .ne-root .is-sample .ne-more-card {
+    grid-template-columns: 208px minmax(0, 1fr);
+  }
+
+  .ne-root .is-sample .ne-hero-watermark {
+    right: 48px;
+    bottom: 5%;
+    font-size: clamp(240px, 27vw, 470px);
+  }
+
+  .ne-root.pc-stall-root .is-sample .ne-promo-title {
+    font-size: clamp(48px, 5.8vw, 100px);
+  }
+
+  .ne-root.pc-stall-root .is-sample .ne-pinned-title {
+    font-size: clamp(40px, 4vw, 58px);
+  }
+
+  .ne-root .is-sample .ne-pinned-copy .ne-price-main {
+    font-size: 40px;
+  }
+
+  .ne-root .is-sample .ne-pinned-wrap {
+    max-width: 1024px;
+  }
+
+  .ne-root .is-sample .ne-pinned {
+    grid-template-columns: 212px minmax(0, 1fr);
+  }
+
+  .ne-root .is-sample .ne-pinned-media {
+    aspect-ratio: 212 / 463;
+  }
+
+  .ne-root .is-sample .ne-pinned-copy {
+    padding: 40px 56px 40px 92px;
+  }
+
+  .ne-root .is-sample .ne-grid {
+    max-width: 962px;
+    margin: 0 auto;
+  }
+
+  .ne-root .is-sample .ne-card-media {
+    aspect-ratio: 226 / 428;
+  }
+}
+
+@media (max-width: 960px) {
+  .ne-root.pc-stall-root .ne-hero-title,
+  .ne-root.pc-stall-root .ne-promo-title {
+    font-family: var(--ne-italic);
+    font-style: italic;
+    white-space: normal;
+  }
+
+  .ne-root.pc-stall-root .is-sample .ne-hero-title {
+    font-size: clamp(32px, 10.6vw, 64px);
+  }
+
+  .ne-root.pc-stall-root .is-sample .ne-promo-title {
+    font-size: clamp(26px, 7.6vw, 48px);
+  }
+
+  .ne-root.pc-stall-root .is-sample .ne-pinned-title {
+    font-size: 28px;
+  }
+
+  .ne-root .is-sample .ne-hero,
+  .ne-root .is-sample .ne-promo-copy {
+    background: #c8c8cc;
+  }
+
+  .ne-root .is-sample .ne-pinned-title em {
+    display: block;
+  }
+
+  .ne-root .is-sample .ne-pinned-copy .ne-price-main {
+    font-size: 26px;
+  }
+
+  .ne-root .ne-hero,
+  .ne-root .ne-hero.is-demo-photo,
+  .ne-root .ne-promo {
+    aspect-ratio: auto;
+    min-height: 0;
+    max-height: none;
+  }
+
+  .ne-root.pc-stall-root .ne-hero-img {
+    aspect-ratio: 895 / 520;
+  }
+
+  .ne-root.pc-stall-root .ne-hero.is-demo-photo .ne-hero-img {
+    aspect-ratio: 390 / 344;
+  }
+
+  .ne-root .ne-pinned-media {
+    aspect-ratio: auto;
+  }
+
+  .ne-root .is-sample .ne-pinned {
+    grid-template-columns: 38% minmax(0, 1fr);
+  }
+
+  .ne-root .is-sample .ne-card-media {
+    aspect-ratio: 173 / 302;
+  }
+
+  .ne-root .ne-more-card {
+    grid-template-columns: 144px minmax(0, 1fr);
+  }
+
+  .ne-root .is-sample .ne-more-media {
+    aspect-ratio: 17 / 20;
+  }
+}
+
+/* Cart: plain line icons without the tinted discs, larger photos, light total. */
+.ne-root.pc-stall-root .pc-stall-drawer button svg :is(circle, path)[opacity] {
+  display: none;
+}
+
+.ne-root.pc-stall-root .pc-stall-drawer .pc-stall-drawer-item {
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 14px;
+}
+
+.ne-root.pc-stall-root .pc-stall-drawer .pc-stall-drawer-item img {
+  width: 84px;
+  height: 103px;
+}
+
+.ne-root.pc-stall-root .pc-stall-drawer .pc-stall-drawer-line.is-total {
+  font-size: 18px;
+  font-weight: 400;
+  letter-spacing: 0;
 }

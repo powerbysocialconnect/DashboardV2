@@ -265,7 +265,7 @@ export function NoirEditorialHome({
   }
 
   return (
-    <div className="ne-page">
+    <div className={`ne-page${isSample ? " is-sample" : ""}`}>
       <NoirEditorialHeader
         categories={categories}
         activeCategory={activeCategory}
@@ -275,7 +275,7 @@ export function NoirEditorialHome({
 
       {/* ─── Hero Campaign Banner (1600×520 upload slot) ──────────────────── */}
       <section
-        className="ne-hero"
+        className={`ne-hero${bannerImage === sample.bannerImage ? " is-demo-photo" : ""}`}
         data-pc-section="profile"
         data-editor-section={isPreview ? "profile" : undefined}
       >

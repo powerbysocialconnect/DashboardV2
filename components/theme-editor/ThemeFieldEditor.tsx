@@ -587,33 +587,6 @@ function FieldInput({
             ? BUTTON_STYLE_OPTIONS
             : null;
       if (tokenOpts) {
-        if (stallGuide?.enabled && field.key === "buttonStyle") {
-          const tier: StallPlanTier =
-            (contextValues.stallPlanTier as StallPlanTier) ?? "basic";
-          return (
-            <StallButtonTierPicker
-              value={String(value ?? field.defaultValue ?? "pill")}
-              tier={tier}
-              buttonPack={contextValues.buttonPack === "mochi-cat" ? "mochi-cat" : "none"}
-              onChange={(next) => {
-                onChange(next);
-                // Picking a plain style turns a cat-style pack off, so the two never fight.
-                if (contextValues.buttonPack === "mochi-cat") onSiblingChange?.("buttonPack", "none");
-              }}
-              onPackChange={(pack) => onSiblingChange?.("buttonPack", pack)}
-              onPreviewChange={(preview) =>
-                onStallPreview?.(
-                  preview
-                    ? {
-                        ...(preview.style ? { buttonStyle: preview.style } : {}),
-                        ...(preview.pack ? { buttonPack: preview.pack } : {}),
-                      }
-                    : null
-                )
-              }
-            />
-          );
-        }
         const current = String(value ?? field.defaultValue ?? "");
         const allowed = new Set(tokenOpts.map((o) => o.value));
         const safeValue = current && allowed.has(current) ? current : "";
@@ -892,6 +865,33 @@ function FieldInput({
     }
 
     case "select": {
+      if (stallGuide?.enabled && field.key === "buttonStyle" && contextValues.stallPlanTier) {
+          const tier: StallPlanTier =
+            (contextValues.stallPlanTier as StallPlanTier) ?? "basic";
+          return (
+            <StallButtonTierPicker
+              value={String(value ?? field.defaultValue ?? "pill")}
+              tier={tier}
+              buttonPack={contextValues.buttonPack === "mochi-cat" ? "mochi-cat" : "none"}
+              onChange={(next) => {
+                onChange(next);
+                // Picking a plain style turns a cat-style pack off, so the two never fight.
+                if (contextValues.buttonPack === "mochi-cat") onSiblingChange?.("buttonPack", "none");
+              }}
+              onPackChange={(pack) => onSiblingChange?.("buttonPack", pack)}
+              onPreviewChange={(preview) =>
+                onStallPreview?.(
+                  preview
+                    ? {
+                        ...(preview.style ? { buttonStyle: preview.style } : {}),
+                        ...(preview.pack ? { buttonPack: preview.pack } : {}),
+                      }
+                    : null
+                )
+              }
+            />
+          );
+        }
       const rawOpts =
         "options" in field ? (field as ThemeFieldDefinition).options ?? [] : [];
       const opts = rawOpts.filter((o) => o.value !== "");

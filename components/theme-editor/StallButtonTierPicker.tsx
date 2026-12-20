@@ -229,7 +229,7 @@ export function StallButtonTierPicker({
             Included on Basic
           </span>
         </div>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2">
           {STALL_BASIC_BUTTON_OPTIONS.map((opt) => {
             const selected = value === opt.value && buttonPack !== "mochi-cat" && !localPreview;
             return (
@@ -291,7 +291,7 @@ export function StallButtonTierPicker({
             </a>
           )}
         </div>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2">
           {STALL_PLUS_BUTTON_OPTIONS.map((opt) => {
             const unlocked = isTierUnlocked(tier, opt.minTier);
             const selected = unlocked && value === opt.value && buttonPack !== "mochi-cat";

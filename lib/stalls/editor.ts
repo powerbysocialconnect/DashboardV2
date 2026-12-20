@@ -68,8 +68,6 @@ export function stallTokensForPlan(
       ...paid
         .filter((t) => (t.type === "font" || t.type === "select") && t.key !== "buttonPack")
         .map((t) => ({ label: t.label, plan: "Plus" as const })),
-      { label: "More button shapes and styles", plan: "Plus" },
-      { label: "Mochi Cat cat-style buttons", plan: "Pro" },
     ],
   };
 }

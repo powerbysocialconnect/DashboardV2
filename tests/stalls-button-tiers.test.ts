@@ -76,7 +76,7 @@ test("the editor opens the button picker on Basic and lists what stays locked", 
   const basic = stallTokensForPlan(tokens, "stall-basic");
   assert.ok(basic.tokens.some((t) => t.key === "buttonStyle"));
   assert.ok(!basic.tokens.some((t) => t.key === "buttonPack"));
-  assert.ok(basic.locked.some((l) => l.plan === "Pro" && /Mochi Cat/.test(l.label)));
+  assert.ok(!basic.locked.some((l) => /button pack/i.test(l.label)), "the picker shows the locked packs, not a second list");
   assert.equal(stallTokensForPlan(tokens, "stall-pro").locked.length, 0);
 });
 

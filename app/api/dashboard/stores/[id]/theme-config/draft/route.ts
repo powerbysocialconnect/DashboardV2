@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { assertStoreOwnerOrAdmin } from "@/lib/stores/assertStoreOwnerOrAdmin";
+import { isStallStore } from "@/lib/stalls/plans";
+import { doesSetupRequestAllowStyling, STALL_SETUP_STYLING_LOCKED_ERROR } from "@/lib/stalls/setupService";
 import {
   discardStoreThemeDraftPayload,
   saveStoreThemeDraftPayload,
@@ -18,6 +20,16 @@ export async function PUT(
     const access = await assertStoreOwnerOrAdmin(storeId, { area: "Design", detail: "Saved a design draft" });
     if ("error" in access) {
       return NextResponse.json({ error: access.error }, { status: access.status });
+    }
+    if (
+      isStallStore(access.store) &&
+      access.store.owner_id !== access.user.id &&
+      !doesSetupRequestAllowStyling(access.setupRequest)
+    ) {
+      return NextResponse.json(
+        { error: STALL_SETUP_STYLING_LOCKED_ERROR, code: "STALL_SETUP_STYLING_LOCKED" },
+        { status: 403 }
+      );
     }
 
     const body = await request.json();
@@ -75,6 +87,16 @@ export async function DELETE(
     const access = await assertStoreOwnerOrAdmin(storeId, { area: "Design", detail: "Discarded the design draft" });
     if ("error" in access) {
       return NextResponse.json({ error: access.error }, { status: access.status });
+    }
+    if (
+      isStallStore(access.store) &&
+      access.store.owner_id !== access.user.id &&
+      !doesSetupRequestAllowStyling(access.setupRequest)
+    ) {
+      return NextResponse.json(
+        { error: STALL_SETUP_STYLING_LOCKED_ERROR, code: "STALL_SETUP_STYLING_LOCKED" },
+        { status: 403 }
+      );
     }
 
     await discardStoreThemeDraftPayload(access.admin, storeId);

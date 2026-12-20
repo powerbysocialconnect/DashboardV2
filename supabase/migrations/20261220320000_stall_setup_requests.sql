@@ -9,6 +9,10 @@ create table if not exists public.stall_setup_requests (
   stripe_payment_intent_id text,
   amount_minor integer,
   currency text not null default 'GBP',
+  package text not null default 'items'
+    check (package in ('items', 'styled')),
+  items_added_by_admin integer not null default 0
+    check (items_added_by_admin >= 0),
   notes text,
   status text not null default 'paid'
     check (status in ('paid', 'in_progress', 'done', 'closed')),
@@ -31,6 +35,27 @@ create index if not exists idx_stall_setup_requests_store_status
 
 create index if not exists idx_stall_setup_requests_owner
   on public.stall_setup_requests (owner_id, created_at desc);
+
+alter table public.stall_setup_requests
+  add column if not exists package text not null default 'items';
+alter table public.stall_setup_requests
+  add column if not exists items_added_by_admin integer not null default 0;
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint where conname = 'stall_setup_requests_package_check'
+  ) then
+    alter table public.stall_setup_requests
+      add constraint stall_setup_requests_package_check check (package in ('items', 'styled'));
+  end if;
+  if not exists (
+    select 1 from pg_constraint where conname = 'stall_setup_requests_items_added_by_admin_check'
+  ) then
+    alter table public.stall_setup_requests
+      add constraint stall_setup_requests_items_added_by_admin_check check (items_added_by_admin >= 0);
+  end if;
+end $$;
 
 alter table public.stall_setup_requests enable row level security;
 

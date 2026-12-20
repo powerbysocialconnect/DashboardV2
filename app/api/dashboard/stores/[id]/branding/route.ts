@@ -13,6 +13,13 @@ import { mergeThemeConfigWithDefaults } from "@/lib/themes/resolveThemeConfig";
 import { sanitizeStoredConfig, validateThemeConfig } from "@/lib/themes/validateThemeConfig";
 import { logStoreAction } from "@/lib/admin/logStoreAction";
 import { noteNonOwnerSave } from "@/lib/admin/editStoreServer";
+import { isStallStore } from "@/lib/stalls/plans";
+import {
+  doesSetupRequestAllowStyling,
+  STALL_SETUP_NOT_BOOKED_ERROR,
+  STALL_SETUP_STYLING_LOCKED_ERROR,
+} from "@/lib/stalls/setupService";
+import { hasActiveStallSetupAccess } from "@/lib/stalls/setupServiceServer";
 import { applySocialLinks, socialRows } from "@/lib/social/links";
 import {
   buildMerchantSectionValues,
@@ -36,10 +43,10 @@ async function assertStoreAccess(storeId: string) {
   const [{ data: store }, { data: profile }] = await Promise.all([
     admin
       .from("stores")
-      .select("id, name, subdomain, owner_id, logo_url, social_links, current_plan_name, branding, contact_email")
+      .select("id, name, subdomain, owner_id, lane, logo_url, social_links, current_plan_name, branding, contact_email")
       .eq("id", storeId)
       .maybeSingle(),
-    admin.from("profiles").select("is_admin").eq("id", user.id).maybeSingle(),
+    admin.from("profiles").select("is_admin, email").eq("id", user.id).maybeSingle(),
   ]);
 
   if (!store) return { error: "Store not found", status: 404 } as const;
@@ -47,7 +54,20 @@ async function assertStoreAccess(storeId: string) {
     return { error: "Forbidden", status: 403 } as const;
   }
 
-  return { user, admin, store } as const;
+  let setupRequest = null;
+  if (isStallStore(store) && store.owner_id !== user.id) {
+    const { active, request } = await hasActiveStallSetupAccess(admin, store.id, {
+      id: user.id,
+      email: profile?.email ?? user.email ?? null,
+      is_admin: true,
+    });
+    if (!active) {
+      return { error: STALL_SETUP_NOT_BOOKED_ERROR, status: 403 } as const;
+    }
+    setupRequest = request;
+  }
+
+  return { user, admin, store, setupRequest } as const;
 }
 
 export async function GET(
@@ -176,7 +196,17 @@ export async function PUT(
       return NextResponse.json({ error: access.error }, { status: access.status });
     }
 
-    const { user, admin, store } = access;
+    const { user, admin, store, setupRequest } = access;
+    if (
+      isStallStore(store) &&
+      store.owner_id !== user.id &&
+      !doesSetupRequestAllowStyling(setupRequest)
+    ) {
+      return NextResponse.json(
+        { error: STALL_SETUP_STYLING_LOCKED_ERROR, code: "STALL_SETUP_STYLING_LOCKED" },
+        { status: 403 }
+      );
+    }
     const body = await request.json();
 
     // Strict allow-list: ONLY logoUrl, hero images/focalPoint, and colors

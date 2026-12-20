@@ -5,7 +5,9 @@ import {
   computeAccessUntil,
   daysLeftOnSetupRequest,
   decideStallAdminEditAccess,
+  doesSetupRequestAllowStyling,
   formatStallHistoryLine,
+  hasReachedSetupItemCap,
   isFounderForStallOverride,
   STALL_SETUP_METADATA_TYPE,
   STALL_SETUP_NOT_BOOKED_ERROR,
@@ -405,6 +407,8 @@ describe("Paid Stall Setup Service — webhook idempotency, deleted stalls, and 
     assert.deepEqual(first, { handled: true, created: true, requestId: "req-1" });
     assert.equal(insertedRows.length, 1);
     assert.equal(insertedRows[0].status, "paid");
+    assert.equal(insertedRows[0].package, "items");
+    assert.equal(insertedRows[0].items_added_by_admin, 0);
     assert.equal(insertedRows[0].access_until, "2027-01-03T12:00:00.000Z");
     assert.equal(insertedRows[0].notes, "Please add my 5 vintage jackets");
     assert.equal(actions.length, 1);
@@ -412,6 +416,35 @@ describe("Paid Stall Setup Service — webhook idempotency, deleted stalls, and 
     const replay = await handleStallSetupServiceCheckout(admin, session, NOW);
     assert.deepEqual(replay, { handled: true, created: false });
     assert.equal(insertedRows.length, 1);
+  });
+
+  it("stores the chosen package ('items' or 'styled') from checkout session metadata", async () => {
+    const { admin, insertedRows } = makeMockAdmin();
+    await handleStallSetupServiceCheckout(
+      admin,
+      {
+        id: "cs_styled_pkg",
+        payment_status: "paid",
+        payment_intent: "pi_styled_pkg",
+        amount_total: 7000,
+        currency: "gbp",
+        metadata: {
+          type: STALL_SETUP_METADATA_TYPE,
+          package: "styled",
+          store_id: "11111111-1111-4111-8111-111111111111",
+          owner_id: "22222222-2222-4222-8222-222222222222",
+        },
+      } as unknown as Stripe.Checkout.Session,
+      NOW
+    );
+    assert.equal(insertedRows.length, 1);
+    assert.equal(insertedRows[0].package, "styled");
+    assert.equal(doesSetupRequestAllowStyling({ package: "items", is_founder_override: false }), false);
+    assert.equal(doesSetupRequestAllowStyling({ package: "styled", is_founder_override: false }), true);
+    assert.equal(doesSetupRequestAllowStyling({ package: "items", is_founder_override: true }), true);
+    assert.equal(hasReachedSetupItemCap({ items_added_by_admin: 19, is_founder_override: false }), false);
+    assert.equal(hasReachedSetupItemCap({ items_added_by_admin: 20, is_founder_override: false }), true);
+    assert.equal(hasReachedSetupItemCap({ items_added_by_admin: 25, is_founder_override: true }), false);
   });
 
   it("handles deleted stall FK error (23503) cleanly without crashing or triggering retries", async () => {

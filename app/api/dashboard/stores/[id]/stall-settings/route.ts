@@ -5,6 +5,10 @@ import { validateStallSlug } from "@/lib/stalls/slug";
 import { parseBusinessContact } from "@/lib/stalls/businessContact";
 import { cleanSavedStallLooks } from "@/lib/stalls/look";
 import { sanitizeHex, type StallSocialConfig } from "@/lib/stalls/social";
+import {
+  doesSetupRequestAllowStyling,
+  STALL_SETUP_STYLING_LOCKED_ERROR,
+} from "@/lib/stalls/setupService";
 
 /**
  * GET /api/dashboard/stores/[id]/stall-settings
@@ -76,8 +80,10 @@ export async function PATCH(
     return NextResponse.json({ error: "This is not a stall." }, { status: 404 });
   }
 
-  const isOwner = Boolean(current.owner_id && access.user?.id && current.owner_id === access.user.id);
-  if (!isOwner) {
+  const isNonOwnerAdmin = Boolean(
+    access.isAdmin && current.owner_id && access.user?.id && current.owner_id !== access.user.id
+  );
+  if (isNonOwnerAdmin) {
     const changingSubdomain =
       typeof body.subdomain === "string" && body.subdomain.trim() !== current.subdomain;
     const changingSellerType =
@@ -88,6 +94,15 @@ export async function PATCH(
     if (changingSubdomain || changingSellerType || changingBusinessContact) {
       return NextResponse.json(
         { error: "Only the stall owner can change the stall link or trader legal details." },
+        { status: 403 }
+      );
+    }
+    if (
+      (body.saved_looks !== undefined || body.stall_social_config !== undefined) &&
+      !doesSetupRequestAllowStyling(access.setupRequest)
+    ) {
+      return NextResponse.json(
+        { error: STALL_SETUP_STYLING_LOCKED_ERROR, code: "STALL_SETUP_STYLING_LOCKED" },
         { status: 403 }
       );
     }
@@ -112,7 +127,7 @@ export async function PATCH(
   if (typeof body.stall_bio === "string") {
     patch.stall_bio = body.stall_bio.trim().slice(0, 400) || null;
   }
-  if (isOwner && (body.seller_type === "private" || body.seller_type === "trader")) {
+  if (!isNonOwnerAdmin && (body.seller_type === "private" || body.seller_type === "trader")) {
     patch.seller_type = body.seller_type;
     if (body.seller_type === "private") {
       patch.business_contact = null;

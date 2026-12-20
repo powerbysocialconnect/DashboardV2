@@ -9,6 +9,8 @@ import {
   stallItemPlanFacts,
 } from "@/lib/stalls/itemInput";
 import { handleFromName, isUuid } from "@/lib/products/handle";
+import { hasReachedSetupItemCap, STALL_SETUP_ITEM_CAP_ERROR } from "@/lib/stalls/setupService";
+import { incrementStallSetupItemsAdded } from "@/lib/stalls/setupServiceServer";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -23,7 +25,7 @@ async function openStall(storeId: string, access: Awaited<ReturnType<typeof asse
   if ("error" in access) return { error: fail(access.error ?? "Not allowed.", access.status ?? 403) } as const;
   const { data: store } = await access.admin
     .from("stores")
-    .select("id, name, subdomain, lane, branding, current_plan_name, unlimited_items, seller_type, business_contact")
+    .select("id, owner_id, name, subdomain, lane, branding, current_plan_name, unlimited_items, seller_type, business_contact")
     .eq("id", storeId)
     .maybeSingle();
   if (!store || !isStallStore(store)) return { error: fail("This is not a stall.", 404) } as const;
@@ -122,6 +124,11 @@ export async function POST(request: NextRequest, props: Props) {
   if ("error" in opened) return opened.error;
   const { access, store } = opened;
 
+  const isNonOwnerAdmin = Boolean(store.owner_id && access.user?.id && store.owner_id !== access.user.id);
+  if (isNonOwnerAdmin && hasReachedSetupItemCap(access.setupRequest)) {
+    return fail(STALL_SETUP_ITEM_CAP_ERROR, 403, "SETUP_ITEM_CAP_REACHED");
+  }
+
   const rawBody = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   const rawDigitalPath =
     typeof rawBody?.digitalFilePath === "string"
@@ -165,6 +172,13 @@ export async function POST(request: NextRequest, props: Props) {
     .select(ITEM_COLUMNS)
     .single();
   if (error || !data) return saveError(error, store.current_plan_name);
+  if (isNonOwnerAdmin && access.setupRequest && !access.setupRequest.is_founder_override) {
+    await incrementStallSetupItemsAdded(
+      access.admin,
+      access.setupRequest.id,
+      access.setupRequest.items_added_by_admin ?? 0
+    );
+  }
   return access.logSaved(NextResponse.json({ item: data }, { status: 201 }));
 }
 

@@ -8,11 +8,15 @@ import {
   daysLeftOnSetupRequest,
   findActiveStallSetupRequest,
   isActiveStallSetupRequest,
+  normalizeStallSetupPackage,
   sanitizeSetupNotes,
+  STALL_SETUP_MAX_ITEMS_PER_REQUEST,
   STALL_SETUP_METADATA_TYPE,
+  type StallSetupPackage,
 } from "@/lib/stalls/setupService";
 import {
   getStallSetupPrice,
+  getStallSetupPrices,
   loadOwnerStallHistory,
   loadStallSetupRequests,
 } from "@/lib/stalls/setupServiceServer";
@@ -49,8 +53,8 @@ export async function GET(_request: NextRequest, props: Props) {
   if ("error" in opened) return opened.error;
   const { access, store } = opened;
 
-  const [price, requests, history] = await Promise.all([
-    getStallSetupPrice(stripe),
+  const [packages, requests, history] = await Promise.all([
+    getStallSetupPrices(stripe),
     loadStallSetupRequests(access.admin, storeId),
     loadOwnerStallHistory(access.admin, storeId),
   ]);
@@ -60,14 +64,19 @@ export async function GET(_request: NextRequest, props: Props) {
   const latest = active ?? requests[0] ?? null;
 
   return NextResponse.json({
-    available: Boolean(price),
-    price,
+    available: Boolean(packages.items || packages.styled),
+    price: packages.items ?? packages.styled,
+    packages,
     isOwner: store.owner_id === access.user.id,
     request: latest
       ? {
           id: latest.id,
           status: latest.status,
           active: isActiveStallSetupRequest(latest, now),
+          package: (latest.package ?? "items") as StallSetupPackage,
+          itemsAddedByAdmin: Number(latest.items_added_by_admin ?? 0),
+          maxItems: STALL_SETUP_MAX_ITEMS_PER_REQUEST,
+          isFounderOverride: Boolean(latest.is_founder_override),
           notes: latest.notes,
           paidAt: latest.paid_at,
           accessUntil: latest.access_until,
@@ -94,7 +103,14 @@ export async function POST(request: NextRequest, props: Props) {
     return fail("Only the stall owner can book stall setup.", 403);
   }
 
-  const price = await getStallSetupPrice(stripe);
+  const body = (await request.json().catch(() => ({}))) as { package?: unknown; notes?: unknown };
+  const chosenPackage: StallSetupPackage =
+    body?.package === undefined ? "items" : normalizeStallSetupPackage(body.package) ?? (null as never);
+  if (!chosenPackage) {
+    return fail("Choose a valid stall setup package.", 400);
+  }
+
+  const price = await getStallSetupPrice(stripe, chosenPackage);
   if (!price) {
     return fail("Stall setup booking is not available right now. Please try again later.", 503);
   }
@@ -104,7 +120,6 @@ export async function POST(request: NextRequest, props: Props) {
     return fail("You already have an active stall setup booking.", 409, "SETUP_ALREADY_ACTIVE");
   }
 
-  const body = (await request.json().catch(() => ({}))) as { notes?: unknown };
   const notes = sanitizeSetupNotes(body?.notes);
 
   const { data: profile } = await access.admin
@@ -114,7 +129,8 @@ export async function POST(request: NextRequest, props: Props) {
     .maybeSingle();
 
   const origin = request.nextUrl.origin;
-  const inflight = pendingSetupCheckout.get(store.id);
+  const inflightKey = `${store.id}:${chosenPackage}`;
+  const inflight = pendingSetupCheckout.get(inflightKey);
   if (inflight) {
     try {
       const reused = await inflight;
@@ -129,7 +145,7 @@ export async function POST(request: NextRequest, props: Props) {
     // across rapid clicks or multiple server instances.
     const bucket = Math.floor(Date.now() / 60_000);
     const notesHash = createHash("sha256").update(notes ?? "").digest("hex").slice(0, 12);
-    const idempotencyKey = `stall-setup:${store.id}:${price.priceId}:${notesHash}:${bucket}`;
+    const idempotencyKey = `stall-setup:${store.id}:${chosenPackage}:${price.priceId}:${notesHash}:${bucket}`;
     const session = await stripe.checkout.sessions.create(
       {
         mode: "payment",
@@ -141,6 +157,7 @@ export async function POST(request: NextRequest, props: Props) {
           : {}),
         metadata: {
           type: STALL_SETUP_METADATA_TYPE,
+          package: chosenPackage,
           store_id: store.id,
           owner_id: store.owner_id,
           ...(notes ? { notes: notes.slice(0, 480) } : {}),
@@ -158,7 +175,7 @@ export async function POST(request: NextRequest, props: Props) {
     return { url: session.url, sessionId: session.id };
   })();
 
-  pendingSetupCheckout.set(store.id, createPromise);
+  pendingSetupCheckout.set(inflightKey, createPromise);
   try {
     const result = await createPromise;
     return NextResponse.json(result);
@@ -170,8 +187,8 @@ export async function POST(request: NextRequest, props: Props) {
     console.error("[stall-setup-service] checkout create failed:", msg);
     return fail("Could not start checkout. Nothing was charged. Please try again.", 502);
   } finally {
-    if (pendingSetupCheckout.get(store.id) === createPromise) {
-      pendingSetupCheckout.delete(store.id);
+    if (pendingSetupCheckout.get(inflightKey) === createPromise) {
+      pendingSetupCheckout.delete(inflightKey);
     }
   }
 }

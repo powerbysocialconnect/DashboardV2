@@ -3,21 +3,37 @@
 import { useRef, useState } from "react";
 import { CheckCircle2, Clock, History, ShieldOff, Wrench } from "lucide-react";
 import { useActiveStall, useStallData } from "@/components/stalls/useActiveStall";
-import type { StallOwnerHistoryItem, StallSetupRequestStatus } from "@/lib/stalls/setupService";
+import {
+  stallSetupPackageLabel,
+  type StallOwnerHistoryItem,
+  type StallSetupPackage,
+  type StallSetupRequestStatus,
+} from "@/lib/stalls/setupService";
+
+interface SetupPriceInfo {
+  package: StallSetupPackage;
+  priceId: string;
+  unitAmount: number;
+  currency: string;
+  formatted: string;
+}
 
 interface SetupServicePayload {
   available: boolean;
-  price: {
-    priceId: string;
-    unitAmount: number;
-    currency: string;
-    formatted: string;
-  } | null;
+  price: SetupPriceInfo | null;
+  packages?: {
+    items: SetupPriceInfo | null;
+    styled: SetupPriceInfo | null;
+  };
   isOwner: boolean;
   request: {
     id: string;
     status: StallSetupRequestStatus;
     active: boolean;
+    package: StallSetupPackage;
+    itemsAddedByAdmin: number;
+    maxItems: number;
+    isFounderOverride?: boolean;
     notes: string | null;
     paidAt: string;
     accessUntil: string;
@@ -49,6 +65,7 @@ function formatDateTime(iso: string): string {
 export function StallSetupServiceCard() {
   const stall = useActiveStall();
   const setup = useStallData<SetupServicePayload>(stall.id, "stall-setup-service");
+  const [selectedPackage, setSelectedPackage] = useState<StallSetupPackage>("items");
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
   const bookingRef = useRef(false);
@@ -58,11 +75,22 @@ export function StallSetupServiceCard() {
   if (setup.loading) return null;
   if (setup.error || !setup.data) return null;
 
-  const { available, price, isOwner, request, history } = setup.data;
+  const { available, packages, price, isOwner, request, history } = setup.data;
+  const itemsPrice = packages?.items ?? (price?.package === "items" ? price : null);
+  const styledPrice = packages?.styled ?? (price?.package === "styled" ? price : null);
+  const effectivePackage: StallSetupPackage =
+    selectedPackage === "styled" && styledPrice
+      ? "styled"
+      : itemsPrice
+      ? "items"
+      : styledPrice
+      ? "styled"
+      : "items";
+  const selectedPrice = effectivePackage === "styled" ? styledPrice : itemsPrice;
   const hasActive = Boolean(request?.active);
 
   async function handleBook() {
-    if (bookingRef.current) return;
+    if (bookingRef.current || !selectedPrice) return;
     bookingRef.current = true;
     setBusy(true);
     setMessage(null);
@@ -70,7 +98,7 @@ export function StallSetupServiceCard() {
       const res = await fetch(`/api/dashboard/stores/${stall.id}/stall-setup-service`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ notes }),
+        body: JSON.stringify({ package: effectivePackage, notes }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok || !json.url) {
@@ -124,15 +152,11 @@ export function StallSetupServiceCard() {
           >
             {statusLabel(request.status, hasActive)}
           </span>
-        ) : price ? (
-          <span className="pc-sd-badge is-neutral" style={{ borderRadius: "6px" }}>
-            {price.formatted} one-off
-          </span>
         ) : null}
       </div>
 
       <p className="pc-sd-hint">
-        Our team adds your items, photos, descriptions, and theme sections for you. Access stays open for 14 days
+        Pick a one-off package and our team sets up your stall for you. Access stays open for 14 days
         (or until you end it early) and every change appears below.
       </p>
 
@@ -154,7 +178,11 @@ export function StallSetupServiceCard() {
                 : "Setup booked, waiting for our team"}
             </span>
           </div>
-          <p className="pc-sd-hint" style={{ marginTop: "6px" }}>
+          <p className="pc-sd-hint" style={{ marginTop: "6px", color: "#141312" }}>
+            <strong>Package:</strong> {stallSetupPackageLabel(request.package)} ·{" "}
+            {request.itemsAddedByAdmin} of {request.maxItems} items added
+          </p>
+          <p className="pc-sd-hint" style={{ marginTop: "4px" }}>
             {request.daysLeft === 1 ? "1 day left" : `${request.daysLeft} days left`} of team editing access.
           </p>
           {request.notes ? (
@@ -197,9 +225,125 @@ export function StallSetupServiceCard() {
       ) : null}
 
       {!hasActive && isOwner && !stall.adminEditing ? (
-        <div style={{ marginTop: "12px", display: "grid", gap: "10px" }}>
-          {available && price ? (
+        <div style={{ marginTop: "12px", display: "grid", gap: "12px" }}>
+          {available && (itemsPrice || styledPrice) ? (
             <>
+              <fieldset style={{ border: 0, margin: 0, padding: 0 }}>
+                <legend
+                  style={{
+                    fontSize: "13px",
+                    fontWeight: 600,
+                    color: "#141312",
+                    marginBottom: "8px",
+                  }}
+                >
+                  Choose a package
+                </legend>
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                    gap: "10px",
+                  }}
+                >
+                  {itemsPrice ? (
+                    <label
+                      style={{
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: "6px",
+                        padding: "12px",
+                        borderRadius: "8px",
+                        border:
+                          effectivePackage === "items"
+                            ? "2px solid #141312"
+                            : "1px solid #d9d2c9",
+                        background: effectivePackage === "items" ? "#faf9f7" : "#ffffff",
+                        cursor: "pointer",
+                      }}
+                    >
+                      <span
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "space-between",
+                          gap: "8px",
+                        }}
+                      >
+                        <span style={{ display: "inline-flex", alignItems: "center", gap: "8px", fontWeight: 650, fontSize: "14px", color: "#141312" }}>
+                          <input
+                            type="radio"
+                            name="stall-setup-package"
+                            value="items"
+                            checked={effectivePackage === "items"}
+                            onChange={() => setSelectedPackage("items")}
+                            style={{ width: "16px", height: "16px", accentColor: "#141312", margin: 0 }}
+                          />
+                          <span>Stall setup</span>
+                        </span>
+                        <span
+                          className="pc-sd-badge is-neutral"
+                          style={{ borderRadius: "6px", fontSize: "12px" }}
+                        >
+                          {itemsPrice.formatted}
+                        </span>
+                      </span>
+                      <span style={{ fontSize: "13px", color: "#595650", lineHeight: 1.4 }}>
+                        Up to 20 items with photos and descriptions. Your theme, colours, and layout stay untouched.
+                      </span>
+                    </label>
+                  ) : null}
+
+                  {styledPrice ? (
+                    <label
+                      style={{
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: "6px",
+                        padding: "12px",
+                        borderRadius: "8px",
+                        border:
+                          effectivePackage === "styled"
+                            ? "2px solid #141312"
+                            : "1px solid #d9d2c9",
+                        background: effectivePackage === "styled" ? "#faf9f7" : "#ffffff",
+                        cursor: "pointer",
+                      }}
+                    >
+                      <span
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "space-between",
+                          gap: "8px",
+                        }}
+                      >
+                        <span style={{ display: "inline-flex", alignItems: "center", gap: "8px", fontWeight: 650, fontSize: "14px", color: "#141312" }}>
+                          <input
+                            type="radio"
+                            name="stall-setup-package"
+                            value="styled"
+                            checked={effectivePackage === "styled"}
+                            onChange={() => setSelectedPackage("styled")}
+                            style={{ width: "16px", height: "16px", accentColor: "#141312", margin: 0 }}
+                          />
+                          <span>Stall setup and styling</span>
+                        </span>
+                        <span
+                          className="pc-sd-badge is-neutral"
+                          style={{ borderRadius: "6px", fontSize: "12px" }}
+                        >
+                          {styledPrice.formatted}
+                        </span>
+                      </span>
+                      <span style={{ fontSize: "13px", color: "#595650", lineHeight: 1.4 }}>
+                        Up to 20 items with photos and descriptions, plus colours, fonts, banner, buttons, and theme sections.
+                      </span>
+                    </label>
+                  ) : null}
+                </div>
+              </fieldset>
+
               <label htmlFor="stall-setup-notes" style={{ fontSize: "13px", fontWeight: 600, color: "#141312" }}>
                 What should we add? <span style={{ fontWeight: 400, color: "#6b625d" }}>(optional)</span>
               </label>
@@ -226,11 +370,17 @@ export function StallSetupServiceCard() {
                   type="button"
                   className="pc-sd-btn is-primary"
                   style={{ borderRadius: "6px" }}
-                  disabled={busy}
+                  disabled={busy || !selectedPrice}
                   onClick={handleBook}
                 >
                   <Wrench size={15} aria-hidden="true" />
-                  <span>{busy ? "Opening checkout..." : `Book stall setup (${price.formatted})`}</span>
+                  <span>
+                    {busy
+                      ? "Opening checkout..."
+                      : selectedPrice
+                      ? `Book ${stallSetupPackageLabel(effectivePackage).toLowerCase()} (${selectedPrice.formatted})`
+                      : "Book stall setup"}
+                  </span>
                 </button>
               </div>
             </>

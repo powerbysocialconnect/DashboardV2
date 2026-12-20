@@ -1,8 +1,22 @@
--- Verification checks for 20261220300000_stall_setup_requests.sql
+-- Verification checks for 20261220320000_stall_setup_requests.sql
 do $$
 begin
   if to_regclass('public.stall_setup_requests') is null then
     raise exception 'stall_setup_requests table missing';
+  end if;
+
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'stall_setup_requests' and column_name = 'package'
+  ) then
+    raise exception 'stall_setup_requests.package column missing';
+  end if;
+
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'stall_setup_requests' and column_name = 'items_added_by_admin'
+  ) then
+    raise exception 'stall_setup_requests.items_added_by_admin column missing';
   end if;
 
   if not exists (

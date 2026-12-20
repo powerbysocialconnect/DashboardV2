@@ -50,8 +50,9 @@ export async function assertStoreOwnerOrAdmin(
     return { error: "Store is in trash", status: 403 } as const;
   }
 
+  let setupRequest = null;
   if (isStallStore(store) && store.owner_id !== user.id) {
-    const { active } = await hasActiveStallSetupAccess(admin, store.id, {
+    const { active, request } = await hasActiveStallSetupAccess(admin, store.id, {
       id: user.id,
       email: profile?.email ?? user.email ?? null,
       is_admin: isAdmin,
@@ -59,9 +60,10 @@ export async function assertStoreOwnerOrAdmin(
     if (!active) {
       return { error: STALL_SETUP_NOT_BOOKED_ERROR, status: 403 } as const;
     }
+    setupRequest = request;
   }
 
   const logSaved = savedResponseLogger({ userId: user.id, store, logAs, admin });
 
-  return { user, admin, isAdmin, store, logSaved } as const;
+  return { user, admin, isAdmin, store, setupRequest, logSaved } as const;
 }

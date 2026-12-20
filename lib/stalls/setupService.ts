@@ -5,11 +5,48 @@
 
 export const STALL_SETUP_ACCESS_DAYS = 14;
 export const STALL_SETUP_FOUNDER_OVERRIDE_HOURS = 24;
+export const STALL_SETUP_MAX_ITEMS_PER_REQUEST = 20;
 export const STALL_SETUP_METADATA_TYPE = "stall_setup_service";
 export const STALL_SETUP_NOTES_MAX = 2000;
 export const STALL_SETUP_NOT_BOOKED_ERROR = "This stall hasn't booked setup.";
+export const STALL_SETUP_STYLING_LOCKED_ERROR =
+  "Theme and styling are locked on the Stall setup package. Upgrade to Stall setup and styling to change colours, fonts, banner, buttons, or theme sections.";
+export const STALL_SETUP_ITEM_CAP_ERROR =
+  "This stall setup request has reached its 20-item limit.";
 
 export type StallSetupRequestStatus = "paid" | "in_progress" | "done" | "closed";
+export type StallSetupPackage = "items" | "styled";
+
+export function normalizeStallSetupPackage(raw: unknown): StallSetupPackage | null {
+  if (raw === "items" || raw === "styled") return raw;
+  return null;
+}
+
+export function stallSetupPackageLabel(pkg: StallSetupPackage | null | undefined): string {
+  return pkg === "styled" ? "Stall setup and styling" : "Stall setup";
+}
+
+export function stallSetupPackageShortLabel(pkg: StallSetupPackage | null | undefined): string {
+  return pkg === "styled" ? "Setup + styling" : "Items only";
+}
+
+/** True when an active setup request allows theme, colour, font, banner, button, and section styling edits. */
+export function doesSetupRequestAllowStyling(
+  req: { package?: StallSetupPackage | null; is_founder_override?: boolean } | null | undefined
+): boolean {
+  if (!req) return false;
+  if (req.is_founder_override) return true;
+  return req.package === "styled";
+}
+
+/** True when a paid setup request has reached its per-request admin item cap (20 items). */
+export function hasReachedSetupItemCap(
+  req: { items_added_by_admin?: number | null; is_founder_override?: boolean } | null | undefined
+): boolean {
+  if (!req) return false;
+  if (req.is_founder_override) return false;
+  return Number(req.items_added_by_admin ?? 0) >= STALL_SETUP_MAX_ITEMS_PER_REQUEST;
+}
 
 export interface StallSetupRequestRow {
   id: string;
@@ -19,6 +56,8 @@ export interface StallSetupRequestRow {
   stripe_payment_intent_id: string | null;
   amount_minor: number | null;
   currency: string;
+  package: StallSetupPackage;
+  items_added_by_admin: number;
   notes: string | null;
   status: StallSetupRequestStatus;
   paid_at: string;
@@ -40,6 +79,8 @@ export type StallSetupRequestLike = Pick<
   "id" | "status" | "access_until" | "is_founder_override"
 > & {
   override_by?: string | null;
+  package?: StallSetupPackage | null;
+  items_added_by_admin?: number | null;
 };
 
 export interface StallSetupActorContext {

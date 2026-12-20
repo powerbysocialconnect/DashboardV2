@@ -6,7 +6,11 @@ import { getStoreEntitlements } from "@/lib/billing/enforcement";
 import { resolveStorePlan } from "@/lib/billing/resolveStorePlan";
 import { logStoreAction } from "@/lib/admin/logStoreAction";
 import { isStallStore } from "@/lib/stalls/plans";
-import { STALL_SETUP_NOT_BOOKED_ERROR } from "@/lib/stalls/setupService";
+import {
+  doesSetupRequestAllowStyling,
+  STALL_SETUP_NOT_BOOKED_ERROR,
+  STALL_SETUP_STYLING_LOCKED_ERROR,
+} from "@/lib/stalls/setupService";
 import { hasActiveStallSetupAccess } from "@/lib/stalls/setupServiceServer";
 
 /**
@@ -59,13 +63,19 @@ export async function POST(
     }
 
     if (isStallStore(store) && store.owner_id !== user.id) {
-      const { active } = await hasActiveStallSetupAccess(admin, store.id, {
+      const { active, request: setupRequest } = await hasActiveStallSetupAccess(admin, store.id, {
         id: user.id,
         email: profile?.email ?? user.email ?? null,
         is_admin: isAdmin,
       });
       if (!active) {
         return NextResponse.json({ error: STALL_SETUP_NOT_BOOKED_ERROR }, { status: 403 });
+      }
+      if (!doesSetupRequestAllowStyling(setupRequest)) {
+        return NextResponse.json(
+          { error: STALL_SETUP_STYLING_LOCKED_ERROR, code: "STALL_SETUP_STYLING_LOCKED" },
+          { status: 403 }
+        );
       }
     }
 

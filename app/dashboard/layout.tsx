@@ -52,6 +52,8 @@ export default function DashboardLayout({
   const [confirmSignOut, setConfirmSignOut] = useState(false);
   // True while a platform admin edits a client's store ("Edit this store" in /admin).
   const [adminEditing, setAdminEditing] = useState(false);
+  // Active setup request styling permission while admin-editing a stall ("items" locks styling).
+  const [adminStallStylingLocked, setAdminStallStylingLocked] = useState(false);
   // The owner's own sites, for the switcher. Empty while an admin edits a client's store.
   const [sites, setSites] = useState<DashboardSite[]>([]);
   // The server could not say which store to open, so no screen is shown (a save could hit the wrong store).
@@ -65,6 +67,28 @@ export default function DashboardLayout({
   // Unread buyer chats of a stall, added to its Messages tab.
   const [unreadStallChats, setUnreadStallChats] = useState(0);
   const stallIdForAlerts = store && isStallStore(store) ? store.id : undefined;
+
+  useEffect(() => {
+    if (!stallIdForAlerts || !adminEditing) {
+      setAdminStallStylingLocked(false);
+      return;
+    }
+    let cancelled = false;
+    fetch(`/api/dashboard/stores/${stallIdForAlerts}/stall-setup-service`, { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (cancelled || !json?.request) return;
+        const locked =
+          json.request.active === true &&
+          !json.request.isFounderOverride &&
+          json.request.package !== "styled";
+        setAdminStallStylingLocked(locked);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [stallIdForAlerts, adminEditing]);
 
   useEffect(() => {
     if (!stallIdForAlerts || adminEditing) return;
@@ -310,6 +334,23 @@ export default function DashboardLayout({
   }
 
   if (store && isStall) {
+    const isStallStylingPath =
+      pathname === "/dashboard/stall/theme" ||
+      pathname.startsWith("/dashboard/stall/theme/") ||
+      pathname === "/dashboard/theme" ||
+      pathname.startsWith("/dashboard/theme/") ||
+      pathname === "/dashboard/stall/social-icons" ||
+      pathname.startsWith("/dashboard/stall/social-icons/");
+    const stallHiddenHrefs = adminEditing
+      ? [
+          "/dashboard/stall/messages",
+          "/dashboard/stall/domain",
+          "/dashboard/stall/payouts",
+          "/dashboard/stall/plan",
+          ...(adminStallStylingLocked ? ["/dashboard/stall/theme", "/dashboard/stall/social-icons"] : []),
+        ]
+      : undefined;
+
     return (
       <StallDashboardShell
         pathname={pathname}
@@ -318,16 +359,7 @@ export default function DashboardLayout({
         unreadMessages={unreadMessages + unreadStallChats}
         topBanner={adminEditing ? <AdminEditBanner storeName={store.name ?? ""} entityLabel="stall" /> : undefined}
         siteSwitcher={sites.length > 1 ? <SiteSwitcher sites={sites} activeId={store.id} /> : undefined}
-        hiddenHrefs={
-          adminEditing
-            ? [
-                "/dashboard/stall/messages",
-                "/dashboard/stall/domain",
-                "/dashboard/stall/payouts",
-                "/dashboard/stall/plan",
-              ]
-            : undefined
-        }
+        hiddenHrefs={stallHiddenHrefs}
         onSignOut={handleSignOut}
       >
         <ActiveStallContext.Provider
@@ -358,6 +390,13 @@ export default function DashboardLayout({
             <AdminEditNotice
               title="Buyer messages stay private to the stall owner"
               body="Admins cannot view or reply to buyer chats during stall setup."
+              href="/dashboard/stall"
+              linkLabel="Back to stall overview"
+            />
+          ) : adminEditing && adminStallStylingLocked && isStallStylingPath ? (
+            <AdminEditNotice
+              title="Theme and styling are locked on the Stall setup package"
+              body="This booking includes adding up to 20 items with photos and descriptions. The stall's theme, colours, fonts, banner, buttons, and section styling stay untouched."
               href="/dashboard/stall"
               linkLabel="Back to stall overview"
             />

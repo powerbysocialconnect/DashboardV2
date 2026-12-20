@@ -6,28 +6,37 @@ import {
   findActiveStallSetupRequest,
   formatStallHistoryLine,
   isFounderForStallOverride,
+  normalizeStallSetupPackage,
   sanitizeSetupNotes,
   STALL_SETUP_METADATA_TYPE,
+  stallSetupPackageLabel,
   type StallOwnerHistoryItem,
+  type StallSetupPackage,
   type StallSetupRequestRow,
 } from "./setupService";
 
 const REQUEST_COLUMNS =
-  "id, store_id, owner_id, stripe_session_id, stripe_payment_intent_id, amount_minor, currency, notes, status, paid_at, access_until, started_at, completed_at, completed_by, closed_at, closed_by, is_founder_override, override_reason, override_by, created_at, updated_at";
+  "id, store_id, owner_id, stripe_session_id, stripe_payment_intent_id, amount_minor, currency, package, items_added_by_admin, notes, status, paid_at, access_until, started_at, completed_at, completed_by, closed_at, closed_by, is_founder_override, override_reason, override_by, created_at, updated_at";
 
 export interface StallSetupPriceInfo {
+  package: StallSetupPackage;
   priceId: string;
   unitAmount: number;
   currency: string;
   formatted: string;
 }
 
-/**
- * Fetches the live/test Stripe Price configured in STRIPE_STALL_SETUP_PRICE.
- * Never hardcodes a price amount.
- */
-export async function getStallSetupPrice(stripe: Stripe): Promise<StallSetupPriceInfo | null> {
-  const priceId = (process.env.STRIPE_STALL_SETUP_PRICE ?? "").trim();
+export interface StallSetupPrices {
+  items: StallSetupPriceInfo | null;
+  styled: StallSetupPriceInfo | null;
+}
+
+async function retrieveSetupPrice(
+  stripe: Stripe,
+  pkg: StallSetupPackage,
+  envValue: string | undefined
+): Promise<StallSetupPriceInfo | null> {
+  const priceId = (envValue ?? "").trim();
   if (!priceId) return null;
   try {
     const price = await stripe.prices.retrieve(priceId);
@@ -38,15 +47,41 @@ export async function getStallSetupPrice(stripe: Stripe): Promise<StallSetupPric
     const currency: StallCurrency =
       rawCurrency === "USD" || rawCurrency === "EUR" ? rawCurrency : "GBP";
     return {
+      package: pkg,
       priceId: price.id,
       unitAmount: price.unit_amount,
       currency,
       formatted: formatStallMoney(price.unit_amount, currency),
     };
   } catch (err) {
-    console.error("[stall-setup-service] failed to retrieve Stripe price:", err instanceof Error ? err.message : "unknown");
+    console.error(`[stall-setup-service] failed to retrieve Stripe ${pkg} price:`, err instanceof Error ? err.message : "unknown");
     return null;
   }
+}
+
+/**
+ * Fetches both Stripe setup prices configured in STRIPE_STALL_SETUP_PRICE (£39 items-only)
+ * and STRIPE_STALL_SETUP_STYLED_PRICE (£70 setup + styling). Never hardcodes a price amount.
+ */
+export async function getStallSetupPrices(stripe: Stripe): Promise<StallSetupPrices> {
+  const [items, styled] = await Promise.all([
+    retrieveSetupPrice(stripe, "items", process.env.STRIPE_STALL_SETUP_PRICE),
+    retrieveSetupPrice(stripe, "styled", process.env.STRIPE_STALL_SETUP_STYLED_PRICE),
+  ]);
+  return { items, styled };
+}
+
+export async function getStallSetupPrice(
+  stripe: Stripe,
+  pkg: StallSetupPackage = "items"
+): Promise<StallSetupPriceInfo | null> {
+  return retrieveSetupPrice(
+    stripe,
+    pkg,
+    pkg === "styled"
+      ? process.env.STRIPE_STALL_SETUP_STYLED_PRICE
+      : process.env.STRIPE_STALL_SETUP_PRICE
+  );
 }
 
 export async function loadStallSetupRequests(
@@ -125,6 +160,7 @@ export async function handleStallSetupServiceCheckout(
       ? session.payment_intent
       : session.payment_intent?.id ?? null;
   const notes = sanitizeSetupNotes(session.metadata?.notes ?? null);
+  const pkg: StallSetupPackage = normalizeStallSetupPackage(session.metadata?.package) ?? "items";
 
   const { data, error } = await admin
     .from("stall_setup_requests")
@@ -135,6 +171,8 @@ export async function handleStallSetupServiceCheckout(
       stripe_payment_intent_id: paymentIntentId,
       amount_minor: typeof session.amount_total === "number" ? session.amount_total : null,
       currency: (session.currency || "gbp").toUpperCase(),
+      package: pkg,
+      items_added_by_admin: 0,
       notes,
       status: "paid",
       paid_at: paidAtIso,
@@ -163,7 +201,8 @@ export async function handleStallSetupServiceCheckout(
     store_id: storeId,
     action_type: "stall_setup_booked",
     action_details: {
-      what: "Booked Stall Setup Service",
+      what: `Booked ${stallSetupPackageLabel(pkg)}`,
+      package: pkg,
       request_id: data.id,
       stripe_session_id: session.id,
     },
@@ -174,6 +213,24 @@ export async function handleStallSetupServiceCheckout(
   }
 
   return { handled: true, created: true, requestId: data.id as string };
+}
+
+/** Increments items_added_by_admin on the active setup request after an admin creates a stall item. */
+export async function incrementStallSetupItemsAdded(
+  admin: SupabaseClient,
+  requestId: string,
+  currentCount: number
+): Promise<void> {
+  const { error } = await admin
+    .from("stall_setup_requests")
+    .update({
+      items_added_by_admin: Math.max(0, currentCount) + 1,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", requestId);
+  if (error) {
+    console.error("[stall-setup-service] failed to increment items_added_by_admin:", error.message);
+  }
 }
 
 /**

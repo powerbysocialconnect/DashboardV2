@@ -141,7 +141,7 @@ export async function GET(request: NextRequest) {
       storeIds.length > 0
         ? admin
             .from("stall_setup_requests")
-            .select("id, store_id, owner_id, status, notes, paid_at, access_until, completed_at, closed_at, is_founder_override, override_reason, created_at")
+            .select("id, store_id, owner_id, status, package, items_added_by_admin, notes, paid_at, access_until, completed_at, closed_at, is_founder_override, override_reason, created_at")
             .in("store_id", storeIds)
             .order("created_at", { ascending: false })
         : Promise.resolve({ data: [] as StallSetupRequestRow[] }),
@@ -199,6 +199,8 @@ export async function GET(request: NextRequest) {
                 id: latestSetup.id,
                 status: latestSetup.status,
                 active: isActiveStallSetupRequest(latestSetup, now),
+                package: latestSetup.package ?? "items",
+                items_added_by_admin: Number(latestSetup.items_added_by_admin ?? 0),
                 notes: latestSetup.notes ?? null,
                 paid_at: latestSetup.paid_at,
                 access_until: latestSetup.access_until,

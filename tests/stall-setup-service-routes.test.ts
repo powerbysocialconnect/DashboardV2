@@ -25,10 +25,14 @@ let activeSetupRows: Array<Record<string, unknown>> = [
 ];
 const testState: {
   lastSettingsPatch: Record<string, unknown> | null;
+  lastSetupUpdatePatch: Record<string, unknown> | null;
+  lastCheckoutParams: Record<string, unknown> | null;
   stripeCreateCalls: number;
   lastIdempotencyKey: string | undefined;
 } = {
   lastSettingsPatch: null,
+  lastSetupUpdatePatch: null,
+  lastCheckoutParams: null,
   stripeCreateCalls: 0,
   lastIdempotencyKey: undefined,
 };
@@ -36,7 +40,17 @@ const testState: {
 function makeQuery(table: string) {
   let updatePatch: Record<string, unknown> | null = null;
   const q: any = {
-    select() {
+    select(_cols?: string, opts?: { count?: string; head?: boolean }) {
+      if (table === "products" && opts?.head) {
+        return {
+          eq() {
+            return this;
+          },
+          then(resolve: (v: unknown) => void) {
+            resolve({ count: 0, error: null });
+          },
+        };
+      }
       return q;
     },
     eq() {
@@ -66,12 +80,24 @@ function makeQuery(table: string) {
       }
       return Promise.resolve({ data: [], error: null });
     },
-    insert() {
+    insert(row?: Record<string, unknown>) {
+      if (table === "products") {
+        return {
+          select() {
+            return {
+              async single() {
+                return { data: { id: "prod-new-1", ...(row ?? {}) }, error: null };
+              },
+            };
+          },
+        };
+      }
       return Promise.resolve({ error: null });
     },
     update(patch: Record<string, unknown>) {
       updatePatch = patch;
       if (table === "stores") testState.lastSettingsPatch = patch;
+      if (table === "stall_setup_requests") testState.lastSetupUpdatePatch = patch;
       return q;
     },
     async maybeSingle() {
@@ -200,8 +226,9 @@ mock.module("@/lib/stripe", {
       },
       checkout: {
         sessions: {
-          create: async (_params: unknown, opts?: { idempotencyKey?: string }) => {
+          create: async (params: Record<string, unknown>, opts?: { idempotencyKey?: string }) => {
             testState.stripeCreateCalls += 1;
+            testState.lastCheckoutParams = params;
             testState.lastIdempotencyKey = opts?.idempotencyKey;
             await new Promise((r) => setTimeout(r, 15));
             return {
@@ -226,6 +253,12 @@ const billingRoute = await import("../app/api/dashboard/stores/[id]/stall-billin
 const disableRoute = await import("../app/api/dashboard/stores/[id]/disable/route");
 const ordersRoute = await import("../app/api/dashboard/stores/[id]/stall-orders/route");
 const setupServiceRoute = await import("../app/api/dashboard/stores/[id]/stall-setup-service/route");
+const stallItemsRoute = await import("../app/api/dashboard/stores/[id]/stall-items/route");
+const themeConfigRoute = await import("../app/api/dashboard/stores/[id]/theme-config/route");
+const themeDraftRoute = await import("../app/api/dashboard/stores/[id]/theme-config/draft/route");
+const themePublishRoute = await import("../app/api/dashboard/stores/[id]/theme-config/publish/route");
+const themeAssetsRoute = await import("../app/api/dashboard/stores/[id]/theme-assets/route");
+const brandingRoute = await import("../app/api/dashboard/stores/[id]/branding/route");
 
 function jsonReq(url: string, method: string, body?: unknown) {
   return new NextRequest(url, {
@@ -420,10 +453,162 @@ describe("Paid Stall Setup Service — route-level behaviour", () => {
       assert.equal(j1.sessionId, j2.sessionId);
       assert.equal(testState.stripeCreateCalls, 1);
       const idempotencyKey = testState.lastIdempotencyKey as string | undefined;
-      assert.ok(idempotencyKey?.startsWith(`stall-setup:${STALL_ID}:price_test_setup_123:`));
+      assert.ok(idempotencyKey?.startsWith(`stall-setup:${STALL_ID}:items:price_test_setup_123:`));
     } finally {
       if (prevPrice === undefined) delete process.env.STRIPE_STALL_SETUP_PRICE;
       else process.env.STRIPE_STALL_SETUP_PRICE = prevPrice;
     }
+  });
+
+  it("POST stall-setup-service uses STRIPE_STALL_SETUP_STYLED_PRICE and package metadata for styled package", async () => {
+    const prevStyled = process.env.STRIPE_STALL_SETUP_STYLED_PRICE;
+    process.env.STRIPE_STALL_SETUP_STYLED_PRICE = "price_test_styled_7000";
+    try {
+      currentUserId = OWNER_ID;
+      currentIsAdmin = false;
+      activeSetupRows = [];
+      testState.stripeCreateCalls = 0;
+      testState.lastCheckoutParams = null;
+
+      const res = await setupServiceRoute.POST(
+        jsonReq(`http://localhost/api/dashboard/stores/${STALL_ID}/stall-setup-service`, "POST", {
+          package: "styled",
+          notes: "Match warm earth palette",
+        }),
+        { params: Promise.resolve({ id: STALL_ID }) }
+      );
+      assert.ok(res);
+      assert.equal(res.status, 200);
+      const params = testState.lastCheckoutParams as {
+        line_items?: Array<{ price?: string }>;
+        metadata?: { package?: string };
+      } | null;
+      assert.equal(params?.line_items?.[0]?.price, "price_test_styled_7000");
+      assert.equal(params?.metadata?.package, "styled");
+    } finally {
+      if (prevStyled === undefined) delete process.env.STRIPE_STALL_SETUP_STYLED_PRICE;
+      else process.env.STRIPE_STALL_SETUP_STYLED_PRICE = prevStyled;
+    }
+  });
+
+  it("package lock: items-only package blocks theme/styling routes with 403, while styled package unlocks them", async () => {
+    currentUserId = ADMIN_ID;
+    currentIsAdmin = true;
+    activeSetupRows = [
+      {
+        id: "req-items",
+        store_id: STALL_ID,
+        owner_id: OWNER_ID,
+        status: "in_progress",
+        package: "items",
+        items_added_by_admin: 0,
+        paid_at: "2026-12-20T00:00:00.000Z",
+        access_until: "2099-01-01T00:00:00.000Z",
+        is_founder_override: false,
+        override_by: null,
+      },
+    ];
+
+    const tcPut = await themeConfigRoute.PUT(
+      jsonReq(`http://localhost/api/dashboard/stores/${STALL_ID}/theme-config`, "PUT", { tokens: {} }),
+      { params: Promise.resolve({ id: STALL_ID }) }
+    );
+    assert.equal(tcPut.status, 403);
+
+    const draftPut = await themeDraftRoute.PUT(
+      jsonReq(`http://localhost/api/dashboard/stores/${STALL_ID}/theme-config/draft`, "PUT", { tokens: {} }),
+      { params: Promise.resolve({ id: STALL_ID }) }
+    );
+    assert.equal(draftPut.status, 403);
+
+    const draftDel = await themeDraftRoute.DELETE(
+      jsonReq(`http://localhost/api/dashboard/stores/${STALL_ID}/theme-config/draft`, "DELETE"),
+      { params: Promise.resolve({ id: STALL_ID }) }
+    );
+    assert.equal(draftDel.status, 403);
+
+    const pubPost = await themePublishRoute.POST(
+      jsonReq(`http://localhost/api/dashboard/stores/${STALL_ID}/theme-config/publish`, "POST", {}),
+      { params: Promise.resolve({ id: STALL_ID }) }
+    );
+    assert.equal(pubPost.status, 403);
+
+    const assetPost = await themeAssetsRoute.POST(
+      jsonReq(`http://localhost/api/dashboard/stores/${STALL_ID}/theme-assets`, "POST"),
+      { params: Promise.resolve({ id: STALL_ID }) }
+    );
+    assert.equal(assetPost.status, 403);
+
+    const brandPut = await brandingRoute.PUT(
+      jsonReq(`http://localhost/api/dashboard/stores/${STALL_ID}/branding`, "PUT", { colors: {} }),
+      { params: Promise.resolve({ id: STALL_ID }) }
+    );
+    assert.equal(brandPut.status, 403);
+
+    const looksBlocked = await settingsRoute.PATCH(
+      jsonReq(`http://localhost/api/dashboard/stores/${STALL_ID}/stall-settings`, "PATCH", {
+        saved_looks: [],
+      }),
+      { params: Promise.resolve({ id: STALL_ID }) }
+    );
+    assert.equal(looksBlocked.status, 403);
+
+    // Switching to 'styled' unlocks saved_looks on stall-settings.
+    activeSetupRows[0].package = "styled";
+    const looksAllowed = await settingsRoute.PATCH(
+      jsonReq(`http://localhost/api/dashboard/stores/${STALL_ID}/stall-settings`, "PATCH", {
+        saved_looks: [],
+      }),
+      { params: Promise.resolve({ id: STALL_ID }) }
+    );
+    assert.equal(looksAllowed.status, 200);
+  });
+
+  it("20-item admin cap: blocks admin at 20 items, allows at 19 and increments counter", async () => {
+    currentUserId = ADMIN_ID;
+    currentIsAdmin = true;
+    activeSetupRows = [
+      {
+        id: "req-cap",
+        store_id: STALL_ID,
+        owner_id: OWNER_ID,
+        status: "in_progress",
+        package: "items",
+        items_added_by_admin: 20,
+        paid_at: "2026-12-20T00:00:00.000Z",
+        access_until: "2099-01-01T00:00:00.000Z",
+        is_founder_override: false,
+        override_by: null,
+      },
+    ];
+
+    const validItem = {
+      name: "Handcrafted Mug",
+      price: 18,
+      description: "Stoneware mug",
+      stock: 1,
+      itemType: "physical",
+      images: ["https://cdn.example.com/mug.jpg"],
+    };
+
+    const cappedRes = await stallItemsRoute.POST(
+      jsonReq(`http://localhost/api/dashboard/stores/${STALL_ID}/stall-items`, "POST", validItem),
+      { params: Promise.resolve({ id: STALL_ID }) }
+    );
+    assert.ok(cappedRes);
+    assert.equal(cappedRes.status, 403);
+    const cappedJson = await cappedRes.json();
+    assert.equal(cappedJson.code, "SETUP_ITEM_CAP_REACHED");
+
+    activeSetupRows[0].items_added_by_admin = 19;
+    testState.lastSetupUpdatePatch = null;
+    const allowedRes = await stallItemsRoute.POST(
+      jsonReq(`http://localhost/api/dashboard/stores/${STALL_ID}/stall-items`, "POST", validItem),
+      { params: Promise.resolve({ id: STALL_ID }) }
+    );
+    assert.ok(allowedRes);
+    assert.equal(allowedRes.status, 201);
+    const setupPatch = testState.lastSetupUpdatePatch as { items_added_by_admin?: number } | null;
+    assert.equal(setupPatch?.items_added_by_admin, 20);
   });
 });

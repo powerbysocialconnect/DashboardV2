@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { assertStoreOwnerOrAdmin } from "@/lib/stores/assertStoreOwnerOrAdmin";
+import { isStallStore } from "@/lib/stalls/plans";
+import { doesSetupRequestAllowStyling, STALL_SETUP_STYLING_LOCKED_ERROR } from "@/lib/stalls/setupService";
 import { publishStoreThemeDraftPayload } from "@/lib/themes/themeConfigService";
 
 /**
@@ -16,6 +18,16 @@ export async function POST(
     const access = await assertStoreOwnerOrAdmin(storeId, { area: "Design", detail: "Published design changes" });
     if ("error" in access) {
       return NextResponse.json({ error: access.error }, { status: access.status });
+    }
+    if (
+      isStallStore(access.store) &&
+      access.store.owner_id !== access.user.id &&
+      !doesSetupRequestAllowStyling(access.setupRequest)
+    ) {
+      return NextResponse.json(
+        { error: STALL_SETUP_STYLING_LOCKED_ERROR, code: "STALL_SETUP_STYLING_LOCKED" },
+        { status: 403 }
+      );
     }
 
     let body: Record<string, unknown> | null = null;

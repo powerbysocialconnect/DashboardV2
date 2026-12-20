@@ -48,19 +48,25 @@ export async function POST(req: NextRequest) {
       // Owners upload to their own store; platform admins may upload to any store
       // (admin "Edit this store"). The same plan storage limit applies to both.
       let isAdmin = false;
+      let profileEmail: string | null = user.email ?? null;
       if (store && store.owner_id !== user.id) {
         const { data: profile } = await adminSupabase
           .from("profiles")
-          .select("id, is_admin")
+          .select("id, is_admin, email")
           .eq("id", user.id)
           .maybeSingle();
         isAdmin = Boolean(profile?.is_admin);
+        profileEmail = profile?.email ?? user.email ?? null;
       }
       if (!store || (store.owner_id !== user.id && !isAdmin)) {
         return NextResponse.json({ error: "Forbidden: store not owned by user" }, { status: 403 });
       }
       if (isStallStore(store) && store.owner_id !== user.id) {
-        const { active } = await hasActiveStallSetupAccess(adminSupabase, store.id);
+        const { active } = await hasActiveStallSetupAccess(adminSupabase, store.id, {
+          id: user.id,
+          email: profileEmail,
+          is_admin: isAdmin,
+        });
         if (!active) {
           return NextResponse.json({ error: STALL_SETUP_NOT_BOOKED_ERROR }, { status: 403 });
         }

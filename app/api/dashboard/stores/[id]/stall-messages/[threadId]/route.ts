@@ -12,6 +12,9 @@ async function openChat(props: Props) {
   if (!isUuid(id)) return { refused: refuse("Stall not found.", 404) } as const;
   const access = await assertStoreOwnerOrAdmin(id);
   if ("error" in access) return { refused: refuse(access.error ?? "Not allowed.", access.status ?? 403) } as const;
+  if (access.store.owner_id !== access.user.id) {
+    return { refused: refuse("Only the stall owner can view or reply to buyer messages.", 403) } as const;
+  }
   const stall = await loadChatStall(access.admin, { storeId: id });
   const thread = stall ? await loadThread(access.admin, threadId, id) : null;
   if (!stall || !thread) return { refused: refuse("This chat was not found.", 404) } as const;

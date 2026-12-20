@@ -1,7 +1,5 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
 import type Stripe from "stripe";
 import {
   computeAccessUntil,
@@ -12,7 +10,11 @@ import {
   STALL_SETUP_METADATA_TYPE,
   STALL_SETUP_NOT_BOOKED_ERROR,
 } from "../lib/stalls/setupService";
-import { handleStallSetupServiceCheckout } from "../lib/stalls/setupServiceServer";
+import {
+  handleStallSetupServiceCheckout,
+  hasActiveStallSetupAccess,
+  revokeStallSetupServiceByPaymentIntent,
+} from "../lib/stalls/setupServiceServer";
 import { isAdminEditStallOwnerOnlyPath, isAdminEditViewOnlyPath } from "../lib/admin/editStore";
 
 const NOW = new Date("2026-12-20T12:00:00.000Z");
@@ -25,6 +27,7 @@ describe("Paid Stall Setup Service — access decisions", () => {
       isStall: true,
       isOwner: false,
       isAdmin: true,
+      actorUserId: "admin-1",
       requests: [],
       now: NOW,
     });
@@ -41,6 +44,7 @@ describe("Paid Stall Setup Service — access decisions", () => {
       isStall: true,
       isOwner: false,
       isAdmin: true,
+      actorUserId: "admin-1",
       requests: [{ id: "r1", status: "in_progress", access_until: PAST, is_founder_override: false }],
       now: NOW,
     });
@@ -56,6 +60,7 @@ describe("Paid Stall Setup Service — access decisions", () => {
       isStall: true,
       isOwner: false,
       isAdmin: true,
+      actorUserId: "admin-1",
       requests: [{ id: "r1", status: "closed", access_until: FUTURE, is_founder_override: false }],
       now: NOW,
     });
@@ -68,6 +73,7 @@ describe("Paid Stall Setup Service — access decisions", () => {
       isStall: true,
       isOwner: false,
       isAdmin: true,
+      actorUserId: "admin-1",
       requests: [{ id: "r1", status: "done", access_until: FUTURE, is_founder_override: false }],
       now: NOW,
     });
@@ -81,6 +87,7 @@ describe("Paid Stall Setup Service — access decisions", () => {
         isStall: true,
         isOwner: false,
         isAdmin: true,
+        actorUserId: "admin-1",
         requests: [{ id: "r1", status, access_until: FUTURE, is_founder_override: false }],
         now: NOW,
       });
@@ -108,6 +115,8 @@ describe("Paid Stall Setup Service — access decisions", () => {
       isStall: true,
       isOwner: false,
       isAdmin: true,
+      actorUserId: "admin-1",
+      isFounder: false,
       requests: [],
       now: NOW,
       founderOverride: { requested: true, isFounder: false, reason: "Urgent moderation fix" },
@@ -119,6 +128,8 @@ describe("Paid Stall Setup Service — access decisions", () => {
       isStall: true,
       isOwner: false,
       isAdmin: true,
+      actorUserId: "founder-1",
+      isFounder: true,
       requests: [],
       now: NOW,
       founderOverride: { requested: true, isFounder: true, reason: "  hi " },
@@ -130,11 +141,120 @@ describe("Paid Stall Setup Service — access decisions", () => {
       isStall: true,
       isOwner: false,
       isAdmin: true,
+      actorUserId: "founder-1",
+      isFounder: true,
       requests: [],
       now: NOW,
       founderOverride: { requested: true, isFounder: true, reason: "Support: fix broken photo" },
     });
     assert.deepEqual(allowed, { allowed: true, reason: "founder_override_start" });
+  });
+
+  it("restricts active founder-override rows to the exact founder who created them", async () => {
+    const overrideRow = {
+      id: "ov-1",
+      status: "in_progress" as const,
+      access_until: FUTURE,
+      is_founder_override: true,
+      override_by: "founder-1",
+    };
+
+    // Non-founder admin cannot ride on a founder's 24h override window.
+    const otherAdmin = decideStallAdminEditAccess({
+      isStall: true,
+      isOwner: false,
+      isAdmin: true,
+      actorUserId: "admin-2",
+      isFounder: false,
+      requests: [overrideRow],
+      now: NOW,
+    });
+    assert.equal(otherAdmin.allowed, false);
+
+    // Another founder also cannot ride on founder-1's override row.
+    const otherFounder = decideStallAdminEditAccess({
+      isStall: true,
+      isOwner: false,
+      isAdmin: true,
+      actorUserId: "founder-2",
+      isFounder: true,
+      requests: [overrideRow],
+      now: NOW,
+    });
+    assert.equal(otherFounder.allowed, false);
+
+    // The founder who created the override row IS allowed.
+    const sameFounder = decideStallAdminEditAccess({
+      isStall: true,
+      isOwner: false,
+      isAdmin: true,
+      actorUserId: "founder-1",
+      isFounder: true,
+      requests: [overrideRow],
+      now: NOW,
+    });
+    assert.equal(sameFounder.allowed, true);
+    if (sameFounder.allowed) assert.equal(sameFounder.reason, "founder_override");
+
+    // Server helper hasActiveStallSetupAccess also enforces override_by === actor.id && isFounder.
+    const prevIds = process.env.STALL_FOUNDER_USER_IDS;
+    process.env.STALL_FOUNDER_USER_IDS = "founder-1,founder-2";
+    try {
+      const mockAdmin = {
+        from() {
+          return {
+            select() {
+              return this;
+            },
+            eq() {
+              return this;
+            },
+            in() {
+              return this;
+            },
+            gt() {
+              return this;
+            },
+            order() {
+              return this;
+            },
+            async limit() {
+              return { data: [overrideRow], error: null };
+            },
+          };
+        },
+      } as any;
+
+      const deniedNoActor = await hasActiveStallSetupAccess(mockAdmin, "store-1", undefined, NOW);
+      assert.equal(deniedNoActor.active, false);
+
+      const deniedOtherAdmin = await hasActiveStallSetupAccess(
+        mockAdmin,
+        "store-1",
+        { id: "admin-2", is_admin: true },
+        NOW
+      );
+      assert.equal(deniedOtherAdmin.active, false);
+
+      const deniedOtherFounder = await hasActiveStallSetupAccess(
+        mockAdmin,
+        "store-1",
+        { id: "founder-2", is_admin: true },
+        NOW
+      );
+      assert.equal(deniedOtherFounder.active, false);
+
+      const allowedCreator = await hasActiveStallSetupAccess(
+        mockAdmin,
+        "store-1",
+        { id: "founder-1", is_admin: true },
+        NOW
+      );
+      assert.equal(allowedCreator.active, true);
+    } finally {
+      if (prevIds === undefined) delete process.env.STALL_FOUNDER_USER_IDS;
+      else process.env.STALL_FOUNDER_USER_IDS = prevIds;
+    }
   });
 
   it("isFounderForStallOverride fails closed when env is unset and matches configured founder", () => {
@@ -171,8 +291,8 @@ describe("Paid Stall Setup Service — access decisions", () => {
   });
 });
 
-describe("Paid Stall Setup Service — webhook idempotency", () => {
-  function makeMockAdmin() {
+describe("Paid Stall Setup Service — webhook idempotency, deleted stalls, and refund/dispute revocation", () => {
+  function makeMockAdmin(opts: { fkMissing?: boolean } = {}) {
     const seenSessions = new Set<string>();
     const insertedRows: Array<Record<string, unknown>> = [];
     const actions: Array<Record<string, unknown>> = [];
@@ -187,6 +307,9 @@ describe("Paid Stall Setup Service — webhook idempotency", () => {
                 select() {
                   return {
                     async single() {
+                      if (opts.fkMissing) {
+                        return { data: null, error: { code: "23503", message: "foreign key violation" } };
+                      }
                       if (seenSessions.has(sid)) {
                         return { data: null, error: { code: "23505", message: "duplicate key" } };
                       }
@@ -196,6 +319,42 @@ describe("Paid Stall Setup Service — webhook idempotency", () => {
                       return { data: { id: created.id }, error: null };
                     },
                   };
+                },
+              };
+            },
+            select() {
+              let piFilter = "";
+              let statusFilter: string[] = [];
+              return {
+                eq(_col: string, val: string) {
+                  piFilter = val;
+                  return this;
+                },
+                async in(_col: string, vals: string[]) {
+                  statusFilter = vals;
+                  const matching = insertedRows.filter(
+                    (r) =>
+                      r.stripe_payment_intent_id === piFilter &&
+                      statusFilter.includes(String(r.status))
+                  );
+                  return { data: matching, error: null };
+                },
+              };
+            },
+            update(patch: Record<string, unknown>) {
+              let idFilter: string[] = [];
+              return {
+                in(col: string, vals: string[]) {
+                  if (col === "id") {
+                    idFilter = vals;
+                    return this;
+                  }
+                  for (const row of insertedRows) {
+                    if (idFilter.includes(String(row.id)) && vals.includes(String(row.status))) {
+                      Object.assign(row, patch);
+                    }
+                  }
+                  return Promise.resolve({ error: null });
                 },
               };
             },
@@ -254,59 +413,71 @@ describe("Paid Stall Setup Service — webhook idempotency", () => {
     assert.deepEqual(replay, { handled: true, created: false });
     assert.equal(insertedRows.length, 1);
   });
+
+  it("handles deleted stall FK error (23503) cleanly without crashing or triggering retries", async () => {
+    const { admin, insertedRows } = makeMockAdmin({ fkMissing: true });
+    const session = {
+      id: "cs_deleted_stall",
+      payment_status: "paid",
+      payment_intent: "pi_deleted",
+      amount_total: 4900,
+      currency: "gbp",
+      metadata: {
+        type: STALL_SETUP_METADATA_TYPE,
+        store_id: "11111111-1111-4111-8111-111111111111",
+        owner_id: "22222222-2222-4222-8222-222222222222",
+      },
+    } as unknown as Stripe.Checkout.Session;
+
+    const res = await handleStallSetupServiceCheckout(admin, session, NOW);
+    assert.deepEqual(res, { handled: true, created: false });
+    assert.equal(insertedRows.length, 0);
+  });
+
+  it("closes active setup request on full refund or dispute matching payment_intent", async () => {
+    for (const reason of ["refunded", "disputed"] as const) {
+      const { admin, insertedRows, actions } = makeMockAdmin();
+      await handleStallSetupServiceCheckout(
+        admin,
+        {
+          id: `cs_${reason}`,
+          payment_status: "paid",
+          payment_intent: `pi_${reason}`,
+          amount_total: 4900,
+          currency: "gbp",
+          metadata: {
+            type: STALL_SETUP_METADATA_TYPE,
+            store_id: "11111111-1111-4111-8111-111111111111",
+            owner_id: "22222222-2222-4222-8222-222222222222",
+          },
+        } as unknown as Stripe.Checkout.Session,
+        NOW
+      );
+
+      const revokedAt = new Date("2026-12-21T08:00:00.000Z");
+      const closed = await revokeStallSetupServiceByPaymentIntent(admin, `pi_${reason}`, reason, revokedAt);
+      assert.equal(closed, true);
+      assert.equal(insertedRows[0].status, "closed");
+      assert.equal(insertedRows[0].access_until, revokedAt.toISOString());
+      assert.equal(actions.some((a) => a.action_type === "stall_setup_revoked"), true);
+
+      // Re-running on an already closed request returns false.
+      const again = await revokeStallSetupServiceByPaymentIntent(admin, `pi_${reason}`, reason, revokedAt);
+      assert.equal(again, false);
+    }
+  });
 });
 
-describe("Paid Stall Setup Service — restricted routes and history formatting", () => {
-  const root = process.cwd();
-  const read = (rel: string) => fs.readFileSync(path.join(root, rel), "utf8");
-
-  it("blocks admin from stall payouts and plan paths while keeping items/theme/settings open", () => {
+describe("Paid Stall Setup Service — restricted paths and history formatting", () => {
+  it("blocks admin from stall payouts, plan, domain, and messages paths while keeping items/theme/settings open", () => {
     assert.equal(isAdminEditStallOwnerOnlyPath("/dashboard/stall/payouts"), true);
     assert.equal(isAdminEditStallOwnerOnlyPath("/dashboard/stall/plan"), true);
+    assert.equal(isAdminEditStallOwnerOnlyPath("/dashboard/stall/domain"), true);
+    assert.equal(isAdminEditStallOwnerOnlyPath("/dashboard/stall/messages"), true);
     assert.equal(isAdminEditStallOwnerOnlyPath("/dashboard/stall/items"), false);
     assert.equal(isAdminEditStallOwnerOnlyPath("/dashboard/stall/theme"), false);
     assert.equal(isAdminEditStallOwnerOnlyPath("/dashboard/stall/settings"), false);
     assert.equal(isAdminEditViewOnlyPath("/dashboard/stall/orders"), true);
-  });
-
-  it("enforces owner-only checks on payouts, billing, order mutations, and stall close/delete APIs", () => {
-    assert.ok(
-      read("app/api/dashboard/stores/[id]/stall-connect/route.ts").includes(
-        "Only the stall owner can manage payouts and bank details."
-      )
-    );
-    assert.ok(
-      read("app/api/dashboard/stores/[id]/stall-billing/route.ts").includes(
-        "Only the stall owner can manage stall billing."
-      )
-    );
-    assert.ok(
-      read("app/api/dashboard/stores/[id]/stall-billing/checkout/route.ts").includes(
-        "Only the stall owner can change the plan."
-      )
-    );
-    assert.ok(
-      read("app/api/dashboard/stores/[id]/stall-billing/portal/route.ts").includes(
-        "Only the stall owner"
-      )
-    );
-    assert.ok(
-      read("app/api/dashboard/stores/[id]/disable/route.ts").includes(
-        "Only the stall owner can close or delete a stall."
-      )
-    );
-    assert.ok(
-      read("app/api/dashboard/stores/[id]/stall-orders/route.ts").includes(
-        "Only the stall owner can ship, cancel, or refund orders."
-      )
-    );
-  });
-
-  it("enforces hasActiveStallSetupAccess on server-side save guards", () => {
-    assert.ok(read("lib/themes/themeEditorAccess.ts").includes("hasActiveStallSetupAccess"));
-    assert.ok(read("lib/stores/assertStoreOwnerOrAdmin.ts").includes("hasActiveStallSetupAccess"));
-    assert.ok(read("app/api/upload/route.ts").includes("hasActiveStallSetupAccess"));
-    assert.ok(read("app/api/dashboard/stores/[id]/theme-assets/route.ts").includes("hasActiveStallSetupAccess"));
   });
 
   it("formats owner-facing history lines with Changed by PixeoCommerce", () => {

@@ -34,7 +34,7 @@ export async function assertStoreOwnerOrAdmin(
       .select("id, owner_id, public_status, lane")
       .eq("id", storeId)
       .maybeSingle(),
-    admin.from("profiles").select("is_admin").eq("id", user.id).maybeSingle(),
+    admin.from("profiles").select("is_admin, email").eq("id", user.id).maybeSingle(),
   ]);
 
   if (!store) {
@@ -51,7 +51,11 @@ export async function assertStoreOwnerOrAdmin(
   }
 
   if (isStallStore(store) && store.owner_id !== user.id) {
-    const { active } = await hasActiveStallSetupAccess(admin, store.id);
+    const { active } = await hasActiveStallSetupAccess(admin, store.id, {
+      id: user.id,
+      email: profile?.email ?? user.email ?? null,
+      is_admin: isAdmin,
+    });
     if (!active) {
       return { error: STALL_SETUP_NOT_BOOKED_ERROR, status: 403 } as const;
     }
@@ -59,5 +63,5 @@ export async function assertStoreOwnerOrAdmin(
 
   const logSaved = savedResponseLogger({ userId: user.id, store, logAs, admin });
 
-  return { user, admin, isAdmin, logSaved } as const;
+  return { user, admin, isAdmin, store, logSaved } as const;
 }

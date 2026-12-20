@@ -23,13 +23,18 @@ export function domainFail(err: unknown) {
   return fail("Something went wrong. Please try again.", 500);
 }
 
-/** Owner (or admin) of a stall, with the plan gate result. `requireAllowed` refuses Basic and blocked stalls. */
+/** Owner of a stall, with the plan gate result. `requireAllowed` refuses Basic and blocked stalls.
+ * Domains are account-level (like buying them), so non-owners (including admins in setup mode) are refused.
+ */
 export async function openDomainStall(storeId: string, opts: { requireAllowed: boolean }) {
   if (!isUuid(storeId)) return { error: fail("Stall not found.", 404) } as const;
   const access = await assertStoreOwnerOrAdmin(storeId);
   if ("error" in access) return { error: fail(access.error ?? "Not allowed.", access.status ?? 403) } as const;
   const { data: store } = await access.admin.from("stores").select(COLUMNS).eq("id", storeId).maybeSingle();
   if (!store || !isStallStore(store)) return { error: fail("This is not a stall.", 404) } as const;
+  if (store.owner_id !== access.user.id) {
+    return { error: fail("Only the stall owner can manage custom domains.", 403) } as const;
+  }
   const gate = stallDomainGate(store);
   if (opts.requireAllowed && !gate.allowed) return { error: gateResponse(gate) } as const;
   return { access, store, gate } as const;

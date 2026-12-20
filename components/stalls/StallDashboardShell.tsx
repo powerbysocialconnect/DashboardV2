@@ -194,21 +194,23 @@ export function StallDashboardShell({
             </span>
             <span>Add</span>
           </Link>
-          <Link
-            href="/dashboard/stall/messages"
-            aria-current={isMessagesActive ? "page" : undefined}
-            className={`pc-sd-bnav-item${isMessagesActive ? " is-active" : ""}`}
-          >
-            <span className="pc-sd-bnav-icon">
-              <DashIcon name="messages" />
-              {unreadMessages > 0 ? (
-                <span className="pc-sd-bnav-badge" aria-label={`${unreadMessages} unread`}>
-                  {unreadMessages > 9 ? "9+" : unreadMessages}
-                </span>
-              ) : null}
-            </span>
-            <span>Messages</span>
-          </Link>
+          {hiddenSet.has("/dashboard/stall/messages") ? null : (
+            <Link
+              href="/dashboard/stall/messages"
+              aria-current={isMessagesActive ? "page" : undefined}
+              className={`pc-sd-bnav-item${isMessagesActive ? " is-active" : ""}`}
+            >
+              <span className="pc-sd-bnav-icon">
+                <DashIcon name="messages" />
+                {unreadMessages > 0 ? (
+                  <span className="pc-sd-bnav-badge" aria-label={`${unreadMessages} unread`}>
+                    {unreadMessages > 9 ? "9+" : unreadMessages}
+                  </span>
+                ) : null}
+              </span>
+              <span>Messages</span>
+            </Link>
+          )}
           <button
             type="button"
             aria-haspopup="dialog"

@@ -67,7 +67,7 @@ export default function DashboardLayout({
   const stallIdForAlerts = store && isStallStore(store) ? store.id : undefined;
 
   useEffect(() => {
-    if (!stallIdForAlerts) return;
+    if (!stallIdForAlerts || adminEditing) return;
     let cancelled = false;
     // Opening a chat marks it read, so give that a moment before counting.
     const timer = window.setTimeout(() => {
@@ -82,7 +82,7 @@ export default function DashboardLayout({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [stallIdForAlerts, pathname]);
+  }, [stallIdForAlerts, pathname, adminEditing]);
 
   useEffect(() => {
     if (!storeIdForAlerts) return;
@@ -318,7 +318,16 @@ export default function DashboardLayout({
         unreadMessages={unreadMessages + unreadStallChats}
         topBanner={adminEditing ? <AdminEditBanner storeName={store.name ?? ""} entityLabel="stall" /> : undefined}
         siteSwitcher={sites.length > 1 ? <SiteSwitcher sites={sites} activeId={store.id} /> : undefined}
-        hiddenHrefs={adminEditing ? ["/dashboard/stall/payouts", "/dashboard/stall/plan"] : undefined}
+        hiddenHrefs={
+          adminEditing
+            ? [
+                "/dashboard/stall/messages",
+                "/dashboard/stall/domain",
+                "/dashboard/stall/payouts",
+                "/dashboard/stall/plan",
+              ]
+            : undefined
+        }
         onSignOut={handleSignOut}
       >
         <ActiveStallContext.Provider
@@ -347,15 +356,15 @@ export default function DashboardLayout({
           ) : null}
           {adminEditing && isMessagesPage ? (
             <AdminEditNotice
-              title="Reply to this owner from the admin side"
-              body="Messages with the stall owner live on the admin Stalls page, so your replies come from the team."
-              href="/admin/stalls"
-              linkLabel="Open admin Stalls"
+              title="Buyer messages stay private to the stall owner"
+              body="Admins cannot view or reply to buyer chats during stall setup."
+              href="/dashboard/stall"
+              linkLabel="Back to stall overview"
             />
           ) : adminEditing && isAdminEditStallOwnerOnlyPath(pathname) ? (
             <AdminEditNotice
-              title="Payouts and plan billing stay with the stall owner"
-              body="Admins cannot view or change payouts, bank details, or plan billing for a stall."
+              title="Payouts, domains, and plan billing stay with the stall owner"
+              body="Admins cannot view or change payouts, bank details, custom domains, or plan billing for a stall."
               href="/dashboard/stall"
               linkLabel="Back to stall overview"
             />

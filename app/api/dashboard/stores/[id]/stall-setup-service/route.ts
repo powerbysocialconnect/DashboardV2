@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { stripe } from "@/lib/stripe";
 import { assertStoreOwnerOrAdmin } from "@/lib/themes/themeEditorAccess";
@@ -17,6 +18,9 @@ import {
 } from "@/lib/stalls/setupServiceServer";
 
 type Props = { params: Promise<{ id: string }> };
+
+// Short-lived per-stall guard so two simultaneous clicks or tabs share one open Checkout Session.
+const pendingSetupCheckout = new Map<string, Promise<{ url: string; sessionId: string }>>();
 
 const fail = (error: string, status: number, code?: string) =>
   NextResponse.json({ error, ...(code ? { code } : {}) }, { status });
@@ -110,33 +114,65 @@ export async function POST(request: NextRequest, props: Props) {
     .maybeSingle();
 
   const origin = request.nextUrl.origin;
-  try {
-    const session = await stripe.checkout.sessions.create({
-      mode: "payment",
-      line_items: [{ price: price.priceId, quantity: 1 }],
-      ...(profile?.stripe_customer_id
-        ? { customer: profile.stripe_customer_id }
-        : profile?.email || access.user.email
-        ? { customer_email: profile?.email || access.user.email || undefined }
-        : {}),
-      metadata: {
-        type: STALL_SETUP_METADATA_TYPE,
-        store_id: store.id,
-        owner_id: store.owner_id,
-        ...(notes ? { notes: notes.slice(0, 480) } : {}),
+  const inflight = pendingSetupCheckout.get(store.id);
+  if (inflight) {
+    try {
+      const reused = await inflight;
+      return NextResponse.json(reused);
+    } catch {
+      // Fall through to create a fresh session if the concurrent call failed.
+    }
+  }
+
+  const createPromise = (async () => {
+    // Deterministic 60-second Stripe idempotency key prevents double Checkout Sessions
+    // across rapid clicks or multiple server instances.
+    const bucket = Math.floor(Date.now() / 60_000);
+    const notesHash = createHash("sha256").update(notes ?? "").digest("hex").slice(0, 12);
+    const idempotencyKey = `stall-setup:${store.id}:${price.priceId}:${notesHash}:${bucket}`;
+    const session = await stripe.checkout.sessions.create(
+      {
+        mode: "payment",
+        line_items: [{ price: price.priceId, quantity: 1 }],
+        ...(profile?.stripe_customer_id
+          ? { customer: profile.stripe_customer_id }
+          : profile?.email || access.user.email
+          ? { customer_email: profile?.email || access.user.email || undefined }
+          : {}),
+        metadata: {
+          type: STALL_SETUP_METADATA_TYPE,
+          store_id: store.id,
+          owner_id: store.owner_id,
+          ...(notes ? { notes: notes.slice(0, 480) } : {}),
+        },
+        success_url: `${origin}/dashboard/stall?setup_booked=1&session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: `${origin}/dashboard/stall?setup_cancelled=1`,
       },
-      success_url: `${origin}/dashboard/stall?setup_booked=1&session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${origin}/dashboard/stall?setup_cancelled=1`,
-    });
+      { idempotencyKey }
+    );
 
     if (!session.url) {
-      return fail("Could not start checkout. Please try again.", 502);
+      throw new Error("STRIPE_SESSION_NO_URL");
     }
 
-    return NextResponse.json({ url: session.url, sessionId: session.id });
+    return { url: session.url, sessionId: session.id };
+  })();
+
+  pendingSetupCheckout.set(store.id, createPromise);
+  try {
+    const result = await createPromise;
+    return NextResponse.json(result);
   } catch (err) {
-    console.error("[stall-setup-service] checkout create failed:", err instanceof Error ? err.message : "unknown");
+    const msg = err instanceof Error ? err.message : "unknown";
+    if (msg === "STRIPE_SESSION_NO_URL") {
+      return fail("Could not start checkout. Please try again.", 502);
+    }
+    console.error("[stall-setup-service] checkout create failed:", msg);
     return fail("Could not start checkout. Nothing was charged. Please try again.", 502);
+  } finally {
+    if (pendingSetupCheckout.get(store.id) === createPromise) {
+      pendingSetupCheckout.delete(store.id);
+    }
   }
 }
 

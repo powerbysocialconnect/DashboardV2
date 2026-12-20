@@ -58,16 +58,19 @@ export async function startAdminEdit(input: {
   if (stallMode && store && store.owner_id !== profile!.id) {
     const requests = await loadStallSetupRequests(input.admin, decision.storeId);
     const now = new Date();
+    const isFounder = isFounderForStallOverride(profile);
     const accessDecision = decideStallAdminEditAccess({
       isStall: true,
       isOwner: false,
       isAdmin: Boolean(profile?.is_admin),
+      actorUserId: profile!.id,
+      isFounder,
       requests,
       now,
       founderOverride: input.founderOverride
         ? {
             requested: true,
-            isFounder: isFounderForStallOverride(profile),
+            isFounder,
             reason: input.overrideReason,
           }
         : undefined,

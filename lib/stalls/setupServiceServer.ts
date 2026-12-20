@@ -5,6 +5,7 @@ import {
   computeAccessUntil,
   findActiveStallSetupRequest,
   formatStallHistoryLine,
+  isFounderForStallOverride,
   sanitizeSetupNotes,
   STALL_SETUP_METADATA_TYPE,
   type StallOwnerHistoryItem,
@@ -68,6 +69,7 @@ export async function loadStallSetupRequests(
 export async function hasActiveStallSetupAccess(
   admin: SupabaseClient,
   storeId: string,
+  actor?: { id?: string | null; email?: string | null; is_admin?: boolean | null } | null,
   now: Date = new Date()
 ): Promise<{ active: boolean; request: StallSetupRequestRow | null }> {
   const { data, error } = await admin
@@ -83,7 +85,13 @@ export async function hasActiveStallSetupAccess(
     console.error("[stall-setup-service] access check query failed:", error.message);
     return { active: false, request: null };
   }
-  const active = findActiveStallSetupRequest((data ?? []) as StallSetupRequestRow[], now);
+  // Always pass an actor context so founder-override rows fail closed unless the
+  // current user is the exact founder who created that override.
+  const actorCtx = {
+    userId: actor?.id ?? null,
+    isFounder: actor ? isFounderForStallOverride(actor) : false,
+  };
+  const active = findActiveStallSetupRequest((data ?? []) as StallSetupRequestRow[], now, actorCtx);
   return { active: Boolean(active), request: active };
 }
 
@@ -140,6 +148,13 @@ export async function handleStallSetupServiceCheckout(
     if (error.code === "23505") {
       return { handled: true, created: false };
     }
+    if (error.code === "23503") {
+      console.warn(
+        "[stall-setup-service] stall or owner deleted before webhook landed; skipping request creation:",
+        session.id
+      );
+      return { handled: true, created: false };
+    }
     throw new Error(`Failed to create stall_setup_requests row: ${error.message}`);
   }
 
@@ -159,6 +174,68 @@ export async function handleStallSetupServiceCheckout(
   }
 
   return { handled: true, created: true, requestId: data.id as string };
+}
+
+/**
+ * Closes any active setup request matching a refunded or disputed Stripe PaymentIntent,
+ * immediately ending admin-edit access. Returns true if a setup request was closed.
+ */
+export async function revokeStallSetupServiceByPaymentIntent(
+  admin: SupabaseClient,
+  paymentIntentId: string,
+  reason: "refunded" | "disputed",
+  now: Date = new Date()
+): Promise<boolean> {
+  const pi = paymentIntentId.trim();
+  if (!pi) return false;
+
+  const { data: rows, error } = await admin
+    .from("stall_setup_requests")
+    .select("id, store_id, owner_id, status")
+    .eq("stripe_payment_intent_id", pi)
+    .in("status", ["paid", "in_progress"]);
+
+  if (error) {
+    console.error("[stall-setup-service] revoke lookup failed:", error.message);
+    return false;
+  }
+  if (!rows || rows.length === 0) return false;
+
+  const nowIso = now.toISOString();
+  const ids = (rows as Array<{ id: string }>).map((r) => r.id);
+  const { error: updateErr } = await admin
+    .from("stall_setup_requests")
+    .update({
+      status: "closed",
+      closed_at: nowIso,
+      access_until: nowIso,
+      updated_at: nowIso,
+    })
+    .in("id", ids)
+    .in("status", ["paid", "in_progress"]);
+
+  if (updateErr) {
+    console.error("[stall-setup-service] revoke update failed:", updateErr.message);
+    return false;
+  }
+
+  const what =
+    reason === "refunded"
+      ? "Setup payment refunded; team access ended"
+      : "Setup payment disputed; team access ended";
+  for (const row of rows as Array<{ id: string; store_id: string; owner_id: string }>) {
+    const { error: logErr } = await admin.from("store_admin_actions").insert({
+      store_id: row.store_id,
+      action_type: "stall_setup_revoked",
+      action_details: { what, request_id: row.id, payment_intent_id: pi, reason },
+      admin_user_id: row.owner_id,
+    });
+    if (logErr) {
+      console.error("[stall-setup-service] revoke history log failed:", logErr.message);
+    }
+  }
+
+  return true;
 }
 
 const OWNER_VISIBLE_ACTION_TYPES = [

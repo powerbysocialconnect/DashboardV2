@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { CheckCircle2, Clock, History, ShieldOff, Wrench } from "lucide-react";
 import { useActiveStall, useStallData } from "@/components/stalls/useActiveStall";
 import type { StallOwnerHistoryItem, StallSetupRequestStatus } from "@/lib/stalls/setupService";
@@ -51,6 +51,7 @@ export function StallSetupServiceCard() {
   const setup = useStallData<SetupServicePayload>(stall.id, "stall-setup-service");
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
+  const bookingRef = useRef(false);
   const [closing, setClosing] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -61,6 +62,8 @@ export function StallSetupServiceCard() {
   const hasActive = Boolean(request?.active);
 
   async function handleBook() {
+    if (bookingRef.current) return;
+    bookingRef.current = true;
     setBusy(true);
     setMessage(null);
     try {
@@ -72,12 +75,14 @@ export function StallSetupServiceCard() {
       const json = await res.json().catch(() => ({}));
       if (!res.ok || !json.url) {
         setMessage({ ok: false, text: json.error || "Could not start checkout. Please try again." });
+        bookingRef.current = false;
+        setBusy(false);
         return;
       }
       window.location.assign(json.url);
     } catch {
       setMessage({ ok: false, text: "Could not reach checkout. Please try again." });
-    } finally {
+      bookingRef.current = false;
       setBusy(false);
     }
   }

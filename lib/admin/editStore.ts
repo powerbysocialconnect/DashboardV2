@@ -93,10 +93,12 @@ export function isAdminActingOnClientStore(
 /** Dashboard screens that stay with the owner: plan and billing. */
 export const ADMIN_EDIT_OWNER_ONLY_PATHS = ["/dashboard/billing"];
 
-/** Stall screens that stay with the owner: payouts/Connect and plan billing. */
+/** Stall screens that stay with the owner: payouts/Connect, domains, messages, and plan billing. */
 export const ADMIN_EDIT_STALL_OWNER_ONLY_PATHS = [
   "/dashboard/stall/payouts",
   "/dashboard/stall/plan",
+  "/dashboard/stall/domain",
+  "/dashboard/stall/messages",
 ];
 
 /**

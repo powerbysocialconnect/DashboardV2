@@ -33,7 +33,10 @@ import {
   handleStallDomainCheckoutExpired,
   syncStallDomainSubscription,
 } from "@/lib/stalls/domainPurchase";
-import { handleStallSetupServiceCheckout } from "@/lib/stalls/setupServiceServer";
+import {
+  handleStallSetupServiceCheckout,
+  revokeStallSetupServiceByPaymentIntent,
+} from "@/lib/stalls/setupServiceServer";
 import { realPurchaseDeps } from "@/lib/stalls/domainDeps";
 import { autoRegistrar } from "@/lib/stalls/domainRegistrar";
 
@@ -204,7 +207,10 @@ export async function POST(request: NextRequest) {
         // B4b: a disputed stall theme payment takes the theme away, like a refund (keyed by the theme's payment intent only).
         const dispute = event.data.object as Stripe.Dispute;
         const disputedIntent = typeof dispute.payment_intent === "string" ? dispute.payment_intent : dispute.payment_intent?.id;
-        if (disputedIntent) await revokeStallThemePurchase(supabase, disputedIntent);
+        if (disputedIntent) {
+          await revokeStallThemePurchase(supabase, disputedIntent);
+          await revokeStallSetupServiceByPaymentIntent(supabase, disputedIntent, "disputed");
+        }
         // B2: a disputed stall order freezes its payout (no-op for anything that is not a stall order).
         await handleStallChargeDispute(supabase, dispute);
         break;
@@ -817,7 +823,10 @@ async function handleChargeRefunded(
   const charge = event.data.object as Stripe.Charge;
   // A fully refunded stall theme purchase is taken back (a partial refund keeps the theme)
   const stallIntent = typeof charge.payment_intent === "string" ? charge.payment_intent : charge.payment_intent?.id;
-  if (charge.refunded === true && stallIntent && (await revokeStallThemePurchase(supabase, stallIntent))) return;
+  if (charge.refunded === true && stallIntent) {
+    if (await revokeStallThemePurchase(supabase, stallIntent)) return;
+    if (await revokeStallSetupServiceByPaymentIntent(supabase, stallIntent, "refunded")) return;
+  }
   // Must-Fix 3: Ensure stall orders transition payout_status to 'refunded'.
   await handleStallChargeRefunded(supabase, charge);
   const resolved = await resolveStoreFromStripeEvent(supabase, event);

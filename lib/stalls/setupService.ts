@@ -38,28 +38,45 @@ export interface StallSetupRequestRow {
 export type StallSetupRequestLike = Pick<
   StallSetupRequestRow,
   "id" | "status" | "access_until" | "is_founder_override"
->;
+> & {
+  override_by?: string | null;
+};
 
-/** True when a setup request is paid or in progress and still within its access window. */
+export interface StallSetupActorContext {
+  userId?: string | null;
+  isFounder?: boolean;
+}
+
+/** True when a setup request is paid or in progress and still within its access window.
+ * When `actor` is provided, founder-override rows only match the founder who created them.
+ */
 export function isActiveStallSetupRequest(
   req: StallSetupRequestLike | null | undefined,
-  now: Date = new Date()
+  now: Date = new Date(),
+  actor?: StallSetupActorContext
 ): boolean {
   if (!req) return false;
   if (req.status !== "paid" && req.status !== "in_progress") return false;
   const until = new Date(req.access_until).getTime();
   if (Number.isNaN(until)) return false;
-  return until > now.getTime();
+  if (until <= now.getTime()) return false;
+  if (req.is_founder_override && actor !== undefined) {
+    if (!actor.isFounder || !actor.userId || !req.override_by || req.override_by !== actor.userId) {
+      return false;
+    }
+  }
+  return true;
 }
 
 /** Picks the active setup request (if any) from a stall's setup requests. */
 export function findActiveStallSetupRequest<T extends StallSetupRequestLike>(
   requests: readonly T[] | null | undefined,
-  now: Date = new Date()
+  now: Date = new Date(),
+  actor?: StallSetupActorContext
 ): T | null {
   if (!requests || requests.length === 0) return null;
   for (const req of requests) {
-    if (isActiveStallSetupRequest(req, now)) return req;
+    if (isActiveStallSetupRequest(req, now, actor)) return req;
   }
   return null;
 }
@@ -152,6 +169,8 @@ export function decideStallAdminEditAccess(input: {
   isStall: boolean;
   isOwner: boolean;
   isAdmin: boolean;
+  actorUserId?: string | null;
+  isFounder?: boolean;
   requests: readonly StallSetupRequestLike[] | null | undefined;
   now?: Date;
   founderOverride?: {
@@ -170,7 +189,11 @@ export function decideStallAdminEditAccess(input: {
     return { allowed: false, status: 403, error: "Forbidden", code: "FORBIDDEN" };
   }
 
-  const active = findActiveStallSetupRequest(input.requests, input.now ?? new Date());
+  const isFounder = Boolean(input.isFounder ?? input.founderOverride?.isFounder);
+  const active = findActiveStallSetupRequest(input.requests, input.now ?? new Date(), {
+    userId: input.actorUserId ?? null,
+    isFounder,
+  });
   if (active) {
     return {
       allowed: true,

@@ -47,7 +47,7 @@ export async function getAdminEditTarget(
   if (!raw) return null;
 
   const [profileRes, storeRes] = await Promise.all([
-    admin.from("profiles").select("id, is_admin").eq("id", userId).maybeSingle(),
+    admin.from("profiles").select("id, is_admin, email").eq("id", userId).maybeSingle(),
     storeId
       ? admin.from("stores").select("id, name, subdomain, owner_id, lane").eq("id", storeId).maybeSingle()
       : Promise.resolve({ data: null, error: null }),
@@ -63,7 +63,12 @@ export async function getAdminEditTarget(
   });
   if (decision.mode === "admin") {
     if (isStallStore(decision.store) && decision.store.owner_id !== userId) {
-      const { active } = await hasActiveStallSetupAccess(admin, decision.store.id);
+      const profile = profileRes.data as { id: string; is_admin?: boolean | null; email?: string | null } | null;
+      const { active } = await hasActiveStallSetupAccess(admin, decision.store.id, {
+        id: userId,
+        email: profile?.email ?? null,
+        is_admin: profile?.is_admin ?? false,
+      });
       if (!active) {
         try {
           jar.delete(ADMIN_EDIT_COOKIE);

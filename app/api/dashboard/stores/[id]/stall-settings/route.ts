@@ -68,12 +68,28 @@ export async function PATCH(
   const body = await request.json().catch(() => ({}));
   const { data: current } = await access.admin
     .from("stores")
-    .select("id, lane, branding, current_plan_name, subdomain")
+    .select("id, owner_id, lane, branding, current_plan_name, subdomain")
     .eq("id", storeId)
     .single();
 
   if (!current || !isStallStore(current)) {
     return NextResponse.json({ error: "This is not a stall." }, { status: 404 });
+  }
+
+  const isOwner = Boolean(current.owner_id && access.user?.id && current.owner_id === access.user.id);
+  if (!isOwner) {
+    const changingSubdomain =
+      typeof body.subdomain === "string" && body.subdomain.trim() !== current.subdomain;
+    if (
+      changingSubdomain ||
+      body.seller_type !== undefined ||
+      body.business_contact !== undefined
+    ) {
+      return NextResponse.json(
+        { error: "Only the stall owner can change the stall link or trader legal details." },
+        { status: 403 }
+      );
+    }
   }
 
   const limits = getStallPlanLimits(current.current_plan_name);

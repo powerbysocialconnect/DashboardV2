@@ -42,7 +42,7 @@ export async function POST(
         .select("id, owner_id, public_status, current_plan_name, lane")
         .eq("id", storeId)
         .maybeSingle(),
-      admin.from("profiles").select("is_admin").eq("id", user.id).maybeSingle(),
+      admin.from("profiles").select("is_admin, email").eq("id", user.id).maybeSingle(),
     ]);
 
     if (!store) {
@@ -59,7 +59,11 @@ export async function POST(
     }
 
     if (isStallStore(store) && store.owner_id !== user.id) {
-      const { active } = await hasActiveStallSetupAccess(admin, store.id);
+      const { active } = await hasActiveStallSetupAccess(admin, store.id, {
+        id: user.id,
+        email: profile?.email ?? user.email ?? null,
+        is_admin: isAdmin,
+      });
       if (!active) {
         return NextResponse.json({ error: STALL_SETUP_NOT_BOOKED_ERROR }, { status: 403 });
       }

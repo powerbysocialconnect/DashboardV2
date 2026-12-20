@@ -78,9 +78,14 @@ export function StallFooter({ reportLabel, productId }: { reportLabel: string; p
           </button>
         </div>
         {!hideBranding ? (
-          <span>
+          <a
+            href="https://www.pixeocommerce.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{ color: "inherit", textDecoration: "underline", textUnderlineOffset: "2px" }}
+          >
             Made with <strong>PixeoCommerce</strong>
-          </span>
+          </a>
         ) : null}
       </footer>
       <StallReportSheet

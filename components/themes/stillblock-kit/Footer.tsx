@@ -152,7 +152,18 @@ export default function Footer() {
           </ul>
         ) : null}
         {!hidden ? <p {...editable(isPreview, "copyrightText")}>{copyright}</p> : null}
-        {showPlatformBadge !== false ? <p className="sb-badge">Built with PixeoCommerce</p> : null}
+        {showPlatformBadge !== false ? (
+          <p className="sb-badge">
+            <a
+              href="https://www.pixeocommerce.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ color: "inherit", textDecoration: "underline", textUnderlineOffset: "2px" }}
+            >
+              Built with PixeoCommerce
+            </a>
+          </p>
+        ) : null}
       </div>
       {!minimal && s.showWordmark !== false && name ? (
         <Wordmark name={name} />

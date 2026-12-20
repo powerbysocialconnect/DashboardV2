@@ -10,5 +10,9 @@ export const metadata: Metadata = {
 };
 
 export default function BuyerStallOrderPage() {
-  return <BuyerStallOrderClient />;
+  return (
+    <main>
+      <BuyerStallOrderClient />
+    </main>
+  );
 }

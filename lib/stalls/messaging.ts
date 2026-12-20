@@ -71,6 +71,7 @@ export interface ThreadRow {
   item_title: string | null;
   buyer_name: string;
   buyer_email: string;
+  buyer_user_id?: string | null;
   /** Bumped to revoke every chat link already sent for this thread. */
   token_version: number;
   created_at: string;
@@ -232,7 +233,7 @@ async function assertUnderLimit(admin: SupabaseClient, storeId: string, email: s
  */
 export async function createThread(
   admin: SupabaseClient,
-  input: { stall: ChatStall; item: ChatItem | null; name: string; email: string }
+  input: { stall: ChatStall; item: ChatItem | null; name: string; email: string; buyerUserId?: string }
 ): Promise<ThreadRow> {
   const { count } = await admin
     .from("stall_threads")
@@ -251,6 +252,7 @@ export async function createThread(
       item_title: input.item?.title ?? null,
       buyer_name: input.name,
       buyer_email: input.email,
+      ...(input.buyerUserId ? { buyer_user_id: input.buyerUserId } : {}),
     })
     .select("*")
     .single();

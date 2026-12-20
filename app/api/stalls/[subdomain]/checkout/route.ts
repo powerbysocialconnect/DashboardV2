@@ -29,6 +29,7 @@ import {
   resolveShippingCaps,
   type ShippingCapOverride,
 } from "@/lib/stalls/shipping";
+import { getStallBuyer } from "@/lib/stalls/buyer";
 
 interface CheckoutItemInput {
   productId: string;
@@ -330,6 +331,10 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
     buyerProtectionOn
   );
 
+  // A signed-in buyer gets their email filled in and the order saved to them. Guests are untouched, and a
+  // problem looking this up never stops a sale.
+  const buyer = await getStallBuyer(admin, req, store.id).catch(() => null);
+
   const buyerAccessToken = generateBuyerAccessToken();
   const now = new Date().toISOString();
 
@@ -353,6 +358,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
         image_url: l.imageUrl,
       })),
       is_stall_order: true,
+      ...(buyer ? { buyer_user_id: buyer.userId } : {}),
       buyer_protection_fee_minor: totals.buyerProtectionPence,
       seller_payout_minor: totals.sellerReceivesPence,
       buyer_country: buyerCountry,
@@ -447,7 +453,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
     mode: "payment",
     expires_at: checkoutExpiresAt,
     line_items: lineItems,
-    ...(body.buyerEmail ? { customer_email: body.buyerEmail.trim() } : {}),
+    ...(buyer || body.buyerEmail ? { customer_email: buyer?.email ?? body.buyerEmail!.trim() } : {}),
     // Should-Fix (e): Require billing address on digital orders so webhook can verify billing country.
     ...(hasDigital ? { billing_address_collection: "required" as const } : {}),
     ...(hasPhysical

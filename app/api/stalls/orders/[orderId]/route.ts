@@ -5,6 +5,8 @@ import {
   releaseStallOrderPayout,
   verifyOrderBuyerToken,
 } from "@/lib/stalls/money";
+import { buyerOwnsOrder } from "@/lib/stalls/buyerOrders";
+import { sameOrigin } from "@/lib/stalls/buyerTokens";
 import { checkStallRateLimit, extractClientIp } from "@/lib/stalls/rateLimit";
 
 async function lookupPublicStallForOrder(admin: ReturnType<typeof createAdminClient>, orderId: string) {
@@ -41,8 +43,10 @@ async function loadBuyerOrder(req: NextRequest, orderId: string, token: string |
     };
   }
 
-  const tokenOk = await verifyOrderBuyerToken(admin, orderId, token);
-  if (!tokenOk) {
+  // The private link, or the signed-in buyer this order is saved to.
+  const allowedIn =
+    (await verifyOrderBuyerToken(admin, orderId, token)) || (await buyerOwnsOrder(admin, req, orderId));
+  if (!allowedIn) {
     const stall = await lookupPublicStallForOrder(admin, orderId);
     return {
       error: NextResponse.json(
@@ -182,6 +186,10 @@ export async function POST(req: NextRequest, props: { params: Promise<{ orderId:
     reason?: string;
   };
 
+  // Without the private link the sign-in cookie decides, so the request must come from our own page.
+  if (!body.token && !sameOrigin(req)) {
+    return NextResponse.json({ error: "Please try again from your order page." }, { status: 403 });
+  }
   const loaded = await loadBuyerOrder(req, orderId, body.token ?? null);
   if ("error" in loaded) return loaded.error;
   const { admin, order, store } = loaded;

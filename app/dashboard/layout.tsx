@@ -143,6 +143,16 @@ export default function DashboardLayout({
       setSites(target.mode === "owner" ? target.sites ?? [] : []);
 
       if (!stores || stores.length === 0) {
+        // Someone who made an account to buy is not a seller without a stall: send them to their buying.
+        if (!isStallPath(pathname)) {
+          const me = await fetch("/api/stalls/buyer/me", { cache: "no-store" })
+            .then((res) => (res.ok ? res.json() : null))
+            .catch(() => null);
+          if (me?.buyerOnly) {
+            window.location.replace("/buying");
+            return;
+          }
+        }
         setHasVisionForm(Boolean(visionForms?.length));
         setNoStore(true);
         setLoading(false);

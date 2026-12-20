@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { CheckCircle2, ShieldCheck, Truck, AlertTriangle, Link2Off, Download } from "lucide-react";
 import { StallSheet } from "@/components/stalls/StallSheet";
+import { SaveOrderToAccount } from "@/components/stalls/chat/SaveOrderToAccount";
 import { formatStallMoney, type StallCurrency } from "@/lib/stalls/currencies";
 import { BUYER_PROTECTION_LEGAL_NOTE } from "@/lib/stalls/pricing";
 import "@/components/stalls/stall-dashboard.css";
@@ -53,7 +54,8 @@ function statusPill(order: BuyerOrderData["order"]) {
   return { label: "Paid · Payment held", tone: "" };
 }
 
-export default function BuyerStallOrderPage() {
+/** `embedded` is the same order inside the buyer account, which has its own header. */
+export default function BuyerStallOrderPage({ embedded = false }: { embedded?: boolean }) {
   const params = useParams<{ orderId: string }>();
   const searchParams = useSearchParams();
   const orderId = params?.orderId || "";
@@ -147,7 +149,8 @@ export default function BuyerStallOrderPage() {
   const hasBp = (order?.buyerProtectionFeeMinor ?? 0) > 0;
 
   return (
-    <div className="pc-sd-wrap is-bare" style={{ minHeight: "100dvh", background: "#f7f6f4" }}>
+    <div className="pc-sd-wrap is-bare" style={embedded ? undefined : { minHeight: "100dvh", background: "#f7f6f4" }}>
+      {embedded ? null : (
       <header
         style={{
           background: "#ffffff",
@@ -180,8 +183,9 @@ export default function BuyerStallOrderPage() {
           </Link>
         ) : null}
       </header>
+      )}
 
-      <main style={{ maxWidth: 680, margin: "0 auto", padding: "24px 16px 64px" }}>
+      <div style={embedded ? undefined : { maxWidth: 680, margin: "0 auto", padding: "24px 16px 64px" }}>
         {loading ? (
           <section className="pc-sd-card" style={{ textAlign: "center", padding: "36px 20px" }}>
             <p className="pc-sd-hint" style={{ margin: 0 }}>
@@ -471,6 +475,10 @@ export default function BuyerStallOrderPage() {
                     </>
                   )}
                 </section>
+
+                {token ? (
+                  <SaveOrderToAccount orderId={order.id} token={token} subdomain={stallInfo?.subdomain} />
+                ) : null}
               </div>
             ) : null}
           </>
@@ -531,7 +539,7 @@ export default function BuyerStallOrderPage() {
             </button>
           </div>
         </StallSheet>
-      </main>
+      </div>
     </div>
   );
 }

@@ -21,23 +21,31 @@ function RegisterForm() {
   useEffect(() => {
     let cancelled = false;
     async function check() {
-      const supabase = createClient();
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) {
-        if (!cancelled) setChecking(false);
-        return;
+      let redirecting = false;
+      try {
+        const supabase = createClient();
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+        if (user) {
+          const { data: profile } = await supabase.from("profiles").select("is_admin").eq("id", user.id).single();
+          const destination = resolveRegisterRedirect({
+            signedIn: true,
+            isAdmin: Boolean(profile?.is_admin),
+            plan: stallPlan,
+            theme: themeCode,
+            next: new URLSearchParams(window.location.search).get("next"),
+          });
+          if (destination) {
+            redirecting = true;
+            router.replace(destination);
+          }
+        }
+      } catch {
+        // A failed session check must not leave the page blank: fall through and show the form.
+      } finally {
+        if (!redirecting && !cancelled) setChecking(false);
       }
-      const { data: profile } = await supabase.from("profiles").select("is_admin").eq("id", user.id).single();
-      const destination = resolveRegisterRedirect({
-        signedIn: true,
-        isAdmin: Boolean(profile?.is_admin),
-        plan: stallPlan,
-        theme: themeCode,
-        next: new URLSearchParams(window.location.search).get("next"),
-      });
-      if (destination) router.replace(destination);
     }
     check();
     return () => {

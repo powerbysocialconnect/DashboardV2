@@ -56,9 +56,8 @@ export function DemoStallShell({
 
   const active = themes.find((t) => t.code === current);
   // A plain link, not a Next link: the demo is proxied from the dashboard host, so the register page is a full load.
-  const dashboardOrigin = stallDashboardOrigin();
-  const onDashboardHost = typeof window !== "undefined" && window.location.host === new URL(dashboardOrigin).host;
-  const ctaHref = stallRegisterHref({ plan: "basic", theme: current, origin: onDashboardHost ? "" : dashboardOrigin });
+  // Always the absolute dashboard origin (from config, not window), so the server and client render the same href.
+  const ctaHref = stallRegisterHref({ plan: "basic", theme: current, origin: stallDashboardOrigin() });
   // One column per plan. The list arrives in plan order, so a new theme lands in the right column by itself.
   const groups = [...new Set(themes.map((t) => t.tierLabel))].map((label) => ({
     label,

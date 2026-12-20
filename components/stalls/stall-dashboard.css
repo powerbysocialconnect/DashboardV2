@@ -375,7 +375,7 @@
 /* Typing fields: the box itself shows focus (border + soft ring), never an outline around the label. */
 .pc-sd-wrap .pc-sd-field :is(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]), select, textarea):focus,
 .pc-sd-wrap .pc-sd-link-input:focus-within {
-  outline: none;
+  outline: 2px solid transparent;
   border-color: #3558c8;
   box-shadow: 0 0 0 3px rgba(53, 88, 200, 0.16);
 }

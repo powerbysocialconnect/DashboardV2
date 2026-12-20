@@ -388,7 +388,7 @@ export function StallButtonTierPicker({
               <span className="block text-xs font-semibold text-[#171715]">Mochi Cat buttons</span>
               <span className="block text-[11px] text-[#5F5B54]">
                 {proUnlocked
-                  ? "Rounded cat-ear action buttons across your stall."
+                  ? "Cat-ear action buttons across your stall."
                   : "Tap to preview on your stall (Pro only, not saved)."}
               </span>
             </div>

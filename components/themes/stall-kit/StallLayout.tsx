@@ -168,6 +168,8 @@ function StallInner({ preset, look, props }: StallInnerProps) {
     cartMascot: preset.cartMascot,
     headerNav: preset.headerNav,
     allInCart: preset.allInCart,
+    exactPrices: preset.exactPrices,
+    sidebarCategories: preset.sidebarCategories,
     lookbook: preset.lookbook,
     postage:
       preset.lookbook || preset.allInCart

@@ -145,7 +145,8 @@ export function StallPrice({
   was?: number | null;
   digital?: boolean;
 }) {
-  const { stall, lookbook } = useStall();
+  const { stall, lookbook, exactPrices } = useStall();
+  const fmt = exactPrices ? formatStallMoney : formatCompactStallMoney;
   const currency = normalizeStallCurrency(stall?.currency);
   const { allInPence, itemPence } = stallHeadlinePrice(price, currency);
   const wasAllInPence = was && was > price ? stallHeadlinePrice(was, currency).allInPence : null;
@@ -187,13 +188,13 @@ export function StallPrice({
   return (
     <div className="pc-stall-price-stack">
       <p>
-        <span className="pc-stall-price">{formatCompactStallMoney(allInPence, currency)}</span>
+        <span className="pc-stall-price">{fmt(allInPence, currency)}</span>
         {wasAllInPence ? (
           <>
             {" "}
             <span className="pc-stall-was-price">
               <span className="sr-only">was </span>
-              {formatCompactStallMoney(wasAllInPence, currency)}
+              {fmt(wasAllInPence, currency)}
             </span>
           </>
         ) : null}{" "}
@@ -201,13 +202,13 @@ export function StallPrice({
       </p>
       <p className="pc-stall-price-split">
         <span>
-          {formatCompactStallMoney(itemPence, currency)} item
+          {fmt(itemPence, currency)} item
           {was && was > price ? (
             <>
               {" "}
               <span className="pc-stall-was-price">
                 <span className="sr-only">item price was </span>
-                {formatCompactStallMoney(poundsToPence(was), currency)}
+                {fmt(poundsToPence(was), currency)}
               </span>
             </>
           ) : null}

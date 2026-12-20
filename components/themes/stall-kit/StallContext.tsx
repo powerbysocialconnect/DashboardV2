@@ -25,8 +25,12 @@ export interface StallContextValue {
   cartMascot?: string;
   /** Optional desktop masthead navigation (Items dropdown + Share stall link). */
   headerNav?: boolean;
-  /** Optional: show consistent all-in item price (incl. Buyer Protection) per cart row. */
+  /** Optional: show plain item prices in cart rows with the one-time 50p per-order fee note. */
   allInCart?: boolean;
+  /** Optional: always format prices with two decimal places. */
+  exactPrices?: boolean;
+  /** Optional: render a desktop CATEGORIES list below the seller card in the left column. */
+  sidebarCategories?: boolean;
   /** The editorial layout, see StallThemePresetOptions.lookbook. */
   lookbook?: boolean;
   /** Lookbook only: the seller's postage services and the buyer's choice, shared by item page and cart. */

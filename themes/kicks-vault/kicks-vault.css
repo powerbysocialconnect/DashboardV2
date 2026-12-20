@@ -36,9 +36,9 @@
 
 .pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-mast-brand {
   font-family: var(--kv-head);
-  font-weight: 900;
+  font-weight: 400;
   font-size: 22px;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.03em;
   text-transform: uppercase;
   color: var(--kv-ink);
   min-height: 44px;
@@ -183,11 +183,11 @@
 .pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-hero-type strong {
   order: 2;
   font-family: var(--kv-head);
-  font-weight: 900;
+  font-weight: 400;
   font-style: normal;
   font-size: 64px;
-  line-height: 0.94;
-  letter-spacing: 0.01em;
+  line-height: 0.96;
+  letter-spacing: 0.025em;
   text-transform: uppercase;
   color: var(--kv-on-dark);
 }
@@ -243,9 +243,17 @@
 
   .pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-main:has(.pc-stall-profile) .pc-stall-profile {
     grid-column: 1;
-    grid-row: 3 / span 2;
-    position: sticky;
-    top: 20px;
+    grid-row: 3;
+    position: static;
+  }
+
+  .pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-main:has(.pc-stall-profile) .pc-stall-side-cats {
+    display: flex;
+    flex-direction: column;
+    grid-column: 1;
+    grid-row: 4;
+    align-self: start;
+    padding-top: 4px;
   }
 
   .pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-main:has(.pc-stall-profile) .pc-stall-actions {
@@ -287,12 +295,52 @@
   background: var(--kv-ink);
 }
 
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-side-cats {
+  display: none;
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-side-cats-title {
+  margin: 0 0 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--kv-line);
+  font-family: var(--kv-body);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--kv-muted);
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-side-cat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 2px;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--kv-line) 75%, transparent);
+  font-family: var(--kv-body);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--kv-ink);
+  cursor: pointer;
+  text-align: left;
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-side-cat:hover,
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-side-cat.is-active {
+  font-weight: 700;
+  color: var(--kv-accent);
+}
+
 .pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-profile h1 {
   font-family: var(--kv-head);
-  font-weight: 900;
+  font-weight: 400;
   font-size: 26px;
-  line-height: 1.04;
-  letter-spacing: 0.01em;
+  line-height: 1.06;
+  letter-spacing: 0.03em;
   text-transform: uppercase;
 }
 
@@ -382,10 +430,10 @@
 
 .pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-feature-copy h2 {
   font-family: var(--kv-head);
-  font-weight: 900;
+  font-weight: 400;
   font-size: 36px;
-  line-height: 1;
-  letter-spacing: 0.01em;
+  line-height: 1.04;
+  letter-spacing: 0.025em;
   text-transform: uppercase;
   color: var(--kv-ink);
 }
@@ -394,9 +442,9 @@
 
 .pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-list-heading h2 {
   font-family: var(--kv-head);
-  font-weight: 900;
+  font-weight: 400;
   font-size: 36px;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.025em;
   text-transform: uppercase;
   color: var(--kv-ink);
 }
@@ -430,8 +478,8 @@
 .pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-card h3 {
   font-family: var(--kv-head);
   font-size: 18px;
-  font-weight: 900;
-  letter-spacing: 0.01em;
+  font-weight: 400;
+  letter-spacing: 0.03em;
   text-transform: uppercase;
   color: var(--kv-ink);
   margin-top: 10px;
@@ -455,9 +503,9 @@
 
 .pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-sharing h2 {
   font-family: var(--kv-head);
-  font-weight: 900;
+  font-weight: 400;
   font-size: 28px;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.03em;
   text-transform: uppercase;
   color: var(--kv-on-dark);
 }
@@ -504,9 +552,17 @@
 
 .pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-details h1 {
   font-family: var(--kv-head);
-  font-weight: 900;
+  font-weight: 400;
   font-size: 38px;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+}
+
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-reviews-head h2,
+.pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-more h2 {
+  font-family: var(--kv-head);
+  font-weight: 400;
+  letter-spacing: 0.03em;
   text-transform: uppercase;
 }
 
@@ -541,8 +597,9 @@
 
 .pc-stall-root[data-stall-theme="kicks-vault"] .pc-stall-drawer-header h1 {
   font-family: var(--kv-head);
-  font-weight: 900;
+  font-weight: 400;
   font-size: 32px;
+  letter-spacing: 0.03em;
   text-transform: uppercase;
   color: var(--kv-ink);
 }

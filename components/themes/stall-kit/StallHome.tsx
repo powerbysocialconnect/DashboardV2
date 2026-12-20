@@ -79,7 +79,7 @@ interface CardItem {
 }
 
 export function StallHome({ preset, items, sec, order, pick, link, itemHref, sampleHref }: StallHomeProps) {
-  const { look, stall, name, location, isPreview, isSample, reportLabel, sectionStyle, lookbook, headerNav } = useStall();
+  const { look, stall, name, location, isPreview, isSample, reportLabel, sectionStyle, lookbook, headerNav, sidebarCategories } = useStall();
   const { sample } = preset;
   const icons = look.iconSet;
   const [category, setCategory] = useState("All");
@@ -342,6 +342,32 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
           </div>
           <StallContactSheet mode={messaging ? "message" : null} onClose={() => setMessaging(false)} />
         </section>
+        {sidebarCategories ? (
+          <nav className="pc-stall-side-cats" aria-label="Categories">
+            <p className="pc-stall-side-cats-title">Categories</p>
+            {["All", ...categories].map((cat) => {
+              const label = cat === "All" ? "All pairs" : cat;
+              const active = activeCategory === cat;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  className={active ? "pc-stall-side-cat is-active" : "pc-stall-side-cat"}
+                  onClick={() => {
+                    setCategory(cat);
+                    const el = document.querySelector('[data-pc-section="catalog"]');
+                    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+                  }}
+                >
+                  <span>{label}</span>
+                  <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M3 8h10M9 4l4 4-4 4" />
+                  </svg>
+                </button>
+              );
+            })}
+          </nav>
+        ) : null}
       </div>
     );
   }

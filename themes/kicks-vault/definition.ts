@@ -12,6 +12,8 @@ export const KICKS_VAULT_PRESET: StallThemePresetOptions = {
   pricePence: 0,
   headerNav: true,
   allInCart: true,
+  exactPrices: true,
+  sidebarCategories: true,
   look: {
     headingFont: "Impact",
     bodyFont: "Segoe UI",

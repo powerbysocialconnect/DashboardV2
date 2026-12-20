@@ -111,7 +111,9 @@ export function RoseReverieItemPage({
   const postageLabel = activeService.serviceName.toLowerCase();
   const minPostageMinor = Math.min(...serviceOptions.map((s) => s.priceMinor));
   const categoryLabel =
-    item.category.toLowerCase() === "dresses" ? "Dresses & sets" : item.category || "Occasionwear";
+    item.category.toLowerCase() === "dresses"
+      ? "Dresses & sets"
+      : item.category || (isSample ? "Occasionwear" : "Item");
 
   function handleAddToCart() {
     if (isSold) return;
@@ -205,22 +207,24 @@ export function RoseReverieItemPage({
             <hr className="rr-divider" />
 
             <div className="rr-select-row">
-              <label className="rr-field">
-                <span className="rr-field-label">Size</span>
-                <div className="rr-select-wrap">
-                  <select
-                    value={selectedSize}
-                    onChange={(e) => setSelectedSize(e.target.value)}
-                    aria-label="Size"
-                  >
-                    {sizes.map((s) => (
-                      <option key={s} value={s}>
-                        {s}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </label>
+              {sizes.length > 0 ? (
+                <label className="rr-field">
+                  <span className="rr-field-label">Size</span>
+                  <div className="rr-select-wrap">
+                    <select
+                      value={selectedSize}
+                      onChange={(e) => setSelectedSize(e.target.value)}
+                      aria-label="Size"
+                    >
+                      {sizes.map((s) => (
+                        <option key={s} value={s}>
+                          {s}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </label>
+              ) : null}
 
               {colours.length > 0 ? (
                 <label className="rr-field">
@@ -289,13 +293,15 @@ export function RoseReverieItemPage({
             </button>
 
             <div className="rr-secondary-actions">
-              <button
-                type="button"
-                className="rr-btn rr-btn-outline"
-                onClick={() => setContactMode("offer")}
-              >
-                Make an offer
-              </button>
+              {!isSold ? (
+                <button
+                  type="button"
+                  className="rr-btn rr-btn-outline"
+                  onClick={() => setContactMode("offer")}
+                >
+                  Make an offer
+                </button>
+              ) : null}
               <button
                 type="button"
                 className="rr-btn rr-btn-outline"

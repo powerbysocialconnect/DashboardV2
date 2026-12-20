@@ -260,20 +260,29 @@ if (announcementSection) {
   for (const f of announcementSection.fields) {
     if (f.key === "text") {
       f.defaultValue = "Occasionwear from Maia's wardrobe";
-      f.liveValue = "Occasionwear from Maia's wardrobe";
+      f.liveValue = "Welcome to our stall";
     }
   }
 }
 
 const profileSection = roseReverieTheme.editableSections?.find((s) => s.id === "profile");
 if (profileSection) {
+  for (const f of profileSection.fields) {
+    if (f.key === "heroTitle") {
+      f.defaultValue = "Dressed for\nthe moment.";
+      f.liveValue = "The collection";
+    } else if (f.key === "heroSubtitle") {
+      f.defaultValue = "The occasion edit";
+      f.liveValue = "Browse all items";
+    }
+  }
   profileSection.fields.push(
     {
       key: "sellerName",
       label: "Seller name",
       type: "text",
       defaultValue: "Maia",
-      liveValue: "Maia",
+      liveValue: "",
     },
     {
       key: "polaroidOneImage",
@@ -294,9 +303,18 @@ if (profileSection) {
       label: "Category strip under hero",
       type: "text",
       defaultValue: "Dresses / Tailoring / Accessories",
-      liveValue: "Dresses / Tailoring / Accessories",
+      liveValue: "",
     }
   );
+}
+
+const catalogSection = roseReverieTheme.editableSections?.find((s) => s.id === "catalog");
+if (catalogSection) {
+  for (const f of catalogSection.fields) {
+    if (f.key === "heading") {
+      f.liveValue = "All items";
+    }
+  }
 }
 
 const pinnedSection = roseReverieTheme.editableSections?.find((s) => s.id === "pinned_item");
@@ -322,9 +340,9 @@ if (roseReverieTheme.editableSections) {
     defaultEnabled: true,
     reorderable: true,
     fields: [
-      { key: "eyebrow", label: "Eyebrow", type: "text" as const, defaultValue: "The dressing room", liveValue: "The dressing room" },
-      { key: "heading", label: "Heading", type: "text" as const, defaultValue: "A little more rose", liveValue: "A little more rose" },
-      { key: "buttonLabel", label: "Button label", type: "text" as const, defaultValue: "Explore items", liveValue: "Explore items" },
+      { key: "eyebrow", label: "Eyebrow", type: "text" as const, defaultValue: "The dressing room", liveValue: "" },
+      { key: "heading", label: "Heading", type: "text" as const, defaultValue: "A little more rose", liveValue: "Browse all items" },
+      { key: "buttonLabel", label: "Button label", type: "text" as const, defaultValue: "Explore items", liveValue: "Browse items" },
       { key: "buttonUrl", label: "Button link", type: "url" as const, defaultValue: "#catalog" },
       {
         key: "image",

@@ -14,6 +14,7 @@ import type { StallThemePresetOptions } from "@/components/themes/stall-kit/Stal
 import { RoseReverieHeader } from "./RoseReverieHeader";
 
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+const hasKey = (rec: SectionRecord, key: string) => Object.prototype.hasOwnProperty.call(rec, key);
 
 interface HomeCard {
   key: string;
@@ -85,28 +86,55 @@ export function RoseReverieHome({
   const address = `https://${link}`;
   const announcementSec = sec("announcement_bar");
   const announcementEnabled = announcementSec.enabled !== false;
-  const announcementText =
-    str(announcementSec.text) || "Occasionwear from Maia's wardrobe";
+  const announcementText = hasKey(announcementSec, "text")
+    ? str(announcementSec.text)
+    : isSample
+      ? "Occasionwear from Maia's wardrobe"
+      : "Welcome to our stall";
 
   const profileSec = sec("profile");
-  const sellerName =
-    pick(profileSec.sellerName, "Maia", stall ? "" : "Maia") || name;
-  const heroEyebrow = str(profileSec.heroSubtitle) || sample.heroSubtitle;
-  const rawHeroTitle = str(profileSec.heroTitle) || sample.heroTitle;
+  const sellerName = hasKey(profileSec, "sellerName")
+    ? str(profileSec.sellerName) || name
+    : isSample
+      ? "Maia"
+      : name;
+  const heroEyebrow = hasKey(profileSec, "heroSubtitle")
+    ? str(profileSec.heroSubtitle)
+    : isSample
+      ? sample.heroSubtitle
+      : "Browse all items";
+  const rawHeroTitle = hasKey(profileSec, "heroTitle")
+    ? str(profileSec.heroTitle)
+    : isSample
+      ? sample.heroTitle
+      : "The collection";
   const heroLines = rawHeroTitle.split(/\r?\n/).filter(Boolean);
-  const heroFirst = heroLines[0] ?? "Dressed for";
-  const heroSecond = heroLines.slice(1).join(" ") || "the moment.";
+  const heroFirst = heroLines[0] ?? "";
+  const heroSecond = heroLines.slice(1).join(" ");
   const bannerImage = str(profileSec.bannerImage) || sample.bannerImage;
-  const polaroidOne =
-    str(profileSec.polaroidOneImage) || "/themes/rose-reverie/hero/campaign-print.webp";
-  const polaroidTwo =
-    str(profileSec.polaroidTwoImage) || "/themes/rose-reverie/hero/accessory-print.webp";
-  const categoryStripText =
-    str(profileSec.categoryStrip) || "Dresses / Tailoring / Accessories";
-  const bio = pick(profileSec.bio, sample.bio, stall?.bio);
+  const polaroidOne = hasKey(profileSec, "polaroidOneImage")
+    ? str(profileSec.polaroidOneImage)
+    : "/themes/rose-reverie/hero/campaign-print.webp";
+  const polaroidTwo = hasKey(profileSec, "polaroidTwoImage")
+    ? str(profileSec.polaroidTwoImage)
+    : "/themes/rose-reverie/hero/accessory-print.webp";
+  const categoryStripText = hasKey(profileSec, "categoryStrip")
+    ? str(profileSec.categoryStrip)
+    : isSample
+      ? "Dresses / Tailoring / Accessories"
+      : "";
+  const bio = hasKey(profileSec, "bio")
+    ? str(profileSec.bio)
+    : isSample
+      ? sample.bio
+      : str(stall?.bio);
 
   const catalogSec = sec("catalog");
-  const catalogHeading = pick(catalogSec.heading, sample.catalogHeading);
+  const catalogHeading = hasKey(catalogSec, "heading")
+    ? str(catalogSec.heading)
+    : isSample
+      ? sample.catalogHeading
+      : "All items";
   const ownRows = catalogSec.items;
   const sampleRows = (Array.isArray(ownRows) ? ownRows : sample.items) as Array<Record<string, unknown>>;
   const allCards: HomeCard[] = isSample
@@ -186,15 +214,29 @@ export function RoseReverieHome({
 
   const promoSec = sec("promo_banner");
   const promoEnabled = promoSec.enabled !== false;
-  const promoEyebrow = str(promoSec.eyebrow) || "The dressing room";
-  const promoHeading = str(promoSec.heading) || "A little more rose";
-  const promoButton = str(promoSec.buttonLabel) || "Explore items";
+  const promoEyebrow = hasKey(promoSec, "eyebrow")
+    ? str(promoSec.eyebrow)
+    : isSample
+      ? "The dressing room"
+      : "";
+  const promoHeading = hasKey(promoSec, "heading")
+    ? str(promoSec.heading)
+    : isSample
+      ? "A little more rose"
+      : "Browse all items";
+  const promoButton = hasKey(promoSec, "buttonLabel")
+    ? str(promoSec.buttonLabel)
+    : isSample
+      ? "Explore items"
+      : "Browse items";
   const promoImage =
     str(promoSec.image) || "/themes/rose-reverie/banners/dressing-room.webp";
 
   const shareSec = sec("share_stall");
   const shareEnabled = shareSec.enabled !== false;
-  const shareHeading = str(shareSec.heading) || "Share this stall";
+  const shareHeading = hasKey(shareSec, "heading")
+    ? str(shareSec.heading)
+    : "Share this stall";
   const shareQr = isSample ? str(shareSec.qrImage) || sample.qrImage : undefined;
 
   async function copyLink(place: string) {
@@ -234,11 +276,13 @@ export function RoseReverieHome({
         data-editor-section={isPreview ? "profile" : undefined}
       >
         <div className="rr-hero-copy">
-          <span className="rr-eyebrow">{heroEyebrow}</span>
-          <h1 className="rr-hero-title">
-            <span className="rr-hero-line">{heroFirst}</span>
-            <em className="rr-hero-italic">{heroSecond}</em>
-          </h1>
+          {heroEyebrow ? <span className="rr-eyebrow">{heroEyebrow}</span> : null}
+          {heroFirst || heroSecond ? (
+            <h1 className="rr-hero-title">
+              {heroFirst ? <span className="rr-hero-line">{heroFirst}</span> : null}
+              {heroSecond ? <em className="rr-hero-italic">{heroSecond}</em> : null}
+            </h1>
+          ) : null}
           <a href="#rr-catalog" className="rr-btn rr-btn-primary">
             Browse the stall
           </a>
@@ -260,24 +304,26 @@ export function RoseReverieHome({
       </section>
 
       {/* ─── Category Strip ───────────────────────────────────────────────── */}
-      <div className="rr-category-strip" aria-label="Categories">
-        {navCategories.map((cat, idx) => (
-          <React.Fragment key={cat}>
-            {idx > 0 ? <span className="rr-cat-sep" aria-hidden="true">/</span> : null}
-            <button
-              type="button"
-              className="rr-cat-strip-btn"
-              onClick={() => {
-                setActiveCategory(cat);
-                const el = document.getElementById("rr-catalog");
-                if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-              }}
-            >
-              {cat}
-            </button>
-          </React.Fragment>
-        ))}
-      </div>
+      {navCategories.length > 0 ? (
+        <div className="rr-category-strip" aria-label="Categories">
+          {navCategories.map((cat, idx) => (
+            <React.Fragment key={cat}>
+              {idx > 0 ? <span className="rr-cat-sep" aria-hidden="true">/</span> : null}
+              <button
+                type="button"
+                className="rr-cat-strip-btn"
+                onClick={() => {
+                  setActiveCategory(cat);
+                  const el = document.getElementById("rr-catalog");
+                  if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+                }}
+              >
+                {cat}
+              </button>
+            </React.Fragment>
+          ))}
+        </div>
+      ) : null}
 
       {/* ─── Seller Strip ─────────────────────────────────────────────────── */}
       <section id="rr-seller" className="rr-seller-strip" style={sectionStyle("profile")}>

@@ -69,7 +69,7 @@ export function RoseReverieHeader({
     };
   }, [browseOpen]);
 
-  const navCategories = categories.length > 0 ? categories : ["Dresses", "Tailoring", "Accessories"];
+  const navCategories = categories;
 
   function pickCategory(cat: string) {
     onSelectCategory(cat);
@@ -177,7 +177,7 @@ export function RoseReverieHeader({
                   className={`rr-nav-item${activeCategory === "All" ? " is-active" : ""}`}
                   onClick={() => pickCategory("All")}
                 >
-                  New in
+                  All items
                 </button>
                 {navCategories.map((cat, idx) => (
                   <button
@@ -236,7 +236,7 @@ export function RoseReverieHeader({
               Home
             </a>
             <button type="button" className="rr-mobile-link" onClick={() => pickCategory("All")}>
-              New in
+              All items
             </button>
             {navCategories.map((cat) => (
               <button key={cat} type="button" className="rr-mobile-link" onClick={() => pickCategory(cat)}>

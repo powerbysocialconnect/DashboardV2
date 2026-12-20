@@ -45,6 +45,10 @@ export async function POST(request: NextRequest) {
     const name = typedName || buyer.name.slice(0, 60);
     if (!name) return reply({ error: "Enter your name.", code: "name" }, 400);
     if (containsLink(name)) return refuse("Links are not allowed in your name.");
+    // Kept for next time, so a buyer is not asked again. A saved name is never replaced.
+    if (typedName && !buyer.name) {
+      await admin.from("profiles").update({ full_name: typedName }).eq("id", buyer.userId);
+    }
     if (await emailLimited(admin, email, 8)) return refuse("Too many messages from this email address. Please try again later.", 429);
     if (stall.blocked) return refuse("This stall is not taking messages right now.", 409);
     if (await stallLimited(admin, stall.id, "contact", 120)) {

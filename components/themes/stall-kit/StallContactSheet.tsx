@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useStorefront } from "@/components/themes/shared/ThemeFrame";
 import { ChatSheet } from "@/components/stalls/chat/ChatSheet";
-import { BuyerSignIn, fetchBuyer, type SignedInBuyer } from "@/components/stalls/chat/BuyerSignIn";
+import { BuyerSignIn, fetchBuyer, onStallOwnHost, type SignedInBuyer } from "@/components/stalls/chat/BuyerSignIn";
 import { OfferFields } from "@/components/stalls/chat/ChatThreadView";
 import { MESSAGE_MAX_CHARS, offerProblem, parseOfferPence } from "@/lib/stalls/messageRules";
 import { poundsToPence } from "@/lib/stalls/pricing";
@@ -187,7 +187,8 @@ export function StallContactSheet({
             <p className="pc-chat-hint">
               Sending as {buyer.email}.{" "}
               <button type="button" className="pc-chat-btn" onClick={() => void notYou()}>
-                Not you?
+                {/* A buyer only exists after a fetch in the browser, so window is there. */}
+                {onStallOwnHost() ? "Sign out everywhere" : "Not you?"}
               </button>
             </p>
           ) : null}

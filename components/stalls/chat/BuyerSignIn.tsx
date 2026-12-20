@@ -16,6 +16,13 @@ export async function fetchBuyer(subdomain?: string): Promise<SignedInBuyer | nu
   return res?.ok ? ((await res.json()).buyer ?? null) : null;
 }
 
+/** A stall on its own domain, which cannot see the pixeocommerce.com sign-in. Browser only. */
+export function onStallOwnHost() {
+  const host = window.location.host;
+  const root = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "pixeocommerce.com";
+  return !isPlatformDomainHost(host, root) && !isLocalDevHost(host) && !host.endsWith(".vercel.app");
+}
+
 const LOOKS = {
   chat: {
     field: "pc-chat-field",
@@ -66,11 +73,7 @@ export function BuyerSignIn({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    const host = window.location.host;
-    const root = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "pixeocommerce.com";
-    setOwnHost(!isPlatformDomainHost(host, root) && !isLocalDevHost(host) && !host.endsWith(".vercel.app"));
-  }, []);
+  useEffect(() => setOwnHost(onStallOwnHost()), []);
 
   const returnTo = () => next || `${window.location.pathname}${window.location.search}`;
 

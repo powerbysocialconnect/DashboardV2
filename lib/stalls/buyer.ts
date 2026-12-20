@@ -79,6 +79,8 @@ export async function sessionBuyer(
   if (!user?.email) return null;
   const { sessionId, methods } = sessionClaims(session.access_token);
   if (!sessionId || !provesEmail(methods)) return null;
+  // Without an emailed code, only Google's own word for this address counts, on every request.
+  if (!methods.includes("otp") && !googleProves(user)) return null;
   const email = user.email.toLowerCase();
   const { data } = await admin.from("stall_buyer_accounts").select("proven_email").eq("user_id", user.id).maybeSingle();
   if (data?.proven_email !== email) {

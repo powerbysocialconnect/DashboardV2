@@ -12,6 +12,7 @@ import { StallReportSheet } from "@/components/themes/stall-kit/StallReportSheet
 import type { SectionRecord } from "@/components/themes/stall-kit/StallHome";
 import type { StallThemePresetOptions } from "@/components/themes/stall-kit/StallThemeDefinition";
 import { RoseReverieHeader } from "./RoseReverieHeader";
+import { resolveRoseChromeCopy } from "./copy";
 
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 const hasKey = (rec: SectionRecord, key: string) => Object.prototype.hasOwnProperty.call(rec, key);
@@ -86,18 +87,7 @@ export function RoseReverieHome({
   const address = `https://${link}`;
   const announcementSec = sec("announcement_bar");
   const announcementEnabled = announcementSec.enabled !== false;
-  const announcementText = hasKey(announcementSec, "text")
-    ? str(announcementSec.text)
-    : isSample
-      ? "Occasionwear from Maia's wardrobe"
-      : "Welcome to our stall";
-
   const profileSec = sec("profile");
-  const sellerName = hasKey(profileSec, "sellerName")
-    ? str(profileSec.sellerName) || name
-    : isSample
-      ? "Maia"
-      : name;
   const heroEyebrow = hasKey(profileSec, "heroSubtitle")
     ? str(profileSec.heroSubtitle)
     : isSample
@@ -118,11 +108,6 @@ export function RoseReverieHome({
   const polaroidTwo = hasKey(profileSec, "polaroidTwoImage")
     ? str(profileSec.polaroidTwoImage)
     : "/themes/rose-reverie/hero/accessory-print.webp";
-  const categoryStripText = hasKey(profileSec, "categoryStrip")
-    ? str(profileSec.categoryStrip)
-    : isSample
-      ? "Dresses / Tailoring / Accessories"
-      : "";
   const bio = hasKey(profileSec, "bio")
     ? str(profileSec.bio)
     : isSample
@@ -162,12 +147,13 @@ export function RoseReverieHome({
       }));
 
   const categories = [...new Set(allCards.map((c) => c.category).filter(Boolean))];
-  const stripCategories = categoryStripText
-    .split("/")
-    .map((s) => s.trim())
-    .filter(Boolean);
-  const navCategories =
-    stripCategories.length > 0 ? stripCategories : categories;
+  const { announcementText, sellerName, navCategories } = resolveRoseChromeCopy({
+    announcementSec,
+    profileSec,
+    isSample,
+    stallName: name,
+    itemCategories: categories,
+  });
 
   const trimmedQuery = searchQuery.trim().toLowerCase();
   const shownCards = allCards.filter((c) => {
@@ -485,14 +471,16 @@ export function RoseReverieHome({
                 <div className="rr-promo">
                   <img src={promoImage} alt={promoHeading} className="rr-promo-bg" />
                   <div className="rr-promo-card">
-                    <span className="rr-eyebrow">{promoEyebrow}</span>
-                    <h2 className="rr-promo-title">{promoHeading}</h2>
-                    <a
-                      href={str(promoSec.buttonUrl) || "#rr-catalog"}
-                      className="rr-btn rr-btn-primary"
-                    >
-                      {promoButton}
-                    </a>
+                    {promoEyebrow ? <span className="rr-eyebrow">{promoEyebrow}</span> : null}
+                    {promoHeading ? <h2 className="rr-promo-title">{promoHeading}</h2> : null}
+                    {promoButton ? (
+                      <a
+                        href={str(promoSec.buttonUrl) || "#rr-catalog"}
+                        className="rr-btn rr-btn-primary"
+                      >
+                        {promoButton}
+                      </a>
+                    ) : null}
                   </div>
                 </div>
               </section>
@@ -510,8 +498,10 @@ export function RoseReverieHome({
           data-editor-section={isPreview ? "share_stall" : undefined}
           style={sectionStyle("share_stall")}
         >
-          <h2 className="rr-share-title">{shareHeading}</h2>
-          <p className="rr-share-sub">Send {name} to someone dressing up.</p>
+          {shareHeading ? <h2 className="rr-share-title">{shareHeading}</h2> : null}
+          <p className="rr-share-sub">
+            {isSample ? `Send ${name} to someone dressing up.` : `Send ${name} to a friend.`}
+          </p>
           <div className="rr-qr-box">
             <StallQRCode url={address} fallbackImageSrc={shareQr} alt={`QR code for ${name}`} />
           </div>

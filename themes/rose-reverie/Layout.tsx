@@ -13,14 +13,13 @@ import { StallProvider, useStallCart, useStallPostageChoice, type StallContextVa
 import type { SectionRecord } from "@/components/themes/stall-kit/StallHome";
 import "@/components/themes/stall-kit/stall.css";
 import { ROSE_REVERIE_PRESET } from "./definition";
+import { resolveRoseChromeCopy } from "./copy";
 import { RoseReverieHome } from "./RoseReverieHome";
 import { RoseReverieItemPage } from "./RoseReverieItemPage";
 import "./rose-reverie.css";
 
 const NO_SECTION: SectionRecord = {};
 const str = (value: unknown) => (typeof value === "string" ? value.trim() : "");
-const hasKey = (rec: SectionRecord, key: string) =>
-  Object.prototype.hasOwnProperty.call(rec, key);
 
 function sampleCartItems(): StallCartItem[] {
   const { sample } = ROSE_REVERIE_PRESET;
@@ -139,23 +138,17 @@ function RoseReverieInner({ look, props }: { look: StallLook; props: ThemeLayout
 
   const announcementSec = sec("announcement_bar");
   const announcementEnabled = announcementSec.enabled !== false;
-  const announcementText = hasKey(announcementSec, "text")
-    ? str(announcementSec.text)
-    : isSample
-      ? "Occasionwear from Maia's wardrobe"
-      : "Welcome to our stall";
-  const sellerName = hasKey(sec("profile"), "sellerName")
-    ? str(sec("profile").sellerName) || name
-    : pick(sec("profile").sellerName, "Maia", stall ? "" : "Maia") || name;
-  const rawCategoryStrip = hasKey(sec("profile"), "categoryStrip")
-    ? str(sec("profile").categoryStrip)
-    : isSample
-      ? "Dresses / Tailoring / Accessories"
-      : "";
-  const navCategories = rawCategoryStrip
-    .split("/")
-    .map((s) => s.trim())
-    .filter(Boolean);
+  const itemCategories = useMemo(
+    () => [...new Set(items.map((i) => i.category.trim()).filter(Boolean))],
+    [items]
+  );
+  const { announcementText, sellerName, navCategories } = resolveRoseChromeCopy({
+    announcementSec,
+    profileSec: sec("profile"),
+    isSample,
+    stallName: name,
+    itemCategories,
+  });
 
   const productSlug = useMemo(() => {
     if (!pathname) return null;

@@ -37,8 +37,9 @@ export const DEFAULT_STALL_THEME_CATALOG: Readonly<Record<string, StallThemeOffe
   "mochi-cat": { code: "mochi-cat", kind: "paid", priceTier: "299", includedInPlus: true },
   // Bubblegum Pop: Plus theme (free on Plus and Pro, GBP 2.99 one-off on Basic).
   "bubblegum-pop": { code: "bubblegum-pop", kind: "paid", priceTier: "299", includedInPlus: true },
-  // TODO(founder): confirm Basic-buyable vs locked for Plus stall themes; mirrors bubblegum-pop for now.
+  // Plus themes: locked on Basic (buy one-off for GBP 2.99 or upgrade to Plus), free on Plus and Pro (founder-confirmed, 20 Dec 2026).
   "sneaker-flare": { code: "sneaker-flare", kind: "paid", priceTier: "299", includedInPlus: true },
+  "velvet-blush": { code: "velvet-blush", kind: "paid", priceTier: "299", includedInPlus: true },
   // Editorial Lookbook: the first Pro-only theme.
   "editorial-lookbook": { code: "editorial-lookbook", kind: "pro_only", priceTier: null, includedInPlus: false },
   // Still Kiln: Pro-only ceramics stall theme.

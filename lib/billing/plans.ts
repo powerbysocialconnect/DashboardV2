@@ -900,11 +900,11 @@ export const THEME_REQUIRED_TIER: Record<string, 0 | 1 | 2> = {
   "poppy-pink": 0,
   "kicks-vault": 0,
   "half-frame": 0,
-  // Paid on Basic (£2.99 one-off), free on Plus and Pro.
+  // Paid on Basic (£2.99 one-off), free on Plus and Pro (founder-confirmed, 20 Dec 2026).
   "mochi-cat": 1,
   "bubblegum-pop": 1,
-  // TODO(founder): confirm Basic-buyable vs locked for Plus stall themes; mirrors bubblegum-pop for now.
   "sneaker-flare": 1,
+  "velvet-blush": 1,
   // Pro only, no one-off purchase.
   "editorial-lookbook": 2,
   "still-kiln": 2,
@@ -989,7 +989,7 @@ export const STORE_THEME_CODES: ReadonlySet<string> = new Set([
 ]);
 
 /** Codes of the stall themes (third lane: Stall owners and admins only). */
-export const STALL_THEME_CODES: ReadonlySet<string> = new Set(["replay-rack", "static-fm", "poppy-pink", "kicks-vault", "half-frame", "mochi-cat", "bubblegum-pop", "sneaker-flare", "editorial-lookbook", "still-kiln"]);
+export const STALL_THEME_CODES: ReadonlySet<string> = new Set(["replay-rack", "static-fm", "poppy-pink", "kicks-vault", "half-frame", "mochi-cat", "bubblegum-pop", "sneaker-flare", "velvet-blush", "editorial-lookbook", "still-kiln"]);
 
 /** The lane a theme belongs to. */
 export function getThemeLane(

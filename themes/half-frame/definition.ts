@@ -163,7 +163,11 @@ export const HALF_FRAME_PRESET: StallThemePresetOptions = {
       { id: "rm-48", carrierName: "Royal Mail", serviceName: "Royal Mail Tracked 48", speed: "Standard", tracked: true, priceMinor: 449, days: "2–3 working days" },
       { id: "dpd-next", carrierName: "DPD", serviceName: "DPD Next Day", speed: "Express", tracked: true, priceMinor: 795, days: "Next working day" },
     ],
-    pinnedGallery: ["/themes/half-frame/silver-rangefinder.png"],
+    pinnedGallery: [
+      "/themes/half-frame/item-gallery/rangefinder-front.png",
+      "/themes/half-frame/item-gallery/dials.png",
+      "/themes/half-frame/item-gallery/rear.png",
+    ],
     pinnedOneOfOne: true,
     pinnedDigital: false,
     embedEnabled: false,

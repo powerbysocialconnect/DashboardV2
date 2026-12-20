@@ -629,6 +629,146 @@
   text-decoration: underline;
 }
 
+/* ─── Item Page ─────────────────────────────────────────────────────────────── */
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-item-detail h1,
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-item-head h1 {
+  font-family: var(--hf-head);
+  font-weight: 400;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+  color: var(--hf-ink);
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-more h2,
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-reviews-head h2 {
+  font-family: var(--hf-head);
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--hf-ink);
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-gallery-main {
+  border-radius: 2px;
+  border: 1px solid var(--hf-line);
+  background: var(--hf-white);
+  overflow: hidden;
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-thumb {
+  border-radius: 2px;
+  border: 1px solid var(--hf-line);
+  background: var(--hf-white);
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-thumb.is-active {
+  border-color: var(--hf-brown);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--hf-brown) 22%, transparent);
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-price-box {
+  background: var(--hf-white);
+  border: 1px solid var(--hf-line);
+  border-radius: 2px;
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-item-actions .pc-stall-btn.is-primary {
+  background: var(--hf-brown);
+  color: var(--hf-white);
+  border: 1px solid var(--hf-brown);
+  border-radius: 2px;
+  min-height: 46px;
+  font-weight: 700;
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-item-actions .pc-stall-btn.is-primary:hover {
+  background: var(--hf-ink);
+  border-color: var(--hf-ink);
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-item-actions .pc-stall-btn:not(.is-primary) {
+  background: var(--hf-white);
+  color: var(--hf-ink);
+  border: 1px solid var(--hf-line);
+  border-radius: 2px;
+  min-height: 44px;
+  font-weight: 600;
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] input[type="radio"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  border: 2px solid var(--hf-line);
+  background: var(--hf-white);
+  display: inline-grid;
+  place-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] input[type="radio"]:checked {
+  border-color: var(--hf-brown);
+  background: var(--hf-white);
+  box-shadow: inset 0 0 0 4px var(--hf-brown);
+}
+
+/* ─── Cart Drawer ───────────────────────────────────────────────────────────── */
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-drawer {
+  background: var(--hf-paper);
+  color: var(--hf-ink);
+  border-left: 1px solid var(--hf-line);
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-drawer-header {
+  border-bottom: 1px solid var(--hf-line);
+  background: var(--hf-paper);
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-drawer-header h1,
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-drawer-header h2 {
+  font-family: var(--hf-head);
+  font-weight: 400;
+  font-size: 28px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--hf-ink);
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-drawer-item {
+  border-bottom: 1px solid var(--hf-line);
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-drawer-totals {
+  border-top: 1px solid var(--hf-line);
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-drawer-foot .pc-stall-btn.is-primary {
+  background: var(--hf-brown);
+  color: var(--hf-white);
+  border: 1px solid var(--hf-brown);
+  border-radius: 2px;
+  min-height: 46px;
+  font-weight: 700;
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-drawer-foot .pc-stall-btn.is-primary:hover {
+  background: var(--hf-ink);
+  border-color: var(--hf-ink);
+}
+
+.pc-stall-root[data-stall-theme="half-frame"] .pc-stall-drawer-foot .pc-stall-btn:not(.is-primary) {
+  background: var(--hf-white);
+  color: var(--hf-ink);
+  border: 1px solid var(--hf-line);
+  border-radius: 2px;
+  min-height: 44px;
+}
+
 /* ─── Focus Visible ─────────────────────────────────────────────────────────── */
 
 .pc-stall-root[data-stall-theme="half-frame"] :is(a, button, input, select):focus-visible {
@@ -770,6 +910,73 @@
     grid-column: 1 / -1;
     display: grid;
     grid-template-columns: 1fr 1fr;
+  }
+
+  /* Item page mobile: eliminate empty strip below square photo */
+  .pc-stall-root[data-stall-theme="half-frame"] .pc-stall-slides figure {
+    aspect-ratio: 1 / 1;
+    background: transparent;
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .pc-stall-root[data-stall-theme="half-frame"] .pc-stall-slides figure img {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+    display: block;
+  }
+
+  /* Item page mobile: horizontal cards for More from this stall */
+  .pc-stall-root[data-stall-theme="half-frame"] .pc-stall-more-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .pc-stall-root[data-stall-theme="half-frame"] .pc-stall-more-grid .pc-stall-card {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    column-gap: 14px;
+    row-gap: 4px;
+    align-items: center;
+    padding: 10px;
+  }
+
+  .pc-stall-root[data-stall-theme="half-frame"] .pc-stall-more-grid .pc-stall-card figure {
+    display: contents;
+  }
+
+  .pc-stall-root[data-stall-theme="half-frame"] .pc-stall-more-grid .pc-stall-card figure img,
+  .pc-stall-root[data-stall-theme="half-frame"] .pc-stall-more-grid .pc-stall-card .pc-stall-photo-empty {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    width: 96px;
+    height: 96px;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+    border-radius: 2px;
+  }
+
+  .pc-stall-root[data-stall-theme="half-frame"] .pc-stall-more-grid .pc-stall-card figcaption {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: end;
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--hf-ink);
+  }
+
+  .pc-stall-root[data-stall-theme="half-frame"] .pc-stall-more-grid .pc-stall-card .pc-stall-price {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: start;
+  }
+
+  .pc-stall-root[data-stall-theme="half-frame"] .pc-stall-more-grid .pc-stall-price-incl {
+    white-space: nowrap;
   }
 }
 

@@ -52,6 +52,11 @@ test("lane detection: stall, website (plan with no products) and store", () => {
   assert.equal(domainLaneOf({ current_plan_name: "Stall Plus" } as any), "stall");
   assert.equal(domainLaneOf({ current_plan_name: "basic-site" } as any), "website");
   assert.equal(domainLaneOf({ current_plan_name: "Starter Store" } as any), "store");
+  // Starter Site is the both-lane trial: it follows the site's own mode, never the product cap.
+  assert.equal(domainLaneOf({ current_plan_name: "starter-site", branding: { kind: "site" } } as any), "website");
+  assert.equal(domainLaneOf({ current_plan_name: "starter-site" } as any), "store");
+  assert.equal(domainLaneOf({ current_plan_name: "starter-site", lane: "website" } as any), "website");
+  assert.equal(domainLaneOf({ current_plan_name: "premium-store", lane: "store" } as any), "store");
   assert.equal(laneOrStall(null), "stall");
   assert.equal(laneOrStall("website"), "website");
   assert.equal(laneOrStall("nonsense"), "stall");

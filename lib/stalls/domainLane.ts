@@ -14,9 +14,23 @@ export function isDomainLane(v: unknown): v is DomainLane {
   return v === "stall" || v === "store" || v === "website";
 }
 
-/** Stall first, then website (a plan with no products), else a real store. */
-export function domainLaneOf(store: Parameters<typeof isStallStore>[0] & Parameters<typeof isSiteModeStore>[0]): DomainLane {
+/**
+ * Stall first. Then the record's own lane (stores.lane) if it says store or website. Then the plan's mode:
+ * a plan with no products is a website plan. Both-lane plans (Starter Site trial) follow the site's own mode
+ * (branding.kind "site"), otherwise they are a store.
+ */
+export function domainLaneOf(
+  store: (Parameters<typeof isStallStore>[0] & Parameters<typeof isSiteModeStore>[0]) & { lane?: string | null }
+): DomainLane {
   if (isStallStore(store)) return "stall";
+  if (store?.lane === "website" || store?.lane === "store") return store.lane;
+  const plan = (store as { current_plan_name?: string | null })?.current_plan_name;
+  if (plan === "starter-site") {
+    const own = store as { isSiteMode?: boolean; branding?: unknown };
+    if (typeof own.isSiteMode === "boolean") return own.isSiteMode ? "website" : "store";
+    const kind = own.branding && typeof own.branding === "object" ? (own.branding as Record<string, unknown>).kind : null;
+    return kind === "site" ? "website" : "store";
+  }
   if (isSiteModeStore(store)) return "website";
   return "store";
 }

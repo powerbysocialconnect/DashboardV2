@@ -8,6 +8,7 @@ import {
   Download,
   Filter,
   Gift,
+  Infinity as InfinityIcon,
   Lock,
   Search,
   ShieldAlert,
@@ -30,6 +31,10 @@ interface AdminStallRow {
   plan_source: string | null;
   gifted_until: string | null;
   gift_note: string | null;
+  unlimited_items?: boolean;
+  unlimited_items_by?: string | null;
+  unlimited_items_by_email?: string | null;
+  unlimited_items_at?: string | null;
   stall_open: boolean;
   stall_paused: boolean;
   stall_closed_reason: string | null;
@@ -147,6 +152,11 @@ export default function AdminStallsPage() {
   const [giftWarnMsg, setGiftWarnMsg] = useState<string | null>(null);
   const [giftSaving, setGiftSaving] = useState(false);
 
+  // Unlimited items sheet state (admin override of the plan item cap)
+  const [unlimTarget, setUnlimTarget] = useState<AdminStallRow | null>(null);
+  const [unlimOn, setUnlimOn] = useState(false);
+  const [unlimSaving, setUnlimSaving] = useState(false);
+
   // Moderation sheet state
   const [modTarget, setModTarget] = useState<{
     storeId: string;
@@ -256,6 +266,40 @@ export default function AdminStallsPage() {
       setError("Network error while saving plan.");
     } finally {
       setGiftSaving(false);
+    }
+  }
+
+  function openUnlimited(stall: AdminStallRow) {
+    setUnlimTarget(stall);
+    setUnlimOn(stall.unlimited_items === true);
+  }
+
+  async function submitUnlimited() {
+    if (!unlimTarget) return;
+    setUnlimSaving(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/admin/stalls/${unlimTarget.id}/unlimited-items`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ enabled: unlimOn }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(json.error || "Could not update unlimited items.");
+      } else {
+        setNotice(
+          unlimOn
+            ? `${unlimTarget.name} now has unlimited items.`
+            : `${unlimTarget.name} is back on its plan item limit.`
+        );
+        setUnlimTarget(null);
+        await loadData();
+      }
+    } catch {
+      setError("Network error while saving.");
+    } finally {
+      setUnlimSaving(false);
     }
   }
 
@@ -434,6 +478,12 @@ export default function AdminStallsPage() {
                                   Gifted
                                 </span>
                               ) : null}
+                              {s.unlimited_items ? (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-2 py-0.5 text-xs font-semibold text-violet-700">
+                                  <InfinityIcon className="h-3 w-3" aria-hidden="true" />
+                                  Unlimited items
+                                </span>
+                              ) : null}
                             </div>
                             {isGifted && s.gifted_until ? (
                               <div className="text-xs text-slate-500">Ends {formatShortDate(s.gifted_until)}</div>
@@ -484,6 +534,13 @@ export default function AdminStallsPage() {
                                 className="min-h-[36px] rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50"
                               >
                                 Gift plan
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => openUnlimited(s)}
+                                className="min-h-[36px] rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+                              >
+                                Unlimited items
                               </button>
                               {isClosed ? (
                                 <button
@@ -552,6 +609,12 @@ export default function AdminStallsPage() {
                             Gifted{s.gifted_until ? ` · ${formatShortDate(s.gifted_until)}` : ""}
                           </span>
                         ) : null}
+                        {s.unlimited_items ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-2.5 py-1 font-semibold text-violet-700">
+                            <InfinityIcon className="h-3 w-3" aria-hidden="true" />
+                            Unlimited items
+                          </span>
+                        ) : null}
                         {s.auto_flagged ? (
                           <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 font-semibold text-amber-800">
                             <AlertTriangle className="h-3 w-3" aria-hidden="true" />
@@ -578,6 +641,13 @@ export default function AdminStallsPage() {
                           className="min-h-[44px] rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800"
                         >
                           Gift plan
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openUnlimited(s)}
+                          className="min-h-[44px] rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800"
+                        >
+                          Unlimited items
                         </button>
                         {isClosed ? (
                           <button
@@ -979,6 +1049,70 @@ export default function AdminStallsPage() {
             )}
           </div>
         </div>
+      </StallSheet>
+
+      {/* Unlimited items sheet */}
+      <StallSheet
+        open={Boolean(unlimTarget)}
+        onClose={() => setUnlimTarget(null)}
+        title={unlimTarget ? `Unlimited items: ${unlimTarget.name}` : "Unlimited items"}
+      >
+        {unlimTarget ? (
+          <div className="space-y-4">
+            <p className="text-sm text-slate-600">
+              Lifts the item limit of the {getStallPlanLimits(unlimTarget.current_plan_name).shortLabel} plan for
+              this stall only. The owner sees Unlimited instead of the limit, and gets no upgrade prompts.
+            </p>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={unlimOn}
+              onClick={() => setUnlimOn((v) => !v)}
+              className="flex min-h-[56px] w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 text-left"
+            >
+              <span className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                <InfinityIcon className="h-5 w-5 text-violet-700" aria-hidden="true" />
+                Unlimited items
+              </span>
+              <span
+                aria-hidden="true"
+                className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors ${
+                  unlimOn ? "bg-violet-600" : "bg-slate-300"
+                }`}
+              >
+                <span
+                  className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${
+                    unlimOn ? "translate-x-6" : "translate-x-1"
+                  }`}
+                />
+              </span>
+            </button>
+            <p className="text-xs text-slate-500" data-testid="unlimited-items-meta">
+              {unlimTarget.unlimited_items_at
+                ? `Last changed by ${unlimTarget.unlimited_items_by_email || "an admin"} on ${formatShortDate(
+                    unlimTarget.unlimited_items_at
+                  )}.`
+                : "Not changed yet. This stall uses its plan item limit."}
+            </p>
+            <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                onClick={() => setUnlimTarget(null)}
+                className="min-h-[44px] rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={unlimSaving || unlimOn === (unlimTarget.unlimited_items === true)}
+                onClick={submitUnlimited}
+                className="min-h-[44px] rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white disabled:opacity-50"
+              >
+                {unlimSaving ? "Saving..." : "Save"}
+              </button>
+            </div>
+          </div>
+        ) : null}
       </StallSheet>
 
       {/* Moderation confirmation sheet */}

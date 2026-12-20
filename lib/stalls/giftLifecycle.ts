@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { renderGiftExpired, renderGiftExpiring } from "@/lib/email/render";
 import { sendResendEmail } from "@/lib/email/resend";
 import { STALL_PLAN_LIMITS } from "@/lib/stalls/plans";
+import { isUnlimitedItemsStore } from "@/lib/billing/enforcement";
 import { drainQueue } from "@/lib/stalls/cronRuns";
 
 export interface StallGiftLifecycleResult {
@@ -177,8 +178,11 @@ export async function processStallGiftLifecycle(
         }
       }
 
-      for (const id of allowedRemainingIds.slice(basicLimit)) {
-        toHideIds.add(id);
+      // An admin-unlimited stall keeps every item that Basic otherwise allows.
+      if (!(await isUnlimitedItemsStore(admin, stall.id))) {
+        for (const id of allowedRemainingIds.slice(basicLimit)) {
+          toHideIds.add(id);
+        }
       }
 
       const hideList = Array.from(toHideIds);

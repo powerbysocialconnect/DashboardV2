@@ -1,7 +1,33 @@
 import { getStallPlanLimits, STALL_ITEM_LIMIT_NUDGE } from "@/lib/stalls/plans";
 
-/** "8 of 10 items" with a bar, and the nudge once the stall is 80% full. */
-export function StallItemMeter({ planName, count }: { planName: string | null; count: number }) {
+/**
+ * "8 of 10 items" with a bar, and the nudge once the stall is 80% full.
+ * An admin-unlimited stall reads "8 items, Unlimited": no bar and no upgrade nudge.
+ */
+export function StallItemMeter({
+  planName,
+  count,
+  unlimited = false,
+}: {
+  planName: string | null;
+  count: number;
+  unlimited?: boolean;
+}) {
+  if (unlimited) {
+    return (
+      <div className="pc-sd-group" data-unlimited-items>
+        <strong>
+          {count} {count === 1 ? "item" : "items"}
+        </strong>
+        <p className="pc-sd-hint pc-sd-unlimited">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M6 16c5 0 7-8 12-8a4 4 0 0 1 0 8c-5 0-7-8-12-8a4 4 0 1 0 0 8" />
+          </svg>
+          <span>Item limit: Unlimited</span>
+        </p>
+      </div>
+    );
+  }
   const limits = getStallPlanLimits(planName);
   const nudge =
     limits.tier === "pro" ? "Running out of room? Open a full Store and keep everything." : STALL_ITEM_LIMIT_NUDGE;

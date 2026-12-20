@@ -13,6 +13,8 @@ export interface ActiveStall {
   planName: string | null;
   planSource?: string | null;
   giftedUntil?: string | null;
+  /** An admin lifted the item cap for this stall (stores.unlimited_items). */
+  unlimitedItems?: boolean;
   /** The currency buyers pay in (from the seller country); GBP when unknown. */
   currency?: StallCurrency;
   /** Public address, or undefined when the stall has no link yet. */

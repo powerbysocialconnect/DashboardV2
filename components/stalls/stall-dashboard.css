@@ -272,6 +272,13 @@
   margin: 5px 0 0;
 }
 
+.pc-sd-unlimited {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+}
+
 .pc-sd-hint.is-error {
   color: #a3221b;
 }

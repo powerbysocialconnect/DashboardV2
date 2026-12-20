@@ -131,7 +131,7 @@ export default function StallOverviewPage() {
                   <dd>{sold}</dd>
                 </div>
               </dl>
-              <StallItemMeter planName={stall.planName} count={items.data?.itemCount ?? 0} />
+              <StallItemMeter planName={stall.planName} count={items.data?.itemCount ?? 0} unlimited={stall.unlimitedItems === true} />
               <Link href="/dashboard/stall/plan" className="pc-sd-btn is-text">
                 See plans
               </Link>

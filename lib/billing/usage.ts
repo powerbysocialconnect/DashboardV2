@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { sendResendEmail } from "@/lib/email/resend";
 import { getPlan } from "./plans";
 import { resolveStorePlan } from "./resolveStorePlan";
+import { isUnlimitedItemsStore } from "./enforcement";
 
 export const FAIR_USE_BANDWIDTH_GB = 2000;
 
@@ -75,9 +76,11 @@ export function computeUsageSummary(input: {
   storageMb: number;
   estBandwidthBytes: number;
   extraBandwidthGb?: number;
+  /** An admin lifted this stall's item cap (stores.unlimited_items): no product limit, no alerts. */
+  unlimitedProducts?: boolean;
 }): StoreUsageSummary {
   const plan = getPlan(input.planSlug);
-  const productsLimit = plan.maxProducts;
+  const productsLimit = input.unlimitedProducts === true ? null : plan.maxProducts;
   const pagesLimit = plan.maxPages;
   const storageLimit = plan.maxStorageMb;
   const bandwidthLimit =
@@ -272,6 +275,7 @@ export async function getStoreUsage(
   return computeUsageSummary({
     planSlug,
     productCount: productsRes.count ?? 0,
+    unlimitedProducts: await isUnlimitedItemsStore(admin, storeId),
     pageCount: 1 + (pagesRes.count ?? 0),
     storageMb,
     estBandwidthBytes,

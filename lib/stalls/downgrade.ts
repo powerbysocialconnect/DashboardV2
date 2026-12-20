@@ -8,6 +8,7 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { STALL_PLAN_LIMITS, type StallPlanTier } from "./plans";
+import { isUnlimitedItemsStore } from "@/lib/billing/enforcement";
 import { canUseTheme, STALL_THEME_CODES, THEME_REQUIRED_TIER } from "@/lib/billing/plans";
 
 interface ItemRow {
@@ -24,7 +25,7 @@ export interface DowngradeResult {
 }
 
 /** Plain decision for the rows, so it can be tested without a database. */
-export function planDowngrade(items: readonly ItemRow[], tier: StallPlanTier) {
+export function planDowngrade(items: readonly ItemRow[], tier: StallPlanTier, opts: { unlimitedItems?: boolean } = {}) {
   const limits = STALL_PLAN_LIMITS[tier];
   const byAge = [...items].sort((a, b) => (a.created_at ?? "").localeCompare(b.created_at ?? ""));
   const hide = new Set<string>();
@@ -38,7 +39,7 @@ export function planDowngrade(items: readonly ItemRow[], tier: StallPlanTier) {
     // Hidden items do not count against the limit: only what the public can still see does.
     if (item.status === "draft") continue;
     kept += 1;
-    if (kept > limits.maxItems) hide.add(item.id);
+    if (opts.unlimitedItems !== true && kept > limits.maxItems) hide.add(item.id);
   }
   const pinned = byAge.filter((i) => i.pinned && !hide.has(i.id));
   // Keep the pins the seller added first; drop the newest ones.
@@ -58,7 +59,9 @@ export async function applyPlanDowngrade(
     .select("id, status, item_type, pinned, created_at")
     .eq("store_id", storeId);
   if (error) throw new Error(`Could not read items to apply the plan limits: ${error.code ?? "unknown"}`);
-  const { hide, unpin } = planDowngrade((data ?? []) as ItemRow[], tier);
+  const { hide, unpin } = planDowngrade((data ?? []) as ItemRow[], tier, {
+    unlimitedItems: await isUnlimitedItemsStore(admin, storeId),
+  });
 
   if (hide.size > 0) {
     const { error: hideError } = await admin

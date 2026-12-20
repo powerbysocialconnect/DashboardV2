@@ -26,6 +26,7 @@ function ItemsScreen() {
   const stall = useActiveStall();
   const currency = stall.currency ?? "GBP";
   const limits = getStallPlanLimits(stall.planName);
+  const unlimited = stall.unlimitedItems === true;
   const savedText = SAVED_TEXT[useSearchParams()?.get("saved") ?? ""];
   const { data, error, reload } = useStallData<ItemsData>(stall.id, "stall-items");
   const [busy, setBusy] = useState(false);
@@ -84,10 +85,10 @@ function ItemsScreen() {
         badge={`${stall.name} · ${limits.shortLabel}`}
         action={
           <Link
-            href={data && data.itemCount >= limits.maxItems ? "/dashboard/stall/plan" : "/dashboard/stall/items/new"}
+            href={data && !unlimited && data.itemCount >= limits.maxItems ? "/dashboard/stall/plan" : "/dashboard/stall/items/new"}
             className="pc-sd-btn is-primary"
           >
-            {data && data.itemCount >= limits.maxItems ? (
+            {data && !unlimited && data.itemCount >= limits.maxItems ? (
               "Get more room"
             ) : (
               <>
@@ -104,7 +105,7 @@ function ItemsScreen() {
       ) : (
         <div className="pc-sd-column">
           <section className="pc-sd-card">
-            <StallItemMeter planName={stall.planName} count={data.itemCount} />
+            <StallItemMeter planName={stall.planName} count={data.itemCount} unlimited={stall.unlimitedItems === true} />
           </section>
           {data.items.length === 0 ? (
             <section className="pc-sd-card">

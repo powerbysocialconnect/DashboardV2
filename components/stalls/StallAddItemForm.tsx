@@ -128,6 +128,7 @@ export function StallAddItemForm({
   storeId,
   stallName,
   planName,
+  unlimitedItems = false,
   existingItemCount,
   existingPinnedCount,
   categories,
@@ -137,6 +138,8 @@ export function StallAddItemForm({
   storeId: string;
   stallName: string;
   planName: string | null;
+  /** An admin lifted the item cap for this stall. */
+  unlimitedItems?: boolean;
   existingItemCount: number;
   existingPinnedCount: number;
   categories: string[];
@@ -159,7 +162,7 @@ export function StallAddItemForm({
   const postage = digital ? 0 : readPounds(form.postage);
   const totals = calculateSingleItemTotals(sellingPrice, postage, currency);
   const receives = poundsToPence(sellingPrice) + poundsToPence(postage);
-  const atLimit = !item && existingItemCount >= limits.maxItems;
+  const atLimit = !item && !unlimitedItems && existingItemCount >= limits.maxItems;
   const pinsUsed = existingPinnedCount - (item?.pinned ? 1 : 0);
   const pinsFull = pinsUsed >= limits.maxPinnedItems;
   const addingCategory = form.category === NEW_CATEGORY;
@@ -528,7 +531,7 @@ export function StallAddItemForm({
 
           <section className="pc-sd-card">
             <h2>Item limit</h2>
-            <StallItemMeter planName={planName} count={existingItemCount} />
+            <StallItemMeter planName={planName} count={existingItemCount} unlimited={unlimitedItems} />
           </section>
 
           <div className="pc-sd-savebar" data-save-bar>

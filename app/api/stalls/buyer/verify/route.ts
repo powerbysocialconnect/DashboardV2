@@ -5,6 +5,7 @@ import { chatFailure, digest, ipLimited, overLimit, readBody, refuse, reply } fr
 import { cleanEmail, cleanMessage } from "@/lib/stalls/messageRules";
 import { loadChatStall } from "@/lib/stalls/messaging";
 import { proveBuyer } from "@/lib/stalls/buyer";
+import { lockEarlierSignIns } from "@/lib/stalls/lockUnproven";
 import {
   BUYER_COOKIE,
   BUYER_COOKIE_SECONDS,
@@ -52,7 +53,8 @@ export async function POST(request: NextRequest) {
       : await createServerSupabaseClient();
     const { data, error } = await supabase.auth.verifyOtp({ email, token: code, type: "email" });
     const user = data?.user;
-    if (error || !user?.email) return refuse(WRONG, 400);
+    if (error || !user?.email || !data.session) return refuse(WRONG, 400);
+    await lockEarlierSignIns(admin, user, data.session.access_token);
 
     const name = cleanMessage(body.name).replace(/\s+/g, " ").slice(0, 60);
     if (name) {

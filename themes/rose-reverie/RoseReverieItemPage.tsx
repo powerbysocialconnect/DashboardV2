@@ -49,10 +49,11 @@ export function RoseReverieItemPage({
   const [photoIdx, setPhotoIdx] = useState(0);
   const [zoomOpen, setZoomOpen] = useState(false);
 
-  const sizes = item.sizes.length > 0 ? item.sizes : item.size ? [item.size] : isSample ? ["UK 10"] : ["One size"];
+  const sizes = item.sizes.length > 0 ? item.sizes : item.size ? [item.size] : isSample ? ["UK 10"] : [];
   const colours = item.colours.length > 0 ? item.colours : isSample ? ["Rose pink"] : [];
-  const [selectedSize, setSelectedSize] = useState(sizes[0]);
+  const [selectedSize, setSelectedSize] = useState(sizes[0] ?? "");
   const [selectedColour, setSelectedColour] = useState(colours[0] ?? "");
+  const isSold = !isSample && item.stock <= 0;
 
   const serviceOptions =
     postage?.services && postage.services.length > 0
@@ -113,13 +114,14 @@ export function RoseReverieItemPage({
     item.category.toLowerCase() === "dresses" ? "Dresses & sets" : item.category || "Occasionwear";
 
   function handleAddToCart() {
+    if (isSold) return;
     cart.add({
       id: item.id,
       name: item.title,
       pricePounds: item.pricePounds,
       postagePounds: activeService.priceMinor / 100,
       image: photos[0] ?? "",
-      meta: [selectedColour, selectedSize].filter(Boolean).join(" / "),
+      meta: [selectedColour, selectedSize && selectedSize.toLowerCase() !== "one size" ? selectedSize : ""].filter(Boolean).join(" / "),
       quantity: 1,
       oneOfOne: item.oneOfOne,
       stock: item.stock,
@@ -279,9 +281,11 @@ export function RoseReverieItemPage({
             <button
               type="button"
               className="rr-btn rr-btn-primary rr-btn-block"
+              disabled={isSold}
+              aria-disabled={isSold || undefined}
               onClick={handleAddToCart}
             >
-              Add to cart
+              {isSold ? "Sold" : "Add to cart"}
             </button>
 
             <div className="rr-secondary-actions">
@@ -343,8 +347,8 @@ export function RoseReverieItemPage({
             <div>
               <strong>Sold by {sellerName}</strong>
               <p>
-                {stall?.trader ? "Trader seller" : "Individual seller"} ·{" "}
-                {location || "London, UK"}
+                {stall?.trader ? "Trader seller" : "Individual seller"}
+                {location ? ` · ${location}` : ""}
               </p>
             </div>
           </div>

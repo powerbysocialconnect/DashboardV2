@@ -292,7 +292,8 @@ export function RoseReverieHome({
           <div className="rr-seller-copy">
             <h2 className="rr-seller-name">{sellerName}</h2>
             <p className="rr-seller-meta">
-              {location || "London, UK"} / {stall?.trader ? "Trader seller" : "Individual seller"}
+              {location ? `${location} / ` : ""}
+              {stall?.trader ? "Trader seller" : "Individual seller"}
             </p>
           </div>
           <p className="rr-seller-bio">{bio}</p>

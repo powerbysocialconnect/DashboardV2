@@ -23,7 +23,7 @@ function buyingUrl() {
   if (isLocalDevHost(hostname) || hostname.endsWith(".vercel.app")) {
     return hostname.endsWith(".localhost") ? `${protocol}//localhost${port ? `:${port}` : ""}/buying/messages` : "/buying/messages";
   }
-  return "https://pixeocommerce.com/buying/messages";
+  return `https://${process.env.NEXT_PUBLIC_ROOT_DOMAIN || "pixeocommerce.com"}/buying/messages`;
 }
 
 /**
@@ -154,9 +154,10 @@ export function StallContactSheet({
       setAmount(draft.amount);
       setResumed(draft.mode);
       if (!found) return startSignIn();
-      sessionStorage.removeItem(draftKey);
       setBuyer(found);
+      // Keep the draft until it sends, so a reload on the name step still has it.
       if (!found.name && !draft.name) return setNaming(true);
+      sessionStorage.removeItem(draftKey);
       void send(draft, found);
     });
     // Runs once, when the page first shows.
@@ -361,7 +362,8 @@ export function StallContactSheet({
                   if (!active) return;
                   const known = name.trim() || found.name;
                   if (!known) {
-                    sessionStorage.removeItem(draftKey);
+                    // Saved so a reload on the name step keeps what was written; cleared once it sends.
+                    sessionStorage.setItem(draftKey, JSON.stringify({ mode: active, name: "", message, amount, website }));
                     return setNaming(true);
                   }
                   void send({ mode: active, name: known, message, amount, website }, found);

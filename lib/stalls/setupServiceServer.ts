@@ -8,6 +8,7 @@ import {
   isFounderForStallOverride,
   normalizeStallSetupPackage,
   sanitizeSetupNotes,
+  STALL_SETUP_MAX_ITEMS_PER_REQUEST,
   STALL_SETUP_METADATA_TYPE,
   stallSetupPackageLabel,
   type StallOwnerHistoryItem,
@@ -215,21 +216,36 @@ export async function handleStallSetupServiceCheckout(
   return { handled: true, created: true, requestId: data.id as string };
 }
 
-/** Increments items_added_by_admin on the active setup request after an admin creates a stall item. */
-export async function incrementStallSetupItemsAdded(
+/**
+ * Atomically claims one slot out of the 20-item admin cap for a paid setup request.
+ * Returns true if the slot was claimed, false if the cap was reached or the request is no longer active.
+ */
+export async function claimStallSetupItemSlot(
   admin: SupabaseClient,
   requestId: string,
-  currentCount: number
-): Promise<void> {
-  const { error } = await admin
-    .from("stall_setup_requests")
-    .update({
-      items_added_by_admin: Math.max(0, currentCount) + 1,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", requestId);
+  maxItems: number = STALL_SETUP_MAX_ITEMS_PER_REQUEST
+): Promise<boolean> {
+  const { data, error } = await admin.rpc("claim_stall_setup_item_slot", {
+    p_request_id: requestId,
+    p_max_items: maxItems,
+  });
   if (error) {
-    console.error("[stall-setup-service] failed to increment items_added_by_admin:", error.message);
+    console.error("[stall-setup-service] failed to claim item slot:", error.message);
+    return false;
+  }
+  return data === true;
+}
+
+/** Releases a previously claimed item slot if the subsequent product insert fails. */
+export async function releaseStallSetupItemSlot(
+  admin: SupabaseClient,
+  requestId: string
+): Promise<void> {
+  const { error } = await admin.rpc("release_stall_setup_item_slot", {
+    p_request_id: requestId,
+  });
+  if (error) {
+    console.error("[stall-setup-service] failed to release item slot:", error.message);
   }
 }
 

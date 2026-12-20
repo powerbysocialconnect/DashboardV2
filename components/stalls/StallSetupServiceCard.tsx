@@ -185,6 +185,11 @@ export function StallSetupServiceCard() {
           <p className="pc-sd-hint" style={{ marginTop: "4px" }}>
             {request.daysLeft === 1 ? "1 day left" : `${request.daysLeft} days left`} of team editing access.
           </p>
+          {request.package === "items" && isOwner && !stall.adminEditing ? (
+            <p className="pc-sd-hint" style={{ marginTop: "4px" }}>
+              Need styling too? End this booking first to book Stall setup and styling.
+            </p>
+          ) : null}
           {request.notes ? (
             <p className="pc-sd-hint" style={{ marginTop: "6px", color: "#141312" }}>
               <strong>Your notes:</strong> {request.notes}

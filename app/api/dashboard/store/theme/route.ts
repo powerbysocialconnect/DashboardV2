@@ -11,6 +11,12 @@ import { resolveStorePlan } from "@/lib/billing/resolveStorePlan";
 import { applyThemeStarterPages } from "@/lib/themes/applyThemeStarterPages";
 import { isStoreOnScreen, STORE_CHANGED_ERROR } from "@/lib/admin/editStore";
 import { noteAdminEdit, resolveDashboardStoreId } from "@/lib/admin/editStoreServer";
+import { isStallStore } from "@/lib/stalls/plans";
+import {
+  doesSetupRequestAllowStyling,
+  STALL_SETUP_STYLING_LOCKED_ERROR,
+} from "@/lib/stalls/setupService";
+import { hasActiveStallSetupAccess } from "@/lib/stalls/setupServiceServer";
 import { stallThemeGate } from "@/lib/stalls/themeGate";
 
 /** The owner's active site, or the client store an admin is editing. */
@@ -87,6 +93,19 @@ export async function PUT(request: NextRequest) {
     }
     if (!isStoreOnScreen(body?.storeId, store.id)) {
       return NextResponse.json({ error: STORE_CHANGED_ERROR }, { status: 409 });
+    }
+    if (adminEdit && isStallStore(store) && store.owner_id !== user.id) {
+      const setup = await hasActiveStallSetupAccess(adminClient, store.id, {
+        id: user.id,
+        email: user.email ?? null,
+        is_admin: true,
+      });
+      if (!setup.active || !doesSetupRequestAllowStyling(setup.request)) {
+        return NextResponse.json(
+          { error: STALL_SETUP_STYLING_LOCKED_ERROR, code: "STALL_SETUP_STYLING_LOCKED" },
+          { status: 403 }
+        );
+      }
     }
 
     const entitlements = await getStoreEntitlements(

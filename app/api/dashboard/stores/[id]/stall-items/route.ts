@@ -10,7 +10,10 @@ import {
 } from "@/lib/stalls/itemInput";
 import { handleFromName, isUuid } from "@/lib/products/handle";
 import { hasReachedSetupItemCap, STALL_SETUP_ITEM_CAP_ERROR } from "@/lib/stalls/setupService";
-import { incrementStallSetupItemsAdded } from "@/lib/stalls/setupServiceServer";
+import {
+  claimStallSetupItemSlot,
+  releaseStallSetupItemSlot,
+} from "@/lib/stalls/setupServiceServer";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -161,6 +164,16 @@ export async function POST(request: NextRequest, props: Props) {
   const category = await saveCategory(access.admin, storeId, item.category);
   if (!category.ok) return fail("We could not save the category. Please try again.", 500);
 
+  const shouldTrackSetupCap = Boolean(
+    isNonOwnerAdmin && access.setupRequest && !access.setupRequest.is_founder_override
+  );
+  if (shouldTrackSetupCap && access.setupRequest) {
+    const claimed = await claimStallSetupItemSlot(access.admin, access.setupRequest.id);
+    if (!claimed) {
+      return fail(STALL_SETUP_ITEM_CAP_ERROR, 403, "SETUP_ITEM_CAP_REACHED");
+    }
+  }
+
   const { data, error } = await access.admin
     .from("products")
     .insert({
@@ -171,13 +184,11 @@ export async function POST(request: NextRequest, props: Props) {
     })
     .select(ITEM_COLUMNS)
     .single();
-  if (error || !data) return saveError(error, store.current_plan_name);
-  if (isNonOwnerAdmin && access.setupRequest && !access.setupRequest.is_founder_override) {
-    await incrementStallSetupItemsAdded(
-      access.admin,
-      access.setupRequest.id,
-      access.setupRequest.items_added_by_admin ?? 0
-    );
+  if (error || !data) {
+    if (shouldTrackSetupCap && access.setupRequest) {
+      await releaseStallSetupItemSlot(access.admin, access.setupRequest.id);
+    }
+    return saveError(error, store.current_plan_name);
   }
   return access.logSaved(NextResponse.json({ item: data }, { status: 201 }));
 }

@@ -7,6 +7,7 @@ import {
 } from "@/lib/stores/subdomain";
 import { isStoreOnScreen, STORE_CHANGED_ERROR } from "@/lib/admin/editStore";
 import { noteAdminEdit, resolveDashboardStoreId } from "@/lib/admin/editStoreServer";
+import { isStallStore } from "@/lib/stalls/plans";
 
 /**
  * Merchant endpoint for updating their own store's subdomain.
@@ -40,6 +41,12 @@ export async function PUT(request: NextRequest) {
     }
     if (!isStoreOnScreen(storeIdFromScreen, store.id)) {
       return NextResponse.json({ error: STORE_CHANGED_ERROR }, { status: 409 });
+    }
+    if (adminEdit && isStallStore(adminEdit) && adminEdit.owner_id !== user.id) {
+      return NextResponse.json(
+        { error: "Only the stall owner can change the stall link.", code: "OWNER_ONLY" },
+        { status: 403 }
+      );
     }
 
     const taken = await isSubdomainTaken(adminClient, subdomain, store.id);

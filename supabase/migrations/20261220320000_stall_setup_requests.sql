@@ -68,3 +68,49 @@ create policy "Stall owners can view their own setup requests"
 
 comment on table public.stall_setup_requests is
   'Paid Stall Setup Service bookings. Grants temporary admin-edit access to a stall while status is paid/in_progress and access_until > now().';
+
+create or replace function public.claim_stall_setup_item_slot(
+  p_request_id uuid,
+  p_max_items integer default 20
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_updated integer;
+begin
+  update public.stall_setup_requests
+     set items_added_by_admin = items_added_by_admin + 1,
+         updated_at = now()
+   where id = p_request_id
+     and status in ('paid', 'in_progress')
+     and access_until > now()
+     and items_added_by_admin < p_max_items;
+  get diagnostics v_updated = row_count;
+  return v_updated > 0;
+end;
+$$;
+
+create or replace function public.release_stall_setup_item_slot(
+  p_request_id uuid
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  update public.stall_setup_requests
+     set items_added_by_admin = greatest(0, items_added_by_admin - 1),
+         updated_at = now()
+   where id = p_request_id;
+end;
+$$;
+
+revoke all on function public.claim_stall_setup_item_slot(uuid, integer) from public, anon, authenticated;
+grant execute on function public.claim_stall_setup_item_slot(uuid, integer) to service_role;
+
+revoke all on function public.release_stall_setup_item_slot(uuid) from public, anon, authenticated;
+grant execute on function public.release_stall_setup_item_slot(uuid) to service_role;

@@ -94,6 +94,9 @@ function makeQuery(table: string) {
       }
       return Promise.resolve({ error: null });
     },
+    upsert() {
+      return Promise.resolve({ error: null });
+    },
     update(patch: Record<string, unknown>) {
       updatePatch = patch;
       if (table === "stores") testState.lastSettingsPatch = patch;
@@ -163,7 +166,62 @@ const fakeAdminClient = {
   from(table: string) {
     return makeQuery(table);
   },
+  async rpc(fnName: string, params: Record<string, unknown>) {
+    if (fnName === "claim_stall_setup_item_slot") {
+      const reqId = String(params.p_request_id ?? "");
+      const maxItems = Number(params.p_max_items ?? 20);
+      const row = activeSetupRows.find((r) => r.id === reqId);
+      if (!row) return { data: false, error: null };
+      const current = Number(row.items_added_by_admin ?? 0);
+      if (current >= maxItems) return { data: false, error: null };
+      row.items_added_by_admin = current + 1;
+      testState.lastSetupUpdatePatch = { items_added_by_admin: row.items_added_by_admin };
+      return { data: true, error: null };
+    }
+    if (fnName === "release_stall_setup_item_slot") {
+      const reqId = String(params.p_request_id ?? "");
+      const row = activeSetupRows.find((r) => r.id === reqId);
+      if (row) {
+        row.items_added_by_admin = Math.max(0, Number(row.items_added_by_admin ?? 0) - 1);
+      }
+      return { data: null, error: null };
+    }
+    return { data: null, error: null };
+  },
 };
+
+mock.module("next/headers", {
+  namedExports: {
+    cookies: async () => ({
+      get(name: string) {
+        if (name === "pc_admin_edit_store" && currentUserId !== OWNER_ID) {
+          return { value: STALL_ID };
+        }
+        return undefined;
+      },
+      delete() {},
+    }),
+  },
+});
+
+mock.module("next/cache", {
+  namedExports: {
+    revalidatePath: () => undefined,
+  },
+});
+
+mock.module("@/lib/billing/themePlanRequirements.server", {
+  namedExports: {
+    loadThemeAccessMap: async () => ({}),
+    loadThemePlanRequirements: async () => ({}),
+  },
+});
+
+mock.module("@/lib/themes/applyThemeStarterPages", {
+  namedExports: {
+    applyThemeStarterPages: async () => undefined,
+  },
+});
 
 mock.module("@/lib/supabase/server", {
   namedExports: {
@@ -259,6 +317,9 @@ const themeDraftRoute = await import("../app/api/dashboard/stores/[id]/theme-con
 const themePublishRoute = await import("../app/api/dashboard/stores/[id]/theme-config/publish/route");
 const themeAssetsRoute = await import("../app/api/dashboard/stores/[id]/theme-assets/route");
 const brandingRoute = await import("../app/api/dashboard/stores/[id]/branding/route");
+const brandRoute = await import("../app/api/dashboard/stores/[id]/brand/route");
+const storeThemeRoute = await import("../app/api/dashboard/store/theme/route");
+const storeSubdomainRoute = await import("../app/api/dashboard/store/subdomain/route");
 
 function jsonReq(url: string, method: string, body?: unknown) {
   return new NextRequest(url, {
@@ -545,6 +606,12 @@ describe("Paid Stall Setup Service — route-level behaviour", () => {
     );
     assert.equal(brandPut.status, 403);
 
+    const brandRoutePut = await brandRoute.PUT(
+      jsonReq(`http://localhost/api/dashboard/stores/${STALL_ID}/brand`, "PUT", { logo_url: "https://cdn.example.com/logo.png" }),
+      { params: Promise.resolve({ id: STALL_ID }) }
+    );
+    assert.equal(brandRoutePut.status, 403);
+
     const looksBlocked = await settingsRoute.PATCH(
       jsonReq(`http://localhost/api/dashboard/stores/${STALL_ID}/stall-settings`, "PATCH", {
         saved_looks: [],
@@ -564,7 +631,86 @@ describe("Paid Stall Setup Service — route-level behaviour", () => {
     assert.equal(looksAllowed.status, 200);
   });
 
-  it("20-item admin cap: blocks admin at 20 items, allows at 19 and increments counter", async () => {
+  it("store/theme PUT blocks items-only admin with 403 STALL_SETUP_STYLING_LOCKED, allows styled and founder override", async () => {
+    const prevFounderIds = process.env.STALL_FOUNDER_USER_IDS;
+    process.env.STALL_FOUNDER_USER_IDS = ADMIN_ID;
+    try {
+      currentUserId = ADMIN_ID;
+      currentIsAdmin = true;
+
+      // 1) items package -> 403
+      activeSetupRows = [
+        {
+          id: "req-theme-items",
+          store_id: STALL_ID,
+          owner_id: OWNER_ID,
+          status: "in_progress",
+          package: "items",
+          items_added_by_admin: 0,
+          paid_at: "2026-12-20T00:00:00.000Z",
+          access_until: "2099-01-01T00:00:00.000Z",
+          is_founder_override: false,
+          override_by: null,
+        },
+      ];
+      const blockedRes = await storeThemeRoute.PUT(
+        jsonReq("http://localhost/api/dashboard/store/theme", "PUT", {
+          storeId: STALL_ID,
+          themeCode: "replay-rack",
+        })
+      );
+      assert.equal(blockedRes.status, 403);
+      const blockedJson = await blockedRes.json();
+      assert.equal(blockedJson.code, "STALL_SETUP_STYLING_LOCKED");
+
+      // 2) styled package -> 200
+      activeSetupRows[0].package = "styled";
+      const styledRes = await storeThemeRoute.PUT(
+        jsonReq("http://localhost/api/dashboard/store/theme", "PUT", {
+          storeId: STALL_ID,
+          themeCode: "replay-rack",
+        })
+      );
+      assert.equal(styledRes.status, 200);
+
+      // 3) founder override -> 200 even if package is 'items'
+      activeSetupRows = [
+        {
+          id: "req-theme-override",
+          store_id: STALL_ID,
+          owner_id: OWNER_ID,
+          status: "in_progress",
+          package: "items",
+          items_added_by_admin: 0,
+          paid_at: "2026-12-20T00:00:00.000Z",
+          access_until: "2099-01-01T00:00:00.000Z",
+          is_founder_override: true,
+          override_by: ADMIN_ID,
+        },
+      ];
+      const overrideRes = await storeThemeRoute.PUT(
+        jsonReq("http://localhost/api/dashboard/store/theme", "PUT", {
+          storeId: STALL_ID,
+          themeCode: "replay-rack",
+        })
+      );
+      assert.equal(overrideRes.status, 200);
+
+      // Bonus: store/subdomain PUT blocks admin on a stall even with active setup
+      const subRes = await storeSubdomainRoute.PUT(
+        jsonReq("http://localhost/api/dashboard/store/subdomain", "PUT", {
+          storeId: STALL_ID,
+          subdomain: "hijacked-stall",
+        })
+      );
+      assert.equal(subRes.status, 403);
+    } finally {
+      if (prevFounderIds === undefined) delete process.env.STALL_FOUNDER_USER_IDS;
+      else process.env.STALL_FOUNDER_USER_IDS = prevFounderIds;
+    }
+  });
+
+  it("20-item admin cap: blocks admin at 20 items, allows at 19 atomically across parallel POSTs", async () => {
     currentUserId = ADMIN_ID;
     currentIsAdmin = true;
     activeSetupRows = [
@@ -602,13 +748,19 @@ describe("Paid Stall Setup Service — route-level behaviour", () => {
 
     activeSetupRows[0].items_added_by_admin = 19;
     testState.lastSetupUpdatePatch = null;
-    const allowedRes = await stallItemsRoute.POST(
-      jsonReq(`http://localhost/api/dashboard/stores/${STALL_ID}/stall-items`, "POST", validItem),
-      { params: Promise.resolve({ id: STALL_ID }) }
-    );
-    assert.ok(allowedRes);
-    assert.equal(allowedRes.status, 201);
-    const setupPatch = testState.lastSetupUpdatePatch as { items_added_by_admin?: number } | null;
-    assert.equal(setupPatch?.items_added_by_admin, 20);
+    const [r1, r2] = await Promise.all([
+      stallItemsRoute.POST(
+        jsonReq(`http://localhost/api/dashboard/stores/${STALL_ID}/stall-items`, "POST", validItem),
+        { params: Promise.resolve({ id: STALL_ID }) }
+      ),
+      stallItemsRoute.POST(
+        jsonReq(`http://localhost/api/dashboard/stores/${STALL_ID}/stall-items`, "POST", validItem),
+        { params: Promise.resolve({ id: STALL_ID }) }
+      ),
+    ]);
+    assert.ok(r1 && r2);
+    const statuses = [r1.status, r2.status].sort();
+    assert.deepEqual(statuses, [201, 403]);
+    assert.equal(activeSetupRows[0].items_added_by_admin, 20);
   });
 });

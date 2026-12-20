@@ -664,9 +664,9 @@ export default function AdminStallsPage() {
                                 </span>
                               ) : null}
                               {s.setup_request?.active ? (
-                                <span className="inline-flex items-center gap-1 rounded-md border border-teal-200 bg-teal-50 px-2 py-0.5 text-xs font-semibold text-teal-800">
-                                  <Wrench className="h-3 w-3" aria-hidden="true" />
-                                  Setup booked · {s.setup_request.package === "styled" ? "Setup + styling" : "Items only"} · {s.setup_request.days_left}d left
+                                <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-teal-200 bg-teal-50 px-2 py-0.5 text-xs font-semibold text-teal-800">
+                                  <Wrench className="h-3 w-3 shrink-0" aria-hidden="true" />
+                                  {s.setup_request.package === "styled" ? "Setup + styling" : "Setup"} · {s.setup_request.days_left}d left
                                 </span>
                               ) : null}
                             </div>
@@ -836,9 +836,9 @@ export default function AdminStallsPage() {
                           </span>
                         ) : null}
                         {s.setup_request?.active ? (
-                          <span className="inline-flex items-center gap-1 rounded-md border border-teal-200 bg-teal-50 px-2.5 py-1 font-semibold text-teal-800">
-                            <Wrench className="h-3 w-3" aria-hidden="true" />
-                            Setup booked · {s.setup_request.package === "styled" ? "Setup + styling" : "Items only"} · {s.setup_request.days_left}d left
+                          <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-teal-200 bg-teal-50 px-2.5 py-1 font-semibold text-teal-800">
+                            <Wrench className="h-3 w-3 shrink-0" aria-hidden="true" />
+                            {s.setup_request.package === "styled" ? "Setup + styling" : "Setup"} · {s.setup_request.days_left}d left
                           </span>
                         ) : null}
                       </div>

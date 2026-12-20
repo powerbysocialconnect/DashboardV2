@@ -2,6 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 import { assertStoreOwnerOrAdmin } from "@/lib/stores/assertStoreOwnerOrAdmin";
+import { isStallStore } from "@/lib/stalls/plans";
+import {
+  doesSetupRequestAllowStyling,
+  STALL_SETUP_STYLING_LOCKED_ERROR,
+} from "@/lib/stalls/setupService";
 import { logStoreAction } from "@/lib/admin/logStoreAction";
 import { getThemeByCode } from "@/lib/themes/registry";
 import { themeHasFooter } from "@/lib/themes/merchantBrandingSchema";
@@ -41,6 +46,16 @@ export async function GET(_request: NextRequest, props: { params: Promise<{ id: 
     if ("error" in access) {
       return NextResponse.json({ error: access.error }, { status: access.status });
     }
+    if (
+      isStallStore(access.store) &&
+      access.store.owner_id !== access.user.id &&
+      !doesSetupRequestAllowStyling(access.setupRequest)
+    ) {
+      return NextResponse.json(
+        { error: STALL_SETUP_STYLING_LOCKED_ERROR, code: "STALL_SETUP_STYLING_LOCKED" },
+        { status: 403 }
+      );
+    }
     const { store, themeCode } = await loadBrand(access.admin, storeId);
     if (!store) return NextResponse.json({ error: "Store not found" }, { status: 404 });
 
@@ -71,6 +86,16 @@ export async function PUT(request: NextRequest, props: { params: Promise<{ id: s
     const access = await assertStoreOwnerOrAdmin(storeId, { area: "Brand", detail: "Saved brand details" });
     if ("error" in access) {
       return NextResponse.json({ error: access.error }, { status: access.status });
+    }
+    if (
+      isStallStore(access.store) &&
+      access.store.owner_id !== access.user.id &&
+      !doesSetupRequestAllowStyling(access.setupRequest)
+    ) {
+      return NextResponse.json(
+        { error: STALL_SETUP_STYLING_LOCKED_ERROR, code: "STALL_SETUP_STYLING_LOCKED" },
+        { status: 403 }
+      );
     }
 
     let body: unknown;

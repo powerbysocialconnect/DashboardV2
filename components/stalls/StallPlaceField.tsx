@@ -36,7 +36,7 @@ export function StallPlaceField({
 
   useEffect(() => {
     const q = value.trim();
-    if (disabled || q.length < 2 || picked.current === value) {
+    if (disabled || !country || q.length < 2 || picked.current === value) {
       setItems([]);
       setOpen(false);
       return;

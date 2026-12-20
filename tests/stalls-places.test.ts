@@ -69,7 +69,7 @@ mock.module("@/lib/themes/themeEditorAccess", {
   },
 });
 
-const { parseStallCountry, defaultStallCountry, STALL_COUNTRY_OPTIONS, stallCountryName } = await import(
+const { parseStallCountry, defaultStallCountry, stallCountryOptions, stallCountryName, parseKnownCountry } = await import(
   "../lib/stalls/places/countries"
 );
 const { searchPlaces, normalizePlace } = await import("../lib/stalls/places/search");
@@ -97,24 +97,37 @@ const patch = (body: unknown) =>
   );
 
 describe("country list and validation", () => {
-  it("accepts a Stripe shipping country in any case and rejects the rest", () => {
+  it("accepts only sellable countries, in any case", () => {
     assert.equal(parseStallCountry("gb"), "GB");
     assert.equal(parseStallCountry(" FR "), "FR");
-    for (const bad of ["", "XX", "KP", "CU", "UK", "GBR", null, undefined, 44, ["GB"]]) {
+    assert.equal(parseStallCountry("us"), "US");
+    // Known to Stripe but not launched (BR, JP, CA/AU while flagged off), or not a country at all.
+    for (const bad of ["BR", "JP", "CA", "AU", "", "XX", "KP", "UK", "GBR", null, undefined, 44, ["GB"]]) {
       assert.equal(parseStallCountry(bad), null, String(bad));
     }
   });
-  it("lists full names, A to Z, with the United Kingdom present", () => {
-    const names = STALL_COUNTRY_OPTIONS.map((c: { name: string }) => c.name);
-    assert.ok(names.includes("United Kingdom"));
-    assert.deepEqual(names, [...names].sort((a: string, b: string) => a.localeCompare(b, "en")));
+  it("lists UK, then US, then the EU A to Z, with full names", () => {
+    const opts = stallCountryOptions();
+    const names = opts.map((c: { name: string }) => c.name);
+    assert.deepEqual(names.slice(0, 2), ["United Kingdom", "United States"]);
+    assert.equal(opts.length, 29);
+    const eu = names.slice(2);
+    assert.deepEqual(eu, [...eu].sort((a: string, b: string) => a.localeCompare(b, "en")));
+    assert.ok(eu.includes("France") && !eu.includes("Brazil"));
     assert.equal(stallCountryName("GB"), "United Kingdom");
+  });
+  it("still names an older, unsupported country so a saved stall renders", () => {
+    assert.equal(parseKnownCountry("br"), "BR");
+    assert.equal(stallCountryName("BR"), "Brazil");
+    assert.equal(parseKnownCountry("XX"), null);
   });
   it("defaults from the browser region, else United Kingdom", () => {
     assert.equal(defaultStallCountry(["fr-FR", "en"]), "FR");
     assert.equal(defaultStallCountry(["en", "de-DE"]), "DE");
     assert.equal(defaultStallCountry(["en"]), "GB");
     assert.equal(defaultStallCountry(["en-KP"]), "GB");
+    assert.equal(defaultStallCountry(["pt-BR", "en-GB"]), "GB");
+    assert.equal(defaultStallCountry(["ja-JP"]), "GB");
     assert.equal(defaultStallCountry(undefined), "GB");
   });
 });
@@ -163,6 +176,7 @@ describe("GET /api/stalls/places", () => {
   it("refuses a missing or unknown country", async () => {
     assert.equal(get("q=lon").status, 400);
     assert.equal(get("country=XX&q=lon").status, 400);
+    assert.equal(get("country=BR&q=sao").status, 400);
   });
   it("returns an empty list for text that is too short", async () => {
     const json = await get("country=GB&q=l").json();
@@ -188,13 +202,14 @@ describe("location label on the public stall", () => {
     assert.equal(stallLocationLabel("Leeds", null), "Leeds");
     assert.equal(stallLocationLabel("", "GB"), "");
     assert.equal(stallLocationLabel("Leeds", "XX"), "Leeds");
+    assert.equal(stallLocationLabel("Recife", "BR"), "Recife, Brazil");
   });
 });
 
 const S: any = state;
 describe("saving the country", () => {
   it("setup refuses a missing or unknown country", async () => {
-    for (const country of [undefined, "", "XX", "KP", "United Kingdom"]) {
+    for (const country of [undefined, "", "XX", "KP", "BR", "JP", "United Kingdom"]) {
       S.inserted = null;
       const res = await post({ name: "Pop Parcel", slug: "pop-parcel", country });
       assert.equal(res.status, 400, String(country));
@@ -202,7 +217,7 @@ describe("saving the country", () => {
     }
   });
   it("setup saves the code and the matching currency", async () => {
-    for (const [country, currency] of [["gb", "GBP"], ["US", "USD"], ["FR", "EUR"], ["BR", "GBP"]]) {
+    for (const [country, currency] of [["gb", "GBP"], ["US", "USD"], ["FR", "EUR"]]) {
       S.inserted = null;
       const res = await post({ name: "Pop Parcel", slug: "pop-parcel", country, location: "Somewhere" });
       assert.equal(res.status, 201, country);
@@ -214,6 +229,7 @@ describe("saving the country", () => {
   it("settings validate the country, and leave it alone when not sent", async () => {
     S.patch = null;
     assert.equal((await patch({ country: "XX" })).status, 400);
+    assert.equal((await patch({ country: "BR" })).status, 400);
     assert.equal((await patch({ country: "" })).status, 400);
     assert.equal(S.patch, null);
     await patch({ country: "de", stall_location: "x".repeat(200) });
@@ -225,8 +241,10 @@ describe("saving the country", () => {
   it("settings keep the currency in step with the country", async () => {
     await patch({ country: "US" });
     assert.equal(S.patch?.currency, "USD");
-    await patch({ country: "BR" });
+    await patch({ country: "gb" });
     assert.equal(S.patch?.currency, "GBP");
+    await patch({ country: "ie" });
+    assert.equal(S.patch?.currency, "EUR");
   });
   it("settings refuse a country that disagrees with saved postage", async () => {
     shippingConfig = { countryCode: "GB", services: [] };

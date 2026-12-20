@@ -1,10 +1,12 @@
 /**
- * Country choices for stall setup and settings. The codes are the Stripe-accepted list in
- * lib/shipping/countries.ts; names are full English names. Safe to import in the browser.
+ * Country choices for stall setup and settings. The sellable codes come from currencies.ts
+ * (sellableStallCountryCodes); names are full English names. Safe to import in the browser.
  */
 import { STRIPE_SHIPPING_COUNTRIES } from "@/lib/shipping/countries";
+import { sellableStallCountryCodes } from "@/lib/stalls/currencies";
 
-const CODES = new Set<string>(STRIPE_SHIPPING_COUNTRIES);
+/** Every code with a known name (kept so older stalls with another country still render). */
+const KNOWN = new Set<string>(STRIPE_SHIPPING_COUNTRIES);
 
 function nameOf(code: string): string {
   try {
@@ -19,26 +21,35 @@ export interface StallCountryOption {
   name: string;
 }
 
-/** Every selectable country, A to Z by name. */
-export const STALL_COUNTRY_OPTIONS: readonly StallCountryOption[] = STRIPE_SHIPPING_COUNTRIES.map((code) => ({
-  code,
-  name: nameOf(code),
-})).sort((a, b) => a.name.localeCompare(b.name, "en"));
+/** Countries a stall can sell from: United Kingdom, United States, then the rest A to Z. */
+export function stallCountryOptions(): StallCountryOption[] {
+  const rank = (code: string) => (code === "GB" ? 0 : code === "US" ? 1 : 2);
+  return sellableStallCountryCodes()
+    .map((code) => ({ code, name: nameOf(code) }))
+    .sort((a, b) => rank(a.code) - rank(b.code) || a.name.localeCompare(b.name, "en"));
+}
 
-/** The upper-case code when it is a selectable country, else null. Used for server-side checks. */
+/** The upper-case code when a stall can sell from it, else null. Used for server-side checks. */
 export function parseStallCountry(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const code = value.trim().toUpperCase();
-  return CODES.has(code) ? code : null;
+  return sellableStallCountryCodes().includes(code) ? code : null;
 }
 
-/** Full name for a code, or "" when the code is not selectable. */
+/** The upper-case code of any known country, sellable or not (older stalls). Else null. */
+export function parseKnownCountry(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const code = value.trim().toUpperCase();
+  return KNOWN.has(code) || sellableStallCountryCodes().includes(code) ? code : null;
+}
+
+/** Full name for a known code, or "" when the code is unknown. */
 export function stallCountryName(code: string | null | undefined): string {
-  const parsed = parseStallCountry(code);
+  const parsed = parseKnownCountry(code);
   return parsed ? nameOf(parsed) : "";
 }
 
-/** First guess for the picker: the browser's region, else United Kingdom. */
+/** First guess for the picker: the browser's region when sellable, else United Kingdom. */
 export function defaultStallCountry(locales: readonly string[] | undefined | null): string {
   for (const locale of locales ?? []) {
     const region = locale.split(/[-_]/)[1]?.toUpperCase();

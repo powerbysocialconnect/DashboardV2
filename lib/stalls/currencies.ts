@@ -33,6 +33,16 @@ export function isLaunchCountryEnabled(countryCode: string | null | undefined): 
   return false;
 }
 
+/**
+ * Every country a stall can sell from today: the UK, the US and the EU, plus CA/AU when that flag is on.
+ * The one source for the stall country picker, server checks and city suggestions, so a newly launched
+ * country shows up everywhere without another list.
+ */
+export function sellableStallCountryCodes(): string[] {
+  const codes = ["GB", "US", ...EU_COUNTRY_CODES, ...FLAGGED_OFF_COUNTRY_CODES];
+  return codes.filter((code) => isLaunchCountryEnabled(code));
+}
+
 export function normalizeStallCurrency(raw: string | null | undefined): StallCurrency {
   const c = (raw || "").trim().toUpperCase();
   if (c === "USD") return "USD";

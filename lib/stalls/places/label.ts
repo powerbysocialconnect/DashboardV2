@@ -1,4 +1,4 @@
-import { parseStallCountry, stallCountryName } from "./countries";
+import { parseKnownCountry, stallCountryName } from "./countries";
 
 /** Other ways a seller might already have written the country inside the location text. */
 const ALIASES: Record<string, string[]> = {
@@ -16,7 +16,7 @@ const LIMIT = 80;
  */
 export function stallLocationLabel(location: string | null | undefined, countryCode: string | null | undefined): string {
   const text = (location ?? "").trim();
-  const code = parseStallCountry(countryCode);
+  const code = parseKnownCountry(countryCode);
   if (!text || !code) return text;
   const name = stallCountryName(code);
   const lower = text.toLowerCase();

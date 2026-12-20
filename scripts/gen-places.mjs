@@ -1,8 +1,12 @@
 // Builds lib/stalls/places/cities.json from the GeoNames cities5000 dump.
-// Usage: node scripts/gen-places.mjs <dir with cities5000.txt and admin1CodesASCII.txt>
+// Usage: STALL_ENABLE_CA_AU=true node --experimental-strip-types scripts/gen-places.mjs <dir with cities5000.txt and admin1CodesASCII.txt>
 // Data: GeoNames (https://www.geonames.org), licensed CC-BY 4.0. See lib/stalls/places/ATTRIBUTION.md.
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { sellableStallCountryCodes } from "../lib/stalls/currencies.ts";
+
+// Only countries a stall can sell from (the flag above also keeps CA/AU ready for when they launch).
+const keep = new Set(sellableStallCountryCodes());
 
 const dir = process.argv[2];
 if (!dir) throw new Error("Pass the folder that holds cities5000.txt and admin1CodesASCII.txt");
@@ -19,7 +23,7 @@ for (const line of readFileSync(join(dir, "cities5000.txt"), "utf8").split("\n")
   const c = line.split("\t");
   const [, name, ascii, , , , , , cc, , a1] = c;
   const population = Number(c[14]) || 0;
-  if (!cc || !name) continue;
+  if (!cc || !name || !keep.has(cc)) continue;
   // City districts such as "Lyon 03" or "Paris 15" are not places a seller lives in.
   if (/ \d{1,2}$/.test(name)) continue;
   const region = admin.get(`${cc}.${a1}`) || "";

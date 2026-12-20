@@ -6,7 +6,7 @@ import { StallLoadState, StallMessage, StallPageHead } from "@/components/stalls
 import { StallLinkField } from "@/components/stalls/StallLinkField";
 import { StallCountryField } from "@/components/stalls/StallCountryField";
 import { StallPlaceField } from "@/components/stalls/StallPlaceField";
-import { parseStallCountry } from "@/lib/stalls/places/countries";
+import { parseKnownCountry, parseStallCountry } from "@/lib/stalls/places/countries";
 import {
   EMPTY_BUSINESS_CONTACT,
   StallSellerTypeFields,
@@ -35,7 +35,7 @@ function SettingsForm({ stall, saved }: { stall: ActiveStall; saved: StoreSettin
     name: saved.name ?? "",
     subdomain: saved.subdomain ?? "",
     open: saved.stall_open !== false,
-    country: parseStallCountry(saved.country) ?? "",
+    country: parseKnownCountry(saved.country) ?? "",
     location: saved.stall_location ?? "",
     bio: saved.stall_bio ?? "",
     sellerType: (saved.seller_type === "trader" ? "trader" : "private") as StallSellerType,
@@ -60,7 +60,8 @@ function SettingsForm({ stall, saved }: { stall: ActiveStall; saved: StoreSettin
           name: form.name,
           ...(linkChanged ? { subdomain: form.subdomain } : {}),
           stall_open: form.open,
-          ...(form.country ? { country: form.country } : {}),
+          // An older, unsupported country is left as saved until the seller picks a supported one.
+          ...(parseStallCountry(form.country) ? { country: form.country } : {}),
           stall_location: form.location,
           stall_bio: form.bio,
           seller_type: form.sellerType,
@@ -113,7 +114,7 @@ function SettingsForm({ stall, saved }: { stall: ActiveStall; saved: StoreSettin
             <StallPlaceField
               label="Location"
               value={form.location}
-              country={form.country || "GB"}
+              country={parseStallCountry(form.country) ?? (form.country ? "" : "GB")}
               onChange={(location) => set({ location })}
               placeholder="Start typing your town or city"
             />

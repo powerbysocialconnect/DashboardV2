@@ -1785,9 +1785,14 @@
 @media (max-width: 960px) {
   .ne-root.pc-stall-root .ne-hero-title,
   .ne-root.pc-stall-root .ne-promo-title {
+    white-space: normal;
+  }
+
+  /* Sample only: live stalls keep the owner's heading font on phones. */
+  .ne-root.pc-stall-root .is-sample .ne-hero-title,
+  .ne-root.pc-stall-root .is-sample .ne-promo-title {
     font-family: var(--ne-italic);
     font-style: italic;
-    white-space: normal;
   }
 
   .ne-root.pc-stall-root .is-sample .ne-hero-title {

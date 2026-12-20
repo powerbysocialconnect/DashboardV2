@@ -44,6 +44,8 @@ export const DEFAULT_STALL_THEME_CATALOG: Readonly<Record<string, StallThemeOffe
   "editorial-lookbook": { code: "editorial-lookbook", kind: "pro_only", priceTier: null, includedInPlus: false },
   // Still Kiln: Pro-only ceramics stall theme.
   "still-kiln": { code: "still-kiln", kind: "pro_only", priceTier: null, includedInPlus: false },
+  // Rose Reverie: Pro-only occasionwear editorial theme.
+  "rose-reverie": { code: "rose-reverie", kind: "pro_only", priceTier: null, includedInPlus: false },
 };
 
 /** A row of public.stall_theme_catalog. */

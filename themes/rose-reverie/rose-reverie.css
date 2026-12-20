@@ -1,0 +1,1042 @@
+/* ─── Rose Reverie (Rose Reverie by Maia) — Stall Theme 10 (PRO only) ────────
+   Warm paper, rose-milk, shell, deep wine & plum ink with Baskerville Old Face
+   display headings, Georgia italic accents, and crisp hairline editorial rules.
+   ─────────────────────────────────────────────────────────────────────────── */
+
+.pc-stall-root[data-stall-theme="rose-reverie"] {
+  --rr-head: "Baskerville Old Face", "Baskerville", "Georgia", "Times New Roman", serif;
+  --rr-italic: "Georgia", "Baskerville", "Times New Roman", serif;
+  --rr-body: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+  --rr-ink: var(--stall-ink, #342128);
+  --rr-wine: var(--stall-accent, #602f42);
+  --rr-paper: var(--stall-base, #fff9f7);
+  --rr-rose: var(--stall-surface, #f4dfe0);
+  --rr-shell: #fff2ef;
+  --rr-muted: var(--stall-mute, #664c55);
+  --rr-line: var(--stall-line, #d9b9c0);
+  --rr-white: #ffffff;
+  font-family: var(--rr-body);
+  background: var(--rr-paper);
+  color: var(--rr-ink);
+  padding-top: 28px;
+  position: relative;
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"]::before {
+  content: "OCCASIONWEAR FROM MAIA'S WARDROBE";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 28px;
+  background: var(--rr-wine);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--rr-body);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--rr-white);
+  pointer-events: none;
+  z-index: 5;
+}
+
+/* ─── Masthead & Navigation ─────────────────────────────────────────────────── */
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-mast {
+  min-height: 76px;
+  height: auto;
+  padding: 12px 24px;
+  margin: 0 -24px 0;
+  background: var(--rr-paper);
+  border-bottom: 1px solid var(--rr-line);
+  max-width: none;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-mast-brand {
+  font-family: var(--rr-head);
+  font-weight: 400;
+  font-size: clamp(26px, 2.4vw, 34px);
+  letter-spacing: -0.015em;
+  color: var(--rr-ink);
+  min-height: 44px;
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-mast-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  margin-right: 4px;
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-nav-dropdown {
+  position: relative;
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-nav-trigger,
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 0;
+  font-family: var(--rr-body);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--rr-ink);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-nav-trigger:hover,
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-nav-trigger[aria-expanded="true"],
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-nav-link:hover {
+  background: var(--rr-rose);
+  border-color: var(--rr-line);
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-nav-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  width: 210px;
+  padding: 6px;
+  background: var(--rr-paper);
+  border: 1px solid var(--rr-line);
+  border-radius: 0;
+  box-shadow: 0 12px 28px color-mix(in srgb, var(--rr-ink) 12%, transparent);
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-nav-item {
+  width: 100%;
+  text-align: left;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-family: var(--rr-body);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--rr-ink);
+  cursor: pointer;
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-nav-item:hover,
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-nav-item:focus-visible,
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-nav-item.is-active {
+  background: var(--rr-rose);
+  color: var(--rr-ink);
+  font-weight: 600;
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-mast-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-demo-pill {
+  background: var(--rr-shell);
+  color: var(--rr-wine);
+  border: 1px solid var(--rr-line);
+  border-radius: 0;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+}
+
+/* ─── Hero (editorial blush split with campaign portrait) ───────────────────── */
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-hero {
+  position: relative;
+  height: auto;
+  min-height: 430px;
+  aspect-ratio: auto;
+  border-radius: 0;
+  overflow: hidden;
+  border: 0;
+  border-bottom: 1px solid var(--rr-line);
+  background: var(--rr-rose);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  align-items: stretch;
+  padding: 0;
+  margin: 0 -24px 0;
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-hero-type {
+  position: relative;
+  inset: auto;
+  transform: none;
+  pointer-events: auto;
+  grid-column: 1;
+  grid-row: 1;
+  padding: 54px 48px 54px 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 14px;
+  background: var(--rr-rose);
+  color: var(--rr-ink);
+  text-align: left;
+  z-index: 2;
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-hero-type small {
+  order: -1;
+  margin: 0;
+  font-family: var(--rr-body);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--rr-muted);
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-hero-type strong {
+  margin: 0;
+  font-family: var(--rr-head);
+  font-weight: 400;
+  font-size: clamp(46px, 5.2vw, 68px);
+  line-height: 0.98;
+  letter-spacing: -0.02em;
+  text-transform: none;
+  color: var(--rr-ink);
+  white-space: pre-line;
+  max-width: 11ch;
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-hero-subline {
+  margin: 0;
+  font-family: var(--rr-italic);
+  font-style: italic;
+  font-size: 17px;
+  line-height: 1.45;
+  color: var(--rr-wine);
+  max-width: 30ch;
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-hero-type .pc-stall-hero-cta.pc-stall-btn.is-primary {
+  margin-top: 10px;
+  background: var(--rr-wine);
+  color: var(--rr-white);
+  border: 1px solid var(--rr-wine);
+  border-radius: 0;
+  padding: 0 28px;
+  min-height: 44px;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-hero-type .pc-stall-hero-cta.pc-stall-btn.is-primary:hover {
+  background: var(--rr-ink);
+  border-color: var(--rr-ink);
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-hero > img {
+  position: relative;
+  inset: auto;
+  grid-column: 2;
+  grid-row: 1;
+  width: 100%;
+  height: 100%;
+  min-height: 430px;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
+}
+
+/* ─── Seller Strip (Maia) ───────────────────────────────────────────────────── */
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-profile {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 10px 18px;
+  padding: 22px 24px;
+  margin: 0 -24px 32px;
+  background: var(--rr-shell);
+  border: 0;
+  border-bottom: 1px solid var(--rr-line);
+  border-radius: 0;
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-avatar {
+  width: 52px;
+  height: 52px;
+  margin: 0;
+  border: 1px solid var(--rr-line);
+  border-radius: 999px;
+  background: var(--rr-rose);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-profile-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-title-row h1 {
+  margin: 0;
+  font-family: var(--rr-head);
+  font-weight: 400;
+  font-size: 26px;
+  line-height: 1.1;
+  color: var(--rr-ink);
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-status {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  padding: 3px 9px;
+  background: var(--rr-rose);
+  color: var(--rr-wine);
+  border: 1px solid var(--rr-line);
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-trader-badge {
+  border-radius: 0;
+  font-size: 11px;
+  font-weight: 500;
+  padding: 3px 9px;
+  background: var(--rr-paper);
+  color: var(--rr-muted);
+  border: 1px solid var(--rr-line);
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-meta {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--rr-muted);
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-bio {
+  margin: 2px 0 0;
+  font-size: 13.5px;
+  color: var(--rr-muted);
+  line-height: 1.45;
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-social {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-social-link {
+  width: 44px;
+  height: 44px;
+  border-radius: 0;
+  border: 1px solid var(--rr-line);
+  background: var(--rr-paper);
+  color: var(--rr-ink);
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-actions {
+  display: flex;
+  align-items: center;
+  align-self: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-actions .pc-stall-btn.is-primary {
+  background: var(--rr-paper);
+  color: var(--rr-ink);
+  border: 1px solid var(--rr-line);
+  border-radius: 0;
+  min-height: 44px;
+  padding: 0 18px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-actions .pc-stall-btn.is-primary:hover,
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-actions .pc-stall-btn:not(.is-primary):hover {
+  background: var(--rr-rose);
+  border-color: var(--rr-wine);
+  color: var(--rr-ink);
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-actions .pc-stall-btn:not(.is-primary) {
+  background: var(--rr-paper);
+  color: var(--rr-ink);
+  border: 1px solid var(--rr-line);
+  border-radius: 0;
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* ─── Pinned Item (Rose Satin Midi) ─────────────────────────────────────────── */
+
+.pc-stall-root[data-stall-theme="rose-reverie"] [data-pc-section="pinned_item"] {
+  margin: 0 0 38px;
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-kicker {
+  color: var(--rr-muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-feature-card {
+  display: grid;
+  grid-template-columns: minmax(340px, 44%) minmax(0, 1fr);
+  gap: 44px;
+  align-items: center;
+  padding: 0;
+  background: var(--rr-rose);
+  border: 1px solid var(--rr-line);
+  border-radius: 0;
+  overflow: hidden;
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-feature-card > div:first-child {
+  position: relative;
+  overflow: hidden;
+  background: var(--rr-shell);
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-feature-card > div:first-child img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-feature-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 10px;
+  padding: 28px 40px 28px 0;
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-feature-copy h2 {
+  margin: 0;
+  font-family: var(--rr-head);
+  font-weight: 400;
+  font-size: clamp(36px, 3.8vw, 50px);
+  line-height: 1.04;
+  letter-spacing: -0.015em;
+  color: var(--rr-ink);
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-feature-copy .pc-stall-price {
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--rr-ink);
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-feature-copy .pc-stall-btn.is-primary {
+  margin-top: 10px;
+  align-self: flex-start;
+  background: var(--rr-wine);
+  color: var(--rr-white);
+  border: 1px solid var(--rr-wine);
+  border-radius: 0;
+  min-height: 44px;
+  padding: 0 26px;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-feature-copy .pc-stall-btn.is-primary:hover {
+  background: var(--rr-ink);
+  border-color: var(--rr-ink);
+}
+
+/* ─── Catalog Grid (The finishing touches) ──────────────────────────────────── */
+
+.pc-stall-root[data-stall-theme="rose-reverie"] [data-pc-section="catalog"] {
+  margin-bottom: 38px;
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-list-heading {
+  margin-bottom: 14px;
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-list-heading h2 {
+  margin: 0;
+  font-family: var(--rr-head);
+  font-weight: 400;
+  font-size: clamp(30px, 3.2vw, 40px);
+  letter-spacing: -0.015em;
+  color: var(--rr-ink);
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-tab {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 0;
+  border: 1px solid var(--rr-line);
+  background: var(--rr-paper);
+  color: var(--rr-ink);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-tab:hover {
+  background: var(--rr-rose);
+  border-color: var(--rr-wine);
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-tab.is-active,
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-tab[aria-pressed="true"] {
+  background: var(--rr-wine);
+  border-color: var(--rr-wine);
+  color: var(--rr-white);
+  font-weight: 600;
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-card {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  overflow: hidden;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.14s ease;
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-card:hover {
+  transform: translateY(-2px);
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-item-pic {
+  border-radius: 0;
+  overflow: hidden;
+  background: var(--rr-shell);
+  margin-bottom: 10px;
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-card h3 {
+  font-family: var(--rr-head);
+  font-weight: 400;
+  font-size: 18px;
+  color: var(--rr-ink);
+  margin: 0 0 4px;
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-sold {
+  background: var(--rr-ink);
+  color: var(--rr-white);
+  border-radius: 0;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* ─── Share Block (centered editorial) ──────────────────────────────────────── */
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-sharing {
+  background: var(--rr-paper);
+  color: var(--rr-ink);
+  border-top: 1px solid var(--rr-line);
+  border-bottom: 1px solid var(--rr-line);
+  border-radius: 0;
+  padding: 36px 24px;
+  margin: 0 -24px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 14px;
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-qr-box {
+  width: 104px;
+  height: 104px;
+  border-radius: 0;
+  background: var(--rr-white);
+  border: 1px solid var(--rr-line);
+  padding: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-qr-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-sharing h2 {
+  margin: 0 0 4px;
+  font-family: var(--rr-head);
+  font-weight: 400;
+  font-size: 32px;
+  color: var(--rr-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-sharing p {
+  margin: 0;
+  color: var(--rr-muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-self: center;
+  width: auto;
+  margin: 0 auto;
+  gap: 10px;
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-sharing .pc-stall-btn {
+  background: var(--rr-paper);
+  color: var(--rr-ink);
+  border: 1px solid var(--rr-line);
+  border-radius: 0;
+  min-height: 44px;
+  padding: 0 22px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-sharing .pc-stall-btn:hover {
+  background: var(--rr-rose);
+  border-color: var(--rr-wine);
+}
+
+/* ─── Footer ────────────────────────────────────────────────────────────────── */
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-footer {
+  background: var(--rr-paper);
+  color: var(--rr-muted);
+  border-top: 0;
+  padding: 20px 0 28px;
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-footer a,
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-footer button {
+  color: var(--rr-ink);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-footer .pc-stall-report-link,
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-footer button {
+  color: var(--rr-muted);
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-footer a:hover {
+  color: var(--rr-wine);
+  text-decoration: underline;
+}
+
+/* ─── Item Page ─────────────────────────────────────────────────────────────── */
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-item-detail h1,
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-item-head h1,
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-more h2,
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-reviews-head h2 {
+  font-family: var(--rr-head);
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  color: var(--rr-ink);
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-gallery-main {
+  border-radius: 0;
+  border: 1px solid var(--rr-line);
+  background: var(--rr-shell);
+  overflow: hidden;
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-thumb {
+  border-radius: 0;
+  border: 1px solid var(--rr-line);
+  background: var(--rr-white);
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-thumb.is-active {
+  border-color: var(--rr-wine);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--rr-wine) 25%, transparent);
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-price-box {
+  background: var(--rr-white);
+  border: 1px solid var(--rr-line);
+  border-radius: 0;
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-item-actions .pc-stall-btn.is-primary {
+  background: var(--rr-wine);
+  color: var(--rr-white);
+  border: 1px solid var(--rr-wine);
+  border-radius: 0;
+  min-height: 46px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-item-actions .pc-stall-btn.is-primary:hover {
+  background: var(--rr-ink);
+  border-color: var(--rr-ink);
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-item-actions .pc-stall-btn:not(.is-primary) {
+  background: var(--rr-paper);
+  color: var(--rr-ink);
+  border: 1px solid var(--rr-line);
+  border-radius: 0;
+  min-height: 44px;
+  font-weight: 500;
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] input[type="radio"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  border: 1.5px solid var(--rr-line);
+  background: var(--rr-white);
+  display: inline-grid;
+  place-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] input[type="radio"]:checked {
+  border-color: var(--rr-wine);
+  background: var(--rr-white);
+  box-shadow: inset 0 0 0 4px var(--rr-wine);
+}
+
+/* ─── Cart Drawer (464px desktop, full width 390px) ─────────────────────────── */
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-drawer {
+  width: min(464px, 100vw);
+  background: var(--rr-paper);
+  color: var(--rr-ink);
+  border-left: 1px solid var(--rr-line);
+  border-radius: 0;
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-drawer-header {
+  border-bottom: 1px solid var(--rr-line);
+  background: var(--rr-paper);
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-drawer-header h1,
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-drawer-header h2 {
+  font-family: var(--rr-head);
+  font-weight: 400;
+  font-size: 32px;
+  letter-spacing: -0.015em;
+  color: var(--rr-ink);
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-drawer-item {
+  border-bottom: 1px solid var(--rr-line);
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-drawer-item h3,
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-drawer-item strong {
+  font-family: var(--rr-head);
+  font-weight: 400;
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-drawer-totals {
+  border-top: 1px solid var(--rr-line);
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-drawer-foot .pc-stall-btn.is-primary {
+  background: var(--rr-wine);
+  color: var(--rr-white);
+  border: 1px solid var(--rr-wine);
+  border-radius: 0;
+  min-height: 46px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-drawer-foot .pc-stall-btn.is-primary:hover {
+  background: var(--rr-ink);
+  border-color: var(--rr-ink);
+}
+
+.pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-drawer-foot .pc-stall-btn:not(.is-primary) {
+  background: transparent;
+  color: var(--rr-wine);
+  border: 1px solid var(--rr-line);
+  border-radius: 0;
+  min-height: 44px;
+}
+
+/* ─── Focus Visible ─────────────────────────────────────────────────────────── */
+
+.pc-stall-root[data-stall-theme="rose-reverie"] :is(a, button, input, select):focus-visible {
+  outline: 2px solid var(--rr-wine);
+  outline-offset: 2px;
+}
+
+/* ─── Mobile (390px) ────────────────────────────────────────────────────────── */
+
+@media (max-width: 899px) {
+  .pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-mast {
+    margin: 0 -16px 0;
+    padding: 6px 16px 0;
+    gap: 4px 10px;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+
+  .pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-mast-nav {
+    display: flex;
+    order: 3;
+    width: calc(100% + 32px);
+    margin: 6px -16px 0;
+    padding: 2px 16px;
+    border-top: 1px solid var(--rr-line);
+    background: var(--rr-paper);
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-nav-dropdown {
+    position: relative;
+    flex: 1 1 auto;
+  }
+
+  .pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-nav-trigger,
+  .pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-nav-link {
+    min-height: 44px;
+    padding: 0 12px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-nav-menu {
+    position: absolute;
+    top: calc(100% + 2px);
+    left: 0;
+    width: calc(100vw - 32px);
+    max-width: 358px;
+    padding: 6px;
+    background: var(--rr-paper);
+    border: 1px solid var(--rr-line);
+    z-index: 40;
+  }
+
+  .pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-hero {
+    display: flex;
+    flex-direction: column;
+    min-height: auto;
+    margin: 0 -16px 0;
+  }
+
+  .pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-hero > img {
+    order: 1;
+    position: relative !important;
+    inset: auto !important;
+    width: 100% !important;
+    min-height: 0 !important;
+    height: 290px !important;
+    object-fit: cover !important;
+    object-position: top center !important;
+  }
+
+  .pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-hero-type {
+    order: 2;
+    position: relative !important;
+    inset: auto !important;
+    transform: none !important;
+    pointer-events: auto !important;
+    padding: 28px 20px 30px;
+    align-items: center;
+    text-align: center;
+    gap: 10px;
+  }
+
+  .pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-hero-type strong {
+    font-size: 42px;
+  }
+
+  .pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-profile {
+    grid-template-columns: 44px minmax(0, 1fr);
+    align-items: start;
+    margin: 0 -16px 26px;
+    padding: 18px 16px;
+    gap: 10px 12px;
+  }
+
+  .pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-avatar {
+    width: 44px;
+    height: 44px;
+  }
+
+  .pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-actions {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-feature-card {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-feature-copy {
+    padding: 22px 20px 26px;
+  }
+
+  .pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-sharing {
+    margin: 0 -16px 0;
+    padding: 28px 16px;
+  }
+
+  .pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-share-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  /* Item page mobile: clean square 1/1 gallery frame */
+  .pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-slides figure {
+    aspect-ratio: 1 / 1;
+    background: var(--rr-shell);
+    border-radius: 0;
+    overflow: hidden;
+  }
+
+  .pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-slides figure img {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+    object-position: top center;
+    display: block;
+  }
+
+  /* Item page mobile: horizontal cards for More from this stall */
+  .pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-more-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-more-grid .pc-stall-card {
+    display: grid;
+    grid-template-columns: 92px minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    column-gap: 14px;
+    row-gap: 4px;
+    align-items: center;
+    padding: 8px;
+    border: 1px solid var(--rr-line);
+    background: var(--rr-white);
+  }
+
+  .pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-more-grid .pc-stall-card figure {
+    display: contents;
+  }
+
+  .pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-more-grid .pc-stall-card figure img,
+  .pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-more-grid .pc-stall-card .pc-stall-photo-empty {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    width: 92px;
+    height: 92px;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+    border-radius: 0;
+  }
+
+  .pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-more-grid .pc-stall-card figcaption {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: end;
+    margin: 0;
+    font-family: var(--rr-head);
+    font-size: 16px;
+    font-weight: 400;
+    color: var(--rr-ink);
+  }
+
+  .pc-stall-root[data-stall-theme="rose-reverie"] .pc-stall-more-grid .pc-stall-card .pc-stall-price {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pc-stall-root[data-stall-theme="rose-reverie"] * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

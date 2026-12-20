@@ -38,7 +38,9 @@ function sampleCartItems(): StallCartItem[] {
 /** The demo item page shows the pinned item, built from the fields the owner edits. */
 function samplePinnedItem(pinned: SectionRecord, secondPhoto: string): StallItemData {
   const s = FOIL_POP_PRESET.sample;
-  const photo = str(pinned.image) || s.pinnedImage;
+  const own = str(pinned.image);
+  // The demo item page opens on its own angled photo, as designed; an owner's picture replaces it.
+  const photo = own && own !== s.pinnedImage ? own : "/themes/foil-pop/item-gallery/bag-three-quarter.webp";
   return {
     id: "pinned",
     handle: "pinned",
@@ -142,6 +144,9 @@ function FoilPopInner({ look, props }: { look: StallLook; props: ThemeLayoutProp
 
   const services = stall ? stall.shipping?.services ?? [] : sample.shippingServices ?? [];
 
+  // The heavy headline belongs to the theme's starting font; a font the owner picks is used everywhere.
+  const heroFont = look.headingFont === FOIL_POP_PRESET.look.headingFont ? { "--fp-hero-font": '"Arial Black", "Archivo Black", Arial, sans-serif' } : {};
+
   const context: StallContextValue = {
     storeId: !isPreview && store.id ? String(store.id) : null,
     look,
@@ -215,7 +220,7 @@ function FoilPopInner({ look, props }: { look: StallLook; props: ThemeLayoutProp
               id: str(next.id) || "sample",
               title: str(next.title) || "Sample item",
               meta: "Gloss patent",
-              image: str(next.image),
+              image: str(next.image) === "/themes/foil-pop/items/patent-mini.webp" ? "/themes/foil-pop/more-from-stall/patent-mini.webp" : str(next.image),
               href: previewHref("product"),
               price: Number(next.price) || 0,
               postage: Number(next.postage ?? sample.pinnedPostage),
@@ -265,7 +270,7 @@ function FoilPopInner({ look, props }: { look: StallLook; props: ThemeLayoutProp
 
   return (
     <StallProvider value={context}>
-      <div className="pc-stall-root fp-root" data-stall-theme="foil-pop" style={look.vars as React.CSSProperties} {...look.attrs}>
+      <div className="pc-stall-root fp-root" data-stall-theme="foil-pop" style={{ ...look.vars, ...heroFont } as React.CSSProperties} {...look.attrs}>
         {look.pageBackground === "photo" ? (
           <div className="pc-stall-bg-photo" aria-hidden="true">
             <div className="pc-stall-bg-scrim" />

@@ -462,7 +462,8 @@ export function FoilHome({ preset, items, sections, sec, pick, header, link, ite
     }
   };
   const listed = sections.filter(inBody).map((s) => String(s?.id ?? ""));
-  const order = listed.length ? listed : BODY;
+  // The extra banners and photos start off, so they only show when the stall lists them.
+  const order = listed.length ? listed : BODY.filter((id) => !id.startsWith("promo_") && id !== "section_photos");
 
   return (
     <div className="fp-page" style={backdropImage ? { backgroundImage: `url("${encodeURI(backdropImage)}")`, backgroundSize: "cover", backgroundPosition: "center top" } : undefined}>

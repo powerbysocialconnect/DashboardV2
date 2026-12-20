@@ -195,7 +195,7 @@
 .fp-root .fp-hero .fp-kicker { color: var(--stall-hero); opacity: 0.85; margin-bottom: 11px; }
 .pc-stall-root.fp-root .fp-hero h1 {
   color: var(--stall-hero);
-  font-family: "Arial Black", var(--stall-head);
+  font-family: var(--fp-hero-font, var(--stall-head));
   font-weight: 900;
   font-size: clamp(32px, 11.3cqw, 44px);
   line-height: 1.09;
@@ -386,11 +386,12 @@
 .fp-root .fp-item-grid .fp-gallery + .fp-buy { margin-top: -2px; }
 .pc-stall-root.fp-root .fp-buy h1 { margin-top: 8px; font-size: clamp(26px, 7.6cqw, 30px); }
 .fp-root .fp-subtitle { margin-top: -6px; font-size: 15px; color: var(--stall-mute); }
-.fp-root .fp-buy .fp-price { margin-top: -8px; font-size: 14px; }
+.fp-root .fp-buy .fp-price { margin-top: -8px; gap: 0; font-size: 14px; }
+.fp-root .fp-buy .fp-price-head { margin-bottom: -6px; }
 .fp-root .fp-buy .fp-price-head { flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 40px; }
 .fp-root .fp-buy .fp-price.is-large .fp-price-head strong { font-family: var(--stall-head); font-size: 46px; line-height: 1.15; }
 .fp-root .fp-buy .fp-price-bp { font-size: 14px; color: var(--stall-ink); }
-.fp-root .fp-details { display: flex; flex-direction: column; gap: 6px; margin-top: -10px; border-top: 1px solid var(--fp-line); }
+.fp-root .fp-details { display: flex; flex-direction: column; gap: 6px; margin-top: -3px; padding-top: 4px; border-top: 1px solid var(--fp-line); }
 .pc-stall-root.fp-root .fp-details h2 { font-family: var(--stall-body); font-size: 15px; font-weight: 800; }
 .fp-root .fp-details-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; color: var(--stall-mute); font-size: 14px; }
 .fp-root .fp-details-row p { flex: 1 1 200px; white-space: pre-line; }

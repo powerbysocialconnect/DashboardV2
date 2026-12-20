@@ -41,7 +41,7 @@ export function RoseReverieItemPage({
   categories,
   sellerName,
 }: RoseReverieItemPageProps) {
-  const { name, location, avatar, homeHref, stall, cart, hideBranding, postage } = useStall();
+  const { name, location, avatar, homeHref, stall, cart, hideBranding, postage, isSample } = useStall();
   const currency = normalizeStallCurrency(stall?.currency);
   const bpEnabled = stall?.buyerProtection !== false;
 
@@ -49,34 +49,46 @@ export function RoseReverieItemPage({
   const [photoIdx, setPhotoIdx] = useState(0);
   const [zoomOpen, setZoomOpen] = useState(false);
 
-  const sizes = item.sizes.length > 0 ? item.sizes : [item.size || "UK 10"];
-  const colours = item.colours.length > 0 ? item.colours : ["Rose pink"];
+  const sizes = item.sizes.length > 0 ? item.sizes : item.size ? [item.size] : isSample ? ["UK 10"] : ["One size"];
+  const colours = item.colours.length > 0 ? item.colours : isSample ? ["Rose pink"] : [];
   const [selectedSize, setSelectedSize] = useState(sizes[0]);
-  const [selectedColour, setSelectedColour] = useState(colours[0]);
+  const [selectedColour, setSelectedColour] = useState(colours[0] ?? "");
 
   const serviceOptions =
     postage?.services && postage.services.length > 0
       ? postage.services
-      : [
-          {
-            id: "std-48",
-            carrierName: "Royal Mail",
-            serviceName: "Standard",
-            speed: "Standard",
-            tracked: true,
-            priceMinor: 449,
-            days: "2–3 working days",
-          },
-          {
-            id: "exp-24",
-            carrierName: "DPD",
-            serviceName: "Express",
-            speed: "Express",
-            tracked: true,
-            priceMinor: 795,
-            days: "Next working day",
-          },
-        ];
+      : isSample
+        ? [
+            {
+              id: "std-48",
+              carrierName: "Royal Mail",
+              serviceName: "Standard",
+              speed: "Standard",
+              tracked: true,
+              priceMinor: 449,
+              days: "2–3 working days",
+            },
+            {
+              id: "exp-24",
+              carrierName: "DPD",
+              serviceName: "Express",
+              speed: "Express",
+              tracked: true,
+              priceMinor: 795,
+              days: "Next working day",
+            },
+          ]
+        : [
+            {
+              id: "default-postage",
+              carrierName: "",
+              serviceName: item.postageService || "Standard",
+              speed: "Standard",
+              tracked: true,
+              priceMinor: poundsToPence(item.postagePounds),
+              days: "",
+            },
+          ];
 
   const [selectedServiceId, setSelectedServiceId] = useState(serviceOptions[0].id);
   const activeService =
@@ -107,7 +119,7 @@ export function RoseReverieItemPage({
       pricePounds: item.pricePounds,
       postagePounds: activeService.priceMinor / 100,
       image: photos[0] ?? "",
-      meta: `${selectedColour} / ${selectedSize}`,
+      meta: [selectedColour, selectedSize].filter(Boolean).join(" / "),
       quantity: 1,
       oneOfOne: item.oneOfOne,
       stock: item.stock,
@@ -208,23 +220,25 @@ export function RoseReverieItemPage({
                 </div>
               </label>
 
-              <label className="rr-field">
-                <span className="rr-field-label">Colour</span>
-                <div className="rr-select-wrap rr-select-colour">
-                  <span className="rr-colour-dot" aria-hidden="true" />
-                  <select
-                    value={selectedColour}
-                    onChange={(e) => setSelectedColour(e.target.value)}
-                    aria-label="Colour"
-                  >
-                    {colours.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </label>
+              {colours.length > 0 ? (
+                <label className="rr-field">
+                  <span className="rr-field-label">Colour</span>
+                  <div className="rr-select-wrap rr-select-colour">
+                    <span className="rr-colour-dot" aria-hidden="true" />
+                    <select
+                      value={selectedColour}
+                      onChange={(e) => setSelectedColour(e.target.value)}
+                      aria-label="Colour"
+                    >
+                      {colours.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </label>
+              ) : null}
             </div>
 
             <fieldset className="rr-postage-group">

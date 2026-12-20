@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo } from "react";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { ThemeFrame, useStoreLink, useStorefront, type ThemeLayoutProps } from "@/components/themes/shared/ThemeFrame";
 import { getThemeByCode } from "@/lib/themes/registry";
 import { productPath } from "@/lib/products/handle";
@@ -60,6 +60,7 @@ function samplePinnedItem(): StallItemData {
 }
 
 function RoseReverieInner({ look, props }: { look: StallLook; props: ThemeLayoutProps }) {
+  const pathname = usePathname();
   const search = useSearchParams();
   const buildLink = useStoreLink();
   const { sections, subdomain } = useStorefront();
@@ -143,6 +144,28 @@ function RoseReverieInner({ look, props }: { look: StallLook; props: ThemeLayout
     .map((s) => s.trim())
     .filter(Boolean);
 
+  const productSlug = useMemo(() => {
+    if (!pathname) return null;
+    const match = pathname.match(/\/product\/([^/?#]+)/i);
+    if (!match?.[1]) return null;
+    try {
+      return decodeURIComponent(match[1]).toLowerCase();
+    } catch {
+      return match[1].toLowerCase();
+    }
+  }, [pathname]);
+
+  const liveProduct = useMemo(() => {
+    if (isPreview || !productSlug || items.length === 0) return null;
+    return (
+      items.find(
+        (i) => i.handle.toLowerCase() === productSlug || i.id.toLowerCase() === productSlug
+      ) ?? null
+    );
+  }, [isPreview, productSlug, items]);
+
+  const hasAcceptedOfferParam = Boolean(search?.get("offer"));
+
   let page: React.ReactNode;
   if (cartView || view === "product") {
     const wanted =
@@ -176,6 +199,7 @@ function RoseReverieInner({ look, props }: { look: StallLook; props: ThemeLayout
         ]
       : items
           .filter((i) => i.id !== wanted?.id)
+          .sort((a, b) => Number(a.stock <= 0) - Number(b.stock <= 0))
           .slice(0, 3)
           .map((i) => ({
             id: i.id,
@@ -188,6 +212,29 @@ function RoseReverieInner({ look, props }: { look: StallLook; props: ThemeLayout
     page = (
       <RoseReverieItemPage
         item={wanted ?? samplePinnedItem()}
+        moreItems={more}
+        announcementEnabled={announcementEnabled}
+        announcementText={announcementText}
+        categories={navCategories}
+        sellerName={sellerName}
+      />
+    );
+  } else if (liveProduct && !hasAcceptedOfferParam) {
+    const more = items
+      .filter((i) => i.id !== liveProduct.id)
+      .sort((a, b) => Number(a.stock <= 0) - Number(b.stock <= 0))
+      .slice(0, 3)
+      .map((i) => ({
+        id: i.id,
+        title: i.title,
+        image: i.photos[0] ?? "",
+        href: itemHref(i),
+        price: i.pricePounds,
+        postage: i.postagePounds,
+      }));
+    page = (
+      <RoseReverieItemPage
+        item={liveProduct}
         moreItems={more}
         announcementEnabled={announcementEnabled}
         announcementText={announcementText}

@@ -48,6 +48,48 @@
 .pc-demo-themes::-webkit-scrollbar {
   display: none;
 }
+.pc-demo-themes[data-end="true"] {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+}
+.pc-demo-themes[data-start="true"] {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 36px);
+  mask-image: linear-gradient(to right, transparent, #000 36px);
+}
+.pc-demo-themes[data-start="true"][data-end="true"] {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent);
+}
+.pc-demo-scroller {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.pc-demo-arrow {
+  position: absolute;
+  top: 0;
+  z-index: 1;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 1px solid var(--demo-line);
+  background: var(--demo-ink);
+  color: var(--demo-paper);
+  cursor: pointer;
+}
+.pc-demo-arrow[data-dir="prev"] {
+  left: 0;
+}
+.pc-demo-arrow[data-dir="next"] {
+  right: 0;
+}
+.pc-demo-arrow[hidden] {
+  display: none;
+}
 .pc-demo-themes li {
   flex: none;
   scroll-snap-align: start;
@@ -151,6 +193,22 @@
   }
   .pc-demo-bar-label {
     display: block;
+  }
+  /* Wide screens: the chips wrap onto a second row, so every theme is visible and no arrows are needed. */
+  .pc-demo-bar {
+    align-items: flex-start;
+  }
+  .pc-demo-bar-label {
+    line-height: 44px;
+  }
+  .pc-demo-themes {
+    flex-wrap: wrap;
+    overflow: visible;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
+  }
+  .pc-demo-arrow {
+    display: none !important;
   }
   .pc-demo-spacer {
     height: 72px;

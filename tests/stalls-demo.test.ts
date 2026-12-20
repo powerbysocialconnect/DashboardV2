@@ -76,3 +76,25 @@ test("a Plus theme chip reads Plus / Pro; Free and Pro keep their name", () => {
     assert.equal(t.tierLabel, t.tier === "Plus" ? "Plus / Pro" : t.tier);
   }
 });
+
+test("picker order is the default first, then Free, Plus / Pro, Pro, each tier by name", () => {
+  const list = listDemoThemes();
+  const rest = list.slice(1);
+  const rank = { Free: 0, Plus: 1, Pro: 2 } as const;
+  for (let i = 1; i < rest.length; i++) {
+    const a = rest[i - 1];
+    const b = rest[i];
+    assert.ok(rank[a.tier] < rank[b.tier] || (a.tier === b.tier && a.name.localeCompare(b.name) <= 0), `${a.code} before ${b.code}`);
+  }
+  assert.ok(list.some((t) => t.code === "still-kiln") && list.some((t) => t.code === "velvet-blush"));
+});
+
+test("the picker wraps on wide screens, scrolls with arrows on phones and centres the current chip", () => {
+  const css = readFileSync("components/stalls/demo/demo.css", "utf8");
+  const tsx = readFileSync("components/stalls/demo/DemoStallShell.tsx", "utf8");
+  assert.match(css, /flex-wrap:\s*wrap/);
+  assert.match(css, /pc-demo-arrow/);
+  assert.match(tsx, /aria-current="page"/);
+  assert.match(tsx, /el\.scrollLeft = /);
+  assert.match(tsx, /Show more themes/);
+});

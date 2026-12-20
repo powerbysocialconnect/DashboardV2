@@ -366,11 +366,11 @@ export function StallDomainBuyCard({
         <span className="pc-sd-badge is-neutral">From £15/yr</span>
       </div>
       <p className="pc-sd-hint">
-        Search for any domain ending, including <b>.com</b>, <b>.co.uk</b>,{" "}
-        <b>.uk</b>, <b>.shop</b>, and <b>.store</b>. Pay once via Stripe and our
-        team registers the domain in your name, sets up DNS, and emails you when
-        it is live. Availability is confirmed by hand before registration (full
-        refund if unavailable).
+        Search available <b>.com</b>, <b>.co.uk</b>, <b>.uk</b>, <b>.shop</b>,
+        and <b>.store</b> domains. Pay once via Stripe and our team registers
+        the domain in your name, sets up DNS, and emails you when it is live.
+        Availability is confirmed by hand before registration (full refund if
+        unavailable).
       </p>
 
       {orders.length > 0 ? (

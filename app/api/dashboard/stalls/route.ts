@@ -5,6 +5,7 @@ import { parseBusinessContact } from "@/lib/stalls/businessContact";
 import { parseStallPlanParam } from "@/lib/stalls/plans";
 import { canUseTheme, STALL_THEME_CODES } from "@/lib/billing/plans";
 import { newStallThemeError } from "@/lib/stalls/newStallTheme";
+import { sendStallWelcomeEmail } from "@/lib/stalls/emailTriggers";
 
 /** Free stalls one person can open. Stops one account from holding many links. */
 const MAX_STALLS_PER_OWNER = 3;
@@ -133,6 +134,14 @@ export async function POST(request: NextRequest) {
     await admin.from("stores").delete().eq("id", store.id).eq("owner_id", user.id);
     return NextResponse.json({ error: "We could not create your stall. Please try again." }, { status: 500 });
   }
+
+  await sendStallWelcomeEmail(admin, {
+    storeId: store.id,
+    stallName: store.name,
+    subdomain: store.subdomain,
+    ownerId: user.id,
+    fallbackEmail: user.email,
+  });
 
   return NextResponse.json(
     {

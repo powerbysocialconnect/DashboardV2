@@ -18,6 +18,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { stripe } from "@/lib/stripe";
 import { computeStallReleaseAt, refundStallOrder } from "./money";
 import { markOfferUsed, releaseReservedOffer } from "./offers";
+import { sendStallDisputeEmail } from "./emailTriggers";
 
 export const AUTO_REFUND_FAILED_PREFIX = "auto-refund failed";
 
@@ -505,7 +506,7 @@ export async function handleStallChargeDispute(
 
   const { data: order } = await supabase
     .from("orders")
-    .select("id, is_stall_order, payout_status, stripe_transfer_id, stripe_transfer_reversal_id")
+    .select("id, store_id, is_stall_order, payout_status, stripe_transfer_id, stripe_transfer_reversal_id")
     .eq("stripe_payment_intent_id", paymentIntentId)
     .eq("is_stall_order", true)
     .maybeSingle();
@@ -540,6 +541,23 @@ export async function handleStallChargeDispute(
     .eq("id", order.id)
     .neq("payout_status", "refunded");
 
+  await sendStallDisputeEmail(supabase, {
+    orderId: order.id,
+    storeId: order.store_id,
+    disputeId: dispute.id,
+    status: "opened",
+    amountMinor: Math.max(0, Math.round(dispute.amount ?? 0)),
+    currency: (dispute.currency || "gbp").toUpperCase(),
+    reason: dispute.reason || null,
+    dueBy: dispute.evidence_details?.due_by
+      ? new Date(dispute.evidence_details.due_by * 1000).toLocaleDateString("en-GB", {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+        })
+      : null,
+  });
+
   return true;
 }
 
@@ -560,7 +578,7 @@ export async function handleStallChargeDisputeClosed(
 
   const { data: order } = await supabase
     .from("orders")
-    .select("id, is_stall_order, payout_status, stripe_transfer_id, stripe_transfer_reversal_id")
+    .select("id, store_id, is_stall_order, payout_status, stripe_transfer_id, stripe_transfer_reversal_id")
     .eq("stripe_payment_intent_id", paymentIntentId)
     .eq("is_stall_order", true)
     .maybeSingle();
@@ -605,6 +623,16 @@ export async function handleStallChargeDisputeClosed(
       .eq("id", order.id)
       .neq("payout_status", "refunded");
   }
+
+  await sendStallDisputeEmail(supabase, {
+    orderId: order.id,
+    storeId: order.store_id,
+    disputeId: dispute.id,
+    status: dispute.status === "won" ? "won" : "lost",
+    amountMinor: Math.max(0, Math.round(dispute.amount ?? 0)),
+    currency: (dispute.currency || "gbp").toUpperCase(),
+    reason: dispute.reason || null,
+  });
 
   return true;
 }

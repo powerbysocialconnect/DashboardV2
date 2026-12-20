@@ -17,6 +17,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { stripe } from "@/lib/stripe";
 import { normalizeStallCurrency } from "./currencies";
+import { sendStallPayoutReleasedEmail } from "./emailTriggers";
 import {
   hashBuyerAccessToken,
   isStorePayoutsFrozen,
@@ -221,6 +222,14 @@ export async function releaseStallOrderPayout(
       })
       .eq("id", order.id)
       .eq("payout_status", "releasing");
+
+    await sendStallPayoutReleasedEmail(admin, {
+      orderId: order.id,
+      storeId: order.store_id,
+      amountMinor,
+      currency: String(order.currency || "GBP"),
+      transferId,
+    });
 
     return { ok: true, transferId };
   } catch (err) {

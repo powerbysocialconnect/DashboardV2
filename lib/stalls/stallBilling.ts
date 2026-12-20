@@ -20,6 +20,7 @@ import { currencyForCountry, isEuCountry, isLaunchCountryEnabled, stallCurrencyO
 export { stallCurrencyOf };
 import { applyPlanDowngrade } from "./downgrade";
 import { getStallPlanTier, isGiftedStall, STALL_PLAN_LIMITS, type StallPlanTier } from "./plans";
+import { sendStallPlanChangedEmail } from "./emailTriggers";
 import { getStallPlanStripePriceId, getStallThemeStripePriceId } from "./stripePrices";
 import {
   mergeStallThemeCatalog,
@@ -521,6 +522,16 @@ async function setStallPlan(
   if (!data || data.length === 0) return { action: "kept", tier: before };
   await syncDomainGrace(store.id, slug, STALL_PLAN_LIMITS[tier].allowCustomDomain);
   if (tier !== "basic") await grantIncludedThemes(admin, store.id);
+  if (before !== tier) {
+    const event = tier === "basic" ? "cancelled" : before === "basic" ? "started" : "changed";
+    await sendStallPlanChangedEmail(admin, {
+      storeId: store.id,
+      event,
+      newPlanCode: slug,
+      previousPlanCode: STALL_PLAN_LIMITS[before].slug,
+      dedupeKey: `${event}-${slug}-${new Date().toISOString().slice(0, 10)}`,
+    });
+  }
   if (rank[tier] < rank[before]) {
     await applyPlanDowngrade(admin, store.id, tier);
     return { action: "downgraded", tier };

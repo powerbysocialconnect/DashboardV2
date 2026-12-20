@@ -957,6 +957,73 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
   }
+
+  /* Item page mobile: eliminate empty lavender strip below square photo */
+  .pc-stall-root[data-stall-theme="sneaker-flare"] .pc-stall-slides figure {
+    aspect-ratio: 1 / 1;
+    background: transparent;
+    border-radius: 14px;
+    overflow: hidden;
+  }
+
+  .pc-stall-root[data-stall-theme="sneaker-flare"] .pc-stall-slides figure img {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+    display: block;
+  }
+
+  /* Item page mobile: horizontal cards for More from this stall */
+  .pc-stall-root[data-stall-theme="sneaker-flare"] .pc-stall-more-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .pc-stall-root[data-stall-theme="sneaker-flare"] .pc-stall-more-grid .pc-stall-card {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    column-gap: 14px;
+    row-gap: 4px;
+    align-items: center;
+    padding: 10px;
+  }
+
+  .pc-stall-root[data-stall-theme="sneaker-flare"] .pc-stall-more-grid .pc-stall-card figure {
+    display: contents;
+  }
+
+  .pc-stall-root[data-stall-theme="sneaker-flare"] .pc-stall-more-grid .pc-stall-card figure img,
+  .pc-stall-root[data-stall-theme="sneaker-flare"] .pc-stall-more-grid .pc-stall-card .pc-stall-photo-empty {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    width: 96px;
+    height: 96px;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+    border-radius: 10px;
+  }
+
+  .pc-stall-root[data-stall-theme="sneaker-flare"] .pc-stall-more-grid .pc-stall-card figcaption {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: end;
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--sf-ink);
+  }
+
+  .pc-stall-root[data-stall-theme="sneaker-flare"] .pc-stall-more-grid .pc-stall-card .pc-stall-price {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: start;
+  }
+
+  .pc-stall-root[data-stall-theme="sneaker-flare"] .pc-stall-more-grid .pc-stall-price-incl {
+    white-space: nowrap;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

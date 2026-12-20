@@ -46,6 +46,8 @@ export const DEFAULT_STALL_THEME_CATALOG: Readonly<Record<string, StallThemeOffe
   "still-kiln": { code: "still-kiln", kind: "pro_only", priceTier: null, includedInPlus: false },
   // Rose Reverie: Pro-only occasionwear editorial theme.
   "rose-reverie": { code: "rose-reverie", kind: "pro_only", priceTier: null, includedInPlus: false },
+  // Noir Editorial (Vesper Assembly): Pro-only monochrome eveningwear editorial theme.
+  "noir-editorial": { code: "noir-editorial", kind: "pro_only", priceTier: null, includedInPlus: false },
 };
 
 /** A row of public.stall_theme_catalog. */

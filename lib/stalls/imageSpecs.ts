@@ -304,7 +304,71 @@ export function resolveStallImageSpec(
         },
       };
     }
+    if (themeCode === "noir-editorial") {
+      return {
+        ...base,
+        label: "Noir Editorial hero banner",
+        recommendedWidth: 1600,
+        recommendedHeight: 520,
+        minWidth: 1136,
+        minHeight: 370,
+        aspectLabel: "3.08:1 wide",
+        targetRatio: 1600 / 520,
+        minRatio: 2.0,
+        maxRatio: 4.5,
+        cropNote:
+          "Noir Editorial shows the full 1600 × 520 px banner on desktop and a middle crop (~895 × 520 px) on 390 px phones. Keep key subjects inside x 440–1160, y 72–448.",
+        cropDiagram: {
+          label: "Hero banner crop",
+          desktopWidth: 1600,
+          desktopHeight: 520,
+          mobileWidth: 895,
+          mobileHeight: 520,
+          supportsFocus: true,
+          safeZone: {
+            leftPct: 27.5,
+            topPct: 14,
+            widthPct: 45,
+            heightPct: 72,
+            label: "Safe zone (x 440–1160)",
+          },
+        },
+      };
+    }
     return base;
+  }
+
+  if (themeCode === "noir-editorial" && sec.startsWith("promo_banner") && key === "image") {
+    const base = STALL_IMAGE_SPECS.banner;
+    return {
+      ...base,
+      label: "Second campaign banner",
+      recommendedWidth: 1600,
+      recommendedHeight: 520,
+      minWidth: 1136,
+      minHeight: 370,
+      aspectLabel: "3.08:1 wide",
+      targetRatio: 1600 / 520,
+      minRatio: 2.0,
+      maxRatio: 4.5,
+      cropNote:
+        "Full-bleed 1600 × 520 px banner (\"THE NIGHT IS YOURS.\"). Keep headline area clear and subjects inside x 440–1160, y 72–448.",
+      cropDiagram: {
+        label: "Second banner crop",
+        desktopWidth: 1600,
+        desktopHeight: 520,
+        mobileWidth: 895,
+        mobileHeight: 520,
+        supportsFocus: true,
+        safeZone: {
+          leftPct: 27.5,
+          topPct: 14,
+          widthPct: 45,
+          heightPct: 72,
+          label: "Safe zone (x 440–1160)",
+        },
+      },
+    };
   }
 
   if (themeCode === "rose-reverie" && sec.startsWith("promo_banner") && key === "image") {
@@ -382,6 +446,18 @@ export function resolveStallImageSpec(
           "Rose Reverie shows your seller avatar in a 56 × 56 px circle on the stall strip (44 × 44 px on item pages). Keep your face or monogram centred.",
       };
     }
+    if (themeCode === "noir-editorial") {
+      return {
+        ...base,
+        label: "Stall logo mark",
+        recommendedWidth: 400,
+        recommendedHeight: 400,
+        minWidth: 196,
+        minHeight: 196,
+        cropNote:
+          "Noir Editorial shows your 400 × 400 px round-safe mark in the header and seller strip. Keep the logo inside the central 196 px.",
+      };
+    }
     return base;
   }
 
@@ -443,6 +519,32 @@ export function resolveStallImageSpec(
         },
       };
     }
+    if (themeCode === "noir-editorial") {
+      return {
+        ...STALL_IMAGE_SPECS.pinnedItem,
+        recommendedWidth: 1200,
+        recommendedHeight: 1200,
+        minWidth: 600,
+        minHeight: 600,
+        aspectLabel: "1:1 square (4:5 safe zone)",
+        cropNote:
+          "Noir Editorial shows the pinned item in a 4:5 portrait frame. Keep the garment inside the central 4:5 safe zone.",
+        cropDiagram: {
+          label: "Pinned item crop",
+          desktopWidth: 1200,
+          desktopHeight: 1200,
+          mobileWidth: 358,
+          mobileHeight: 448,
+          safeZone: {
+            leftPct: 10,
+            topPct: 0,
+            widthPct: 80,
+            heightPct: 100,
+            label: "Central 4:5 safe zone",
+          },
+        },
+      };
+    }
     if (themeCode === "editorial-lookbook") {
       return {
         ...STALL_IMAGE_SPECS.pinnedItem,
@@ -471,6 +573,32 @@ export function resolveStallImageSpec(
         aspectLabel: "1:1 square (4:5 safe zone)",
         cropNote:
           "Rose Reverie shows item photos near-square in the stall grid and 4:5 portrait on the item page gallery. Keep items inside the central 4:5 safe zone.",
+        cropDiagram: {
+          label: "Item photo crop",
+          desktopWidth: 1200,
+          desktopHeight: 1200,
+          mobileWidth: 358,
+          mobileHeight: 448,
+          safeZone: {
+            leftPct: 10,
+            topPct: 0,
+            widthPct: 80,
+            heightPct: 100,
+            label: "Central 4:5 safe zone",
+          },
+        },
+      };
+    }
+    if (themeCode === "noir-editorial") {
+      return {
+        ...STALL_IMAGE_SPECS.itemPhoto,
+        recommendedWidth: 1200,
+        recommendedHeight: 1200,
+        minWidth: 600,
+        minHeight: 600,
+        aspectLabel: "1:1 square (4:5 safe zone)",
+        cropNote:
+          "Noir Editorial shows item photos in 4:5 portrait cards and item galleries. Keep items inside the central 4:5 safe zone.",
         cropDiagram: {
           label: "Item photo crop",
           desktopWidth: 1200,

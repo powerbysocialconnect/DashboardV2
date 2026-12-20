@@ -1,0 +1,267 @@
+"use client";
+
+import React, { useMemo } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { ThemeFrame, useStoreLink, useStorefront, type ThemeLayoutProps } from "@/components/themes/shared/ThemeFrame";
+import { getThemeByCode } from "@/lib/themes/registry";
+import { productPath } from "@/lib/products/handle";
+import { toStallItem, type StallItemData } from "@/lib/stalls/item";
+import { resolveStallLook, stallSectionBackground, STALL_MAIN_COLOUR_KEYS, type StallLook } from "@/lib/stalls/look";
+import type { PublicStallInfo } from "@/lib/stalls/publicStall";
+import { StallCartDrawer, type StallCartItem } from "@/components/themes/stall-kit/StallCartDrawer";
+import { StallProvider, useStallCart, useStallPostageChoice, type StallContextValue } from "@/components/themes/stall-kit/StallContext";
+import type { SectionRecord } from "@/components/themes/stall-kit/StallHome";
+import "@/components/themes/stall-kit/stall.css";
+import { NOIR_EDITORIAL_PRESET } from "./definition";
+import { NoirEditorialHome } from "./NoirEditorialHome";
+import { NoirEditorialItemPage } from "./NoirEditorialItemPage";
+import "./noir-editorial.css";
+
+const NO_SECTION: SectionRecord = {};
+const str = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+
+function sampleCartItems(): StallCartItem[] {
+  const { sample } = NOIR_EDITORIAL_PRESET;
+  return (sample.cartItems ?? []).map((c) => ({
+    id: c.id,
+    name: c.name,
+    pricePounds: c.price,
+    postagePounds: c.postage,
+    image: c.image,
+    meta: c.meta,
+    quantity: 1,
+  }));
+}
+
+function samplePinnedItem(): StallItemData {
+  const s = NOIR_EDITORIAL_PRESET.sample;
+  return {
+    id: "pinned",
+    handle: "pinned",
+    title: s.pinnedTitle,
+    category: s.pinnedCategory,
+    pricePounds: s.pinnedPrice,
+    wasPounds: null,
+    postagePounds: s.pinnedPostage,
+    postageService: s.pinnedPostageService,
+    stock: 10,
+    oneOfOne: false,
+    acceptOffers: true,
+    digital: false,
+    pinned: true,
+    sizes: ["XS", "S", "M", "L"],
+    colours: ["Black"],
+    size: s.pinnedSize,
+    condition: s.pinnedCondition,
+    facts: s.pinnedFacts ?? [],
+    description: s.pinnedDescription,
+    photos: s.pinnedGallery,
+  };
+}
+
+function NoirEditorialInner({ look, props }: { look: StallLook; props: ThemeLayoutProps }) {
+  const pathname = usePathname();
+  const search = useSearchParams();
+  const buildLink = useStoreLink();
+  const { sections, subdomain } = useStorefront();
+  const isPreview = Boolean(props.isPreview);
+  const store = (props.store ?? {}) as unknown as Record<string, unknown>;
+  const stall = (store.stall ?? null) as PublicStallInfo | null;
+  const { sample } = NOIR_EDITORIAL_PRESET;
+
+  const list = sections as unknown as SectionRecord[];
+  const byId = useMemo(() => new Map(list.map((s) => [String(s?.id ?? ""), s])), [list]);
+  const sec = (id: string) => byId.get(id) ?? NO_SECTION;
+
+  const items = useMemo(() => {
+    if (!stall) return [];
+    const names = new Map((props.categories ?? []).map((c) => [String(c.id), c.name]));
+    return (props.products ?? []).map((p) => toStallItem(p, names));
+  }, [stall, props.products, props.categories]);
+  const isSample = items.length === 0;
+
+  const pick = (value: unknown, example: string, fromStall = "") => {
+    const own = str(value);
+    if (own && own !== example.trim()) return own;
+    return fromStall || (isSample ? example : "");
+  };
+
+  const storeName = str(store.name);
+  const name =
+    pick(sec("profile").stallName, sample.stallName, stall ? storeName : "") || storeName || sample.stallName;
+  const location = pick(sec("profile").location, sample.location, stall?.location);
+  const ownAvatar = str(sec("profile").avatarImage);
+  const avatar =
+    ownAvatar && ownAvatar !== sample.avatarImage
+      ? ownAvatar
+      : (stall ? str(store.logo_url) : "") || (isSample ? sample.avatarImage : "");
+
+  const previewHref = (view: string, id?: string) => {
+    const params = new URLSearchParams(search?.toString() ?? "");
+    for (const key of ["pf", "page", "item"]) params.delete(key);
+    if (view) params.set("pf", view);
+    if (id) params.set("item", id);
+    const query = params.toString();
+    return `/theme-preview/${NOIR_EDITORIAL_PRESET.code}${query ? `?${query}` : ""}`;
+  };
+  const itemHref = (item: StallItemData) =>
+    isPreview ? previewHref("product", item.id) : buildLink(productPath({ id: item.id, handle: item.handle }));
+
+  const view = isPreview ? search?.get("pf") || search?.get("page") || "" : "";
+  const cartView = view === "cart" || view === "cart-empty";
+  const startItems = useMemo(() => (view === "cart-empty" ? [] : sampleCartItems()), [view]);
+  const cart = useStallCart(isPreview ? null : `pixeo-stall-cart-${subdomain}`, startItems, cartView);
+  const postageChoice = useStallPostageChoice(isPreview ? null : `pixeo-stall-postage-${subdomain}`);
+
+  const context: StallContextValue = {
+    storeId: !isPreview && store.id ? String(store.id) : null,
+    look,
+    stall,
+    name,
+    location,
+    avatar,
+    homeHref: isPreview ? previewHref("") : buildLink("/"),
+    isPreview,
+    isSample,
+    hideBranding: sec("footer").hideBranding === true && (stall ? stall.canHideBranding : true),
+    reportLabel: str(sec("footer").reportLabel) || "Report stall",
+    lookbook: false,
+    postage: {
+      services: stall ? stall.shipping?.services ?? [] : sample.shippingServices ?? [],
+      freeOverMinor: stall?.shipping?.freeOverMinor ?? null,
+      ...postageChoice,
+    },
+    sectionStyle: (id) => stallSectionBackground(sec(id), look) as React.CSSProperties | undefined,
+    cart,
+  };
+
+  const navCategories = isSample
+    ? sample.categories
+    : [...new Set(items.map((i) => i.category).filter(Boolean))];
+
+  const productSlug = useMemo(() => {
+    if (!pathname) return null;
+    const match = pathname.match(/\/product\/([^/?#]+)/i);
+    if (!match?.[1]) return null;
+    try {
+      return decodeURIComponent(match[1]).toLowerCase();
+    } catch {
+      return match[1].toLowerCase();
+    }
+  }, [pathname]);
+
+  const liveProduct = useMemo(() => {
+    if (isPreview || !productSlug || items.length === 0) return null;
+    return (
+      items.find(
+        (i) => i.handle.toLowerCase() === productSlug || i.id.toLowerCase() === productSlug
+      ) ?? null
+    );
+  }, [isPreview, productSlug, items]);
+
+  const hasOfferParam = Boolean(search?.get("offer"));
+
+  let page: React.ReactNode;
+  if (cartView || view === "product") {
+    const wanted =
+      items.find((i) => i.id === search?.get("item")) ?? items.find((i) => i.pinned) ?? items[0] ?? null;
+    const more = isSample
+      ? [
+          {
+            id: "asymmetric-midi-dress",
+            title: "Asymmetric Midi Dress",
+            image: "/themes/noir-editorial/more-from-this-stall/asymmetric-midi.png",
+            href: previewHref("product"),
+            price: 32,
+            postage: 3.49,
+            colour: "Black",
+          },
+        ]
+      : items
+          .filter((i) => i.id !== wanted?.id)
+          .sort((a, b) => Number(a.stock <= 0) - Number(b.stock <= 0))
+          .slice(0, 3)
+          .map((i) => ({
+            id: i.id,
+            title: i.title,
+            image: i.photos[0] ?? "",
+            href: itemHref(i),
+            price: i.pricePounds,
+            postage: i.postagePounds,
+            colour: i.colours[0] ?? undefined,
+          }));
+    page = (
+      <NoirEditorialItemPage
+        item={wanted ?? samplePinnedItem()}
+        moreItems={more}
+        categories={navCategories}
+      />
+    );
+  } else if (liveProduct && !hasOfferParam) {
+    const more = items
+      .filter((i) => i.id !== liveProduct.id)
+      .sort((a, b) => Number(a.stock <= 0) - Number(b.stock <= 0))
+      .slice(0, 3)
+      .map((i) => ({
+        id: i.id,
+        title: i.title,
+        image: i.photos[0] ?? "",
+        href: itemHref(i),
+        price: i.pricePounds,
+        postage: i.postagePounds,
+        colour: i.colours[0] ?? undefined,
+      }));
+    page = (
+      <NoirEditorialItemPage
+        item={liveProduct}
+        moreItems={more}
+        categories={navCategories}
+      />
+    );
+  } else if (props.children) {
+    page = props.children;
+  } else {
+    page = (
+      <NoirEditorialHome
+        preset={NOIR_EDITORIAL_PRESET}
+        items={items}
+        sec={sec}
+        pick={pick}
+        link={stall && subdomain ? `${subdomain}.pixeocommerce.com` : str(sec("share_stall").displayUrl) || sample.shareUrl}
+        itemHref={itemHref}
+        sampleHref={isPreview && !stall ? previewHref("product") : null}
+      />
+    );
+  }
+
+  return (
+    <StallProvider value={context}>
+      <div className="pc-stall-root ne-root" data-stall-theme="noir-editorial" style={look.vars as React.CSSProperties} {...look.attrs}>
+        {page}
+        <StallCartDrawer />
+      </div>
+    </StallProvider>
+  );
+}
+
+export default function NoirEditorialLayout(props: ThemeLayoutProps) {
+  const themeDef = getThemeByCode(NOIR_EDITORIAL_PRESET.code);
+  const look = useMemo(
+    () => (themeDef ? resolveStallLook(themeDef, (props.settings ?? {}) as Record<string, unknown>) : null),
+    [themeDef, props.settings]
+  );
+  const settings = useMemo(
+    () => ({
+      ...props.settings,
+      ...(look ? Object.fromEntries(STALL_MAIN_COLOUR_KEYS.map((k) => [k, look.colours[k]])) : {}),
+      colorMode: look?.mode,
+    }),
+    [props.settings, look]
+  );
+  if (!look) return null;
+  return (
+    <ThemeFrame {...props} settings={settings as ThemeLayoutProps["settings"]}>
+      <NoirEditorialInner look={look} props={props} />
+    </ThemeFrame>
+  );
+}

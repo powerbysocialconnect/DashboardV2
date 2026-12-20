@@ -9,7 +9,7 @@ import { getAllThemes, getThemeByCode } from "@/lib/themes/registry";
 import { getThemeLane } from "@/lib/billing/plans";
 import type { ThemeDefinition } from "@/lib/themes/types";
 
-export const DEMO_DEFAULT_THEME = "mochi-cat";
+export const DEMO_DEFAULT_THEME = "kicks-vault";
 export const DEMO_BASE_PATH = "/stalls";
 
 export type DemoTier = "Free" | "Plus" | "Pro";

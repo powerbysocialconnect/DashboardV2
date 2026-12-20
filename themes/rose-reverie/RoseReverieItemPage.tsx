@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import type { StallItemData } from "@/lib/stalls/item";
 import { normalizeStallCurrency } from "@/lib/stalls/currencies";
 import {
@@ -48,6 +48,27 @@ export function RoseReverieItemPage({
   const photos = item.photos.length > 0 ? item.photos : [""];
   const [photoIdx, setPhotoIdx] = useState(0);
   const [zoomOpen, setZoomOpen] = useState(false);
+  const zoomButtonRef = useRef<HTMLButtonElement | null>(null);
+  const zoomCloseRef = useRef<HTMLButtonElement | null>(null);
+
+  // The zoom dialog is aria-modal: focus starts on its close button, Tab stays inside,
+  // and Escape closes it and returns focus to the zoom button.
+  useEffect(() => {
+    if (!zoomOpen) return;
+    zoomCloseRef.current?.focus();
+    function handleZoomKey(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        setZoomOpen(false);
+        zoomButtonRef.current?.focus();
+      } else if (e.key === "Tab") {
+        e.preventDefault();
+        zoomCloseRef.current?.focus();
+      }
+    }
+    document.addEventListener("keydown", handleZoomKey, true);
+    return () => document.removeEventListener("keydown", handleZoomKey, true);
+  }, [zoomOpen]);
 
   const rawSizes = item.sizes.length > 0 ? item.sizes : item.size ? [item.size] : isSample ? ["UK 10"] : [];
   const onlyOneSize = rawSizes.length === 1 && rawSizes[0].trim().toLowerCase() === "one size";
@@ -181,6 +202,7 @@ export function RoseReverieItemPage({
               </span>
               <button
                 type="button"
+                ref={zoomButtonRef}
                 className="rr-gallery-zoom"
                 aria-label="Zoom photo"
                 onClick={() => setZoomOpen(true)}
@@ -455,7 +477,7 @@ export function RoseReverieItemPage({
       {zoomOpen ? (
         <div className="rr-zoom-backdrop" role="dialog" aria-modal="true" aria-label="Zoomed photo" onClick={() => setZoomOpen(false)}>
           <div className="rr-zoom-frame" onClick={(e) => e.stopPropagation()}>
-            <button type="button" className="rr-zoom-close" aria-label="Close zoom" onClick={() => setZoomOpen(false)}>
+            <button ref={zoomCloseRef} type="button" className="rr-zoom-close" aria-label="Close zoom" onClick={() => setZoomOpen(false)}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
                 <path d="M6 6l12 12M18 6L6 18" />
               </svg>

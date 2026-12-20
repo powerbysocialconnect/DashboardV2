@@ -342,7 +342,7 @@ export function FoilHome({ preset, items, sections, sec, pick, header, link, ite
               <>
                 <div className="fp-card-photo">
                   <StallPhoto src={c.image} alt={c.title} />
-                  {c.sold ? <span className="fp-tag is-sold">Sold</span> : c.sample ? <span className="fp-tag">Sample</span> : null}
+                  {c.sold ? <span className="fp-tag is-sold">Sold</span> : null}
                 </div>
                 <h3>{c.title}</h3>
                 {c.meta ? <p>{c.meta}</p> : null}

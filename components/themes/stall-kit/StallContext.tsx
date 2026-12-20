@@ -19,6 +19,8 @@ export interface StallContextValue {
   isPreview: boolean;
   /** Example content is on show: a preview, or a stall without its first item. */
   isSample: boolean;
+  /** A live stall with no items yet: it keeps the example photos and layout, but no example prices, names, or links. */
+  isLiveEmpty?: boolean;
   /** The public "try a demo stall" pages: Checkout, Message seller, Make an offer and Share only show a note. */
   isDemo: boolean;
   hideBranding: boolean;

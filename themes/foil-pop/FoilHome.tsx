@@ -91,7 +91,7 @@ export function FoilHome({ preset, items, sections, sec, pick, header, link, ite
   const cards: Card[] = isSample
     ? sampleRows.map((row, i) => ({
         key: `${str(row.id) || "sample"}-${i}`,
-        title: real ? "Sample item" : str(row.title) || "Sample item",
+        title: real ? "Your item" : str(row.title) || "Sample item",
         category: real ? "" : str(row.category),
         meta: real ? "" : [str(row.size), str(row.condition)].filter(Boolean).join(" · "),
         price: Number(row.price) || 0,
@@ -109,7 +109,7 @@ export function FoilHome({ preset, items, sections, sec, pick, header, link, ite
 
   const demoPinned: Card = {
     key: "pinned",
-    title: real ? "Sample item" : worded(pinned.title, sample.pinnedTitle, "", false) || sample.pinnedTitle,
+    title: real ? "Your item" : worded(pinned.title, sample.pinnedTitle, "", false) || sample.pinnedTitle,
     category: "",
     meta: real ? "" : worded(pinned.meta, sample.pinnedMeta, "", false),
     price: Number(pinned.price ?? sample.pinnedPrice),

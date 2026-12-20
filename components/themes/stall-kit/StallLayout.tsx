@@ -12,6 +12,7 @@ import { StallCartDrawer, type StallCartItem } from "./StallCartDrawer";
 import { StallProvider, useStallCart, useStallPostageChoice, type StallContextValue } from "./StallContext";
 import { StallHome, type SectionRecord } from "./StallHome";
 import { StallItemPage } from "./StallItemPage";
+import { isLiveEmptyStall, showsExampleContent } from "./liveEmpty";
 import type { StallThemePresetOptions } from "./StallThemeDefinition";
 import "./stall.css";
 
@@ -118,7 +119,9 @@ function StallInner({ preset, look, props }: StallInnerProps) {
     const names = new Map((props.categories ?? []).map((c) => [String(c.id), c.name]));
     return (props.products ?? []).map((p) => toStallItem(p, names));
   }, [stall, props.products, props.categories]);
-  const isSample = items.length === 0;
+  // A live stall with no items keeps the example look, but never example prices, names or links.
+  const isLiveEmpty = isLiveEmptyStall({ stall, isPreview, itemCount: items.length });
+  const isSample = showsExampleContent({ stall, isPreview, itemCount: items.length });
 
   /** The seller's own words win, then what they set in their stall, then the example while there are no items. */
   const pick = (value: unknown, example: string, fromStall = "") => {
@@ -165,6 +168,7 @@ function StallInner({ preset, look, props }: StallInnerProps) {
     homeHref: isPreview ? previewHref("") : buildLink("/"),
     isPreview,
     isSample,
+    isLiveEmpty,
     isDemo: demoBase !== null,
     hideBranding: sec("footer").hideBranding === true && (stall ? stall.canHideBranding : true),
     reportLabel: str(sec("footer").reportLabel) || "Report stall",
@@ -188,7 +192,8 @@ function StallInner({ preset, look, props }: StallInnerProps) {
   };
 
   let page: React.ReactNode;
-  if (cartView || view === "product") {
+  // A live stall with no items never opens an example product page.
+  if ((cartView || view === "product") && !isLiveEmpty) {
     const wanted =
       items.find((i) => i.id === search?.get("item")) ?? items.find((i) => i.pinned) ?? items[0] ?? null;
     const more = isSample

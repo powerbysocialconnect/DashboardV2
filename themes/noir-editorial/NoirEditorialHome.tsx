@@ -87,7 +87,7 @@ export function NoirEditorialHome({
   itemHref,
   sampleHref,
 }: NoirEditorialHomeProps) {
-  const { stall, name, location, avatar, isPreview, isSample, isDemo, hideBranding, reportLabel, sectionStyle } = useStall();
+  const { stall, name, location, avatar, isPreview, isSample, isLiveEmpty = false, isDemo, hideBranding, reportLabel, sectionStyle } = useStall();
   const { sample } = preset;
 
   const [activeCategory, setActiveCategory] = useState("All");
@@ -157,7 +157,19 @@ export function NoirEditorialHome({
     }
     return map;
   })();
-  const allCards: HomeCard[] = isSample
+  // A live stall with no items keeps the demo photos, with neutral words and no price or link.
+  const allCards: HomeCard[] = isLiveEmpty
+    ? sampleRows.slice(0, 3).map((row, i) => ({
+        key: `placeholder-${i}`,
+        title: "Your item",
+        category: "",
+        price: 0,
+        postage: 0,
+        image: str(row.image),
+        sold: false,
+        href: null,
+      }))
+    : isSample
     ? sampleRows.map((row, i) => ({
         key: `${str(row.id) || "sample"}-${i}`,
         title: str(row.title) || "Sample item",
@@ -210,7 +222,16 @@ export function NoirEditorialHome({
           image: realPinned.photos[0] ?? "",
           href: itemHref(realPinned),
         }
-      : null;
+      : isLiveEmpty
+        ? {
+            title: "Your item",
+            meta: "",
+            price: 0,
+            postage: 0,
+            image: str(pinnedSec.image) || sample.pinnedImage,
+            href: null,
+          }
+        : null;
 
   const promoSec = sec("promo_banner");
   const promoEnabled = promoSec.enabled !== false;
@@ -380,7 +401,7 @@ export function NoirEditorialHome({
                 {renderItalicTail(pinnedItem.title, isSample ? "Zip Set" : undefined)}
               </h2>
               {pinnedItem.meta ? <p className="ne-pinned-meta">{pinnedItem.meta}</p> : null}
-              <NoirPriceBlock price={pinnedItem.price} postage={pinnedItem.postage} />
+              {isLiveEmpty ? null : <NoirPriceBlock price={pinnedItem.price} postage={pinnedItem.postage} />}
               {pinnedItem.href ? (
                 <a href={pinnedItem.href} className="ne-btn ne-btn-primary ne-pinned-cta">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -433,7 +454,7 @@ export function NoirEditorialHome({
                   {c.badge ? <span className={`ne-badge${c.sold ? " is-sold" : ""}`}>{c.badge}</span> : null}
                 </div>
                 <h3 className="ne-card-title">{c.title}</h3>
-                <NoirPriceBlock price={c.price} postage={c.postage} />
+                {isLiveEmpty ? null : <NoirPriceBlock price={c.price} postage={c.postage} />}
                 {c.colour ? (
                   <p className="ne-card-colour">
                     <span className={`ne-colour-dot${colourDotClass(c.colour)}`} aria-hidden="true" />

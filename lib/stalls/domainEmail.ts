@@ -45,3 +45,60 @@ export async function emailDomainLive(
     return false;
   }
 }
+
+function appUrl(): string {
+  return (process.env.NEXT_PUBLIC_APP_URL || "https://dashboard.pixeocommerce.com").replace(/\/+$/, "");
+}
+
+/** Tells the owner their domain renews soon (their yearly payment is taken by Stripe; we renew it at the registrar). */
+export async function emailDomainRenewalReminder(
+  order: Pick<DomainOrderRow, "id" | "domain" | "expires_at">,
+  to: string | null | undefined,
+  stallName?: string | null
+): Promise<boolean> {
+  if (!to) return false;
+  try {
+    const when = order.expires_at ? new Date(order.expires_at).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : "soon";
+    const rendered = renderStallEmail({
+      brand: { name: stallName?.trim() || "Your stall", storefrontUrl: `https://${order.domain}`, isStall: true },
+      subject: `${order.domain} renews on ${when}`,
+      preheader: `Your yearly domain payment for ${order.domain} is coming up.`,
+      headline: "Your domain renews soon",
+      intro: `${order.domain} is due to renew on ${when}. We take your yearly payment and renew it for you. To stop it renewing, cancel it under Stall > Domain before that date.`,
+      cta: { label: "Manage your domain", url: `${appUrl()}/dashboard/stall/domain` },
+      facts: [
+        ["Domain", order.domain],
+        ["Renews", when],
+      ],
+      unsubscribeUrl: `${appUrl()}/dashboard/stall/domain`,
+    });
+    const res = await sendResendEmail({ to, subject: rendered.subject, html: rendered.html, text: rendered.text, idempotencyKey: `stall-domain-renew-owner-${order.id}` });
+    return res.ok;
+  } catch (err) {
+    console.error("[stall-domain] renewal reminder email failed", err instanceof Error ? err.message : "unknown");
+    return false;
+  }
+}
+
+/** Alerts the admin (ADMIN_NOTIFICATION_EMAIL): a paid domain order is waiting, or a domain needs renewing. Never throws. */
+export async function emailAdminDomainAlert(
+  kind: "new_order" | "renewal_due",
+  order: Pick<DomainOrderRow, "id" | "domain" | "expires_at">,
+  stallName?: string | null
+): Promise<boolean> {
+  const to = (process.env.ADMIN_NOTIFICATION_EMAIL || "").trim();
+  if (!to) return false;
+  try {
+    const link = `${appUrl()}/admin/stalls`;
+    const isNew = kind === "new_order";
+    const subject = isNew ? `Domain to register: ${order.domain}` : `Domain to renew: ${order.domain}`;
+    const text = isNew
+      ? `A stall paid for ${order.domain}${stallName ? ` (${stallName})` : ""}. Register it, then mark it purchased and connect it in Admin > Stalls > Domains: ${link}`
+      : `${order.domain}${stallName ? ` (${stallName})` : ""} expires on ${order.expires_at ?? "soon"}. Renew it at the registrar, then update the date in Admin > Stalls > Domains: ${link}`;
+    const res = await sendResendEmail({ to, subject, text, idempotencyKey: `stall-domain-admin-${kind}-${order.id}` });
+    return res.ok;
+  } catch (err) {
+    console.error("[stall-domain] admin alert email failed", err instanceof Error ? err.message : "unknown");
+    return false;
+  }
+}

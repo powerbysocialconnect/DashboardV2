@@ -58,6 +58,8 @@ export interface AdminDomainOrderRow {
   contact: AdminDomainContact | null;
   admin_note: string | null;
   refunded: boolean;
+  days_to_expiry?: number | null;
+  renewal_due?: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -352,6 +354,13 @@ export function AdminDomainsPanel({
                       >
                         {meta.label}
                       </span>
+                      {ord.renewal_due ? (
+                        <span className="rounded-full border border-orange-300 bg-orange-50 px-2.5 py-0.5 text-xs font-semibold text-orange-900">
+                          {typeof ord.days_to_expiry === "number" && ord.days_to_expiry < 0
+                            ? "Renewal overdue"
+                            : `Renew in ${ord.days_to_expiry ?? "?"} days`}
+                        </span>
+                      ) : null}
                     </div>
                     <p className="mt-1 text-xs text-slate-600">
                       {ord.stall_name}

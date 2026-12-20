@@ -10,9 +10,12 @@ import { isStallBlocked } from "./moderation";
 
 export const STALL_DOMAIN_UPGRADE_URL = "/dashboard/stall/plan?plan=plus";
 
-/** Buying a domain through PixeoCommerce: on when payments are set up (an admin registers it by hand). */
+/**
+ * Buying a domain through PixeoCommerce. OFF by default: it needs STALL_DOMAIN_PURCHASE=1 (and payments set up),
+ * so a push cannot take real domain money until the founder flips it.
+ */
 export function stallDomainPurchaseOn(env: Record<string, string | undefined> = process.env): boolean {
-  return Boolean(env.STRIPE_SECRET_KEY);
+  return env.STALL_DOMAIN_PURCHASE === "1" && Boolean(env.STRIPE_SECRET_KEY);
 }
 
 export type StallDomainGate =

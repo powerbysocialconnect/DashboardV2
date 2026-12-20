@@ -30,5 +30,7 @@ test("a closed or paused stall cannot change domains, even on Pro", () => {
 
 test("buying a domain is on only when payments are set up", () => {
   assert.equal(stallDomainPurchaseOn({}), false);
-  assert.equal(stallDomainPurchaseOn({ STRIPE_SECRET_KEY: "sk_test_x" }), true);
+  assert.equal(stallDomainPurchaseOn({ STRIPE_SECRET_KEY: "sk_test_x" }), false);
+  assert.equal(stallDomainPurchaseOn({ STRIPE_SECRET_KEY: "sk_test_x", STALL_DOMAIN_PURCHASE: "1" }), true);
+  assert.equal(stallDomainPurchaseOn({ STALL_DOMAIN_PURCHASE: "1" }), false);
 });

@@ -106,6 +106,10 @@ export interface PurchaseDeps {
   registrar?: DomainRegistrar | null;
   /** Tells the owner the domain is live. Must never throw out. */
   notifyActive?: (order: DomainOrderRow) => Promise<void>;
+  /** Emails the admin: a new paid order is waiting, or a domain needs renewing. Must never throw out. */
+  alertAdmin?: (kind: "new_order" | "renewal_due", order: DomainOrderRow) => Promise<void>;
+  /** Emails the owner that the domain renews soon. Must never throw out. */
+  remindOwner?: (order: DomainOrderRow) => Promise<void>;
   now?: () => number;
 }
 
@@ -519,6 +523,14 @@ export async function handleStallDomainCheckout(admin: Admin, session: Stripe.Ch
     throw new Error(`Could not save the domain payment: ${(error as { code?: string }).code ?? "unknown"}`);
   }
   if (!claimed || (claimed as unknown[]).length === 0) return true; // a second delivery of this event won the race
+  if (deps.alertAdmin) {
+    try {
+      await deps.alertAdmin("new_order", { ...order, status: "domain_upgrade_needed" });
+      await admin.from("stall_domain_orders").update({ admin_alerted_at: nowIso(deps) }).eq("id", order.id);
+    } catch (err) {
+      console.error("[stall-domain] admin alert failed", order.id, err instanceof Error ? err.message : "unknown");
+    }
+  }
   if (deps.registrar) await fulfilDomainOrderAuto(admin, order.id, deps);
   return true;
 }
@@ -795,7 +807,7 @@ export async function syncStallDomainSubscription(
     .update({
       auto_renew: keep,
       ...(keep && periodEnd && ["purchased", "connected", "active"].includes(order.status)
-        ? { expires_at: new Date(periodEnd * 1000).toISOString() }
+        ? { expires_at: new Date(periodEnd * 1000).toISOString(), renewal_owner_reminded_at: null, renewal_admin_alerted_at: null }
         : {}),
       updated_at: new Date().toISOString(),
     })
@@ -956,6 +968,65 @@ export async function loadOwnedOrder(admin: Admin, storeId: string, orderId: str
 // ---------------------------------------------------------------------------------------------
 // The admin queue
 
+export const RENEWAL_WINDOW_DAYS = 30;
+
+export function daysToExpiry(o: Pick<DomainOrderRow, "status" | "expires_at">, now = Date.now()): number | null {
+  if (!o.expires_at || !["purchased", "connected", "active"].includes(o.status)) return null;
+  return Math.floor((new Date(o.expires_at).getTime() - now) / 86_400_000);
+}
+
+export function isRenewalDue(o: Pick<DomainOrderRow, "status" | "expires_at">, now = Date.now()): boolean {
+  const d = daysToExpiry(o, now);
+  return d !== null && d <= RENEWAL_WINDOW_DAYS;
+}
+
+/**
+ * Year-2 renewals, with no automatic charge or registrar renewal: 30 days before expires_at the owner gets a
+ * reminder email and the admin gets an alert (each once). The admin renews at the registrar and moves the date on.
+ * There is no cron: this runs when an admin opens the Domains queue.
+ */
+export async function runDomainRenewalReminders(admin: Admin, deps: PurchaseDeps): Promise<number> {
+  const now = nowMs(deps);
+  const { data } = await admin.from("stall_domain_orders").select("*").in("status", ["purchased", "connected", "active"]);
+  let sent = 0;
+  for (const o of (data ?? []) as (DomainOrderRow & { renewal_owner_reminded_at?: string | null; renewal_admin_alerted_at?: string | null })[]) {
+    if (!isRenewalDue(o, now)) continue;
+    if (!o.renewal_owner_reminded_at && deps.remindOwner) {
+      const { data: won } = await admin
+        .from("stall_domain_orders")
+        .update({ renewal_owner_reminded_at: nowIso(deps) })
+        .eq("id", o.id)
+        .is("renewal_owner_reminded_at", null)
+        .select("id");
+      if (won && (won as unknown[]).length) {
+        try {
+          await deps.remindOwner(o);
+          sent++;
+        } catch (err) {
+          console.error("[stall-domain] renewal reminder failed", o.id, err instanceof Error ? err.message : "unknown");
+        }
+      }
+    }
+    if (!o.renewal_admin_alerted_at && deps.alertAdmin) {
+      const { data: won } = await admin
+        .from("stall_domain_orders")
+        .update({ renewal_admin_alerted_at: nowIso(deps) })
+        .eq("id", o.id)
+        .is("renewal_admin_alerted_at", null)
+        .select("id");
+      if (won && (won as unknown[]).length) {
+        try {
+          await deps.alertAdmin("renewal_due", o);
+          sent++;
+        } catch (err) {
+          console.error("[stall-domain] renewal alert failed", o.id, err instanceof Error ? err.message : "unknown");
+        }
+      }
+    }
+  }
+  return sent;
+}
+
 export interface AdminDomainOrderRow {
   orderId: string;
   status: DomainOrderStatus;
@@ -971,6 +1042,10 @@ export interface AdminDomainOrderRow {
   paidAt: string | null;
   updatedAt: string;
   ageHours: number;
+  /** Days until the domain expires (negative = overdue), for paid domains with a date. */
+  daysToExpiry: number | null;
+  /** Within 30 days of expiring (or past it): an admin has to renew it at the registrar. */
+  renewalDue: boolean;
   expiresAt: string | null;
   autoRenew: boolean;
   adminNote: string | null;
@@ -983,13 +1058,20 @@ export async function listAdminDomainOrders(
   opts: { statuses?: DomainOrderStatus[]; limit?: number; now?: number } = {}
 ): Promise<AdminDomainOrderRow[]> {
   const statuses = opts.statuses?.length ? opts.statuses : OPEN_QUEUE_STATUSES;
+  const now0 = opts.now ?? Date.now();
   const { data } = await admin
     .from("stall_domain_orders")
     .select("*")
     .in("status", statuses)
     .order("created_at", { ascending: true })
     .limit(opts.limit ?? 100);
-  const orders = (data ?? []) as DomainOrderRow[];
+  let orders = (data ?? []) as DomainOrderRow[];
+  if (!opts.statuses?.length) {
+    // Live domains that expire within 30 days also need an admin (renew at the registrar).
+    const { data: live } = await admin.from("stall_domain_orders").select("*").in("status", ["active", "connected", "purchased"]);
+    const have = new Set(orders.map((o) => o.id));
+    for (const o of (live ?? []) as DomainOrderRow[]) if (!have.has(o.id) && isRenewalDue(o, now0)) orders.push(o);
+  }
   if (orders.length === 0) return [];
   const { data: stores } = await admin
     .from("stores")
@@ -1023,6 +1105,8 @@ export async function listAdminDomainOrders(
       paidAt: o.paid_at,
       updatedAt: o.updated_at,
       ageHours: Math.floor((now - new Date(o.paid_at ?? o.created_at).getTime()) / 3600_000),
+      daysToExpiry: daysToExpiry(o, now),
+      renewalDue: isRenewalDue(o, now),
       expiresAt: o.expires_at,
       autoRenew: o.auto_renew,
       adminNote: o.admin_note,

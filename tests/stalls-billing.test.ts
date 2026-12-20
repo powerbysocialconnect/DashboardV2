@@ -457,13 +457,14 @@ test("SHOULD-FIX a/c: paid themes included with Plus are written down as owned, 
   const { admin, tables } = fakeDb({ stores: [store()], stall_subscriptions: [], products: [], stall_theme_catalog: [], stall_theme_purchases: [] });
   await syncStallSubscription(admin, subscription());
   const ownedCodes = tables.stall_theme_purchases.map((row: any) => row.theme_code).sort();
-  assert.deepEqual(ownedCodes, ["bubblegum-pop", "mochi-cat"]);
+  assert.deepEqual(ownedCodes, ["bubblegum-pop", "mochi-cat", "sneaker-flare"]);
   for (const row of tables.stall_theme_purchases as any[]) {
     assert.equal(row.stripe_payment_intent_id, null);
   }
   const basic = { id: "s1", lane: "stall", current_plan_name: "stall-basic" };
   assert.equal(await stallRenderThemeCode(admin as any, basic, "mochi-cat"), "mochi-cat");
   assert.equal(await stallRenderThemeCode(admin as any, basic, "bubblegum-pop"), "bubblegum-pop");
+  assert.equal(await stallRenderThemeCode(admin as any, basic, "sneaker-flare"), "sneaker-flare");
 });
 
 test("SHOULD-FIX b: cancelling at period end keeps the plan and the items until the subscription really ends", async () => {

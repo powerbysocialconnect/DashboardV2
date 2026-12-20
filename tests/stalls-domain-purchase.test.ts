@@ -18,7 +18,7 @@ import {
 } from "@/lib/stalls/domainPurchase";
 import { mockRegistrar, resetMockRegistrar } from "@/lib/stalls/domainRegistrar";
 import { adminScreenStatus, parseAdminAction } from "@/lib/stalls/domainAdminShape";
-import { parseDomainQuery, stallDomainPriceMinor, stallDomainTablePriceMinor } from "@/lib/stalls/domainPricing";
+import { parseDomainQuery, STALL_DOMAIN_COST_USD, stallDomainCostMinor, stallDomainPriceMinor, stallDomainTablePriceMinor } from "@/lib/stalls/domainPricing";
 import { fakeDb } from "./helpers-fake-db";
 
 const contact = {
@@ -106,12 +106,22 @@ async function paid(t: ReturnType<typeof setup>, domain = "ada.com") {
 }
 const row = (t: ReturnType<typeof setup>, id: string) => t.db.tables.stall_domain_orders.find((r) => r.id === id) as DomainOrderRow;
 
-test("prices: GBP 15 floor, dear renewals priced, premium refused, any listed ending", () => {
-  assert.equal(stallDomainTablePriceMinor("com"), 1500);
-  assert.ok(stallDomainTablePriceMinor("store")! > 1500);
+test("prices: GBP 15 floor, clean pound figures, premium refused, only listed endings", () => {
   assert.equal(stallDomainTablePriceMinor("co.uk"), 1500);
+  assert.equal(stallDomainTablePriceMinor("uk"), 1500);
+  assert.equal(stallDomainTablePriceMinor("com"), 2300);
+  assert.equal(stallDomainTablePriceMinor("shop"), 5500);
+  assert.equal(stallDomainTablePriceMinor("store"), 5000);
   assert.equal(stallDomainTablePriceMinor("zzz"), null);
   assert.equal(stallDomainPriceMinor(2400, 2400), null);
+});
+
+test("no ending sells below what it costs us (dearest registrar renewal + VAT + Stripe fees)", () => {
+  for (const [tld, usd] of Object.entries(STALL_DOMAIN_COST_USD)) {
+    const price = stallDomainTablePriceMinor(tld)!;
+    assert.ok(price >= stallDomainCostMinor(usd), `${tld}: ${price} is below cost ${stallDomainCostMinor(usd)}`);
+    assert.ok(price >= 1500 && price % 100 === 0, `${tld} is a clean figure of at least 15 pounds`);
+  }
 });
 
 test("parseDomainQuery handles names, endings, co.uk and junk", () => {
@@ -244,7 +254,7 @@ test("admin queue lists paid orders with stall, owner, domain, amount and contac
   const q = await listAdminDomainOrders(t.db.admin);
   assert.equal(q.length, 1);
   assert.equal(q[0].domain, "ada.com");
-  assert.equal(q[0].amountMinor, 1500);
+  assert.equal(q[0].amountMinor, 2300);
   assert.equal(q[0].stall.name, "Ada Makes");
   assert.equal(q[0].ownerEmail, "ada@example.com");
   assert.equal(q[0].contact?.firstName, "Ada");

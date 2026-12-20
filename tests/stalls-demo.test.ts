@@ -89,14 +89,17 @@ test("picker order is the default first, then Free, Plus / Pro, Pro, each tier b
   assert.ok(list.some((t) => t.code === "still-kiln") && list.some((t) => t.code === "velvet-blush"));
 });
 
-test("the picker wraps on wide screens, scrolls with arrows on phones and centres the current chip", () => {
+test("the picker is one menu grouped by plan, closes with Escape, and nothing is a pill", () => {
   const css = readFileSync("components/stalls/demo/demo.css", "utf8");
   const tsx = readFileSync("components/stalls/demo/DemoStallShell.tsx", "utf8");
-  assert.match(css, /flex-wrap:\s*wrap/);
-  assert.match(css, /pc-demo-arrow/);
-  assert.match(tsx, /aria-current="page"/);
-  assert.match(tsx, /el\.scrollLeft = /);
-  assert.match(tsx, /Show more themes/);
+  assert.match(tsx, /aria-expanded=\{open\}/);
+  assert.match(tsx, /"Escape"/);
+  assert.match(tsx, /triggerRef\.current\?\.focus\(\)/);
+  assert.match(tsx, /"page"/);
+  assert.match(tsx, /t\.tierLabel === label/);
+  for (const [, radius] of css.matchAll(/border-radius:\s*([^;]+);/g)) {
+    assert.ok(/^(0|[1-8]px)$/.test(radius.trim()), `border-radius ${radius} is too round`);
+  }
 });
 
 test("custom stall layouts honour stallDemoBase and guard demo-only actions", () => {

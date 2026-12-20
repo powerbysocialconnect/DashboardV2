@@ -1,13 +1,26 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { DemoThemeOption } from "@/lib/stalls/demoStall";
 import "./demo.css";
 
+const icon = {
+  viewBox: "0 0 16 16",
+  width: 16,
+  height: 16,
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 1.5,
+  strokeLinecap: "round",
+  strokeLinejoin: "round",
+  "aria-hidden": true,
+} as const;
+
 /**
- * Around the sample stall: a theme switcher on top and a sticky "Start your free stall" bar at the bottom.
+ * Around the sample stall: a theme menu on top and a fixed "Start your free stall" bar at the bottom.
  * Both sit outside the stall's own colours, so every theme looks the same around the edge.
+ * House rule: no pill shapes (fully rounded buttons, chips, tabs or badges) here.
  */
 export function DemoStallShell({
   themes,
@@ -18,75 +31,115 @@ export function DemoStallShell({
   current: string;
   children: React.ReactNode;
 }) {
-  const listRef = useRef<HTMLUListElement>(null);
-  const [edges, setEdges] = useState({ start: false, end: false });
+  const pickerRef = useRef<HTMLElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
 
-  const measure = useCallback(() => {
-    const el = listRef.current;
-    if (!el) return;
-    setEdges({ start: el.scrollLeft > 4, end: el.scrollLeft + el.clientWidth < el.scrollWidth - 4 });
-  }, []);
-
-  // Bring the current theme's chip into view (phones scroll the row; wide screens wrap, so nothing moves).
   useEffect(() => {
-    const el = listRef.current;
-    const active = el?.querySelector<HTMLElement>('[aria-current="page"]');
-    if (el && active && el.scrollWidth > el.clientWidth) {
-      el.scrollLeft = Math.max(0, active.offsetLeft - (el.clientWidth - active.offsetWidth) / 2);
-    }
-    measure();
-    window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
-  }, [current, measure]);
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      triggerRef.current?.focus();
+    };
+    const onPointer = (e: PointerEvent) => {
+      if (!pickerRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointer);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointer);
+    };
+  }, [open]);
 
-  const nudge = (dir: -1 | 1) => {
-    const el = listRef.current;
-    if (el) el.scrollBy({ left: dir * el.clientWidth * 0.7, behavior: "smooth" });
-  };
+  const active = themes.find((t) => t.code === current);
+  // One column per plan. The list arrives in plan order, so a new theme lands in the right column by itself.
+  const groups = [...new Set(themes.map((t) => t.tierLabel))].map((label) => ({
+    label,
+    themes: themes.filter((t) => t.tierLabel === label),
+  }));
 
   return (
     <div className="pc-demo">
-      <nav className="pc-demo-bar" aria-label="Try a theme">
-        <span className="pc-demo-bar-label">Try a theme</span>
-        <div className="pc-demo-scroller">
-        <button type="button" className="pc-demo-arrow" data-dir="prev" hidden={!edges.start} onClick={() => nudge(-1)} aria-label="Show earlier themes">
-          <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 4l-6 6 6 6" /></svg>
-        </button>
-        <ul className="pc-demo-themes" ref={listRef} onScroll={measure} data-start={edges.start} data-end={edges.end}>
-          {themes.map((t) => (
-            <li key={t.code}>
-              <Link
-                href={t.href}
-                prefetch={false}
-                className="pc-demo-theme"
-                aria-current={t.code === current ? "page" : undefined}
-                data-tier={t.tier.toLowerCase()}
-              >
-                <span>{t.name}</span>
-                <span className="pc-demo-chip">{t.tierLabel}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-        <button type="button" className="pc-demo-arrow" data-dir="next" hidden={!edges.end} onClick={() => nudge(1)} aria-label="Show more themes">
-          <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 4l6 6-6 6" /></svg>
-        </button>
+      <div className="pc-demo-bar">
+        <div className="pc-demo-frame">
+          <p className="pc-demo-brand">
+            <strong>PixeoCommerce</strong>
+            <span>Stall demos</span>
+          </p>
+          <nav
+            ref={pickerRef}
+            className="pc-demo-picker"
+            aria-label="Try a theme"
+            onBlur={(e) => {
+              // Tabbing past the last theme closes the menu. A click on empty space has no new focus target.
+              if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+            }}
+          >
+            <button
+              ref={triggerRef}
+              type="button"
+              className="pc-demo-trigger"
+              aria-expanded={open}
+              aria-controls="pc-demo-themes"
+              onClick={() => setOpen((o) => !o)}
+            >
+              <span className="pc-demo-trigger-label">Try a theme</span>{" "}
+              <strong>{active?.name}</strong>{" "}
+              <span className="pc-demo-trigger-plan">{active?.tierLabel}</span>
+              <svg {...icon}>
+                <path d="m4 6 4 4 4-4" />
+              </svg>
+            </button>
+            <div className="pc-demo-panel" id="pc-demo-themes" hidden={!open}>
+              {groups.map((g, i) => (
+                <div key={g.label}>
+                  <p className="pc-demo-plan" id={`pc-demo-plan-${i}`}>
+                    {g.label}
+                  </p>
+                  <ul aria-labelledby={`pc-demo-plan-${i}`}>
+                    {g.themes.map((t) => (
+                      <li key={t.code}>
+                        <Link
+                          href={t.href}
+                          prefetch={false}
+                          className="pc-demo-theme"
+                          aria-current={t.code === current ? "page" : undefined}
+                          onClick={() => setOpen(false)}
+                        >
+                          <span>{t.name}</span>
+                          {t.code === current && (
+                            <svg {...icon}>
+                              <path d="m3 8 3 3 7-7" />
+                            </svg>
+                          )}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </nav>
         </div>
-      </nav>
+      </div>
 
       {children}
 
       <div className="pc-demo-spacer" aria-hidden="true" />
       <aside className="pc-demo-cta" aria-label="Start your free stall">
-        <p>
-          <strong>Like it?</strong> It&apos;s free, with 0% seller fee.
-        </p>
-        <Link href="/register" className="pc-demo-cta-btn">
-          <span>Start your free stall</span>
-          <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M4 10h11M11 5l5 5-5 5" />
-          </svg>
-        </Link>
+        <div className="pc-demo-frame">
+          <p>
+            <strong>Like it?</strong> It&apos;s free, with 0% seller fee.
+          </p>
+          <Link href="/register" className="pc-demo-cta-btn">
+            <span>Start your free stall</span>
+            <svg {...icon}>
+              <path d="M4 8h8m-4-4 4 4-4 4" />
+            </svg>
+          </Link>
+        </div>
       </aside>
     </div>
   );

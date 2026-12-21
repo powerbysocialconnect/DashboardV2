@@ -44,6 +44,8 @@ export interface IssueRequest {
 export interface Quotes {
   requested: { full: boolean; refundMinor: number; deductionMinor: number };
   full: { full: boolean; refundMinor: number; deductionMinor: number };
+  /** The Buyer Protection fee paid on a stall order. It goes back to the buyer with a full refund. */
+  buyerProtectionMinor?: number;
 }
 
 export const money = (minor: number, currency: string) => formatStallMoney(minor, currency as StallCurrency);

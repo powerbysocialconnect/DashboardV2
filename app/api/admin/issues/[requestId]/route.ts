@@ -24,7 +24,7 @@ export async function GET(_request: NextRequest, { params }: Props) {
     const [view] = await issueViews(admin, [issue], "admin");
     return reply({
       request: view,
-      quotes: order ? { requested: requestedQuote(order, issue), full: fullQuote(order) } : null,
+      quotes: order ? { requested: requestedQuote(order, issue), full: fullQuote(order), buyerProtectionMinor: Math.max(0, Number(order.buyer_protection_fee_minor || 0)) } : null,
     });
   } catch (err) {
     return err instanceof DomainServiceError ? domainErrorResponse(err) : issueFailure(err);

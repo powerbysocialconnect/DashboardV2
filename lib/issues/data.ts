@@ -16,7 +16,7 @@ export const EVIDENCE_BUCKET = "order-issue-evidence";
 const PHOTO_LINK_SECONDS = 300;
 
 const ORDER_COLUMNS =
-  "id, store_id, buyer_user_id, is_stall_order, created_at, status, payment_status, payout_status, fulfilled_at, delivered_at, buyer_confirmed_at, currency, total, subtotal, shipping_cost, tax_minor, refunded_amount, seller_payout_minor, issue_refunded_minor, issue_seller_deduction_minor, products, release_at, shipping_tracked, seller_type_at_purchase, return_days_at_purchase, stripe_payment_intent_id, stripe_transfer_id";
+  "id, store_id, buyer_user_id, is_stall_order, created_at, status, payment_status, payout_status, fulfilled_at, delivered_at, buyer_confirmed_at, currency, total, subtotal, shipping_cost, tax_minor, buyer_protection_fee_minor, refunded_amount, seller_payout_minor, issue_refunded_minor, issue_seller_deduction_minor, products, release_at, shipping_tracked, seller_type_at_purchase, return_days_at_purchase, stripe_payment_intent_id, stripe_transfer_id";
 
 export interface LoadedOrder extends IssueOrder {
   buyer_user_id: string | null;
@@ -24,6 +24,7 @@ export interface LoadedOrder extends IssueOrder {
   payment_status: string;
   payout_status: string | null;
   issue_refunded_minor: number;
+  buyer_protection_fee_minor: number | null;
   seller_type_at_purchase: "private" | "trader" | null;
   return_days_at_purchase: number | null;
   stripe_payment_intent_id: string | null;

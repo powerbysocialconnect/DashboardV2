@@ -22,7 +22,7 @@ export async function GET(_request: NextRequest, { params }: Props) {
     return reply({
       request: view,
       canDecide: role === "seller",
-      quotes: order ? { requested: requestedQuote(order, issue), full: fullQuote(order) } : null,
+      quotes: order ? { requested: requestedQuote(order, issue), full: fullQuote(order), buyerProtectionMinor: Math.max(0, Number(order.buyer_protection_fee_minor || 0)) } : null,
     });
   } catch (err) {
     return issueFailure(err);

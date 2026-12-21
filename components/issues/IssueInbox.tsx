@@ -164,6 +164,13 @@ function IssueDetail({ role, base, id, canDecideHint, onClose, onChanged }: { ro
   const customMinor = Math.round(Number(custom.replace(/,/g, ".")) * 100);
   const customOk = Number.isFinite(customMinor) && customMinor >= 1 && customMinor <= maxMinor;
   const chosen = !quotes ? null : pick === "custom" ? (customOk ? { refundMinor: customMinor, deductionMinor: null as number | null } : null) : pick === "full" || sameAsFull ? quotes.full : quotes.requested;
+  const gapMinor = chosen && chosen.deductionMinor !== null ? Math.max(0, chosen.refundMinor - chosen.deductionMinor) : 0;
+  const fullPick = !!quotes && (pick === "full" || sameAsFull ? quotes.full.full : quotes.requested.full);
+  const feeMinor = fullPick ? Math.min(gapMinor, quotes?.buyerProtectionMinor ?? 0) : 0;
+  const taxPart = gapMinor - feeMinor;
+  const both = feeMinor > 0 && taxPart > 0;
+  const gapParts = [feeMinor > 0 ? `the Buyer Protection fee${both ? ` (${money(feeMinor, cur)})` : ""}` : "", taxPart > 0 ? `tax${both ? ` (${money(taxPart, cur)})` : ""}` : ""].filter(Boolean);
+  const gapNote = gapMinor > 0 ? ` The other ${money(gapMinor, cur)} is ${gapParts.join(" and ")}, which PixeoCommerce refunds itself, not ${role === "seller" ? "from you" : "from the seller"}.` : "";
   const refundBody = pick === "custom" ? { amountMinor: customMinor } : pick === "full" || sameAsFull ? "full" : "requested";
 
   async function send(action: "reply" | "approve" | "reject" | "advise") {
@@ -275,7 +282,7 @@ function IssueDetail({ role, base, id, canDecideHint, onClose, onChanged }: { ro
                   ) : null}
                   {chosen && r.isStall && chosen.deductionMinor !== null ? (
                     <p className="pc-is-mute">
-                      {role === "seller" ? "Taken from your payout" : "Taken from the seller's payout"}: {money(chosen.deductionMinor, cur)}. The buyer gets {money(chosen.refundMinor, cur)}.{chosen.refundMinor > chosen.deductionMinor ? ` The rest, ${money(chosen.refundMinor - chosen.deductionMinor, cur)}, is the Buyer Protection fee and tax. It goes back to the buyer too and is not taken from ${role === "seller" ? "you" : "the seller"}.` : ""}
+                      {role === "seller" ? "Taken from your payout" : "Taken from the seller's payout"}: {money(chosen.deductionMinor, cur)}. The buyer gets {money(chosen.refundMinor, cur)}.{gapNote}
                     </p>
                   ) : null}
                   {!r.isStall ? <p className="pc-is-mute">This refund is paid from your own Stripe account.</p> : null}

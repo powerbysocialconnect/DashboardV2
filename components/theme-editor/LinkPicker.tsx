@@ -121,6 +121,11 @@ export function LinkPicker({
     products: LinkTargetOption[];
     posts: LinkTargetOption[];
   }>({ pages: [], categories: [], products: [], posts: [] });
+  const [checkedTarget, setCheckedTarget] = useState<{
+    href: string;
+    found: boolean;
+    target?: LinkTargetOption;
+  } | null>(null);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -218,6 +223,17 @@ export function LinkPicker({
           type: activeTab,
           ...(query.trim() ? { q: query.trim() } : {}),
         });
+        if (
+          (meta.isStall || isStallProp) &&
+          !query.trim() &&
+          activeTab === "all" &&
+          (normalized.type === "category" || normalized.type === "product") &&
+          normalized.url
+        ) {
+          params.set("checkType", normalized.type);
+          if (normalized.id) params.set("checkId", normalized.id);
+          params.set("checkHref", normalized.url);
+        }
         const res = await fetch(
           `/api/dashboard/stores/${encodeURIComponent(storeId)}/link-targets?${params.toString()}`,
           { signal: controller.signal, cache: "no-store" }
@@ -231,6 +247,7 @@ export function LinkPicker({
           categories?: LinkTargetOption[];
           products?: LinkTargetOption[];
           posts?: LinkTargetOption[];
+          checkedTarget?: { found: boolean; target?: LinkTargetOption } | null;
         };
         setMeta({
           isWebsite: Boolean(data.isWebsite),
@@ -243,6 +260,13 @@ export function LinkPicker({
           products: data.products ?? prev.products,
           posts: data.posts ?? prev.posts,
         }));
+        if (data.checkedTarget !== undefined && data.checkedTarget !== null) {
+          setCheckedTarget({
+            href: normalized.url,
+            found: data.checkedTarget.found,
+            target: data.checkedTarget.target,
+          });
+        }
         setHasLoaded(true);
       } catch {
         // Ignore aborts
@@ -255,7 +279,7 @@ export function LinkPicker({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [open, storeId, activeTab, query]);
+  }, [open, storeId, activeTab, query, isStallProp, meta.isStall, normalized.id, normalized.type, normalized.url]);
 
   const isStall = meta.isStall || isStallProp;
   const pickerConfig = useMemo(
@@ -386,9 +410,18 @@ export function LinkPicker({
     return pool.find((item) => item.href.trim().toLowerCase() === urlLower) ?? null;
   }, [normalized.id, normalized.type, normalized.url, targets]);
 
-  const effectiveType: LinkTargetType = matchedLoadedTarget ? matchedLoadedTarget.type : normalized.type;
+  const effectiveType: LinkTargetType = matchedLoadedTarget
+    ? matchedLoadedTarget.type
+    : checkedTarget?.href === normalized.url && checkedTarget.target
+      ? checkedTarget.target.type
+      : normalized.type;
   const displayLabel =
-    matchedLoadedTarget?.label || normalized.label || builtInLinkLabel(normalized.url) || normalized.url || "";
+    matchedLoadedTarget?.label ||
+    (checkedTarget?.href === normalized.url ? checkedTarget.target?.label : undefined) ||
+    normalized.label ||
+    builtInLinkLabel(normalized.url) ||
+    normalized.url ||
+    "";
   const effectivePlaceholder = placeholder || pickerConfig.placeholder;
 
   const searchPlaceholder =
@@ -403,7 +436,9 @@ export function LinkPicker({
     activeTab === "all" &&
     (normalized.type === "category" || normalized.type === "product") &&
     Boolean(normalized.url) &&
-    !matchedLoadedTarget;
+    !matchedLoadedTarget &&
+    checkedTarget?.href === normalized.url &&
+    checkedTarget.found === false;
 
   const emptyMessage = query.trim()
     ? EMPTY_TAB_MESSAGES[activeTab].noMatch

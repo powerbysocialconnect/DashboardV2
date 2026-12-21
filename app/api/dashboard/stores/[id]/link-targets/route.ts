@@ -98,6 +98,9 @@ export async function GET(
 
     const q = sanitizeSearchPattern(request.nextUrl.searchParams.get("q") || "");
     const typeFilter = (request.nextUrl.searchParams.get("type") || "all").toLowerCase();
+    const checkType = (request.nextUrl.searchParams.get("checkType") || "").toLowerCase();
+    const checkId = (request.nextUrl.searchParams.get("checkId") || "").trim().slice(0, 120);
+    const checkHref = (request.nextUrl.searchParams.get("checkHref") || "").trim().slice(0, 300);
 
     const isWebsite = isSiteModeStore(access.store);
     const isStall = isStallStore(access.store);
@@ -196,12 +199,81 @@ export async function GET(
               .limit(1)
         : Promise.resolve({ data: null });
 
-    const [pagesRes, catsRes, prodsRes, postsRes, blogAvailRes] = await Promise.all([
+    const checkedTargetQuery: Promise<{ found: boolean; target?: LinkTargetOption } | null> =
+      isStall && !q && (checkType === "category" || checkType === "product") && (checkId || checkHref)
+        ? (async () => {
+            if (checkType === "category") {
+              const catSlugOrId =
+                checkId ||
+                (() => {
+                  const m = checkHref.match(/[?&]cat=([^&#]+)/i);
+                  return m ? decodeURIComponent(m[1]).trim() : "";
+                })();
+              if (!catSlugOrId) return { found: false };
+              const safe = sanitizeSearchPattern(catSlugOrId);
+              if (!safe) return { found: false };
+              const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(safe);
+              let qb = access.admin
+                .from("categories")
+                .select("id, name, slug, image_url, active")
+                .eq("store_id", storeId)
+                .not("slug", "is", null)
+                .neq("slug", "");
+              qb = isUuid ? qb.eq("id", safe) : qb.eq("slug", safe);
+              const { data } = await qb.maybeSingle();
+              if (!data || data.active === false || !data.slug?.trim()) return { found: false };
+              const slug = data.slug.trim();
+              return {
+                found: true,
+                target: {
+                  type: "category",
+                  id: data.id,
+                  label: data.name,
+                  href: `/shop?cat=${encodeURIComponent(data.id)}`,
+                  subtitle: `/shop?cat=${slug}`,
+                  imageUrl: data.image_url ?? null,
+                },
+              };
+            }
+            const handleMatch = checkHref.match(/^\/(?:product|products)\/([^/?#]+)/i);
+            const prodHandle = handleMatch ? decodeURIComponent(handleMatch[1]).trim() : "";
+            const key = checkId || prodHandle;
+            if (!key) return { found: false };
+            const safe = sanitizeSearchPattern(key);
+            if (!safe) return { found: false };
+            const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(safe);
+            let qb = access.admin
+              .from("products")
+              .select("id, name, handle, image_url")
+              .eq("store_id", storeId)
+              .eq("active", true)
+              .eq("status", "active")
+              .neq("visibility", "hidden");
+            qb = isUuid ? qb.eq("id", safe) : qb.eq("handle", safe);
+            const { data } = await qb.maybeSingle();
+            if (!data) return { found: false };
+            const href = productPath({ id: data.id, handle: data.handle });
+            return {
+              found: true,
+              target: {
+                type: "product",
+                id: data.id,
+                label: data.name,
+                href,
+                subtitle: href,
+                imageUrl: data.image_url ?? null,
+              },
+            };
+          })()
+        : Promise.resolve(null);
+
+    const [pagesRes, catsRes, prodsRes, postsRes, blogAvailRes, checkedTarget] = await Promise.all([
       pagesQuery,
       categoriesQuery,
       productsQuery,
       postsQuery,
       blogAvailabilityQuery,
+      checkedTargetQuery,
     ]);
 
     const showBuiltInBlog = (() => {
@@ -332,7 +404,7 @@ export async function GET(
       });
 
     return NextResponse.json(
-      { isWebsite, isStall, hasBlog, pages, categories, products, posts },
+      { isWebsite, isStall, hasBlog, pages, categories, products, posts, checkedTarget },
       { headers: { "Cache-Control": "no-store" } }
     );
   } catch (err: unknown) {

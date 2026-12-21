@@ -1,6 +1,7 @@
 -- PixeoCommerce: refund / issue requests with photo evidence, shared by Stalls and Stores.
 -- Local/TEST migration only; never applied to live without founder approval.
 -- Apply before deploying the code that uses it: payouts, refunds and webhooks read the new orders columns.
+-- Needs: 20261219180000_stalls_foundation.sql
 -- Needs: 20261220010000_stalls_money.sql
 -- Needs: 20261220020000_stalls_money_hardening.sql
 -- Needs: 20261220030000_stalls_money_review_fixes.sql
@@ -35,6 +36,7 @@ CREATE TABLE IF NOT EXISTS public.order_issue_policy (
 INSERT INTO public.order_issue_policy (id) VALUES (true) ON CONFLICT (id) DO NOTHING;
 
 -- How long a Store takes back things the buyer no longer wants. Never affects problems with an order.
+-- For a private stall seller, who does not have to take them back, a row means they offer it.
 CREATE TABLE IF NOT EXISTS public.store_issue_settings (
   store_id uuid PRIMARY KEY REFERENCES public.stores(id) ON DELETE CASCADE,
   return_days integer NOT NULL CHECK (return_days IN (14, 28, 30, 60)),
@@ -126,6 +128,7 @@ ALTER TABLE public.order_issue_events ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.order_issue_policy, public.store_issue_settings, public.order_issue_requests,
   public.order_issue_photos, public.order_issue_events FROM PUBLIC, anon, authenticated, service_role;
 GRANT SELECT, INSERT, UPDATE ON public.order_issue_policy, public.store_issue_settings TO service_role;
+GRANT DELETE ON public.store_issue_settings TO service_role;
 -- Status and money on a request change only inside the functions below.
 GRANT SELECT ON public.order_issue_requests TO service_role;
 GRANT UPDATE (stripe_transfer_reversal_id, refund_error, evidence_purged_at, updated_at)
@@ -139,7 +142,27 @@ ALTER TABLE public.orders
   ADD COLUMN IF NOT EXISTS issue_seller_deduction_minor integer NOT NULL DEFAULT 0 CHECK (issue_seller_deduction_minor >= 0),
   -- A seller who changes between private and business later does not change the rights a buyer already has.
   -- Empty on orders made before this, which use the seller's current type.
-  ADD COLUMN IF NOT EXISTS seller_type_at_purchase text CHECK (seller_type_at_purchase IN ('private', 'trader'));
+  ADD COLUMN IF NOT EXISTS seller_type_at_purchase text CHECK (seller_type_at_purchase IN ('private', 'trader')),
+  -- Days for a change of mind, as promised when the order was made. 0 = not offered. Empty on older orders.
+  ADD COLUMN IF NOT EXISTS return_days_at_purchase integer CHECK (return_days_at_purchase >= 0);
+
+-- Kept on every new order, however it is created, so a later change of settings does not break the promise.
+CREATE OR REPLACE FUNCTION public.order_issue_return_days() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+BEGIN
+  SELECT CASE
+      WHEN NOT coalesce(NEW.is_stall_order, false) THEN greatest(p.store_return_days, coalesce(s.return_days, 0))
+      WHEN coalesce(NEW.seller_type_at_purchase, st.seller_type) = 'trader' THEN p.trader_return_days
+      ELSE coalesce(s.return_days, 0) END
+    INTO NEW.return_days_at_purchase
+    FROM public.order_issue_policy p
+    LEFT JOIN public.stores st ON st.id = NEW.store_id
+    LEFT JOIN public.store_issue_settings s ON s.store_id = NEW.store_id;
+  RETURN NEW;
+END $$;
+DROP TRIGGER IF EXISTS order_issue_return_days ON public.orders;
+CREATE TRIGGER order_issue_return_days BEFORE INSERT ON public.orders
+  FOR EACH ROW EXECUTE FUNCTION public.order_issue_return_days();
 
 -- 6. Private bucket. No storage.objects policy exists for it, so only the server can read or write.
 INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
@@ -539,6 +562,7 @@ BEGIN
 END $$;
 
 REVOKE ALL ON FUNCTION
+  public.order_issue_return_days(),
   public.order_issue_unfreeze(uuid, uuid),
   public.order_issue_open(uuid, uuid, text, text, jsonb, integer, boolean),
   public.order_issue_transition(uuid, text, text, uuid, text, text, boolean),

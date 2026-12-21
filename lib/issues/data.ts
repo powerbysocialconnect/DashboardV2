@@ -16,7 +16,7 @@ export const EVIDENCE_BUCKET = "order-issue-evidence";
 const PHOTO_LINK_SECONDS = 300;
 
 const ORDER_COLUMNS =
-  "id, store_id, buyer_user_id, is_stall_order, created_at, status, payment_status, payout_status, fulfilled_at, delivered_at, buyer_confirmed_at, currency, total, subtotal, shipping_cost, tax_minor, refunded_amount, seller_payout_minor, issue_refunded_minor, issue_seller_deduction_minor, products, release_at, shipping_tracked, seller_type_at_purchase, stripe_payment_intent_id, stripe_transfer_id";
+  "id, store_id, buyer_user_id, is_stall_order, created_at, status, payment_status, payout_status, fulfilled_at, delivered_at, buyer_confirmed_at, currency, total, subtotal, shipping_cost, tax_minor, refunded_amount, seller_payout_minor, issue_refunded_minor, issue_seller_deduction_minor, products, release_at, shipping_tracked, seller_type_at_purchase, return_days_at_purchase, stripe_payment_intent_id, stripe_transfer_id";
 
 export interface LoadedOrder extends IssueOrder {
   buyer_user_id: string | null;
@@ -25,6 +25,7 @@ export interface LoadedOrder extends IssueOrder {
   payout_status: string | null;
   issue_refunded_minor: number;
   seller_type_at_purchase: "private" | "trader" | null;
+  return_days_at_purchase: number | null;
   stripe_payment_intent_id: string | null;
   stripe_transfer_id: string | null;
 }
@@ -94,27 +95,35 @@ export async function loadPolicy(admin: SupabaseClient): Promise<IssuePolicy> {
   return data as IssuePolicy;
 }
 
-/** Days a Store takes back things the buyer no longer wants. */
-export async function loadStoreReturnDays(admin: SupabaseClient, storeId: string, policy: IssuePolicy): Promise<number> {
+/** Who sells: a Store, or a stall run by a business or a private person. */
+export type SellerKind = "store" | "trader" | "private";
+
+/**
+ * Days for a change of mind on something bought today. 0 means not offered: a private stall seller does not have to
+ * take those back, but can choose to. New orders keep this number, worked out the same way in the database.
+ */
+export async function loadReturnDaysToday(admin: SupabaseClient, storeId: string, kind: SellerKind, policy: IssuePolicy): Promise<number> {
+  if (kind === "trader") return policy.trader_return_days;
   const { data, error } = await admin.from("store_issue_settings").select("return_days").eq("store_id", storeId).maybeSingle();
   if (error) throw error;
-  return Math.max(policy.store_return_days, data?.return_days ?? 0);
+  return Math.max(kind === "store" ? policy.store_return_days : 0, data?.return_days ?? 0);
 }
 
-/** Days for a change of mind on this order. 0 for a private seller: only a business has to take those back. */
+/** Days for a change of mind on this order: what was promised when it was made. */
 export async function loadReturnDays(
   admin: SupabaseClient,
-  order: Pick<LoadedOrder, "store_id" | "is_stall_order" | "seller_type_at_purchase">,
+  order: Pick<LoadedOrder, "store_id" | "is_stall_order" | "seller_type_at_purchase" | "return_days_at_purchase">,
   policy: IssuePolicy
 ): Promise<number> {
-  if (!order.is_stall_order) return loadStoreReturnDays(admin, order.store_id, policy);
+  if (order.return_days_at_purchase !== null) return order.return_days_at_purchase;
+  if (!order.is_stall_order) return loadReturnDaysToday(admin, order.store_id, "store", policy);
   let type = order.seller_type_at_purchase;
   if (!type) {
     const { data, error } = await admin.from("stores").select("seller_type").eq("id", order.store_id).maybeSingle();
     if (error) throw error;
     type = data?.seller_type;
   }
-  return type === "trader" ? policy.trader_return_days : 0;
+  return loadReturnDaysToday(admin, order.store_id, type === "trader" ? "trader" : "private", policy);
 }
 
 /**

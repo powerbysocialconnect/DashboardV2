@@ -562,7 +562,7 @@ test("time limits: 30 days for a problem everywhere; a change of mind depends on
   assert.deepEqual([await tryIt("store", "damaged", 29), await tryIt("store", "damaged", 31)], [201, 409]);
 });
 
-test("a Store picks 14, 28, 30 or 60 days for a change of mind; stalls cannot change it", async () => {
+test("a Store picks 14, 28, 30 or 60 days for a change of mind", async () => {
   const patch = (id: string, returnDays: unknown, as = OWNER) => call(r.settings.PATCH, { id }, { returnDays }, as);
   const read = async () => (await call(r.settings.GET, { id: STORE }, undefined, OWNER)).body;
   assert.deepEqual(await read(), { returnDays: 14, choices: [14, 28, 30, 60], problemDays: 30 });
@@ -572,8 +572,50 @@ test("a Store picks 14, 28, 30 or 60 days for a change of mind; stalls cannot ch
   }
   for (const bad of [0, 13, 15, 20.5, 90, "30", null]) assert.equal((await patch(STORE, bad)).status, 400);
   await assert.rejects(db.sql("UPDATE store_issue_settings SET return_days = 45"), /check/);
-  assert.equal((await patch(STALL, 30)).status, 400);
   assert.ok([403, 404].includes((await patch(STORE, 30, OTHER)).status));
+});
+
+test("a private stall seller can offer 14 days for a change of mind; an order keeps what was promised", async () => {
+  const patch = (returnDays: unknown, as = OWNER, id = STALL) => call(r.settings.PATCH, { id }, { returnDays }, as);
+  const read = async () => (await call(r.settings.GET, { id: STALL }, undefined, OWNER)).body;
+  const bought = async (kind: "stall" | "store" = "stall") => newOrder(kind, { delivered_at: new Date().toISOString() });
+  const until = async (orderId: string) => {
+    const { reasons } = (await call(r.buyerOrder.GET, { orderId }, undefined, BUYER)).body;
+    const found = reasons.find((x: any) => x.code === "changed_mind");
+    return found ? Math.round((Date.parse(found.until) - Date.now()) / 86_400_000) : 0;
+  };
+  assert.deepEqual(await read(), { returnDays: 0, choices: [0, 14], problemDays: 30 }, "off by default");
+  const before = await bought();
+  for (const bad of [28, 30, 7, -1, "14", true, null]) assert.equal((await patch(bad)).status, 400);
+  assert.equal((await patch(14, CO_OWNER)).status, 403);
+  assert.ok([403, 404].includes((await patch(14, OTHER)).status));
+  assert.equal((await read()).returnDays, 0);
+
+  assert.equal((await patch(14)).status, 200);
+  assert.equal((await read()).returnDays, 14);
+  const offered = await bought();
+  assert.equal((await patch(0)).status, 200);
+  assert.equal((await read()).returnDays, 0);
+  const after = await bought();
+  assert.deepEqual([await until(before), await until(offered), await until(after)], [0, 14, 0]);
+  assert.equal((await call(r.buyerOrder.POST, { orderId: offered }, { ...STORY, reason: "changed_mind" }, BUYER)).status, 201);
+  assert.equal((await call(r.buyerOrder.POST, { orderId: after }, { ...STORY, reason: "changed_mind" }, BUYER)).status, 409);
+
+  // An order from before this was recorded uses the setting of today.
+  await db.sql("UPDATE orders SET return_days_at_purchase = NULL WHERE id = $1", [before]);
+  assert.equal(await until(before), 0);
+  assert.equal((await patch(14)).status, 200);
+  assert.equal(await until(before), 14);
+
+  await db.sql("UPDATE stores SET seller_type = 'trader' WHERE id = $1", [STALL]);
+  assert.deepEqual(await read(), { returnDays: 14, choices: [14], problemDays: 30 });
+  assert.equal((await patch(0)).status, 400, "a business cannot turn it off");
+
+  // Stores keep the promise too.
+  await patch(60, OWNER, STORE);
+  const long = await bought("store");
+  await patch(14, OWNER, STORE);
+  assert.deepEqual([await until(long), await until(await bought("store"))], [60, 14]);
 });
 
 // ─── The order's private link ───────────────────────────────────────────────

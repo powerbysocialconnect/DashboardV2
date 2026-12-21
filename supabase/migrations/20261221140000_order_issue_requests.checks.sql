@@ -50,6 +50,9 @@ BEGIN
       buyer_user_id, seller_payout_minor, buyer_protection_fee_minor, payout_status)
     SELECT x, st, 'paid', 'paid', 24.70, 20, 3, true, buyer, 2300, 170, 'held' FROM unnest(ARRAY[a, b, c, d]) x;
 
+  -- The return time promised at purchase is kept: none for a private seller, unless they offer it.
+  IF (SELECT return_days_at_purchase FROM public.orders WHERE id = a) IS DISTINCT FROM 0 THEN RAISE EXCEPTION 'private return days not 0'; END IF;
+
   PERFORM pg_temp.expect('stranger', public.order_issue_open(a, stranger, 'damaged', 'Arrived broken in two', NULL, 2470), 'not_found');
   PERFORM pg_temp.expect('null buyer', public.order_issue_open(a, NULL, 'damaged', 'Arrived broken in two', NULL, 2470), 'not_found');
   PERFORM pg_temp.expect('too much', public.order_issue_open(a, buyer, 'damaged', 'Arrived broken in two', NULL, 2471), 'amount');

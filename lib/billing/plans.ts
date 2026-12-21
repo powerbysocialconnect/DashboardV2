@@ -894,6 +894,8 @@ export const THEME_REQUIRED_TIER: Record<string, 0 | 1 | 2> = {
   // Free streetwear themes (founder, 17 Dec 2026).
   stillblock: 0,
   kerbline: 0,
+  // Free blush-pink Polaroid boutique theme (founder, 20 Dec 2026).
+  "it-girl": 0,
   // Starter stall themes (founder, 19 Dec 2026).
   "replay-rack": 0,
   "static-fm": 0,

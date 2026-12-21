@@ -382,12 +382,17 @@ test("a store refund goes through the store's own Stripe account; staff can only
 });
 
 // ─── No answers, late answers ───────────────────────────────────────────────
-test("a stall no: 7 days to ask for a review, then the payout goes; a review is final", async () => {
+test("a stall no: 48 hours to ask for a review, then the payout goes; a review is final", async () => {
   const order = await newOrder("stall");
   const id = await open(order);
   assert.equal((await call(r.buyerIssue.POST, { requestId: id }, { action: "escalate" }, BUYER)).status, 409, "the seller still has time");
   assert.equal((await seller(id, { action: "reject" })).status, 400, "a no needs a reason");
   assert.equal((await seller(id, { action: "reject", note: "It left here whole" })).status, 200);
+  const hoursLeft = async (request: string) => Math.round((Date.parse((await issueRow(request)).escalate_until) - Date.now()) / 3_600_000);
+  assert.equal(await hoursLeft(id), 48);
+  const shop = await open(await newOrder("store"));
+  assert.equal((await seller(shop, { action: "reject", note: "It left here whole" }, OWNER, STORE)).status, 200);
+  assert.equal(await hoursLeft(shop), 7 * 24, "no payout is waiting on a Store");
   assert.equal((await r.money.releaseStallOrderPayout(db.admin, order, { allowFromFrozen: true })).ok, false);
   await age(id, "escalate_until = now() - interval '1 minute'");
   assert.equal((await r.jobs.closeExpiredRejections(db.admin, soon())).handled, 1);

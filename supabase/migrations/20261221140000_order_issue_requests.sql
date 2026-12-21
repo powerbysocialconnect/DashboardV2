@@ -23,7 +23,9 @@ CREATE TABLE IF NOT EXISTS public.order_issue_policy (
   -- For an order that was never marked as sent or delivered: counted from the order date.
   max_age_days integer NOT NULL DEFAULT 120 CHECK (max_age_days BETWEEN 14 AND 365),
   seller_response_hours integer NOT NULL DEFAULT 48 CHECK (seller_response_hours BETWEEN 1 AND 336),
-  escalation_days integer NOT NULL DEFAULT 7 CHECK (escalation_days BETWEEN 1 AND 60),
+  -- After a no, how long the buyer can ask PixeoCommerce to look. A stall's payout stays frozen for this time.
+  stall_escalation_hours integer NOT NULL DEFAULT 48 CHECK (stall_escalation_hours BETWEEN 1 AND 336),
+  store_escalation_days integer NOT NULL DEFAULT 7 CHECK (store_escalation_days BETWEEN 1 AND 60),
   -- Longer than the 120 days a buyer usually has to dispute a card payment with the bank.
   evidence_retention_days integer NOT NULL DEFAULT 150 CHECK (evidence_retention_days BETWEEN 1 AND 730),
   max_photos integer NOT NULL DEFAULT 5 CHECK (max_photos BETWEEN 1 AND 10),
@@ -303,7 +305,8 @@ BEGIN
       escalated_at = CASE WHEN p_action = 'escalate' THEN now() ELSE escalated_at END,
       escalate_until = CASE WHEN p_action <> 'reject' THEN escalate_until
                             WHEN v_final THEN NULL
-                            ELSE now() + make_interval(days => p.escalation_days) END,
+                            WHEN r.is_stall THEN now() + make_interval(hours => p.stall_escalation_hours)
+                            ELSE now() + make_interval(days => p.store_escalation_days) END,
       decided_role = CASE WHEN p_action = 'reject' THEN p_role WHEN p_action = 'escalate' THEN NULL ELSE decided_role END,
       decided_by = CASE WHEN p_action = 'reject' THEN p_actor WHEN p_action = 'escalate' THEN NULL ELSE decided_by END,
       decided_at = CASE WHEN p_action = 'reject' THEN now() WHEN p_action = 'escalate' THEN NULL ELSE decided_at END,

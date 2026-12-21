@@ -57,8 +57,12 @@ export default function ItGirlFooter() {
         }
       : undefined;
 
+  const footerClass = footerSection.style
+    ? `ig-site-footer ig-footer-style-${footerSection.style}`
+    : "ig-site-footer";
+
   return (
-    <footer className="ig-site-footer" style={footerStyle}>
+    <footer className={footerClass} style={footerStyle}>
       <div className="ig-footer-inner">
         <div className="ig-footer-top">
           <div>
@@ -70,16 +74,26 @@ export default function ItGirlFooter() {
                     alt={storeName}
                     className={STOREFRONT_LOGO_FOOTER_CLASSES}
                   />
-                ) : (
+                ) : isPreview ? (
                   <img
                     src={reverseWordmark}
                     alt={storeName}
-                    data-editor-field={isPreview ? "wordmarkReverse" : undefined}
+                    data-editor-field="wordmarkReverse"
                     className="ig-footer-wordmark"
                   />
+                ) : (
+                  <span className="ig-footer-wordmark-text">{storeName}</span>
                 )}
               </Link>
             </div>
+            {footerSection.brandDescription && (
+              <p
+                className="ig-footer-desc"
+                data-editor-field={isPreview ? "brandDescription" : undefined}
+              >
+                {footerSection.brandDescription}
+              </p>
+            )}
             {footerSection.showSocialLinks !== false && (
               <div className="ig-footer-socials">
                 <SocialLinks links={store?.social_links} />
@@ -129,6 +143,11 @@ export default function ItGirlFooter() {
 
         <div className="ig-footer-bottom">
           <span data-editor-field={isPreview ? "paymentText" : undefined}>{paymentText}</span>
+          {footerSection.copyrightText && (
+            <span data-editor-field={isPreview ? "copyrightText" : undefined}>
+              {footerSection.copyrightText}
+            </span>
+          )}
           {!hideBadge && (
             <a
               className="ig-footer-credit"

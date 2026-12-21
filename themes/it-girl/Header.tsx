@@ -125,13 +125,15 @@ export default function ItGirlHeader() {
                 alt={storeName}
                 className={cn(STOREFRONT_LOGO_HEADER_CLASSES, "max-h-[56px]")}
               />
-            ) : (
+            ) : isPreview ? (
               <img
                 src={wordmarkUrl}
                 alt={storeName}
-                data-editor-field={isPreview ? "wordmarkImage" : undefined}
+                data-editor-field="wordmarkImage"
                 className="ig-wordmark-img"
               />
+            ) : (
+              <span className="ig-header-wordmark-text">{storeName}</span>
             )}
           </Link>
 
@@ -200,11 +202,14 @@ export default function ItGirlHeader() {
                     );
                   }
                   return (
-                    <li key={page.id || `${page.slug}-${idx}`} className="ig-mobile-nav-item">
+                    <li
+                      key={page.id || `${page.slug}-${idx}`}
+                      className="ig-mobile-nav-item"
+                      onClick={() => closeMobileMenu(false)}
+                    >
                       <StorefrontNavLink
                         page={page}
                         className="ig-mobile-nav-link"
-                        onClick={() => closeMobileMenu(false)}
                       />
                     </li>
                   );

@@ -4,7 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { WishlistButton } from "@/components/themes/shared/Wishlist";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
-import { formatPrice } from "@/lib/utils";
+import { formatPrice } from "@/lib/currency";
 
 const IMG = "/themes/it-girl";
 
@@ -213,6 +213,9 @@ export function ItGirlProductRowSection({
   const showSwatches = section.showSwatches !== false;
 
   const pickedIds: string[] = Array.isArray(section.productIds) ? section.productIds : [];
+  if (!isPreview && section.type === "it_girl_best_sellers" && pickedIds.length === 0) {
+    return null;
+  }
   const list = pickedIds.length > 0
     ? pickedIds
         .map((id) => products.find((p) => String(p.id) === String(id)))
@@ -250,7 +253,7 @@ export function ItGirlProductRowSection({
                   </Link>
                   {showWishlist && p.id && (
                     <span className="ig-card-wish">
-                      <WishlistButton productId={String(p.id)} productName={p.name} />
+                      <WishlistButton productId={String(p.id)} />
                     </span>
                   )}
                 </div>
@@ -259,7 +262,7 @@ export function ItGirlProductRowSection({
                     {p.name}
                   </Link>
                 </h3>
-                <p className="ig-product-price">{formatPrice(priceVal, currency)}</p>
+                <p className="ig-product-price">{formatPrice(priceVal, currency ?? "")}</p>
                 {showSwatches && swatchHex && (
                   <div className="ig-product-swatch-row">
                     <span
@@ -384,7 +387,7 @@ export function ItGirlStorySection({ section }: { section: any }) {
   const alt = section.alt || "Two friends laughing while browsing satin dresses in a dressing room";
   const rotate = clampTilt(section.rotate ?? 3);
 
-  if (!isPreview && !headline && !body && !ctaLabel) return null;
+  if (!isPreview && !body && !ctaLabel) return null;
 
   return (
     <section className="ig-story-section">

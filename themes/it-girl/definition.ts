@@ -225,7 +225,7 @@ const itGirlThemeBase: ThemeDefinition = {
   code: "it-girl",
   name: "It Girl",
   version: 1,
-  supportsReviews: false,
+  supportsReviews: true,
   supportsWishlist: true,
   description:
     "A blush-pink Polaroid boutique Free Store theme for dresses, heels, bags and occasionwear.",
@@ -297,10 +297,7 @@ const itGirlThemeBase: ThemeDefinition = {
   ],
 
   editableSections: [
-    withDefaults(
-      createAnnouncementBarSection({ defaultText: "Explore the occasion edit" }),
-      {}
-    ),
+    createAnnouncementBarSection({ defaultText: "Explore the occasion edit" }),
 
     withField(
       withField(
@@ -328,7 +325,6 @@ const itGirlThemeBase: ThemeDefinition = {
       defaultBg: "#F2CED4",
       defaultTextColor: "#39212B",
       extraFields: [
-        { key: "inputLabel", label: "Email Label", type: "text", isSample: true, defaultValue: "Email address" },
         { key: "placeholder", label: "Email Placeholder", type: "text", defaultValue: "" },
       ],
     }),
@@ -413,12 +409,6 @@ const itGirlThemeBase: ThemeDefinition = {
 
   brandingSpec: {
     logo: { recommendedSize: "500 × 120 px", maxWidth: 1000, maxHeight: 400, maxBytesMb: 5 },
-    hero: {
-      recommendedSize: "1920 × 1180 px",
-      aspectRatio: "16:10",
-      mobileRecommendedSize: "1080 × 1000 px",
-      mobileAspectRatio: "1:1",
-    },
     colorPresets: [
       { name: "Blush Edit", background: "#F6D9DE", surface: "#FFF9F8", text: "#39212B", accent: "#78364D", accentText: "#FFFFFF" },
       { name: "Rose Water", background: "#F4E1E4", surface: "#FFFFFF", text: "#362029", accent: "#6F3246", accentText: "#FFFFFF" },

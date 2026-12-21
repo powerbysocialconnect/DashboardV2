@@ -5,6 +5,7 @@ const PATHS = {
   left: "m12 5-7 7 7 7M5 12h14",
   arrow: "M5 12h14m-7-7 7 7-7 7",
   chevron: "m9 6 6 6-6 6",
+  back: "m15 6-6 6 6 6",
   check: "m5 12 4 4L19 6",
   tag: "M20.6 13.4 12 22l-9-9V4h9zM7.5 8h.01",
   download: "M12 3v12m-5-5 5 5 5-5M5 17v4h14v-4",

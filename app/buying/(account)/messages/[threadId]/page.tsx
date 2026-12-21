@@ -1,6 +1,7 @@
 import type { Viewport } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { BuyIcon } from "@/components/stalls/buyer/BuyIcon";
 import { BuyingChat } from "@/components/stalls/buyer/BuyingChat";
 import { Inbox } from "@/components/stalls/buyer/Inbox";
 import { requireBuyer } from "@/lib/stalls/buyer";
@@ -20,7 +21,7 @@ export default async function BuyingChatPage({ params }: { params: Promise<{ thr
   return (
     <div className="pc-buy-messages is-chat">
       <Link href="/buying/messages" className="pc-buy-back">
-        <span aria-hidden="true">‹</span>
+        <BuyIcon name="back" size={12} />
         Inbox
       </Link>
       <h1>Messages</h1>

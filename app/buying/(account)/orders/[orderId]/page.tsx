@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BuyerIssues } from "@/components/issues/BuyerIssues";
-import { ItemPhoto } from "@/components/stalls/buyer/BuyIcon";
+import { BuyIcon, ItemPhoto } from "@/components/stalls/buyer/BuyIcon";
 import { formatStallMoney, type StallCurrency } from "@/lib/stalls/currencies";
 import BuyerStallOrderClient from "@/app/stall-order/[orderId]/BuyerStallOrderClient";
 import { isUuid } from "@/lib/products/handle";
@@ -182,7 +182,7 @@ function StoreOrder({ order, storeName }: { order: StoreOrderRow; storeName: str
 function BackToOrders() {
   return (
     <Link href="/buying" className="pc-buy-back">
-      <span aria-hidden="true">‹</span>
+      <BuyIcon name="back" size={12} />
       Orders
     </Link>
   );

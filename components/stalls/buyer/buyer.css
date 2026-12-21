@@ -255,6 +255,9 @@
 .pc-buy-back svg {
   width: 12px;
   height: 12px;
+  stroke-width: 2.6;
+  margin-right: -1px;
+  transform: translateY(1.5px);
 }
 
 .pc-buy-back:hover {
@@ -894,7 +897,7 @@
 .pc-buy-back {
   display: flex;
   width: fit-content;
-  margin: -13px 0 6px;
+  margin: -8px 0 6px;
 }
 
 .pc-buy .pc-buy-od-band {

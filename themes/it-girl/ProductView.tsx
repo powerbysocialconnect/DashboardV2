@@ -249,7 +249,7 @@ export default function ItGirlProductView({
 
         <div className="ig-pdp-layout">
           <div className="ig-pdp-gallery">
-            <div className="ig-pdp-gallery-track">
+            <div className={`ig-pdp-gallery-track${desktopSlides.length === 1 ? " is-single" : ""}`}>
               {desktopSlides.map((src, idx) => (
                 <div key={`${src}-${idx}`} className="ig-pdp-slide">
                   <img

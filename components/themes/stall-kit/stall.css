@@ -2306,3 +2306,23 @@
 .pc-stall-discount-note {
   color: var(--stall-mute);
 }
+
+/* Coupon field and Apply button, last word for every theme: no focus ring (the border just
+   darkens), and a small corner, never a capsule. */
+:is(.pc-stall-root, .fp-root) .pc-stall-discount-form input,
+:is(.pc-stall-root, .fp-root) .pc-stall-discount-form input:focus,
+:is(.pc-stall-root, .fp-root) .pc-stall-discount-form input:focus-visible {
+  outline: none !important;
+  outline-offset: 0 !important;
+  box-shadow: none !important;
+}
+
+:is(.pc-stall-root, .fp-root) .pc-stall-discount-form input:focus,
+:is(.pc-stall-root, .fp-root) .pc-stall-discount-form input:focus-visible {
+  border-color: var(--stall-ink) !important;
+}
+
+:is(.pc-stall-root, .fp-root) .pc-stall-discount-form input,
+:is(.pc-stall-root, .fp-root) .pc-stall-discount-form .pc-stall-btn {
+  border-radius: min(var(--stall-radius, 8px), 8px) !important;
+}

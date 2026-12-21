@@ -401,10 +401,10 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
     hardCapMinor: r.hard_cap_minor,
   }));
 
-  // The same sum the bag shows: saved prices, the seller's rules and the real discount. With no saved services
-  // it is the highest postage of the items that are not free.
+  // The same sum the bag shows: saved prices, the seller's rules and the real discount. Only physical items count
+  // towards the spend rule. With no saved services it is the highest postage of the items that are not free.
   const postageOrder = {
-    lines: resolvedLines,
+    lines: resolvedLines.map((l) => ({ ...l, priceMinor: l.unitMinor * l.quantity })),
     services: shippingConfig.services,
     subtotalMinor: itemSubtotalMinor - (appliedDiscount?.discountMinor ?? 0),
     freeOverMinor: limits.freePostageRules ? shippingConfig.freeOverMinor : null,

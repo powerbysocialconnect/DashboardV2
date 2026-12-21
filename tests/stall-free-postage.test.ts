@@ -9,6 +9,7 @@ import {
   stallCardPostageMajor,
   stallItemFreePostage,
   stallOfferPostageMajor,
+  stallPhysicalSpendMinor,
   stallPostageMinor,
   type SellerShippingService,
 } from "../lib/stalls/shipping";
@@ -77,6 +78,19 @@ describe("free postage on an item", () => {
     const onlyDigital = bag([item(80, digital)]);
     assert.deepEqual([onlyDigital.postageMinor, onlyDigital.service, onlyDigital.note], [0, null, ""]);
     assert.equal(bag([item(10, free), item(5, digital)], { freeOverMinor: null }).postageMinor, 0);
+  });
+
+  it("never counts a digital item towards the spend", () => {
+    const digital = { digital: true };
+    const mixed = bag([item(60, digital), item(10)]);
+    assert.deepEqual([mixed.postageMinor, mixed.note], [395, "Spend £40.00 more for free postage"]);
+    const reached = bag([item(60, digital), item(25, { quantity: 2 })]);
+    assert.deepEqual([reached.postageMinor, reached.note], [0, "You've got free postage"]);
+    // The discount comes off in proportion: 10 of 110 off leaves 45.45 of the 50 posted.
+    const discounted = bag([item(60, digital), item(50)], {}, 1000);
+    assert.deepEqual([discounted.postageMinor, discounted.note], [395, "Spend £4.55 more for free postage"]);
+    assert.equal(stallPhysicalSpendMinor([{ digital: true, postageMinor: 0, priceMinor: 6000 }, { postageMinor: 400, priceMinor: 5000 }], 10000), 4545);
+    assert.equal(stallPhysicalSpendMinor([{ postageMinor: 400 }], 1234), 1234);
   });
 
   it("skips free items when a stall has no saved services", () => {

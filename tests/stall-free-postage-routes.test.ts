@@ -157,6 +157,21 @@ describe("checkout: free postage over the stall's amount", () => {
     assert.deepEqual([under.valid, over.valid], [true, true], JSON.stringify([under, over]));
   });
 
+  it("never counts a digital item towards the amount, at checkout or in the code check", async () => {
+    state.plan = "stall-pro"; // digital items come with Pro
+    const digital = { digitalWaiverAccepted: true };
+    // A 60 pattern and a 10 mug: 70 in the bag, but only 10 is posted, so the 50 is not reached.
+    assert.equal(await postageOf([file, mug(1)], digital), 395);
+    assert.equal(await postageOf([file, mug(5)], digital), 0);
+    state.discount = code(10);
+    // 10% off 60 + 50 leaves 45 of mugs: under the amount, although the whole bag is 99.
+    assert.equal(await postageOf([file, mug(5)], { ...digital, discountCode: "LESS" }), 395);
+    assert.equal(await postageOf([file, mug(6)], { ...digital, discountCode: "LESS" }), 0);
+    const check = async (items: object[]) =>
+      (await post(validate, { code: "LESS", items, postageMinor: 0 })).body.totals.postagePence;
+    assert.deepEqual([await check([file, mug(5)]), await check([file, mug(6)])], [395, 0]);
+  });
+
   it("keeps the price of Express", async () => {
     assert.equal(await postageOf([mug(6)], { shippingServiceId: "exp" }), 895);
     assert.equal(await postageOf([free()], { shippingServiceId: "exp" }), 895);

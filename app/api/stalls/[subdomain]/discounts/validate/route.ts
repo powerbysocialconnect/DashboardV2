@@ -146,6 +146,7 @@ export async function POST(
         digital,
         freePostage: limits.freePostageRules && !digital && p.free_postage === true,
         postageMinor: digital ? 0 : poundsToPence(Number(p.postage_price ?? 0)),
+        priceMinor: saleResolved.unitMinor * qty,
       });
     }
   }

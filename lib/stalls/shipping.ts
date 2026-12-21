@@ -291,6 +291,8 @@ export interface StallPostageLine {
   freePostage?: boolean;
   /** The item's own postage price. Only used by a stall with no saved services. */
   postageMinor: number;
+  /** This line's item price times quantity, before any discount. Lets the spend rule count physical items only. */
+  priceMinor?: number;
 }
 
 /** What decides the postage of a stall: its saved services and the spend that makes Standard free. */
@@ -302,11 +304,26 @@ export interface StallPostageRules {
 
 const isPhysical = (line: StallPostageLine) => line.digital !== true;
 
-/** Standard postage is free: every item that needs posting is free, or the spend is reached. */
+/**
+ * The part of the spend that counts towards free postage: physical items only, never digital ones. A discount
+ * comes off in proportion to the physical items' share, rounded down, so the buyer never gets it for less.
+ * Lines without a priceMinor (a single item's card) count the whole subtotal.
+ */
+export function stallPhysicalSpendMinor(lines: StallPostageLine[], subtotalMinor: number): number {
+  const subtotal = Math.max(0, Math.round(Number(subtotalMinor) || 0));
+  if (!lines.every((line) => typeof line.priceMinor === "number" && Number.isFinite(line.priceMinor))) return subtotal;
+  const priceOf = (line: StallPostageLine) => Math.max(0, Math.round(line.priceMinor as number));
+  const all = lines.reduce((sum, line) => sum + priceOf(line), 0);
+  const physical = lines.reduce((sum, line) => sum + (isPhysical(line) ? priceOf(line) : 0), 0);
+  if (all <= 0 || physical >= all) return subtotal;
+  return Math.floor((subtotal * physical) / all);
+}
+
+/** Standard postage is free: every item that needs posting is free, or the physical spend is reached. */
 function isStandardFree(lines: StallPostageLine[], subtotalMinor: number, freeOverMinor: number | null | undefined): boolean {
   return (
     lines.filter(isPhysical).every((line) => line.freePostage === true) ||
-    (typeof freeOverMinor === "number" && freeOverMinor > 0 && subtotalMinor >= freeOverMinor)
+    (typeof freeOverMinor === "number" && freeOverMinor > 0 && stallPhysicalSpendMinor(lines, subtotalMinor) >= freeOverMinor)
   );
 }
 
@@ -318,7 +335,7 @@ export function stallPostageMinor(order: {
   lines: StallPostageLine[];
   /** The buyer's choice, or null when the seller has saved no services. */
   service: SellerShippingService | null;
-  /** Item prices after any discount code, before postage and Buyer Protection. */
+  /** Item prices after any discount code, before postage and Buyer Protection. Digital lines are left out of the spend rule. */
   subtotalMinor: number;
   freeOverMinor: number | null | undefined;
 }): number {
@@ -356,7 +373,9 @@ export function stallFreePostageState(order: {
   const cheapest = Math.min(
     ...(standard.length > 0 ? standard : [null]).map((service) => stallPostageMinor({ lines, service, subtotalMinor, freeOverMinor }))
   );
-  return freeOverMinor && cheapest > 0 ? { kind: "more", missingMinor: freeOverMinor - subtotalMinor } : { kind: "none" };
+  return freeOverMinor && cheapest > 0
+    ? { kind: "more", missingMinor: freeOverMinor - stallPhysicalSpendMinor(lines, subtotalMinor) }
+    : { kind: "none" };
 }
 
 /**
@@ -397,6 +416,7 @@ export function stallBagPostage(
     digital: i.digital,
     freePostage: i.freePostage,
     postageMinor: Math.round((Number(i.postagePounds) || 0) * 100),
+    priceMinor: Math.round((Number(i.pricePounds) || 0) * 100) * Math.max(1, i.quantity),
   }));
   const itemsMinor = items.reduce((sum, i) => sum + Math.round(i.pricePounds * 100) * Math.max(1, i.quantity), 0);
   const subtotalMinor = Math.max(0, itemsMinor - Math.max(0, discountMinor));

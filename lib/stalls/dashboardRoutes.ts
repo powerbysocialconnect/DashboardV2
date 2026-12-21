@@ -31,6 +31,9 @@ export const CO_OWNER_BLOCKED_PATHS = [
   "/dashboard/stall/plan",
   "/dashboard/stall/domain",
   "/dashboard/stall/payouts",
+  "/dashboard/stall/discounts",
+  "/dashboard/stall/sales",
+  "/dashboard/stall/custom-request",
   STALL_SETUP,
 ] as const;
 

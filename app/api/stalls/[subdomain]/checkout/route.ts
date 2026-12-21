@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import type Stripe from "stripe";
-import { stripe } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/server";
+import {
+  buildStallCheckoutBranding,
+  createStallCheckoutSession,
+  type StallCheckoutSessionCreateParams,
+} from "@/lib/stalls/checkoutBranding";
 import { currencyForCountry, isEuCountry, isLaunchCountryEnabled } from "@/lib/stalls/currencies";
 import {
   aggregateCheckoutQuantities,
@@ -651,7 +655,13 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
   // Should-Fix (h): Expire Checkout session after 45 minutes (within 30-60 min) so late payments can't land on expired orders.
   const checkoutExpiresAt = Math.floor(Date.now() / 1000) + 45 * 60;
 
-  const baseParams: Stripe.Checkout.SessionCreateParams = {
+  const stallBranding = buildStallCheckoutBranding({
+    name: store.name,
+    subdomain: store.subdomain,
+    logo_url: store.logo_url,
+  });
+
+  const baseParams: StallCheckoutSessionCreateParams = {
     mode: "payment",
     expires_at: checkoutExpiresAt,
     line_items: lineItems,
@@ -670,12 +680,16 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
     payment_intent_data: {
       // Must-Fix 4: transfer_group = exact order.id
       transfer_group: order.id,
+      ...(stallBranding.statementDescriptorSuffix
+        ? { statement_descriptor_suffix: stallBranding.statementDescriptorSuffix }
+        : {}),
       metadata: {
         is_stall_order: "true",
         order_id: order.id,
         store_id: store.id,
       },
     },
+    ...(stallBranding.brandingSettings ? { branding_settings: stallBranding.brandingSettings } : {}),
     metadata: {
       is_stall_order: "true",
       order_id: order.id,
@@ -701,7 +715,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
 
   let session: Stripe.Checkout.Session;
   try {
-    session = await stripe.checkout.sessions.create({
+    session = await createStallCheckoutSession({
       ...baseParams,
       ...(enableStripeTax ? { automatic_tax: { enabled: true } } : {}),
     });
@@ -710,7 +724,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
     if (enableStripeTax && process.env.NODE_ENV !== "production") {
       console.warn("[stall-checkout] Stripe Tax unavailable in dev/test, retrying without automatic_tax:", err);
       try {
-        session = await stripe.checkout.sessions.create(baseParams);
+        session = await createStallCheckoutSession(baseParams);
       } catch (retryErr) {
         if (acceptedOffer) {
           await releaseReservedOffer(admin, {

@@ -16,7 +16,13 @@
 import type Stripe from "stripe";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { stripe } from "@/lib/stripe";
-import { aggregateCheckoutQuantities, computeStallReleaseAt, refundStallOrder, unreversedAmount } from "./money";
+import {
+  aggregateCheckoutQuantities,
+  computeStallReleaseAt,
+  refundStallOrder,
+  restoreStallOrderStock,
+  unreversedAmount,
+} from "./money";
 import { markOfferUsed, releaseReservedOffer } from "./offers";
 import { redeemStallDiscountSlot, releaseStallDiscountSlot } from "./discounts";
 import { isIssueRefund } from "@/lib/issues/refund";
@@ -546,6 +552,15 @@ export async function handleStallChargeRefunded(
         updated_at: now,
       })
       .eq("id", order.id);
+
+    const restockRes = await restoreStallOrderStock(supabase, order.id);
+    if (!restockRes.ok) {
+      // Throw so the webhook route rolls back the dedup claim and Stripe retries the failed restock.
+      // Lines that already succeeded remain stock_decremented=false; the refunded email is idempotent.
+      throw new Error(
+        `[stall-webhook] Failed to restore stock for refunded order ${order.id}`
+      );
+    }
 
     // A full refund made through a buyer's refund request already sent sendIssueEmail(..., "refunded").
     let fromIssueRefund = false;

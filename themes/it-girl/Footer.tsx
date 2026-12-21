@@ -62,7 +62,7 @@ export default function ItGirlFooter() {
     : "ig-site-footer";
 
   return (
-    <footer className={footerClass} style={footerStyle}>
+    <footer id="footer" className={footerClass} style={footerStyle}>
       <div className="ig-footer-inner">
         <div className="ig-footer-top">
           <div>

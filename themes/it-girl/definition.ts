@@ -42,17 +42,16 @@ const heroSection: ThemeSectionDefinition = {
   fields: [
     { key: "centerImage", label: "Centre Photo", type: "image", isSample: true, defaultValue: `${IMG}/hero/center.jpg` },
     { key: "centerAlt", label: "Centre Photo Description (alt text)", type: "text", isSample: true, defaultValue: "Model wearing a blush satin one-shoulder mini dress" },
-    { key: "script", label: "Script Word", type: "text", isDemo: true, isSample: true, liveValue: "", defaultValue: "the" },
-    { key: "headline", label: "Headline", type: "text", isDemo: true, isSample: true, liveValue: "New collection", defaultValue: "BLUSH EDIT" },
-    { key: "subline", label: "Short Text", type: "text", isDemo: true, isSample: true, liveValue: "", defaultValue: "Dresses, heels and bags for getting dressed up." },
-    { key: "ctaLabel", label: "Button Label", type: "text", buttonColour: true, isDemo: true, isSample: true, liveValue: "Shop all", defaultValue: "SHOP NEW ARRIVALS" },
+    { key: "script", label: "Script Word", type: "text", isSample: true, defaultValue: "the" },
+    { key: "headline", label: "Headline", type: "text", isSample: true, defaultValue: "BLUSH EDIT" },
+    { key: "subline", label: "Short Text", type: "text", isSample: true, defaultValue: "Dresses, heels and bags for getting dressed up." },
+    { key: "ctaLabel", label: "Button Label", type: "text", buttonColour: true, isSample: true, defaultValue: "SHOP NEW ARRIVALS" },
     { key: "ctaHref", label: "Button Link", type: "url", defaultValue: "/collections/all" },
     {
       key: "prints",
       label: "Corner Polaroid Prints",
       type: "repeater",
       maxItems: 4,
-      isDemo: true,
       isSample: true,
       defaultValue: [
         { image: `${IMG}/hero/print-1.jpg`, alt: "Blush satin mini dress with scarf detail", slot: "tl", rotate: -4 },
@@ -90,20 +89,19 @@ const categoriesSection: ThemeSectionDefinition = {
   defaultEnabled: true,
   reorderable: true,
   fields: [
-    { key: "script", label: "Italic Lead Word", type: "text", isDemo: true, isSample: true, liveValue: "", defaultValue: "Shop" },
-    { key: "headline", label: "Headline", type: "text", isDemo: true, isSample: true, liveValue: "Shop by collection", defaultValue: "OUR CATEGORIES" },
+    { key: "script", label: "Italic Lead Word", type: "text", isSample: true, defaultValue: "Shop" },
+    { key: "headline", label: "Headline", type: "text", isSample: true, defaultValue: "OUR CATEGORIES" },
     {
       key: "items",
       label: "Category Polaroids",
       type: "repeater",
       maxItems: 8,
-      isDemo: true,
       isSample: true,
       defaultValue: [
-        { label: "Dresses", image: `${IMG}/categories/dresses.jpg`, alt: "Rose satin corset midi dress", href: "/collections/dresses", rotate: -2 },
-        { label: "Heels", image: `${IMG}/categories/heels.jpg`, alt: "Metallic pink strappy stiletto heels", href: "/collections/heels", rotate: 2 },
-        { label: "Bags", image: `${IMG}/categories/bags.jpg`, alt: "Blush structured shoulder bag", href: "/collections/bags", rotate: -2 },
-        { label: "Occasionwear", image: `${IMG}/categories/occasionwear.jpg`, alt: "Black satin cowl-neck evening dress", href: "/collections/occasionwear", rotate: 2 },
+        { label: "Dresses", image: `${IMG}/categories/dresses.jpg`, alt: "Rose satin corset midi dress", href: "/collections/all", rotate: -2 },
+        { label: "Heels", image: `${IMG}/categories/heels.jpg`, alt: "Metallic pink strappy stiletto heels", href: "/collections/all", rotate: 2 },
+        { label: "Bags", image: `${IMG}/categories/bags.jpg`, alt: "Blush structured shoulder bag", href: "/collections/all", rotate: -2 },
+        { label: "Occasionwear", image: `${IMG}/categories/occasionwear.jpg`, alt: "Black satin cowl-neck evening dress", href: "/collections/all", rotate: 2 },
       ],
       itemFields: [
         { key: "label", label: "Caption", type: "text", defaultValue: "" },
@@ -126,7 +124,7 @@ function makeProductRowSection(id: string, label: string, headline: string, live
     defaultEnabled: true,
     reorderable: true,
     fields: [
-      { key: "headline", label: "Headline", type: "text", isDemo: true, isSample: true, liveValue: liveHeadline, defaultValue: headline },
+      { key: "headline", label: "Headline", type: "text", isSample: true, defaultValue: headline },
       { key: "viewAllLabel", label: "View All Label", type: "text", defaultValue: "View all" },
       { key: "viewAllHref", label: "View All Link", type: "url", defaultValue: "/collections/all" },
       {
@@ -154,11 +152,11 @@ const featureBannerSection: ThemeSectionDefinition = {
   fields: [
     { key: "image", label: "Photo", type: "image", isSample: true, defaultValue: `${IMG}/feature/party.jpg` },
     { key: "alt", label: "Photo Description", type: "text", isSample: true, defaultValue: "Two friends wearing burgundy and blush satin dresses holding champagne coupes" },
-    { key: "script", label: "Script Line", type: "text", isDemo: true, isSample: true, liveValue: "", defaultValue: "made for plans" },
-    { key: "headline", label: "Headline", type: "text", isDemo: true, isSample: true, liveValue: "", defaultValue: "AFTER FIVE" },
-    { key: "subline", label: "Short Text", type: "text", isDemo: true, isSample: true, liveValue: "", defaultValue: "A little satin for wherever the night takes you." },
-    { key: "ctaLabel", label: "Button Label", type: "text", buttonColour: true, isDemo: true, isSample: true, liveValue: "", defaultValue: "SHOP OCCASIONWEAR" },
-    { key: "ctaHref", label: "Button Link", type: "url", isDemo: true, isSample: true, liveValue: "/collections/all", defaultValue: "/collections/occasionwear" },
+    { key: "script", label: "Script Line", type: "text", isSample: true, defaultValue: "made for plans" },
+    { key: "headline", label: "Headline", type: "text", isSample: true, defaultValue: "AFTER FIVE" },
+    { key: "subline", label: "Short Text", type: "text", isSample: true, defaultValue: "A little satin for wherever the night takes you." },
+    { key: "ctaLabel", label: "Button Label", type: "text", buttonColour: true, isSample: true, defaultValue: "SHOP OCCASIONWEAR" },
+    { key: "ctaHref", label: "Button Link", type: "url", isSample: true, defaultValue: "/collections/all" },
   ],
 };
 
@@ -171,19 +169,18 @@ const shopTheLookSection: ThemeSectionDefinition = {
   defaultEnabled: true,
   reorderable: true,
   fields: [
-    { key: "headline", label: "Headline", type: "text", isDemo: true, isSample: true, liveValue: "", defaultValue: "SHOP THE LOOK" },
+    { key: "headline", label: "Headline", type: "text", isSample: true, defaultValue: "SHOP THE LOOK" },
     {
       key: "items",
       label: "Look Polaroids",
       type: "repeater",
       maxItems: 8,
-      isDemo: true,
       isSample: true,
       defaultValue: [
         { label: "Satin details", image: `${IMG}/shop-the-look/satin.jpg`, alt: "Rolled burgundy satin fabric and scissors", href: "/collections/all", rotate: -3 },
-        { label: "Ribbon heels", image: `${IMG}/shop-the-look/ribbons.jpg`, alt: "Rose satin ribbon tie heels", href: "/collections/heels", rotate: 2 },
-        { label: "Ivory bags", image: `${IMG}/shop-the-look/ivory.jpg`, alt: "Ivory top-handle bag on velvet chair", href: "/collections/bags", rotate: -2 },
-        { label: "Black satin", image: `${IMG}/shop-the-look/noir.jpg`, alt: "Black satin evening dress", href: "/collections/dresses", rotate: 3 },
+        { label: "Ribbon heels", image: `${IMG}/shop-the-look/ribbons.jpg`, alt: "Rose satin ribbon tie heels", href: "/collections/all", rotate: 2 },
+        { label: "Ivory bags", image: `${IMG}/shop-the-look/ivory.jpg`, alt: "Ivory top-handle bag on velvet chair", href: "/collections/all", rotate: -2 },
+        { label: "Black satin", image: `${IMG}/shop-the-look/noir.jpg`, alt: "Black satin evening dress", href: "/collections/all", rotate: 3 },
         { label: "Gold hoops", image: `${IMG}/shop-the-look/gold.jpg`, alt: "Chunky gold hoop earrings on blush silk", href: "/collections/all", rotate: -3 },
       ],
       itemFields: [
@@ -206,10 +203,10 @@ const storySection: ThemeSectionDefinition = {
   defaultEnabled: true,
   reorderable: true,
   fields: [
-    { key: "headline", label: "Headline", type: "text", defaultValue: "OUR STORY" },
-    { key: "body", label: "Story Copy", type: "textarea", isDemo: true, isSample: true, liveValue: "", defaultValue: "We love an excuse to get dressed up. It Girl brings together the dress, the shoes and the bag that finishes the look." },
-    { key: "ctaLabel", label: "Button Label", type: "text", buttonColour: true, isDemo: true, isSample: true, liveValue: "", defaultValue: "ABOUT IT GIRL" },
-    { key: "ctaHref", label: "Button Link", type: "url", isDemo: true, isSample: true, liveValue: "/", defaultValue: "/pages/about" },
+    { key: "headline", label: "Headline", type: "text", isSample: true, defaultValue: "OUR STORY" },
+    { key: "body", label: "Story Copy", type: "textarea", isSample: true, defaultValue: "We love an excuse to get dressed up. It Girl brings together the dress, the shoes and the bag that finishes the look." },
+    { key: "ctaLabel", label: "Button Label", type: "text", buttonColour: true, isSample: true, defaultValue: "ABOUT IT GIRL" },
+    { key: "ctaHref", label: "Button Link", type: "url", isSample: true, defaultValue: "/" },
     { key: "image", label: "Photo", type: "image", isSample: true, defaultValue: `${IMG}/story/dressing-room.jpg` },
     { key: "alt", label: "Photo Description", type: "text", isSample: true, defaultValue: "Two friends laughing while browsing satin dresses in a dressing room" },
     { key: "rotate", label: "Tilt Angle (-4 to 4)", type: "number", defaultValue: 3 },
@@ -314,7 +311,7 @@ const itGirlThemeBase: ThemeDefinition = {
         ),
         { key: "wordmarkImage", label: "Default Wordmark Image", type: "image", isSample: true, defaultValue: `${IMG}/header/it-girl-wordmark.svg` }
       ),
-      { key: "searchPlaceholder", label: "Search Field Placeholder", type: "text", isDemo: true, isSample: true, liveValue: "Search", defaultValue: "Search dresses, heels, bags..." }
+      { key: "searchPlaceholder", label: "Search Field Placeholder", type: "text", isSample: true, defaultValue: "Search dresses, heels, bags..." }
     ),
 
     heroSection,
@@ -351,13 +348,12 @@ const itGirlThemeBase: ThemeDefinition = {
             label: "Link Columns",
             type: "repeater",
             maxItems: 4,
-            isDemo: true,
             isSample: true,
             helpText: "One link per line as: Label | /link",
             defaultValue: [
-              { title: "Shop", links: "Dresses | /collections/dresses\nHeels | /collections/heels\nBags | /collections/bags\nOccasionwear | /collections/occasionwear" },
-              { title: "Help", links: "Contact | /pages/contact\nDelivery & returns | /pages/delivery" },
-              { title: "About", links: "Our story | /pages/about\nPrivacy policy | /pages/privacy\nTerms | /pages/terms" },
+              { title: "Shop", links: "Dresses | /collections/all\nHeels | /collections/all\nBags | /collections/all\nOccasionwear | /collections/all" },
+              { title: "Help", links: "Contact | #footer\nDelivery & returns | #footer" },
+              { title: "About", links: "Our story | /\nPrivacy policy | /\nTerms | /" },
             ],
             itemFields: [
               { key: "title", label: "Column Title", type: "text" },
@@ -373,7 +369,7 @@ const itGirlThemeBase: ThemeDefinition = {
       return {
         ...s,
         fields: s.fields.map((f) =>
-          f.key === "text" ? { ...f, isDemo: true, isSample: true, liveValue: "" } : f
+          f.key === "text" ? { ...f, isSample: true } : f
         ),
       };
     }
@@ -381,9 +377,9 @@ const itGirlThemeBase: ThemeDefinition = {
       return {
         ...s,
         fields: s.fields.map((f) => {
-          if (f.key === "heading") return { ...f, isDemo: true, isSample: true, liveValue: "News from us" };
-          if (f.key === "subheading") return { ...f, isDemo: true, isSample: true, liveValue: "Get new arrivals by email." };
-          if (f.key === "buttonLabel") return { ...f, isDemo: true, isSample: true, liveValue: "Subscribe" };
+          if (f.key === "heading" || f.key === "subheading" || f.key === "buttonLabel") {
+            return { ...f, isSample: true };
+          }
           return f;
         }),
       };
@@ -392,7 +388,7 @@ const itGirlThemeBase: ThemeDefinition = {
       return {
         ...s,
         fields: s.fields.map((f) =>
-          f.key === "logoText" ? { ...f, isDemo: true, isSample: true, liveValue: "" } : f
+          f.key === "logoText" ? { ...f, isSample: true } : f
         ),
       };
     }
@@ -400,8 +396,9 @@ const itGirlThemeBase: ThemeDefinition = {
       return {
         ...s,
         fields: s.fields.map((f) => {
-          if (f.key === "brandName") return { ...f, isDemo: true, isSample: true, liveValue: "" };
-          if (f.key === "brandDescription") return { ...f, isDemo: true, isSample: true, liveValue: "" };
+          if (f.key === "brandName" || f.key === "brandDescription") {
+            return { ...f, isSample: true };
+          }
           return f;
         }),
       };

@@ -903,6 +903,155 @@
   box-shadow: inset 0 0 0 0.5px var(--ig-accent);
 }
 
+/* Desktop framed search bar (matches demo #desktop-search-panel) */
+[data-pc-theme="it-girl"] .ig-search-bar-panel {
+  background: var(--ig-paper);
+  border-top: 1px solid var(--ig-rule);
+  border-bottom: 1px solid var(--ig-rule);
+  padding: 12px 78px;
+  position: relative;
+  z-index: 39;
+}
+
+[data-pc-theme="it-girl"] .ig-search-bar-inner {
+  max-width: 680px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--ig-muted);
+  border-radius: 2px;
+  background: #FFFFFF;
+  padding: 0 4px 0 12px;
+  min-height: 44px;
+}
+
+[data-pc-theme="it-girl"] .ig-search-bar-inner > img {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+[data-pc-theme="it-girl"] .ig-search-bar-inner input {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  font-family: var(--ig-sans);
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--ig-ink);
+  min-height: 42px;
+  min-width: 0;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+[data-pc-theme="it-girl"] .ig-search-bar-inner input::placeholder {
+  color: var(--ig-muted);
+  opacity: 0.85;
+}
+
+[data-pc-theme="it-girl"] .ig-search-close-btn {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+}
+
+[data-pc-theme="it-girl"] .ig-search-results-wrap {
+  max-width: 680px;
+  margin: 12px auto 4px;
+}
+
+[data-pc-theme="it-girl"] .ig-search-results-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+[data-pc-theme="it-girl"] .ig-search-result-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  background: #FFFFFF;
+  border: 1px solid var(--ig-rule);
+  border-radius: 2px;
+  text-decoration: none;
+  color: var(--ig-ink);
+}
+
+[data-pc-theme="it-girl"] .ig-search-result-card:hover {
+  border-color: var(--ig-accent);
+}
+
+[data-pc-theme="it-girl"] .ig-search-result-thumb {
+  width: 48px;
+  height: 64px;
+  flex-shrink: 0;
+  background: var(--ig-wash);
+  overflow: hidden;
+  border-radius: 2px;
+}
+
+[data-pc-theme="it-girl"] .ig-search-result-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+}
+
+[data-pc-theme="it-girl"] .ig-search-result-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+[data-pc-theme="it-girl"] .ig-search-result-name {
+  font-family: var(--ig-sans);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ig-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+[data-pc-theme="it-girl"] .ig-search-result-price {
+  font-family: var(--ig-sans);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ig-accent);
+}
+
+[data-pc-theme="it-girl"] .ig-search-status {
+  margin: 4px 0;
+  font-family: var(--ig-sans);
+  font-size: 13px;
+  color: var(--ig-muted);
+}
+
+[data-pc-theme="it-girl"] .ig-search-retry-btn {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font-family: var(--ig-sans);
+  font-size: 13px;
+  color: var(--ig-accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+@media (max-width: 760px) {
+  [data-pc-theme="it-girl"] .ig-search-bar-panel {
+    padding: 10px 16px;
+  }
+
+  [data-pc-theme="it-girl"] .ig-search-results-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* Text fields: no floating outline while typing (founder, 21 Dec 2026). The field's own border darkens instead. */
 [data-pc-theme="it-girl"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select):focus,
 [data-pc-theme="it-girl"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select):focus-visible {

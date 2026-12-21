@@ -641,3 +641,54 @@ test("Announcement bar: Lucintric's own message fields stay on a live shop", () 
   const empty = applyLiveHonestWords({ themeCode: "sableacre", sections: [bar({ text: "" })] }).sections[0];
   assert.equal(empty.enabled, false);
 });
+
+test("Founder ruling (15 Dec 2026): it-girl keeps editable sample styling copy live while blocking real claims", () => {
+  const itGirl = getThemeByCode("it-girl");
+  assert.ok(itGirl, "it-girl theme must exist");
+  const baked = buildDefaultThemeConfig(itGirl);
+  const live = applyLiveHonestWords({
+    themeCode: "it-girl",
+    sections: sectionsFromMap(baked.sections, itGirl),
+    settings: {},
+    isPreview: false,
+  });
+
+  const byType = (type: string) => live.sections.find((s) => s.type === type);
+  const announce = byType("announcement_bar");
+  const hero = byType("it_girl_hero");
+  const categories = byType("it_girl_categories");
+  const banner = byType("it_girl_feature_banner");
+  const look = byType("it_girl_shop_the_look");
+  const story = byType("it_girl_story");
+
+  // Sample styling copy & Polaroids stay visible on a fresh live store
+  assert.equal(announce?.enabled, true);
+  assert.equal(announce?.text, "Explore the occasion edit");
+  assert.equal(hero?.script, "the");
+  assert.equal(hero?.headline, "BLUSH EDIT");
+  assert.equal(hero?.ctaLabel, "SHOP NEW ARRIVALS");
+  assert.equal(hero?.ctaHref, "/collections/all");
+  assert.equal(Array.isArray(hero?.prints) && hero.prints.length, 4);
+  assert.equal(categories?.headline, "OUR CATEGORIES");
+  assert.equal(Array.isArray(categories?.items) && categories.items.length, 4);
+  assert.equal(banner?.headline, "AFTER FIVE");
+  assert.equal(Array.isArray(look?.items) && look.items.length, 5);
+  assert.equal(story?.headline, "OUR STORY");
+
+  // No real claims (sale %, reviews/ratings, scarcity counts, unconfigured delivery promises) in default copy
+  const combined = collectEnabledText(live.sections);
+  const realClaimPattern = /\b\d+\s*%\s*off\b|\b5\/5\b|\bstars?\b|\breviews?\b|\bonly \d+ left\b|\bfree (uk )?delivery over\b|\b30-day returns\b/i;
+  assert.equal(realClaimPattern.test(combined), false, "it-girl defaults must not contain invented claims");
+
+  // All default links point to real store routes (no dead /pages/* or unseeded /collections/*)
+  assert.equal(hero?.ctaHref, "/collections/all");
+  for (const item of categories?.items ?? []) {
+    assert.equal(item.href, "/collections/all");
+  }
+  for (const item of look?.items ?? []) {
+    assert.equal(item.href, "/collections/all");
+  }
+  assert.equal(banner?.ctaHref, "/collections/all");
+  assert.equal(story?.ctaHref, "/");
+});
+

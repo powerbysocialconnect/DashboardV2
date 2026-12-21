@@ -1689,6 +1689,9 @@ export function auditThemeDefaultsCoverage(
     }
     for (const section of theme.editableSections) {
       for (const field of section.fields) {
+        // isSample without isDemo: editable sample styling copy shown live (founder ruling, 15 Dec 2026).
+        // Real claims (sale %, reviews/ratings, scarcity, unconfigured delivery/returns promises) are checked separately.
+        if (field.isSample && !field.isDemo) continue;
         if (field.type === "text" || field.type === "textarea" || field.type === "richtext") {
           const val = String(field.defaultValue ?? "").trim();
           if (val && !isCoveredScalar(code, section.type, section.id, field.key, val)) {

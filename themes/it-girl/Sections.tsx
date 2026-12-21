@@ -83,16 +83,14 @@ export function ItGirlHeroSection({ section }: { section: any }) {
   const subline = section.subline ?? "Dresses, heels and bags for getting dressed up.";
   const ctaLabel = section.ctaLabel ?? "SHOP NEW ARRIVALS";
   const ctaHref = section.ctaHref || "/collections/all";
-  const prints = Array.isArray(section.prints)
+  const prints = Array.isArray(section.prints) && section.prints.length > 0
     ? section.prints
-    : isPreview
-    ? [
+    : [
         { image: `${IMG}/hero/print-1.jpg`, alt: "Blush satin mini dress", slot: "tl", rotate: -4 },
         { image: `${IMG}/hero/print-2.jpg`, alt: "Satin blush heels", slot: "bl", rotate: 4 },
         { image: `${IMG}/hero/print-3.jpg`, alt: "Deep burgundy structured handbag", slot: "tr", rotate: 4 },
         { image: `${IMG}/hero/print-4.jpg`, alt: "Ruffled blush mini dress profile", slot: "br", rotate: -4 },
-      ]
-    : [];
+      ];
 
   return (
     <section className="ig-hero" aria-label={headline || "Featured edit"}>
@@ -156,18 +154,14 @@ export function ItGirlCategoriesSection({ section }: { section: any }) {
   const getStoreLink = useStoreLink();
   const script = section.script ?? "Shop";
   const headline = section.headline ?? "OUR CATEGORIES";
-  const items = Array.isArray(section.items)
+  const items = Array.isArray(section.items) && section.items.length > 0
     ? section.items
-    : isPreview
-    ? [
-        { label: "Dresses", image: `${IMG}/categories/dresses.jpg`, alt: "Rose satin corset midi dress", href: "/collections/dresses", rotate: -2 },
-        { label: "Heels", image: `${IMG}/categories/heels.jpg`, alt: "Metallic pink strappy stiletto heels", href: "/collections/heels", rotate: 2 },
-        { label: "Bags", image: `${IMG}/categories/bags.jpg`, alt: "Blush structured shoulder bag", href: "/collections/bags", rotate: -2 },
-        { label: "Occasionwear", image: `${IMG}/categories/occasionwear.jpg`, alt: "Black satin cowl-neck evening dress", href: "/collections/occasionwear", rotate: 2 },
-      ]
-    : [];
-
-  if (!isPreview && items.length === 0) return null;
+    : [
+        { label: "Dresses", image: `${IMG}/categories/dresses.jpg`, alt: "Rose satin corset midi dress", href: "/collections/all", rotate: -2 },
+        { label: "Heels", image: `${IMG}/categories/heels.jpg`, alt: "Metallic pink strappy stiletto heels", href: "/collections/all", rotate: 2 },
+        { label: "Bags", image: `${IMG}/categories/bags.jpg`, alt: "Blush structured shoulder bag", href: "/collections/all", rotate: -2 },
+        { label: "Occasionwear", image: `${IMG}/categories/occasionwear.jpg`, alt: "Black satin cowl-neck evening dress", href: "/collections/all", rotate: 2 },
+      ];
 
   return (
     <section className="ig-categories-section">
@@ -214,9 +208,6 @@ export function ItGirlProductRowSection({
   const showSwatches = section.showSwatches !== false;
 
   const pickedIds: string[] = Array.isArray(section.productIds) ? section.productIds : [];
-  if (!isPreview && section.type === "it_girl_best_sellers" && pickedIds.length === 0) {
-    return null;
-  }
   const list = pickedIds.length > 0
     ? pickedIds
         .map((id) => products.find((p) => String(p.id) === String(id)))
@@ -289,13 +280,13 @@ export function ItGirlFeatureBannerSection({ section }: { section: any }) {
   const getStoreLink = useStoreLink();
   const image = section.image || `${IMG}/feature/party.jpg`;
   const alt = section.alt || "Two friends wearing burgundy and blush satin dresses";
-  const script = section.script ?? "";
-  const headline = section.headline ?? "";
-  const subline = section.subline ?? "";
-  const ctaLabel = section.ctaLabel ?? "";
+  const script = section.script ?? "made for plans";
+  const headline = section.headline ?? "AFTER FIVE";
+  const subline = section.subline ?? "A little satin for wherever the night takes you.";
+  const ctaLabel = section.ctaLabel ?? "SHOP OCCASIONWEAR";
   const ctaHref = section.ctaHref || "/collections/all";
 
-  if (!isPreview && !script && !headline && !subline && !ctaLabel) return null;
+  if (!script && !headline && !subline && !ctaLabel) return null;
 
   return (
     <section className="ig-feature-banner">
@@ -340,19 +331,15 @@ export function ItGirlShopTheLookSection({ section }: { section: any }) {
   const { isPreview } = useStorefront();
   const getStoreLink = useStoreLink();
   const headline = section.headline ?? "SHOP THE LOOK";
-  const items = Array.isArray(section.items)
+  const items = Array.isArray(section.items) && section.items.length > 0
     ? section.items
-    : isPreview
-    ? [
+    : [
         { label: "Satin details", image: `${IMG}/shop-the-look/satin.jpg`, alt: "Rolled burgundy satin fabric", href: "/collections/all", rotate: -3 },
-        { label: "Ribbon heels", image: `${IMG}/shop-the-look/ribbons.jpg`, alt: "Rose satin ribbon tie heels", href: "/collections/heels", rotate: 2 },
-        { label: "Ivory bags", image: `${IMG}/shop-the-look/ivory.jpg`, alt: "Ivory top-handle bag", href: "/collections/bags", rotate: -2 },
-        { label: "Black satin", image: `${IMG}/shop-the-look/noir.jpg`, alt: "Black satin evening dress", href: "/collections/dresses", rotate: 3 },
+        { label: "Ribbon heels", image: `${IMG}/shop-the-look/ribbons.jpg`, alt: "Rose satin ribbon tie heels", href: "/collections/all", rotate: 2 },
+        { label: "Ivory bags", image: `${IMG}/shop-the-look/ivory.jpg`, alt: "Ivory top-handle bag", href: "/collections/all", rotate: -2 },
+        { label: "Black satin", image: `${IMG}/shop-the-look/noir.jpg`, alt: "Black satin evening dress", href: "/collections/all", rotate: 3 },
         { label: "Gold hoops", image: `${IMG}/shop-the-look/gold.jpg`, alt: "Gold hoop earrings", href: "/collections/all", rotate: -3 },
-      ]
-    : [];
-
-  if (!isPreview && items.length === 0) return null;
+      ];
 
   return (
     <section className="ig-look-section">
@@ -382,15 +369,15 @@ export function ItGirlShopTheLookSection({ section }: { section: any }) {
 export function ItGirlStorySection({ section }: { section: any }) {
   const { isPreview } = useStorefront();
   const getStoreLink = useStoreLink();
-  const headline = section.headline ?? "";
-  const body = section.body ?? "";
-  const ctaLabel = section.ctaLabel ?? "";
+  const headline = section.headline ?? "OUR STORY";
+  const body = section.body ?? "We love an excuse to get dressed up. It Girl brings together the dress, the shoes and the bag that finishes the look.";
+  const ctaLabel = section.ctaLabel ?? "ABOUT IT GIRL";
   const ctaHref = section.ctaHref || "/";
   const image = section.image || `${IMG}/story/dressing-room.jpg`;
   const alt = section.alt || "Two friends laughing while browsing satin dresses in a dressing room";
   const rotate = clampTilt(section.rotate ?? 3);
 
-  if (!isPreview && !body && !ctaLabel) return null;
+  if (!body && !ctaLabel) return null;
 
   return (
     <section className="ig-story-section">

@@ -31,7 +31,7 @@ const DEMO_NAV_ITEMS = [
       { id: "occasionwear", title: "Occasionwear", href: "/collections/all" },
     ],
   },
-  { id: "contact", title: "Contact", href: "/pages/contact" },
+  { id: "contact", title: "Contact", href: "#footer" },
 ];
 
 export default function ItGirlHeader() {
@@ -47,6 +47,8 @@ export default function ItGirlHeader() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [desktopMenuOpen, setDesktopMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => { setMounted(true); }, []);
   const menuBtnRef = useRef<HTMLButtonElement | null>(null);
   const drawerRef = useRef<HTMLDivElement | null>(null);
   const [scrimTop, setScrimTop] = useState(96);
@@ -60,7 +62,7 @@ export default function ItGirlHeader() {
 
   const showAnnouncement = announcementSection && announcementSection.enabled !== false;
   const announceText =
-    announcementSection?.text ?? (isPreview ? "Explore the occasion edit" : "");
+    announcementSection?.text || "Explore the occasion edit";
   const announceBg = announcementSection?.bgColor || announcementSection?.backgroundColor;
   const announceFg = announcementSection?.textColor;
   const announceLink = announcementSection?.linkUrl || announcementSection?.link || "";
@@ -69,7 +71,8 @@ export default function ItGirlHeader() {
   const instagramUrl = socialEntries.find((s) => s.platform === "instagram")?.href || (isPreview ? "#" : "");
   const tiktokUrl = socialEntries.find((s) => s.platform === "tiktok")?.href || (isPreview ? "#" : "");
 
-  const navItems: any[] = isPreview ? DEMO_NAV_ITEMS : headerPages;
+  const hasRealNav = Array.isArray(headerPages) && headerPages.length > 0;
+  const navItems: any[] = hasRealNav ? headerPages : DEMO_NAV_ITEMS;
 
   const handleCartClick = () => {
     if (cartDrawerConfig?.cartType === "page") {
@@ -184,8 +187,10 @@ export default function ItGirlHeader() {
           <div className="ig-header-left">
             <button
               type="button"
+              id="desktop-search-toggle"
               onClick={openSearch}
               aria-label={t.searchProducts}
+              aria-controls="desktop-search-panel"
               className="ig-icon-btn ig-desktop-only"
             >
               <img src={`${IMG}/icons/search.svg`} alt="" width={21} height={21} />
@@ -252,7 +257,7 @@ export default function ItGirlHeader() {
         {navItems.length > 0 && (
           <nav className="ig-desktop-nav" aria-label="Primary">
             {navItems.map((page, idx) => {
-              if (!isPreview) {
+              if (hasRealNav) {
                 return (
                   <StorefrontNavLink
                     key={page.id || `${page.slug}-${idx}`}
@@ -296,13 +301,17 @@ export default function ItGirlHeader() {
                   </div>
                 );
               }
+              const isHash = typeof page.href === "string" && page.href.startsWith("#");
               const isActive =
+                mounted &&
                 page.href === "/" &&
-                (pathname === "/" || pathname?.startsWith("/theme-preview"));
+                (pathname === "/" ||
+                  pathname?.startsWith("/theme-preview") ||
+                  pathname === getStoreLink("/"));
               return (
                 <Link
                   key={page.id || idx}
-                  href={getStoreLink(page.href || "/")}
+                  href={isHash ? page.href : getStoreLink(page.href || "/")}
                   className={cn("ig-nav-link", isActive && "is-active")}
                 >
                   {page.title}
@@ -345,7 +354,8 @@ export default function ItGirlHeader() {
                       />
                     );
                   }
-                  if (isPreview) {
+                  if (!hasRealNav) {
+                    const isHash = typeof page.href === "string" && page.href.startsWith("#");
                     return (
                       <li
                         key={page.id || idx}
@@ -353,7 +363,7 @@ export default function ItGirlHeader() {
                         onClick={() => closeMobileMenu(false)}
                       >
                         <Link
-                          href={getStoreLink(page.href || "/")}
+                          href={isHash ? page.href : getStoreLink(page.href || "/")}
                           className="ig-mobile-nav-link"
                         >
                           {page.title}

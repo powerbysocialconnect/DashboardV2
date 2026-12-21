@@ -4,7 +4,8 @@ import { isStallStore } from "@/lib/stalls/plans";
 import { isStallBlocked } from "@/lib/stalls/money";
 import { checkStallRateLimit, extractClientIp } from "@/lib/stalls/rateLimit";
 import { currencyForCountry } from "@/lib/stalls/currencies";
-import { calculateStallOrderTotals, poundsToPence } from "@/lib/stalls/pricing";
+import { resolveStallLineVariant, STALL_VARIANT_SELECT } from "@/lib/stalls/variants";
+import { calculateStallOrderTotals } from "@/lib/stalls/pricing";
 import {
   DISCOUNT_OFFER_STACK_ERROR,
   evaluateStallDiscount,
@@ -19,6 +20,7 @@ import {
 
 interface ValidateItemInput {
   productId: string;
+  variantId?: string;
   quantity: number;
   offerToken?: string;
 }
@@ -95,7 +97,7 @@ export async function POST(
     const [{ data: products }, { data: sales }] = await Promise.all([
       admin
         .from("products")
-        .select("id, price, compare_at_price, category_id, status")
+        .select(`id, name, price, compare_at_price, category_id, status, stock, ${STALL_VARIANT_SELECT}`)
         .eq("store_id", store.id)
         .in("id", productIds),
       admin
@@ -106,7 +108,7 @@ export async function POST(
     ]);
 
     const byId = new Map(
-      ((products ?? []) as Array<{
+      ((products ?? []) as unknown as Array<{
         id: string;
         price: number;
         compare_at_price: number | null;
@@ -119,13 +121,17 @@ export async function POST(
     for (const item of rawItems) {
       const p = byId.get(item.productId);
       if (!p || p.status !== "active") continue;
+      const variant = resolveStallLineVariant(p, item.variantId);
+      if (!variant.ok) {
+        return NextResponse.json({ valid: false, reason: variant.code, error: variant.error }, { status: 400 });
+      }
       const qty = Math.max(1, Math.floor(Number(item.quantity || 1)));
       const saleResolved = resolveStallSaleUnitMinor({
         planName: store.current_plan_name,
         productId: p.id,
         categoryId: p.category_id,
-        priceMinor: poundsToPence(Number(p.price)),
-        compareAtMinor: p.compare_at_price ? poundsToPence(Number(p.compare_at_price)) : null,
+        priceMinor: variant.priceMinor,
+        compareAtMinor: variant.compareAtMinor,
         sales: activeSales,
       });
       itemSubtotalMinor += saleResolved.unitMinor * qty;

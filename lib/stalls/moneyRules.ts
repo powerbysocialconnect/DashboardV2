@@ -129,16 +129,24 @@ export function validateStallDigitalFilePath(
 }
 
 /**
- * Aggregate duplicate productId cart lines before checking stock to prevent oversell via split lines.
+ * The stock a cart or order line draws on: the item, or one variant of it. The dress in Clay / S and the
+ * dress in Navy / S have separate stock.
+ */
+export const stockKey = (productId: string, variantId?: string | null) =>
+  variantId ? `${productId}|${variantId}` : productId;
+
+/**
+ * Aggregate duplicate cart lines (same item, same variant) before checking stock to prevent oversell via split lines.
  */
 export function aggregateCheckoutQuantities(
-  items: Array<{ productId: string; quantity: number }>
+  items: Array<{ productId: string; variantId?: string | null; quantity: number }>
 ): Map<string, number> {
   const totals = new Map<string, number>();
   for (const item of items) {
     if (!item.productId) continue;
     const qty = Math.max(1, Math.floor(Number(item.quantity || 1)));
-    totals.set(item.productId, (totals.get(item.productId) ?? 0) + qty);
+    const key = stockKey(item.productId, item.variantId);
+    totals.set(key, (totals.get(key) ?? 0) + qty);
   }
   return totals;
 }

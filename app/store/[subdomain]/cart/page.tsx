@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
 import { getStorefrontRequest, getStorefrontShell } from "@/lib/storefront/storefrontRequest";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
+import { STALL_THEME_CODES } from "@/lib/billing/plans";
+import StorefrontPage from "../page";
 import CartPageClient from "./CartPageClient";
 import { logShellReadFallback } from "@/lib/stores/fallbackStorePublic";
 
@@ -31,5 +33,11 @@ export default async function CartPage({ params }: { params: Promise<{ subdomain
     headerPages: storefront?.headerPages ?? [],
     footerPages: storefront?.footerPages ?? [],
   };
+  // Stall themes keep their own bag, so /cart opens the stall with that bag open.
+  // La Famous Boutique has its own bag page and draws it inside the shell.
+  const themeCode: string = shell.themeCode;
+  if (STALL_THEME_CODES.has(themeCode) && themeCode !== "la-famous-boutique") {
+    return <StorefrontPage params={params} />;
+  }
   return <CartPageClient shell={shell} stall={stall} />;
 }

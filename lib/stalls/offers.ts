@@ -24,6 +24,8 @@ export interface AcceptedOfferRecord {
   offerId: string;
   storeId: string;
   itemId: string;
+  /** The Colour / Size the price was agreed for. Null for an item without variants. */
+  variantId: string | null;
   /** The stall thread: the stable id of this buyer for this item. */
   buyerId: string;
   buyerEmail: string | null;
@@ -63,7 +65,7 @@ async function accepted(
   await releaseStale(admin, { threadId: input.buyerId });
   let query = admin
     .from("stall_offers")
-    .select("id, amount_pence, expires_at, stall_threads!inner(store_id, buyer_email, buyer_name, token_version)")
+    .select("id, amount_pence, expires_at, variant_id, stall_threads!inner(store_id, buyer_email, buyer_name, token_version)")
     .eq("thread_id", input.buyerId)
     .eq("product_id", input.itemId)
     .eq("stall_threads.store_id", input.storeId);
@@ -80,6 +82,7 @@ async function accepted(
     offerId: data.id,
     storeId: input.storeId,
     itemId: input.itemId,
+    variantId: (data.variant_id as string | null | undefined) ?? null,
     buyerId: input.buyerId,
     buyerEmail: thread.buyer_email,
     buyerName: thread.buyer_name,

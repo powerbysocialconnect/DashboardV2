@@ -56,7 +56,7 @@ export async function POST(request: NextRequest) {
     }
     let item = null;
     if (body.itemId) {
-      item = isUuid(String(body.itemId)) ? await loadChatItem(admin, stall.id, String(body.itemId)) : null;
+      item = isUuid(String(body.itemId)) ? await loadChatItem(admin, stall.id, String(body.itemId), { variantId: body.variantId }) : null;
       if (!item) return refuse("This item was not found.", 404);
     }
 

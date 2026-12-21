@@ -16,6 +16,8 @@ import {
   stallHeadlinePrice,
   type StallOrderTotals,
 } from "@/lib/stalls/pricing";
+import { StallVariantSelects } from "./StallVariantPicker";
+import type { StallChoiceOption } from "@/lib/stalls/itemChoice";
 import { useStall, type StallCart } from "./StallContext";
 import { StallArrowRight, StallIcon } from "./StallIcons";
 import { StallPhoto } from "./StallParts";
@@ -108,39 +110,24 @@ function PostagePicker({
   );
 }
 
-function Choice({ label, values, value, onPick }: { label: string; values: string[]; value: string; onPick: (v: string) => void }) {
-  return (
-    <label>
-      <span className="pc-stall-option-label">{label}</span>
-      <select value={value} onChange={(e) => onPick(e.target.value)}>
-        {values.length > 1 ? <option value="">Choose</option> : null}
-        {values.map((v) => (
-          <option key={v} value={v}>
-            {v}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
-
 export function LookbookDetails({
   item,
   facts,
-  size,
-  colour,
-  onSize,
-  onColour,
+  from,
+  stockLabel,
+  options,
+  onPick,
   onAdd,
   notice,
   onNotice,
 }: {
   item: StallItemData;
   facts: Array<{ label: string; value: string }>;
-  size: string;
-  colour: string;
-  onSize: (v: string) => void;
-  onColour: (v: string) => void;
+  /** What is left to pick changes the price. */
+  from: boolean;
+  stockLabel: string;
+  options: StallChoiceOption[];
+  onPick: (option: string, value: string) => void;
   onAdd: () => void;
   notice: string;
   onNotice: (text: string) => void;
@@ -170,7 +157,7 @@ export function LookbookDetails({
       <div className="pc-stall-item-kicker">
         <span className="pc-stall-category-label">{item.category}</span>
         {sold || item.stock === 1 ? (
-          <span className="pc-stall-stock-pill">{sold ? "Sold" : "1 available"}</span>
+          <span className="pc-stall-stock-pill">{stockLabel}</span>
         ) : null}
       </div>
       <h1>{item.title}</h1>
@@ -179,6 +166,7 @@ export function LookbookDetails({
       <div className="pc-stall-price-box">
         <div>
           <div className="pc-stall-total">
+            {from ? <span className="pc-stall-price-from">From </span> : null}
             {money(totals.itemSubtotalPence + totals.buyerProtectionPence)}
             {onSale ? (
               <>
@@ -217,12 +205,7 @@ export function LookbookDetails({
         </dl>
       ) : null}
 
-      {item.sizes.length > 0 || item.colours.length > 0 ? (
-        <div className="pc-stall-options">
-          {item.sizes.length > 0 ? <Choice label="Size" values={item.sizes} value={size} onPick={onSize} /> : null}
-          {item.colours.length > 0 ? <Choice label="Colour" values={item.colours} value={colour} onPick={onColour} /> : null}
-        </div>
-      ) : null}
+      <StallVariantSelects options={options} onPick={onPick} />
 
       {item.digital ? (
         <p className="pc-stall-digital-note">Digital download. The link is sent after purchase, held 2 days.</p>
@@ -247,7 +230,7 @@ export function LookbookDetails({
 
       <div className="pc-stall-item-actions">
         <button type="button" className="pc-stall-btn is-primary" disabled={sold} onClick={onAdd}>
-          {sold ? "Sold" : "Add to cart"}
+          {sold ? stockLabel : "Add to cart"}
           {sold ? null : <StallArrowRight />}
         </button>
         <button

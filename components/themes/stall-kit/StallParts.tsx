@@ -154,11 +154,13 @@ export function StallPrice(props: {
   was?: number | null;
   digital?: boolean;
   sale?: StallSaleMark | null;
+  /** The item has variants with different prices, and this is the lowest. */
+  from?: boolean;
 }) {
   return (
     <>
       <StallSaleBadge sale={props.sale} />
-      <StallPriceBody price={props.price} postage={props.postage} was={props.was} digital={props.digital} />
+      <StallPriceBody price={props.price} postage={props.postage} was={props.was} digital={props.digital} from={props.from} />
     </>
   );
 }
@@ -168,11 +170,13 @@ function StallPriceBody({
   postage,
   was,
   digital = false,
+  from = false,
 }: {
   price: number;
   postage: number;
   was?: number | null;
   digital?: boolean;
+  from?: boolean;
 }) {
   const { stall, lookbook, exactPrices } = useStall();
   const fmt = exactPrices ? formatStallMoney : formatCompactStallMoney;
@@ -185,6 +189,7 @@ function StallPriceBody({
     return (
       <div className="pc-stall-price-stack">
         <p className="pc-stall-price-headline">
+          {from ? <span className="pc-stall-price-from">From </span> : null}
           <span className="pc-stall-price">{formatStallMoney(allInPence, currency)}</span>
           {wasAllInPence ? (
             <>
@@ -226,6 +231,7 @@ function StallPriceBody({
   return (
     <div className="pc-stall-price-stack">
       <p>
+        {from ? <span className="pc-stall-price-from">From </span> : null}
         <span className="pc-stall-price">{fmt(allInPence, currency)}</span>
         {wasAllInPence ? (
           <>

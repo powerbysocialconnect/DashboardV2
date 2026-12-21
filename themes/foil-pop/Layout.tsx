@@ -11,7 +11,7 @@ import { toStallItem, type StallItemData } from "@/lib/stalls/item";
 import { resolveStallLook, stallSectionBackground, STALL_MAIN_COLOUR_KEYS, type StallLook } from "@/lib/stalls/look";
 import type { PublicStallInfo } from "@/lib/stalls/publicStall";
 import type { StallCartItem } from "@/components/themes/stall-kit/StallCartDrawer";
-import { StallProvider, useStallCart, useStallPostageChoice, type StallContextValue } from "@/components/themes/stall-kit/StallContext";
+import { StallProvider, isStallCartRoute, useStallCart, useStallPostageChoice, type StallContextValue } from "@/components/themes/stall-kit/StallContext";
 import type { SectionRecord } from "@/components/themes/stall-kit/StallHome";
 import "@/components/themes/stall-kit/stall.css";
 import { FOIL_POP_PRESET } from "./definition";
@@ -124,11 +124,11 @@ function FoilPopInner({ look, props }: { look: StallLook; props: ThemeLayoutProp
   const homeHref = isPreview ? previewHref("") : buildLink("/");
 
   const view = isPreview ? search?.get("pf") || search?.get("page") || "" : "";
-  const isShopRoute = Boolean(typeof window !== "undefined" && window.location.pathname.match(/\/shop\/?$/i));
+  const isShopRoute = Boolean(pathname?.match(/\/shop\/?$/i));
   const showShopPage = view === "shop" || (!isPreview && isShopRoute);
   const cartView = view === "cart" || view === "cart-empty";
   const startItems = useMemo(() => (view === "cart" ? sampleCartItems() : []), [view]);
-  const cart = useStallCart(isPreview ? null : `pixeo-stall-cart-${subdomain}`, startItems, cartView);
+  const cart = useStallCart(isPreview ? null : `pixeo-stall-cart-${subdomain}`, startItems, cartView || (!isPreview && isStallCartRoute(pathname)));
   const postageChoice = useStallPostageChoice(isPreview ? null : `pixeo-stall-postage-${subdomain}`);
 
   // ── Which item page, if any ──────────────────────────────────────────────

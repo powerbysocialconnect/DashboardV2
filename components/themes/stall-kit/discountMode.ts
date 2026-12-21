@@ -19,14 +19,19 @@ export function discountBoxMode({ stall, isPreview, isSample, isDemo }: Discount
 
 /** The body every stall cart sends to checkout. The server works out the discount again from the code. */
 export function buildStallCheckoutBody(input: {
-  items: Array<{ id: string; quantity: number; offerToken?: string }>;
+  items: Array<{ id: string; variantId?: string; quantity: number; offerToken?: string }>;
   shippingServiceId: string | undefined;
   buyerCountry: string | undefined;
   digitalWaiverAccepted: boolean;
   discountCode?: string | null;
 }) {
   return {
-    items: input.items.map((it) => ({ productId: it.id.split("|")[0], quantity: it.quantity, offerToken: it.offerToken })),
+    items: input.items.map((it) => ({
+      productId: it.id.split("|")[0],
+      ...(it.variantId ? { variantId: it.variantId } : {}),
+      quantity: it.quantity,
+      offerToken: it.offerToken,
+    })),
     shippingServiceId: input.shippingServiceId,
     buyerCountry: input.buyerCountry,
     digitalWaiverAccepted: input.digitalWaiverAccepted,

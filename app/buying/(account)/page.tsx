@@ -13,7 +13,7 @@ type Order = {
   created_at: string;
   total: number;
   currency: string;
-  products: Array<{ name?: string; image_url?: string | null; digital?: boolean }> | null;
+  products: Array<{ name?: string; variant_label?: string; image_url?: string | null; digital?: boolean }> | null;
   payment_status: string;
   fulfillment_status: string | null;
   payout_status: string | null;
@@ -47,7 +47,7 @@ export default async function BuyingOrdersPage() {
     const digital = products.length > 0 && products.every((p) => p.digital);
     return {
       id: order.id,
-      title: products.map((p) => p.name).filter(Boolean).join(", ") || "Order",
+      title: products.map((p) => (p.name && p.variant_label ? `${p.name} (${p.variant_label})` : p.name)).filter(Boolean).join(", ") || "Order",
       stall: stalls.get(order.store_id)?.name || "Seller",
       date: new Date(order.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }),
       total: formatStallMoney(

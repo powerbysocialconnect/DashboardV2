@@ -65,6 +65,8 @@ export interface OfferRow {
   id: string;
   thread_id: string;
   product_id: string;
+  /** The Colour / Size the offer is for, when the item has them. */
+  variant_id?: string | null;
   amount_pence: number;
   made_by: "buyer" | "seller";
   status: OfferStatus;

@@ -17,7 +17,9 @@ import { StallContactSheet, type ContactMode } from "./StallContactSheet";
 import { StallArrowRight, StallIcon } from "./StallIcons";
 import { LookbookDetails, LookbookPhotoNav } from "./StallLookbook";
 import { StallAvatar, StallFooter, StallMasthead, StallPhoto, StallPrice, StallSaleBadge } from "./StallParts";
+import { StallVariantPicker, useStallVariant } from "./StallVariantPicker";
 import type { StallSaleMark } from "@/lib/stalls/saleDisplay";
+import type { StallAcceptedOffer } from "@/lib/stalls/itemChoice";
 
 export interface StallItemReview {
   id: string;
@@ -30,25 +32,10 @@ export interface StallItemReview {
 
 export interface StallItemPageProps {
   item: StallItemData;
-  moreItems: Array<{ id: string; title: string; image: string; href: string; price: number; postage: number; was: number | null; digital: boolean; sale?: StallSaleMark }>;
+  moreItems: Array<{ id: string; title: string; image: string; href: string; price: number; postage: number; was: number | null; digital: boolean; sale?: StallSaleMark; from?: boolean }>;
   reviews?: StallItemReview[];
   /** A price the seller accepted for this buyer, opened from their private link. */
-  acceptedOffer?: { pricePence: number; expiresAt: string; token: string } | null;
-}
-
-function Options({ label, values, value, onPick }: { label: string; values: string[]; value: string; onPick: (v: string) => void }) {
-  return (
-    <div role="group" aria-label={label}>
-      <p className="pc-stall-option-label">{label}</p>
-      <div className="pc-stall-option-row">
-        {values.map((v) => (
-          <button key={v} type="button" className="pc-stall-option" aria-pressed={v === value} onClick={() => onPick(v)}>
-            {v}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
+  acceptedOffer?: StallAcceptedOffer | null;
 }
 
 const EMPTY_REVIEWS: StallItemReview[] = [];
@@ -133,54 +120,47 @@ export function StallItemPage({ item, moreItems, reviews: initialReviews = EMPTY
   const iconSet = look.iconSet;
   const slidesRef = useRef<HTMLDivElement | null>(null);
   const [activeSlide, setActiveSlide] = useState(0);
-  // The lookbook's drop-downs start on the only choice there is.
-  const [size, setSize] = useState(lookbook && item.sizes.length === 1 ? item.sizes[0] : "");
-  const [colour, setColour] = useState(lookbook && item.colours.length === 1 ? item.colours[0] : "");
   const [notice, setNotice] = useState("");
   const [contactMode, setContactMode] = useState<ContactMode | null>(null);
 
   const currency = normalizeStallCurrency(stall?.currency);
   // Admin switch per stall. Off: headline = item price, no fee row, no Buyer Protection wording.
   const bpOn = stall?.buyerProtection !== false;
-  // An accepted offer replaces the item price everywhere on this page and in the cart.
-  const pricePounds = acceptedOffer ? acceptedOffer.pricePence / 100 : item.pricePounds;
-  const wasPounds = acceptedOffer ? item.pricePounds : item.wasPounds;
+  // The picked colour and size decide the price, stock and photo. An accepted offer replaces the price of the
+  // variant it was agreed for, here and in the cart.
+  const choice = useStallVariant(item, { acceptedOffer, onPhoto: showSlide });
+  const { pricePounds, wasPounds, sold, stockLabel, from, offer: heldOffer } = choice.view;
   const totals = calculateSingleItemTotals(pricePounds, item.postagePounds, currency, bpOn);
-  const photos = item.photos.length > 0 ? item.photos : [""];
+  const photos = choice.view.photos.length > 0 ? choice.view.photos : [""];
   const facts = [
     ...item.facts,
     ...(item.facts.length === 0 && item.size ? [{ label: "Size", value: item.size }] : []),
     ...(item.facts.length === 0 && item.condition ? [{ label: "Condition", value: item.condition }] : []),
   ];
-  const sold = item.stock <= 0;
-  const stockLabel = sold ? "Sold" : item.oneOfOne || item.stock === 1 ? "1 available" : "In stock";
   const contact = stall?.trader ? stall.contact : null;
 
   function addToCart() {
-    if (item.sizes.length > 0 && !size) return setNotice("Pick a size first.");
-    if (item.colours.length > 0 && !colour) return setNotice("Pick a colour first.");
-    setNotice("");
-    cart.add({
-      id: [item.id, size, colour].filter(Boolean).join("|"),
-      name: item.title,
-      pricePounds,
-      postagePounds: item.postagePounds,
-      image: photos[0],
-      meta: [size || item.size ? `Size ${size || item.size}` : "", colour, item.condition].filter(Boolean).join(" · "),
-      quantity: 1,
-      oneOfOne: item.oneOfOne,
-      // An offer is for one item.
-      stock: acceptedOffer ? 1 : item.stock,
-      digital: item.digital,
-      ...(acceptedOffer ? { offerToken: acceptedOffer.token, offerExpiresAt: acceptedOffer.expiresAt } : {}),
-    });
+    setNotice(choice.prompt);
+    if (choice.prompt) return;
+    cart.add(choice.cartLine());
     cart.setOpen(true);
   }
 
-  function showSlide(index: number) {
+  function pick(option: string, value: string) {
+    setNotice("");
+    choice.pick(option, value);
+  }
+
+  function makeOffer() {
+    if (isDemo) return setNotice(DEMO_STALL_NOTE);
+    setNotice(choice.prompt);
+    if (!choice.prompt) setContactMode("offer");
+  }
+
+  function showSlide(index: number, instant = false) {
     setActiveSlide(index);
     const slide = slidesRef.current?.children[index] as HTMLElement | undefined;
-    if (slide) slidesRef.current?.scrollTo({ left: slide.offsetLeft, behavior: "smooth" });
+    if (slide) slidesRef.current?.scrollTo({ left: slide.offsetLeft, behavior: instant ? "auto" : "smooth" });
   }
 
   return (
@@ -200,7 +180,7 @@ export function StallItemPage({ item, moreItems, reviews: initialReviews = EMPTY
             tabIndex={0}
             onScroll={(e) => {
               const box = e.currentTarget;
-              const index = Math.round(box.scrollLeft / (box.clientWidth || 1));
+              const index = Math.round((box.scrollLeft / (box.scrollWidth - box.clientWidth || 1)) * (photos.length - 1));
               if (index >= 0 && index < photos.length) setActiveSlide(index);
             }}
           >
@@ -237,12 +217,12 @@ export function StallItemPage({ item, moreItems, reviews: initialReviews = EMPTY
 
         {lookbook ? (
           <LookbookDetails
-            item={acceptedOffer ? { ...item, pricePounds, wasPounds } : item}
+            item={{ ...item, pricePounds, wasPounds, stock: choice.view.stock }}
             facts={facts}
-            size={size}
-            colour={colour}
-            onSize={setSize}
-            onColour={setColour}
+            from={from}
+            stockLabel={stockLabel}
+            options={choice.view.options}
+            onPick={pick}
             onAdd={addToCart}
             notice={notice}
             onNotice={(text) => setNotice(isDemo ? DEMO_STALL_NOTE : text)}
@@ -256,21 +236,22 @@ export function StallItemPage({ item, moreItems, reviews: initialReviews = EMPTY
           <h1>{item.title}</h1>
 
           <div className="pc-stall-price-box">
-            {acceptedOffer && !sold ? (
+            {heldOffer && !sold ? (
               <p className="pc-stall-notice" role="status">
                 Your accepted price, held until{" "}
-                <time dateTime={acceptedOffer.expiresAt} suppressHydrationWarning>
+                <time dateTime={heldOffer.expiresAt} suppressHydrationWarning>
                   {new Intl.DateTimeFormat("en-GB", {
                     day: "numeric",
                     month: "short",
                     hour: "2-digit",
                     minute: "2-digit",
-                  }).format(new Date(acceptedOffer.expiresAt))}
+                  }).format(new Date(heldOffer.expiresAt))}
                 </time>
               </p>
             ) : null}
-            {acceptedOffer ? null : <StallSaleBadge sale={item.sale} />}
-            <div className="pc-stall-total">
+            <StallSaleBadge sale={choice.view.sale} />
+            <div className="pc-stall-total" aria-live="polite">
+              {from ? <span className="pc-stall-price-from">From </span> : null}
               {formatStallMoney(totals.itemSubtotalPence + totals.buyerProtectionPence, currency)}
               {wasPounds && wasPounds > pricePounds ? (
                 <>
@@ -326,26 +307,15 @@ export function StallItemPage({ item, moreItems, reviews: initialReviews = EMPTY
             ) : null}
           </div>
 
-          {item.sizes.length > 0 || item.colours.length > 0 ? (
-            <div className="pc-stall-options">
-              {item.sizes.length > 0 ? <Options label="Size" values={item.sizes} value={size} onPick={setSize} /> : null}
-              {item.colours.length > 0 ? (
-                <Options label="Colour" values={item.colours} value={colour} onPick={setColour} />
-              ) : null}
-            </div>
-          ) : null}
+          <StallVariantPicker options={choice.view.options} onPick={pick} />
 
           <div className="pc-stall-item-actions">
             <button type="button" className="pc-stall-btn is-primary" disabled={sold} onClick={addToCart}>
               <StallIcon set={iconSet} name={sold ? "sold" : "cart"} />
-              {sold ? "Sold" : "Add to cart"}
+              {sold ? stockLabel : "Add to cart"}
             </button>
-            {item.acceptOffers && !sold && !acceptedOffer ? (
-              <button
-                type="button"
-                className="pc-stall-btn"
-                onClick={() => (isDemo ? setNotice(DEMO_STALL_NOTE) : setContactMode("offer"))}
-              >
+            {item.acceptOffers && !sold && !heldOffer ? (
+              <button type="button" className="pc-stall-btn" onClick={makeOffer}>
                 <StallIcon set={iconSet} name="offer" />
                 Make an offer
               </button>
@@ -604,14 +574,14 @@ export function StallItemPage({ item, moreItems, reviews: initialReviews = EMPTY
                   <StallPhoto src={m.image} alt={m.title} />
                   <figcaption>{m.title}</figcaption>
                 </figure>
-                <StallPrice price={m.price} postage={m.postage} was={m.was} digital={m.digital} sale={m.sale} />
+                <StallPrice price={m.price} postage={m.postage} was={m.was} digital={m.digital} sale={m.sale} from={m.from} />
               </a>
             ))}
           </div>
         </section>
       ) : null}
 
-      <StallContactSheet mode={contactMode} onClose={() => setContactMode(null)} item={item} />
+      <StallContactSheet mode={contactMode} onClose={() => setContactMode(null)} item={choice.contactItem} onResume={choice.selectVariant} />
       <StallFooter reportLabel="Report item" productId={item.id} />
     </div>
   );

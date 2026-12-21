@@ -19,7 +19,7 @@ interface StallOrder {
   subtotal: number;
   shipping_cost: number;
   currency: StallCurrency;
-  products: Array<{ name: string; quantity: number; price: number; digital?: boolean }>;
+  products: Array<{ name: string; quantity: number; price: number; digital?: boolean; meta?: string }>;
   address: { name?: string; line1?: string; city?: string; postal_code?: string; country?: string } | null;
   tracking_number: string | null;
   shipping_carrier: string | null;
@@ -185,7 +185,8 @@ export default function StallOrdersPage() {
                 <ul className="pc-sd-list" style={{ margin: 0 }}>
                   {items.map((it, idx) => (
                     <li key={idx}>
-                      {it.quantity}× {it.name} ({formatStallMoney(Math.round(it.price * 100), cur)})
+                      {it.quantity}× {it.name}
+                      {it.meta ? <strong> {it.meta}</strong> : null} ({formatStallMoney(Math.round(it.price * 100), cur)})
                     </li>
                   ))}
                 </ul>

@@ -4,10 +4,16 @@
  */
 import type { StallItemValidationInput } from "@/lib/stalls/plans";
 import { isAllowedStallAssetUrl } from "@/lib/stalls/look";
+import { readStallItemFacts, readStallPreset, type StallItemFact, type StallItemPreset } from "@/lib/stalls/itemPresets";
+import { VARIANT_LIMIT, variantKey } from "@/lib/commerce/variantMatrix";
+import { photosOfValue, readStallPhotoSets, type StallPhotoSets } from "@/lib/stalls/variants";
+import { isUuid } from "@/lib/products/handle";
 
 export const STALL_ITEM_CONDITIONS = ["New", "Like new", "Very good", "Good", "Fair"] as const;
 export const MAX_STALL_PRICE = 50_000;
 const MAX_OPTIONS = 20;
+/** Colour, Size and one more. */
+export const MAX_VARIANT_OPTIONS = 3;
 
 /** Shown when someone tries to publish a digital item before files can be delivered. */
 export const DIGITAL_NOT_READY =
@@ -32,6 +38,26 @@ export interface StallItemInput {
   colours: string[];
   postagePrice: number;
   postageService: string | null;
+  preset: StallItemPreset | null;
+  facts: StallItemFact[];
+  /** Undefined: leave the saved variants alone. Empty groups: the item has none any more. */
+  variants?: StallVariantInput;
+}
+
+/** The arguments of the save_stall_item_variants function. */
+export interface StallVariantInput {
+  groups: Array<{ id: string | null; name: string; attribute_id: null; values: Array<{ value: string; attribute_value_id: null }> }>;
+  variants: Array<{
+    id: string | null;
+    options: Record<string, string>;
+    price: number | null;
+    stock: number;
+    image_url: string | null;
+    active: true;
+    is_default: boolean;
+  }>;
+  /** Saved on the item itself, in products.item_option_photos. */
+  photoSets: StallPhotoSets | null;
 }
 
 export type StallItemParse = { ok: true; item: StallItemInput } | { ok: false; error: string };
@@ -49,6 +75,76 @@ function money(value: unknown): number | null {
 function options(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   return [...new Set(value.map((v) => text(v, 40)).filter(Boolean))].slice(0, MAX_OPTIONS);
+}
+
+/** Checks options and variants: every combination once, a real price, a stock, and a photo of this item. */
+function parseVariants(raw: unknown, photos: string[]): { ok: true; value: StallVariantInput } | { ok: false; error: string } {
+  const bad = (error: string) => ({ ok: false as const, error });
+  const body = (raw && typeof raw === "object" ? raw : {}) as { groups?: unknown; variants?: unknown; photoSets?: unknown };
+  const rawGroups = Array.isArray(body.groups) ? body.groups : [];
+  const rawVariants = Array.isArray(body.variants) ? body.variants : [];
+  if (rawGroups.length === 0) return { ok: true, value: { groups: [], variants: [], photoSets: null } };
+  if (rawGroups.length > MAX_VARIANT_OPTIONS) return bad(`An item can have up to ${MAX_VARIANT_OPTIONS} options.`);
+
+  const groups: StallVariantInput["groups"] = [];
+  let combinations = 1;
+  for (const g of rawGroups as Array<Record<string, unknown> | null>) {
+    const name = text(g?.name, 40);
+    if (!name) return bad("Give every option a name, such as Colour or Size.");
+    if (name in {}) return bad(`"${name}" cannot be used as an option name. Choose another name.`);
+    if (groups.some((x) => x.name.toLowerCase() === name.toLowerCase())) return bad(`Two options are called ${name}. Use different names.`);
+    const values = (Array.isArray(g?.values) ? g.values : []).map((v) => text((v as { value?: unknown } | null)?.value, 40)).filter(Boolean);
+    if (values.length === 0) return bad(`Add at least one choice to ${name}.`);
+    if (new Set(values.map((v) => v.toLowerCase())).size !== values.length) return bad(`${name} has the same choice twice.`);
+    combinations *= values.length;
+    groups.push({
+      id: typeof g?.id === "string" && isUuid(g.id) ? g.id : null,
+      name,
+      attribute_id: null,
+      values: values.map((value) => ({ value, attribute_value_id: null })),
+    });
+  }
+  if (combinations > VARIANT_LIMIT) return bad(`An item can have up to ${VARIANT_LIMIT} combinations. Remove some choices.`);
+  if (rawVariants.length !== combinations) return bad("Some combinations are missing. Reload the page and try again.");
+
+  const photoSets = readStallPhotoSets(
+    body.photoSets,
+    groups.map((g) => ({ name: g.name, values: g.values.map((v) => v.value) })),
+    photos
+  );
+  const seen = new Set<string>();
+  const variants: StallVariantInput["variants"] = [];
+  for (const v of rawVariants as Array<Record<string, unknown> | null>) {
+    const sent = (v?.options && typeof v.options === "object" ? v.options : {}) as Record<string, unknown>;
+    const options: Record<string, string> = {};
+    for (const g of groups) {
+      const value = text(sent[g.name], 40);
+      if (!g.values.some((x) => x.value === value)) return bad("One of the combinations does not match your options. Reload the page and try again.");
+      options[g.name] = value;
+    }
+    const label = Object.values(options).join(" / ");
+    const key = variantKey(options);
+    if (seen.has(key)) return bad(`${label} is listed twice.`);
+    seen.add(key);
+    const price = money(v?.price);
+    if (price !== null && (Number.isNaN(price) || price <= 0)) return bad(`Enter a price above 0 for ${label}, or leave it empty to use the item price.`);
+    if (price !== null && price > MAX_STALL_PRICE) return bad(`The highest price is ${MAX_STALL_PRICE.toLocaleString("en-GB")}.`);
+    const stock = v?.stock === null || v?.stock === undefined || v.stock === "" ? NaN : Number(v.stock);
+    if (!Number.isInteger(stock) || stock < 0 || stock > 9999) return bad(`Enter how many ${label} you have, from 0 to 9,999.`);
+    // The cart and the order show the first photo of the colour.
+    const image = (photoSets && photosOfValue(photoSets, options[photoSets.option])?.[0]) ?? text(v?.image_url, 2000);
+    variants.push({
+      id: typeof v?.id === "string" && isUuid(v.id) ? v.id : null,
+      options,
+      price,
+      stock,
+      // A photo that was removed from the item cannot stay on a variant.
+      image_url: image && photos.includes(image) ? image : null,
+      active: true,
+      is_default: variants.length === 0,
+    });
+  }
+  return { ok: true, value: { groups, variants, photoSets } };
 }
 
 function isSavedPhoto(url: string): boolean {
@@ -89,13 +185,22 @@ export function parseStallItemInput(raw: unknown): StallItemParse {
   }
 
   const digital = body.itemType === "digital";
-  const oneOfOne = body.oneOfOne === true;
+  let variants: StallVariantInput | undefined;
+  if (digital) variants = { groups: [], variants: [], photoSets: null };
+  else if (body.variants !== undefined && body.variants !== null) {
+    const checked = parseVariants(body.variants, photos);
+    if (!checked.ok) return fail(checked.error);
+    variants = checked.value;
+  }
+  const hasVariants = Boolean(variants && variants.variants.length > 0);
+  const oneOfOne = !hasVariants && body.oneOfOne === true;
   const quantity = Math.floor(Number(body.quantity ?? 1));
-  if (!oneOfOne && (!Number.isFinite(quantity) || quantity < 0 || quantity > 9999)) {
+  if (!oneOfOne && !hasVariants && (!Number.isFinite(quantity) || quantity < 0 || quantity > 9999)) {
     return fail("Enter how many you have, from 0 to 9,999.");
   }
 
   const condition = text(body.condition, 40);
+  if (!digital && body.condition === "" && body.status !== "draft") return fail("Choose the condition of your item.");
   return {
     ok: true,
     item: {
@@ -105,18 +210,26 @@ export function parseStallItemInput(raw: unknown): StallItemParse {
       category: text(body.category, 40) || null,
       description: text(body.description, 5000),
       itemType: digital ? "digital" : "physical",
-      condition: (STALL_ITEM_CONDITIONS as readonly string[]).includes(condition) ? condition : "Very good",
+      condition: (STALL_ITEM_CONDITIONS as readonly string[]).includes(condition) ? condition : body.condition === "" ? "" : "Very good",
       sizeLabel: text(body.size, 40) || null,
       oneOfOne,
-      stock: oneOfOne ? (quantity === 0 ? 0 : 1) : quantity,
+      stock: hasVariants
+        ? (variants?.variants ?? []).reduce((sum, v) => sum + v.stock, 0)
+        : oneOfOne
+        ? quantity === 0 ? 0 : 1
+        : quantity,
       acceptOffers: body.acceptOffers !== false,
       pinned: body.pinned === true,
       draft: body.status === "draft",
       photos,
-      sizes: options(body.sizeOptions),
-      colours: options(body.colourOptions),
+      // Variants replace the old lists, which had no stock of their own.
+      sizes: hasVariants ? [] : options(body.sizeOptions),
+      colours: hasVariants ? [] : options(body.colourOptions),
       postagePrice: digital ? 0 : postage ?? 0,
       postageService: digital ? null : text(body.postageService, 80) || null,
+      preset: readStallPreset(body.preset),
+      facts: digital ? [] : readStallItemFacts(body.facts),
+      ...(variants ? { variants } : {}),
     },
   };
 }
@@ -128,7 +241,7 @@ export function stallItemPlanFacts(
   return {
     photoCount: item.photos.length,
     itemType: item.itemType,
-    hasSizeOrColourOptions: item.sizes.length > 0 || item.colours.length > 0,
+    hasSizeOrColourOptions: item.sizes.length > 0 || item.colours.length > 0 || Boolean(item.variants?.variants.length),
     hasSalePrice: item.wasPrice !== null,
     pinned: item.pinned,
   };
@@ -148,7 +261,7 @@ export function stallItemColumns(item: StallItemInput) {
     stock: item.stock,
     status: item.draft ? "draft" : "active",
     visibility: item.draft ? "hidden" : "visible",
-    condition: digital ? null : item.condition,
+    condition: digital ? null : item.condition || null,
     size_label: item.sizeLabel,
     sizes: item.sizes.length > 0 ? item.sizes : null,
     colors: item.colours.length > 0 ? item.colours : null,
@@ -160,5 +273,8 @@ export function stallItemColumns(item: StallItemInput) {
     pinned: item.pinned,
     postage_price: item.postagePrice,
     postage_service: item.postageService,
+    item_preset: item.preset,
+    item_facts: item.facts,
+    ...(item.variants ? { item_option_photos: item.variants.photoSets ?? {} } : {}),
   };
 }

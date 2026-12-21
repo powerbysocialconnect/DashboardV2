@@ -10,7 +10,7 @@ import { toStallItem, type StallItemData } from "@/lib/stalls/item";
 import { resolveStallLook, stallSectionBackground, STALL_MAIN_COLOUR_KEYS, type StallLook } from "@/lib/stalls/look";
 import type { PublicStallInfo } from "@/lib/stalls/publicStall";
 import { StallCartDrawer, type StallCartItem } from "./StallCartDrawer";
-import { StallProvider, useStallCart, useStallPostageChoice, type StallContextValue } from "./StallContext";
+import { StallProvider, isStallCartRoute, useStallCart, useStallPostageChoice, type StallContextValue } from "./StallContext";
 import { StallHome, type SectionRecord } from "./StallHome";
 import { StallItemPage } from "./StallItemPage";
 import { StallFooter, StallMasthead } from "./StallParts";
@@ -176,7 +176,7 @@ function StallInner({ preset, look, props }: StallInnerProps) {
   const showShopPage = view === "shop" || (!isPreview && isShopRoute);
   const cartView = view === "cart" || view === "cart-empty";
   const startItems = useMemo(() => (view === "cart" ? sampleCartItems(preset) : []), [view, preset]);
-  const cart = useStallCart(isPreview ? null : `pixeo-stall-cart-${subdomain}`, startItems, cartView);
+  const cart = useStallCart(isPreview ? null : `pixeo-stall-cart-${subdomain}`, startItems, cartView || (!isPreview && isStallCartRoute(pathname)));
 
   const postageChoice = useStallPostageChoice(isPreview ? null : `pixeo-stall-postage-${subdomain}`);
 
@@ -277,7 +277,7 @@ function StallInner({ preset, look, props }: StallInnerProps) {
           .filter((i) => i.id !== wanted?.id)
           .sort((a, b) => Number(a.stock <= 0) - Number(b.stock <= 0))
           .slice(0, 3)
-          .map((i) => ({ id: i.id, title: i.title, image: i.photos[0] ?? "", href: itemHref(i), price: i.pricePounds, postage: i.postagePounds, was: i.wasPounds, digital: i.digital, ...(i.sale ? { sale: i.sale } : {}) }));
+          .map((i) => ({ id: i.id, title: i.title, image: i.photos[0] ?? "", href: itemHref(i), price: i.pricePounds, postage: i.postagePounds, was: i.wasPounds, digital: i.digital, ...(i.sale ? { sale: i.sale } : {}), ...(i.priceFrom ? { from: true } : {}) }));
     page = <StallItemPage item={wanted ?? samplePinnedItem(preset)} moreItems={more} />;
   } else if (props.children) {
     // The live item page.

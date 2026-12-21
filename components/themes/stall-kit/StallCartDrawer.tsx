@@ -19,6 +19,8 @@ import { StallDiscountBox, useStallDiscount, useStallDiscountMode } from "./Stal
 
 export interface StallCartItem {
   id: string;
+  /** The Colour / Size combination. Checkout reads its price and stock again on the server. */
+  variantId?: string;
   name: string;
   pricePounds: number;
   postagePounds: number;
@@ -66,9 +68,8 @@ function OpenCartDrawer() {
 
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
-    // The lookbook focuses the sheet itself, so no ring shows until the buyer uses the keyboard.
-    const panel = panelRef.current;
-    (lookbook ? panel : panel?.querySelector<HTMLElement>("button"))?.focus();
+    // Focus goes to the sheet itself, so no ring shows until the buyer uses the keyboard.
+    panelRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") return onClose();
       if (e.key !== "Tab" || !panelRef.current) return;
@@ -90,7 +91,7 @@ function OpenCartDrawer() {
       document.removeEventListener("keydown", onKey);
       before?.focus?.();
     };
-  }, [onClose, lookbook]);
+  }, [onClose]);
 
   const hasDigital = items.some((i) => i.digital === true);
   const hasPhysical = items.some((i) => i.digital !== true);
@@ -120,7 +121,7 @@ function OpenCartDrawer() {
   const discountMode = useStallDiscountMode();
   const discount = useStallDiscount({
     subdomain: stall?.subdomain,
-    items: items.map((it) => ({ id: it.id, quantity: it.quantity, offerToken: it.offerToken })),
+    items: items.map((it) => ({ id: it.id, variantId: it.variantId, quantity: it.quantity, offerToken: it.offerToken })),
     postageMinor: baseTotals.postagePence,
     enabled: discountMode.show,
     live: discountMode.live,
@@ -192,7 +193,7 @@ function OpenCartDrawer() {
       <aside
         ref={panelRef}
         className="pc-stall-drawer"
-        tabIndex={lookbook ? -1 : undefined}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="pc-stall-cart-title"

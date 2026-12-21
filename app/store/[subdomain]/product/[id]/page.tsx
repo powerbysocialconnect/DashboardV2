@@ -91,7 +91,7 @@ export default async function ProductPage(props: PageProps) {
         id,
         name,
         position,
-        product_option_values(id, value)
+        product_option_values(id, value, position)
       ),
       product_variants(
         id,
@@ -103,6 +103,7 @@ export default async function ProductPage(props: PageProps) {
         stock,
         image_url,
         active,
+        position,
         is_default,
         product_variant_options(
           option_value_id,
@@ -177,6 +178,7 @@ export default async function ProductPage(props: PageProps) {
           was: i.wasPounds,
           digital: i.digital,
           ...(i.sale ? { sale: i.sale } : {}),
+          ...(i.priceFrom ? { from: true } : {}),
         };
       });
 
@@ -203,7 +205,7 @@ export default async function ProductPage(props: PageProps) {
           moreItems={otherProducts}
           acceptedOffer={
             accepted && typeof offer === "string"
-              ? { pricePence: accepted.pricePence, expiresAt: accepted.expiresAt, token: offer }
+              ? { pricePence: accepted.pricePence, expiresAt: accepted.expiresAt, token: offer, variantId: accepted.variantId }
               : null
           }
         />

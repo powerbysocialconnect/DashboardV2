@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import type { StallCategoryNode } from "@/lib/stalls/categories";
 import type { StallLook } from "@/lib/stalls/look";
 import type { PublicStallInfo } from "@/lib/stalls/publicStall";
 import type { SellerShippingService } from "@/lib/stalls/shipping";
@@ -39,6 +40,8 @@ export interface StallContextValue {
   lookbook?: boolean;
   /** Lookbook only: the seller's postage services and the buyer's choice, shared by item page and cart. */
   postage?: StallPostageChoice;
+  /** Resolved 2-level category tree (main > subcategories) for this stall or its theme sample. */
+  categories?: StallCategoryNode[];
   /** One section's own background, or undefined when it follows the theme. */
   sectionStyle: (id: string) => React.CSSProperties | undefined;
   cart: StallCart;

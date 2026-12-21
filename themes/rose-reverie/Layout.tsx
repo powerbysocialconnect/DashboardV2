@@ -6,6 +6,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { ThemeFrame, useStoreLink, useStorefront, type ThemeLayoutProps } from "@/components/themes/shared/ThemeFrame";
 import { getThemeByCode } from "@/lib/themes/registry";
 import { productPath } from "@/lib/products/handle";
+import { buildStallThemeCategoryTree, type StallCategoryRow } from "@/lib/stalls/categories";
 import { toStallItem, type StallItemData } from "@/lib/stalls/item";
 import { resolveStallLook, stallSectionBackground, STALL_MAIN_COLOUR_KEYS, type StallLook } from "@/lib/stalls/look";
 import type { PublicStallInfo } from "@/lib/stalls/publicStall";
@@ -142,6 +143,12 @@ function RoseReverieInner({ look, props }: { look: StallLook; props: ThemeLayout
       freeOverMinor: stall?.shipping?.freeOverMinor ?? null,
       ...postageChoice,
     },
+    categories: buildStallThemeCategoryTree({
+      dbCategories: (props.categories ?? []) as StallCategoryRow[],
+      flatNames: isSample ? sample.categories : items.map((i) => i.category),
+      themeCode: "rose-reverie",
+      isSample,
+    }),
     sectionStyle: (id) => stallSectionBackground(sec(id), look) as React.CSSProperties | undefined,
     cart,
   };

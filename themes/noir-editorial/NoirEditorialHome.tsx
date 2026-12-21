@@ -2,9 +2,11 @@
 
 import React, { useState } from "react";
 import type { StallItemData } from "@/lib/stalls/item";
+import { buildStallThemeCategoryTree, stallItemMatchesCategoryFilter } from "@/lib/stalls/categories";
 import { normalizeStallCurrency } from "@/lib/stalls/currencies";
 import { formatStallMoney, poundsToPence, stallHeadlinePrice } from "@/lib/stalls/pricing";
 import { DEMO_STALL_NOTE, useStall } from "@/components/themes/stall-kit/StallContext";
+import { StallSubcategoryStrip } from "@/components/themes/stall-kit/StallSubcategoryStrip";
 import { StallContactSheet } from "@/components/themes/stall-kit/StallContactSheet";
 import { StallPhoto } from "@/components/themes/stall-kit/StallParts";
 import { StallQRCode, downloadStallQR } from "@/components/themes/stall-kit/StallQRCode";
@@ -42,6 +44,7 @@ interface HomeCard {
   key: string;
   title: string;
   category: string;
+  categoryId?: string | null;
   price: number;
   postage: number;
   image: string;
@@ -87,10 +90,11 @@ export function NoirEditorialHome({
   itemHref,
   sampleHref,
 }: NoirEditorialHomeProps) {
-  const { stall, name, location, avatar, isPreview, isSample, isLiveEmpty = false, isDemo, hideBranding, reportLabel, sectionStyle } = useStall();
+  const { stall, name, location, avatar, isPreview, isSample, isLiveEmpty = false, isDemo, hideBranding, reportLabel, sectionStyle, categories: ctxCategories } = useStall();
   const { sample } = preset;
 
   const [activeCategory, setActiveCategory] = useState("All");
+  const [expandedMainId, setExpandedMainId] = useState<string | null>(null);
   const [messaging, setMessaging] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [tickerPaused, setTickerPaused] = useState(false);
@@ -186,6 +190,7 @@ export function NoirEditorialHome({
         key: item.id,
         title: item.title,
         category: item.category,
+        categoryId: item.categoryId ?? null,
         price: item.pricePounds,
         postage: item.postagePounds,
         image: item.photos[0] ?? "",
@@ -196,10 +201,25 @@ export function NoirEditorialHome({
       }));
 
   const categories = [...new Set(allCards.map((c) => c.category).filter(Boolean))];
+  const categoryTree = React.useMemo(
+    () =>
+      ctxCategories && ctxCategories.length > 0
+        ? ctxCategories
+        : buildStallThemeCategoryTree({ flatNames: categories, themeCode: preset.code, isSample }),
+    [ctxCategories, categories, preset.code, isSample]
+  );
   const shownCards =
     activeCategory === "All"
       ? allCards
-      : allCards.filter((c) => c.category.toLowerCase() === activeCategory.toLowerCase());
+      : allCards.filter((c) => stallItemMatchesCategoryFilter(c, activeCategory, categoryTree));
+  const expandedNode = expandedMainId
+    ? categoryTree.find((n) => n.id === expandedMainId && n.children.length > 0) ?? null
+    : null;
+  const valFor = (id: string, nodeName: string) =>
+    id.startsWith("sample-") || id.startsWith("flat-") ? nodeName : id;
+  const isNodeSelected = (id: string, nodeName: string) =>
+    activeCategory !== "All" &&
+    (activeCategory.toLowerCase() === id.toLowerCase() || activeCategory.toLowerCase() === nodeName.toLowerCase());
 
   const pinnedSec = sec("pinned_item");
   const pinnedEnabled = pinnedSec.enabled !== false;
@@ -430,19 +450,41 @@ export function NoirEditorialHome({
             <span className="ne-rule" />
           </div>
           <div className="ne-cat-links" role="tablist" aria-label="Filter items">
-            {["All", ...categories].map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                role="tab"
-                aria-selected={activeCategory === cat}
-                className={`ne-cat-link${activeCategory === cat ? " is-active" : ""}`}
-                onClick={() => setActiveCategory(cat)}
-              >
-                {cat === "All" ? "All items" : cat}
-              </button>
-            ))}
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeCategory === "All"}
+              className={`ne-cat-link${activeCategory === "All" ? " is-active" : ""}`}
+              onClick={() => {
+                setActiveCategory("All");
+                setExpandedMainId(null);
+              }}
+            >
+              All items
+            </button>
+            {categoryTree.map((node) => {
+              const hasKids = node.children.length > 0;
+              const nodeActive = isNodeSelected(node.id, node.name) || node.children.some((s) => isNodeSelected(s.id, s.name));
+              const isOpen = hasKids && expandedMainId === node.id;
+              return (
+                <button
+                  key={node.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={nodeActive}
+                  aria-expanded={hasKids ? isOpen : undefined}
+                  className={`ne-cat-link${nodeActive ? " is-active" : ""}`}
+                  onClick={() => {
+                    setActiveCategory(valFor(node.id, node.name));
+                    setExpandedMainId(hasKids ? (isOpen ? null : node.id) : null);
+                  }}
+                >
+                  {node.name}
+                </button>
+              );
+            })}
           </div>
+          <StallSubcategoryStrip node={expandedNode} activeFilter={activeCategory} onSelect={setActiveCategory} />
         </div>
 
         <div className="ne-grid">

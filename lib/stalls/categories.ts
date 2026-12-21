@@ -147,6 +147,97 @@ export function stallItemMatchesCategoryFilter(
   return itemCatName === f || itemCatId === f;
 }
 
+/**
+ * Fitting sample subcategory examples per stall theme so every preview and fresh stall
+ * shows realistic `Main > Sub` menus out of the box.
+ */
+export const SAMPLE_SUBCATEGORIES_BY_THEME: Record<string, { main: string; subs: string[] }> = {
+  "la-famous-boutique": { main: "Dresses", subs: ["Mini Dresses", "Midi Dresses", "Maxi Dresses", "Occasion Dresses"] },
+  "bubblegum-pop": { main: "Tops", subs: ["Baby Tees", "Cropped Knits", "Graphic Tees"] },
+  "editorial-lookbook": { main: "Outerwear", subs: ["Trench Coats", "Blazers", "Knitwear"] },
+  "foil-pop": { main: "Bags", subs: ["Mini Bags", "Crossbody", "Totes"] },
+  "half-frame": { main: "Cameras", subs: ["35mm SLRs", "Point & Shoot", "Lenses"] },
+  "kicks-vault": { main: "Trainers", subs: ["Runners", "High-Tops", "Retro"] },
+  "mochi-cat": { main: "Plush", subs: ["Mini Plush", "Keychains", "Cushions"] },
+  "noir-editorial": { main: "Dresses", subs: ["Slip Dresses", "Evening", "Midi"] },
+  "poppy-pink": { main: "Dresses", subs: ["Sundresses", "Party", "Midi"] },
+  "replay-rack": { main: "Jackets", subs: ["Denim", "Leather", "Bombers"] },
+  "rose-reverie": { main: "Dresses", subs: ["Silk Midi", "Wrap", "Occasion"] },
+  "sneaker-flare": { main: "Trainers", subs: ["Court", "Trail", "Basketball"] },
+  "static-fm": { main: "Vinyl", subs: ["Indie", "Electronic", "Classic"] },
+  "still-kiln": { main: "Ceramics", subs: ["Mugs", "Bowls", "Vases"] },
+  "velvet-blush": { main: "Jewellery", subs: ["Necklaces", "Rings", "Earrings"] },
+};
+
+const slugify = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "") || "category";
+
+/**
+ * Shared helper for all stall themes:
+ * - Real stall with DB categories (`parent_id` rows): returns that exact 2-level tree.
+ * - Sample/preview stall (no real DB tree): builds a fitting `Main > Sub` example tree for `themeCode`.
+ * - Live stall with flat category names only: returns flat nodes.
+ */
+export function buildStallThemeCategoryTree(options: {
+  dbCategories?: readonly StallCategoryRow[] | null;
+  flatNames?: readonly string[];
+  themeCode?: string;
+  isSample?: boolean;
+}): StallCategoryNode[] {
+  const { dbCategories = [], flatNames = [], themeCode, isSample = false } = options;
+
+  if (!isSample && dbCategories && dbCategories.length > 0) {
+    const built = buildStallCategoryTree(dbCategories);
+    if (built.length > 0) return built;
+  }
+
+  const names = [...new Set(flatNames.map(str).filter(Boolean))];
+  const themeSample = themeCode ? SAMPLE_SUBCATEGORIES_BY_THEME[themeCode] : undefined;
+
+  if (isSample) {
+    const seed = names.length > 0 ? names : themeSample ? [themeSample.main] : [];
+    const out: StallCategoryNode[] = seed.map((name, i) => ({
+      id: `sample-${slugify(name)}`,
+      name,
+      slug: slugify(name),
+      sortOrder: i + 1,
+      children: [],
+    }));
+    if (themeSample) {
+      let target = out.find((n) => n.name.toLowerCase() === themeSample.main.toLowerCase());
+      if (!target) {
+        target = {
+          id: `sample-${slugify(themeSample.main)}`,
+          name: themeSample.main,
+          slug: slugify(themeSample.main),
+          sortOrder: 0,
+          children: [],
+        };
+        out.unshift(target);
+      }
+      target.children = themeSample.subs.map((sub, idx) => ({
+        id: `sample-${slugify(sub)}`,
+        name: sub,
+        slug: slugify(sub),
+        parentId: target!.id,
+        sortOrder: idx + 1,
+      }));
+    }
+    return out;
+  }
+
+  return names.map((name, i) => ({
+    id: `flat-${slugify(name)}`,
+    name,
+    slug: slugify(name),
+    sortOrder: i + 1,
+    children: [],
+  }));
+}
+
 /** Given a product's current `categoryId` (or name) and the tree, returns `{ mainId, subId }`. */
 export function splitCategorySelection(
   categoryId: string | null | undefined,

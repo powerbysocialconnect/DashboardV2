@@ -2,7 +2,9 @@
 
 import React, { useState } from "react";
 import type { StallItemData } from "@/lib/stalls/item";
+import { buildStallThemeCategoryTree, stallItemMatchesCategoryFilter } from "@/lib/stalls/categories";
 import { DEMO_STALL_NOTE, useStall } from "@/components/themes/stall-kit/StallContext";
+import { StallSubcategoryStrip } from "@/components/themes/stall-kit/StallSubcategoryStrip";
 import { StallContactSheet, type ContactMode } from "@/components/themes/stall-kit/StallContactSheet";
 import { StallEmbed } from "@/components/themes/stall-kit/StallEmbed";
 import { StallPhoto } from "@/components/themes/stall-kit/StallParts";
@@ -22,6 +24,7 @@ interface Card {
   key: string;
   title: string;
   category: string;
+  categoryId?: string | null;
   meta: string;
   price: number;
   postage: number;
@@ -51,9 +54,10 @@ export interface FoilHomeProps {
 const BODY = ["profile", "pinned_item", "media_embed", "catalog", "reviews", "promo_banner", "section_photos", "promo_banner_2", "share_stall"];
 
 export function FoilHome({ preset, items, sections, sec, pick, header, link, itemHref, sampleHref, initialCategory }: FoilHomeProps) {
-  const { stall, name, location, avatar, isPreview, isSample, isLiveEmpty = false, isDemo, reportLabel, sectionStyle } = useStall();
+  const { stall, name, location, avatar, isPreview, isSample, isLiveEmpty = false, isDemo, reportLabel, sectionStyle, categories: ctxCategories } = useStall();
   const { sample } = preset;
   const [category, setCategory] = useState(initialCategory);
+  const [expandedMainId, setExpandedMainId] = useState<string | null>(null);
   const [contact, setContact] = useState<ContactMode | null>(null);
   const [reporting, setReporting] = useState(false);
   const [sampleNotice, setSampleNotice] = useState(false);
@@ -74,6 +78,7 @@ export function FoilHome({ preset, items, sections, sec, pick, header, link, ite
     key: i.id,
     title: i.title,
     category: i.category,
+    categoryId: i.categoryId ?? null,
     meta: meta(i),
     price: i.pricePounds,
     postage: i.postagePounds,
@@ -103,9 +108,24 @@ export function FoilHome({ preset, items, sections, sec, pick, header, link, ite
       }))
     : items.filter((i) => !realPinned.includes(i)).map(card);
 
-  const categories = header.categories;
-  const active = categories.includes(category) ? category : "";
-  const shown = active ? cards.filter((c) => c.category === active) : cards;
+  const categoryTree = React.useMemo(
+    () =>
+      ctxCategories && ctxCategories.length > 0
+        ? ctxCategories
+        : buildStallThemeCategoryTree({ flatNames: header.categories, themeCode: preset.code, isSample }),
+    [ctxCategories, header.categories, preset.code, isSample]
+  );
+  const active = category;
+  const shown = active
+    ? cards.filter((c) => stallItemMatchesCategoryFilter(c, active, categoryTree))
+    : cards;
+  const expandedNode = expandedMainId
+    ? categoryTree.find((n) => n.id === expandedMainId && n.children.length > 0) ?? null
+    : null;
+  const valFor = (id: string, nodeName: string) =>
+    id.startsWith("sample-") || id.startsWith("flat-") ? nodeName : id;
+  const isNodeSelected = (id: string, nodeName: string) =>
+    Boolean(active) && (active.toLowerCase() === id.toLowerCase() || active.toLowerCase() === nodeName.toLowerCase());
 
   const demoPinned: Card = {
     key: "pinned",
@@ -325,13 +345,42 @@ export function FoilHome({ preset, items, sections, sec, pick, header, link, ite
       <section key="catalog" id="fp-items" {...shell("catalog", "fp-items")}>
         <div className="fp-items-head">
           {itemsHeading ? <h2>{itemsHeading}</h2> : null}
-          {catalog.showCategoryTabs !== false && categories.length ? (
-            <div className="fp-chips" role="group" aria-label="Categories">
-              {["", ...categories].map((c) => (
-                <button key={c || "all"} type="button" className="fp-pill" aria-pressed={c === active} onClick={() => setCategory(c)}>
-                  {c || header.allItems}
+          {catalog.showCategoryTabs !== false && categoryTree.length ? (
+            <div style={{ display: "flex", flexDirection: "column", gap: 8, width: "100%" }}>
+              <div className="fp-chips" role="group" aria-label="Categories">
+                <button
+                  type="button"
+                  className="fp-pill"
+                  aria-pressed={!active}
+                  onClick={() => {
+                    setCategory("");
+                    setExpandedMainId(null);
+                  }}
+                >
+                  {header.allItems}
                 </button>
-              ))}
+                {categoryTree.map((node) => {
+                  const hasKids = node.children.length > 0;
+                  const nodeActive = isNodeSelected(node.id, node.name) || node.children.some((s) => isNodeSelected(s.id, s.name));
+                  const isOpen = hasKids && expandedMainId === node.id;
+                  return (
+                    <button
+                      key={node.id}
+                      type="button"
+                      className="fp-pill"
+                      aria-pressed={nodeActive}
+                      aria-expanded={hasKids ? isOpen : undefined}
+                      onClick={() => {
+                        setCategory(valFor(node.id, node.name));
+                        setExpandedMainId(hasKids ? (isOpen ? null : node.id) : null);
+                      }}
+                    >
+                      {node.name}
+                    </button>
+                  );
+                })}
+              </div>
+              <StallSubcategoryStrip node={expandedNode} activeFilter={active} onSelect={setCategory} />
             </div>
           ) : null}
         </div>

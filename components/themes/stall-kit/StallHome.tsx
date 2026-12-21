@@ -3,6 +3,7 @@
 import type { StallSaleMark } from "@/lib/stalls/saleDisplay";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { StallItemData } from "@/lib/stalls/item";
+import { buildStallThemeCategoryTree, stallItemMatchesCategoryFilter } from "@/lib/stalls/categories";
 import { sanitizeHex } from "@/lib/stalls/social";
 import { DEMO_STALL_NOTE, useStall } from "./StallContext";
 import { StallContactSheet } from "./StallContactSheet";
@@ -129,6 +130,7 @@ interface CardItem {
   key: string;
   title: string;
   category: string;
+  categoryId?: string | null;
   price: number;
   postage: number;
   digital: boolean;
@@ -145,10 +147,11 @@ interface CardItem {
 }
 
 export function StallHome({ preset, items, sec, order, pick, link, itemHref, sampleHref }: StallHomeProps) {
-  const { look, stall, name, location, isPreview, isSample, isLiveEmpty = false, isDemo, reportLabel, sectionStyle, lookbook, headerNav, sidebarCategories } = useStall();
+  const { look, stall, name, location, isPreview, isSample, isLiveEmpty = false, isDemo, reportLabel, sectionStyle, lookbook, headerNav, sidebarCategories, categories: ctxCategories } = useStall();
   const { sample } = preset;
   const icons = look.iconSet;
   const [category, setCategory] = useState("All");
+  const [expandedMainId, setExpandedMainId] = useState<string | null>(null);
   const [navOpen, setNavOpen] = useState(false);
   const [messaging, setMessaging] = useState(false);
   const [notice, setNotice] = useState<{ place: string; text: string } | null>(null);
@@ -213,6 +216,7 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
     key: item.id,
     title: item.title,
     category: item.category,
+    categoryId: item.categoryId ?? null,
     price: item.pricePounds,
     postage: item.postagePounds,
     digital: item.digital,
@@ -260,10 +264,27 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
         altImage: str(row.altImage),
       }))
     : items.map(toCard);
-  // Tabs come from the items themselves, so a category without items never shows.
-  const categories = [...new Set(cards.map((c) => c.category).filter(Boolean))];
-  const activeCategory = categories.includes(category) ? category : "All";
-  const shown = activeCategory === "All" ? cards : cards.filter((c) => c.category === activeCategory);
+  const categoryTree = React.useMemo(() => {
+    if (ctxCategories && ctxCategories.length > 0) return ctxCategories;
+    return buildStallThemeCategoryTree({
+      flatNames: cards.map((c) => c.category),
+      themeCode: preset.code,
+      isSample,
+    });
+  }, [ctxCategories, cards, preset.code, isSample]);
+  const activeCategory = category || "All";
+  const shown =
+    activeCategory === "All"
+      ? cards
+      : cards.filter((c) => stallItemMatchesCategoryFilter(c, activeCategory, categoryTree));
+  const isNodeSelected = (id: string, nodeName: string) =>
+    activeCategory !== "All" &&
+    (activeCategory.toLowerCase() === id.toLowerCase() || activeCategory.toLowerCase() === nodeName.toLowerCase());
+  const selectVal = (id: string, nodeName: string) =>
+    id.startsWith("sample-") || id.startsWith("flat-") ? nodeName : id;
+  const openTabNode = expandedMainId
+    ? categoryTree.find((n) => n.id === expandedMainId && n.children.length > 0) ?? null
+    : null;
 
   const card = (c: CardItem) => {
     const inner = (
@@ -429,25 +450,78 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
         {sidebarCategories ? (
           <nav className="pc-stall-side-cats" aria-label="Categories">
             <p className="pc-stall-side-cats-title">Categories</p>
-            {["All", ...categories].map((cat) => {
-              const label = cat === "All" ? "All pairs" : cat;
-              const active = activeCategory === cat;
+            <button
+              type="button"
+              className={activeCategory === "All" ? "pc-stall-side-cat is-active" : "pc-stall-side-cat"}
+              onClick={() => {
+                setCategory("All");
+                setExpandedMainId(null);
+                const el = document.querySelector('[data-pc-section="catalog"]');
+                if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+              }}
+            >
+              <span>All pairs</span>
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M3 8h10M9 4l4 4-4 4" />
+              </svg>
+            </button>
+            {categoryTree.map((node) => {
+              const hasKids = node.children.length > 0;
+              const childSelected = node.children.some((sub) => isNodeSelected(sub.id, sub.name));
+              const active = isNodeSelected(node.id, node.name) || childSelected;
+              const expanded = hasKids && (expandedMainId === node.id || active);
               return (
-                <button
-                  key={cat}
-                  type="button"
-                  className={active ? "pc-stall-side-cat is-active" : "pc-stall-side-cat"}
-                  onClick={() => {
-                    setCategory(cat);
-                    const el = document.querySelector('[data-pc-section="catalog"]');
-                    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-                  }}
-                >
-                  <span>{label}</span>
-                  <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M3 8h10M9 4l4 4-4 4" />
-                  </svg>
-                </button>
+                <div key={node.id} className="pc-stall-side-group">
+                  <button
+                    type="button"
+                    aria-expanded={hasKids ? expanded : undefined}
+                    className={active ? "pc-stall-side-cat is-active" : "pc-stall-side-cat"}
+                    onClick={() => {
+                      if (hasKids) setExpandedMainId((prev) => (prev === node.id ? null : node.id));
+                      setCategory(selectVal(node.id, node.name));
+                      const el = document.querySelector('[data-pc-section="catalog"]');
+                      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+                    }}
+                  >
+                    <span>{node.name}</span>
+                    <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      {hasKids ? (
+                        <path d={expanded ? "M4 10l4-4 4 4" : "M4 6l4 4 4-4"} />
+                      ) : (
+                        <path d="M3 8h10M9 4l4 4-4 4" />
+                      )}
+                    </svg>
+                  </button>
+                  {expanded ? (
+                    <div className="pc-stall-side-subs">
+                      <button
+                        type="button"
+                        className={isNodeSelected(node.id, node.name) ? "pc-stall-side-sub is-active" : "pc-stall-side-sub"}
+                        onClick={() => {
+                          setCategory(selectVal(node.id, node.name));
+                          const el = document.querySelector('[data-pc-section="catalog"]');
+                          if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+                        }}
+                      >
+                        All {node.name}
+                      </button>
+                      {node.children.map((sub) => (
+                        <button
+                          key={sub.id}
+                          type="button"
+                          className={isNodeSelected(sub.id, sub.name) ? "pc-stall-side-sub is-active" : "pc-stall-side-sub"}
+                          onClick={() => {
+                            setCategory(selectVal(sub.id, sub.name));
+                            const el = document.querySelector('[data-pc-section="catalog"]');
+                            if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+                          }}
+                        >
+                          {sub.name}
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
               );
             })}
           </nav>
@@ -555,19 +629,85 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
           <h2>{str(s.heading) || "Items"}</h2>
         </div>
         {lookbook && str(s.note) ? <p className="pc-stall-catalog-note">{str(s.note)}</p> : null}
-        {s.showCategoryTabs !== false && categories.length > 0 ? (
-          <div className="pc-stall-tabs" role="group" aria-label="Item categories">
-            {["All", ...categories].map((c) => (
+        {s.showCategoryTabs !== false && categoryTree.length > 0 ? (
+          <div className="pc-stall-cats-wrap">
+            <div className="pc-stall-tabs" role="group" aria-label="Item categories">
               <button
-                key={c}
                 type="button"
-                aria-pressed={c === activeCategory}
-                className={`pc-stall-tab${c === activeCategory ? " is-active" : ""}`}
-                onClick={() => setCategory(c)}
+                aria-pressed={activeCategory === "All"}
+                className={`pc-stall-tab${activeCategory === "All" ? " is-active" : ""}`}
+                onClick={() => {
+                  setCategory("All");
+                  setExpandedMainId(null);
+                }}
               >
-                {lookbook && c === "All" ? "All items" : c}
+                {lookbook ? "All items" : "All"}
               </button>
-            ))}
+              {categoryTree.map((node) => {
+                const hasKids = node.children.length > 0;
+                const childSelected = node.children.some((sub) => isNodeSelected(sub.id, sub.name));
+                const active = isNodeSelected(node.id, node.name) || childSelected;
+                const open = hasKids && expandedMainId === node.id;
+                return (
+                  <button
+                    key={node.id}
+                    type="button"
+                    aria-pressed={active}
+                    aria-expanded={hasKids ? open : undefined}
+                    className={`pc-stall-tab${active ? " is-active" : ""}${hasKids ? " has-subs" : ""}`}
+                    onClick={() => {
+                      setCategory(selectVal(node.id, node.name));
+                      if (hasKids) {
+                        setExpandedMainId((prev) => (prev === node.id ? null : node.id));
+                      } else {
+                        setExpandedMainId(null);
+                      }
+                    }}
+                  >
+                    <span>{node.name}</span>
+                    {hasKids ? (
+                      <svg
+                        viewBox="0 0 16 16"
+                        width="12"
+                        height="12"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.9"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                        style={{ marginLeft: 4, transform: open ? "rotate(180deg)" : undefined, transition: "transform 0.15s ease" }}
+                      >
+                        <path d="m4 6 4 4 4-4" />
+                      </svg>
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+            {openTabNode ? (
+              <div className="pc-stall-subtabs" role="group" aria-label={`${openTabNode.name} subcategories`}>
+                <button
+                  type="button"
+                  aria-pressed={isNodeSelected(openTabNode.id, openTabNode.name)}
+                  className={`pc-stall-subtab${isNodeSelected(openTabNode.id, openTabNode.name) ? " is-active" : ""}`}
+                  onClick={() => setCategory(selectVal(openTabNode.id, openTabNode.name))}
+                >
+                  All {openTabNode.name}
+                </button>
+                {openTabNode.children.map((sub) => (
+                  <button
+                    key={sub.id}
+                    type="button"
+                    aria-pressed={isNodeSelected(sub.id, sub.name)}
+                    className={`pc-stall-subtab${isNodeSelected(sub.id, sub.name) ? " is-active" : ""}`}
+                    onClick={() => setCategory(selectVal(sub.id, sub.name))}
+                  >
+                    {sub.name}
+                  </button>
+                ))}
+              </div>
+            ) : null}
           </div>
         ) : null}
         <div className="pc-stall-grid">{shown.map(card)}</div>
@@ -644,23 +784,53 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
         </button>
         {navOpen ? (
           <div className="pc-stall-nav-menu" role="menu">
-            {["All", ...categories].map((cat) => {
-              const label = cat === "All" ? "All items" : cat;
-              const active = activeCategory === cat;
+            <button
+              type="button"
+              role="menuitem"
+              className={activeCategory === "All" ? "pc-stall-nav-item is-active" : "pc-stall-nav-item"}
+              onClick={() => {
+                setCategory("All");
+                setExpandedMainId(null);
+                setNavOpen(false);
+                jumpToSection("catalog");
+              }}
+            >
+              All items
+            </button>
+            {categoryTree.map((node) => {
+              const active = isNodeSelected(node.id, node.name);
               return (
-                <button
-                  key={cat}
-                  type="button"
-                  role="menuitem"
-                  className={active ? "pc-stall-nav-item is-active" : "pc-stall-nav-item"}
-                  onClick={() => {
-                    setCategory(cat);
-                    setNavOpen(false);
-                    jumpToSection("catalog");
-                  }}
-                >
-                  {label}
-                </button>
+                <div key={node.id} className="pc-stall-nav-group">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className={active ? "pc-stall-nav-item is-active" : "pc-stall-nav-item"}
+                    onClick={() => {
+                      setCategory(selectVal(node.id, node.name));
+                      setExpandedMainId(node.children.length > 0 ? node.id : null);
+                      setNavOpen(false);
+                      jumpToSection("catalog");
+                    }}
+                  >
+                    {node.name}
+                  </button>
+                  {node.children.map((sub) => (
+                    <button
+                      key={sub.id}
+                      type="button"
+                      role="menuitem"
+                      className={isNodeSelected(sub.id, sub.name) ? "pc-stall-nav-item pc-stall-nav-sub is-active" : "pc-stall-nav-item pc-stall-nav-sub"}
+                      onClick={() => {
+                        setCategory(selectVal(sub.id, sub.name));
+                        setExpandedMainId(node.id);
+                        setNavOpen(false);
+                        jumpToSection("catalog");
+                      }}
+                    >
+                      {sub.name}
+                    </button>
+                  ))}
+                </div>
               );
             })}
           </div>

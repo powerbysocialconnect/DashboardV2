@@ -2,9 +2,11 @@
 
 import React, { useState } from "react";
 import type { StallItemData } from "@/lib/stalls/item";
+import { buildStallThemeCategoryTree, stallItemMatchesCategoryFilter } from "@/lib/stalls/categories";
 import { normalizeStallCurrency } from "@/lib/stalls/currencies";
 import { formatStallMoney, poundsToPence, stallHeadlinePrice } from "@/lib/stalls/pricing";
 import { DEMO_STALL_NOTE, useStall } from "@/components/themes/stall-kit/StallContext";
+import { StallSubcategoryStrip } from "@/components/themes/stall-kit/StallSubcategoryStrip";
 import { StallContactSheet } from "@/components/themes/stall-kit/StallContactSheet";
 import { StallPhoto } from "@/components/themes/stall-kit/StallParts";
 import { StallQRCode, downloadStallQR } from "@/components/themes/stall-kit/StallQRCode";
@@ -75,10 +77,11 @@ export function RoseReverieHome({
   itemHref,
   sampleHref,
 }: RoseReverieHomeProps) {
-  const { stall, name, location, avatar, isPreview, isSample, isLiveEmpty = false, isDemo, hideBranding, reportLabel, sectionStyle } = useStall();
+  const { stall, name, location, avatar, isPreview, isSample, isLiveEmpty = false, isDemo, hideBranding, reportLabel, sectionStyle, categories: ctxCategories } = useStall();
   const { sample } = preset;
 
   const [activeCategory, setActiveCategory] = useState("All");
+  const [expandedMainId, setExpandedMainId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [messaging, setMessaging] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
@@ -159,6 +162,13 @@ export function RoseReverieHome({
       }));
 
   const categories = [...new Set(allCards.map((c) => c.category).filter(Boolean))];
+  const categoryTree = React.useMemo(
+    () =>
+      ctxCategories && ctxCategories.length > 0
+        ? ctxCategories
+        : buildStallThemeCategoryTree({ flatNames: categories, themeCode: preset.code, isSample }),
+    [ctxCategories, categories, preset.code, isSample]
+  );
   const { announcementText, sellerName, navCategories } = resolveRoseChromeCopy({
     announcementSec,
     profileSec,
@@ -167,11 +177,28 @@ export function RoseReverieHome({
     itemCategories: categories,
   });
 
+  const expandedNode = React.useMemo(() => {
+    if (expandedMainId) {
+      return categoryTree.find((n) => n.id === expandedMainId && n.children.length > 0) ?? null;
+    }
+    const f = activeCategory.trim().toLowerCase();
+    if (!f || f === "all") return null;
+    return (
+      categoryTree.find(
+        (n) =>
+          n.children.length > 0 &&
+          (n.id.toLowerCase() === f ||
+            n.name.toLowerCase() === f ||
+            n.children.some((c) => c.id.toLowerCase() === f || c.name.toLowerCase() === f))
+      ) ?? null
+    );
+  }, [expandedMainId, activeCategory, categoryTree]);
+
   const trimmedQuery = searchQuery.trim().toLowerCase();
   const shownCards = allCards.filter((c) => {
     const matchCat =
       activeCategory === "All" ||
-      c.category.toLowerCase() === activeCategory.toLowerCase();
+      stallItemMatchesCategoryFilter(c, activeCategory, categoryTree);
     const matchSearch =
       !trimmedQuery ||
       c.title.toLowerCase().includes(trimmedQuery) ||
@@ -414,6 +441,20 @@ export function RoseReverieHome({
             <span className="rr-eyebrow">Browse items</span>
             {catalogHeading ? <h2 className="rr-section-title">{catalogHeading}</h2> : null}
           </div>
+          <StallSubcategoryStrip
+            node={expandedNode}
+            activeFilter={activeCategory}
+            onSelect={(v) => {
+              setActiveCategory(v);
+              const parent = categoryTree.find(
+                (n) =>
+                  n.id === v ||
+                  n.name.toLowerCase() === v.toLowerCase() ||
+                  n.children.some((c) => c.id === v || c.name.toLowerCase() === v.toLowerCase())
+              );
+              setExpandedMainId(parent && parent.children.length > 0 ? parent.id : null);
+            }}
+          />
           {activeCategory !== "All" || trimmedQuery ? (
             <button
               type="button"

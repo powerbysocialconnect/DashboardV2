@@ -2,10 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   buildStallCategoryTree,
+  buildStallThemeCategoryTree,
   SAMPLE_STALL_CATEGORIES,
+  SAMPLE_SUBCATEGORIES_BY_THEME,
   splitCategorySelection,
   stallItemMatchesCategoryFilter,
-} from "../lib/stalls/categories";
+} from "@/lib/stalls/categories";
 
 test("buildStallCategoryTree builds ordered 2-level tree and promotes orphans", () => {
   const tree = buildStallCategoryTree([
@@ -59,4 +61,16 @@ test("splitCategorySelection resolves main and subcategory ids", () => {
     mainId: "sample-dresses",
     subId: "sample-midi-dresses",
   });
+});
+
+test("buildStallThemeCategoryTree gives every stall theme a fitting main > sub sample", () => {
+  const themeCodes = Object.keys(SAMPLE_SUBCATEGORIES_BY_THEME);
+  assert.ok(themeCodes.length >= 15);
+  for (const code of themeCodes) {
+    const sample = SAMPLE_SUBCATEGORIES_BY_THEME[code];
+    const tree = buildStallThemeCategoryTree({ themeCode: code, isSample: true, flatNames: [sample.main] });
+    const main = tree.find((n) => n.name === sample.main);
+    assert.ok(main, `${code} missing main category ${sample.main}`);
+    assert.ok(main.children.length >= 3, `${code} should have at least 3 sample subcategories`);
+  }
 });

@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { ThemeFrame, useStoreLink, useStorefront, type ThemeLayoutProps } from "@/components/themes/shared/ThemeFrame";
 import { getThemeByCode } from "@/lib/themes/registry";
 import { productPath } from "@/lib/products/handle";
+import { buildStallThemeCategoryTree, type StallCategoryRow } from "@/lib/stalls/categories";
 import { toStallItem, type StallItemData } from "@/lib/stalls/item";
 import { resolveStallLook, stallSectionBackground, STALL_MAIN_COLOUR_KEYS, type StallLook } from "@/lib/stalls/look";
 import type { PublicStallInfo } from "@/lib/stalls/publicStall";
@@ -124,6 +125,19 @@ function StallInner({ preset, look, props }: StallInnerProps) {
   const isLiveEmpty = isLiveEmptyStall({ stall, isPreview, itemCount: items.length });
   const isSample = showsExampleContent({ stall, isPreview, itemCount: items.length });
 
+  const categoryTree = useMemo(() => {
+    const sampleRows = (sample.items ?? []) as Array<{ category?: string }>;
+    const flatNames = isSample
+      ? [sample.pinnedCategory ?? "", ...sampleRows.map((r) => str(r.category))]
+      : items.map((i) => i.category);
+    return buildStallThemeCategoryTree({
+      dbCategories: (props.categories ?? []) as StallCategoryRow[],
+      flatNames,
+      themeCode: preset.code,
+      isSample,
+    });
+  }, [props.categories, items, isSample, sample.pinnedCategory, sample.items, preset.code]);
+
   /** The seller's own words win, then what they set in their stall, then the example while there are no items. */
   const pick = (value: unknown, example: string, fromStall = "") => {
     const own = str(value);
@@ -178,6 +192,7 @@ function StallInner({ preset, look, props }: StallInnerProps) {
     allInCart: preset.allInCart,
     exactPrices: preset.exactPrices,
     sidebarCategories: preset.sidebarCategories,
+    categories: categoryTree,
     lookbook: preset.lookbook,
     postage:
       preset.lookbook || preset.allInCart

@@ -246,11 +246,15 @@ textarea,
 }
 
 /* Fields never turn blue or yellow when the browser fills them in. */
-input:-webkit-autofill,
-input:-webkit-autofill:hover,
-input:-webkit-autofill:focus,
+input:-webkit-autofill:not([type=checkbox]):not([type=radio]),
+input:-webkit-autofill:not([type=checkbox]):not([type=radio]):hover,
 textarea:-webkit-autofill {
   -webkit-text-fill-color: hsl(var(--foreground));
   box-shadow: 0 0 0 1000px hsl(var(--background)) inset;
   transition: background-color 9999s ease-out 0s;
+}
+input:-webkit-autofill:not([type=checkbox]):not([type=radio]):focus,
+textarea:-webkit-autofill:focus {
+  -webkit-text-fill-color: hsl(var(--foreground));
+  box-shadow: 0 0 0 1000px hsl(var(--background)) inset, inset 0 0 0 1px hsl(var(--foreground));
 }

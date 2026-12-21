@@ -22,6 +22,8 @@ import { applyPlanDowngrade } from "./downgrade";
 import { getStallPlanTier, isGiftedStall, STALL_PLAN_LIMITS, type StallPlanTier } from "./plans";
 import { sendStallPlanChangedEmail } from "./emailTriggers";
 import { getStallPlanStripePriceId, getStallThemeStripePriceId } from "./stripePrices";
+import { resolveDemoTheme } from "./demoStall";
+import { buildStallPlanCheckoutUrls, parseStallThemeParam } from "./stallEntry";
 import {
   mergeStallThemeCatalog,
   resolveStallThemeAccess,
@@ -234,6 +236,7 @@ export async function createPlanCheckout(
     tier: Exclude<StallPlanTier, "basic">;
     existing: StallSubscriptionRow | null;
     customer: CustomerRef;
+    theme?: string | null;
   }
 ): Promise<{ url: string; sessionId: string } | { changed: true; tier: Exclude<StallPlanTier, "basic"> }> {
   const { store, tier } = input;
@@ -283,7 +286,9 @@ export async function createPlanCheckout(
   }
 
   const metadata = { kind: "stall_plan", storeId: store.id, tier, currency };
-  const base = `${deps.origin}/dashboard/stall/plan`;
+  const parsedTheme = parseStallThemeParam(input.theme);
+  const validTheme = parsedTheme ? resolveDemoTheme(parsedTheme)?.code ?? null : null;
+  const { successUrl, cancelUrl } = buildStallPlanCheckoutUrls(deps.origin, tier, validTheme);
   await expireOpenSessions(
     deps.stripe,
     (s) => s.metadata?.kind === "stall_plan" && s.metadata?.storeId === store.id
@@ -296,8 +301,8 @@ export async function createPlanCheckout(
       client_reference_id: store.id,
       metadata,
       subscription_data: { metadata },
-      success_url: `${base}?subscribed=${tier}`,
-      cancel_url: `${base}?cancelled=1`,
+      success_url: successUrl,
+      cancel_url: cancelUrl,
       ...extra,
     })
   );

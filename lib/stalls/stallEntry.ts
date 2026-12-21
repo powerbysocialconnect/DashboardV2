@@ -3,7 +3,7 @@
  * all pass the same plan and theme, so a signed-in seller lands on stall setup with that theme picked.
  */
 import { resolvePostLoginPath } from "@/lib/auth/callbackNext";
-import type { StallPlanTier } from "@/lib/stalls/plans";
+import { getStallPlanLimits, type StallPlanTier } from "@/lib/stalls/plans";
 
 const THEME_CODE = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const DEFAULT_DASHBOARD_ORIGIN = "https://dashboard.pixeocommerce.com";
@@ -35,6 +35,51 @@ export function pickSetupTheme(
 export function buildStallSetupPath(plan: StallPlanTier, theme?: string | null): string {
   const safeTheme = parseStallThemeParam(theme);
   return `/dashboard/stall/setup?plan=${plan}${safeTheme ? `&theme=${encodeURIComponent(safeTheme)}` : ""}`;
+}
+
+export function buildStallPlanPath(plan: Exclude<StallPlanTier, "basic">, theme?: string | null): string {
+  const safeTheme = parseStallThemeParam(theme);
+  return `/dashboard/stall/plan?plan=${plan}${safeTheme ? `&theme=${encodeURIComponent(safeTheme)}` : ""}`;
+}
+
+/** Server-side Stripe Checkout return URLs carrying the chosen plan and optional validated theme code. */
+export function buildStallPlanCheckoutUrls(
+  origin: string,
+  tier: Exclude<StallPlanTier, "basic">,
+  theme?: string | null
+): { successUrl: string; cancelUrl: string } {
+  const safeOrigin = origin.replace(/\/+$/, "");
+  const safeTheme = parseStallThemeParam(theme);
+  const themeQuery = safeTheme ? `&theme=${encodeURIComponent(safeTheme)}` : "";
+  const base = `${safeOrigin}/dashboard/stall/plan`;
+  return {
+    successUrl: `${base}?subscribed=${tier}${themeQuery}`,
+    cancelUrl: `${base}?cancelled=1&plan=${tier}${themeQuery}`,
+  };
+}
+
+const PLAN_RANK: Record<StallPlanTier, number> = { basic: 0, plus: 1, pro: 2 };
+
+/**
+ * Where stall setup lands after creating the stall.
+ * When a non-admin seller asked for Plus/Pro and the new stall is still on a lower plan,
+ * send them straight to /dashboard/stall/plan so they can review and confirm the plan.
+ * Basic and admin setups keep going directly to /dashboard/stall/items/new.
+ */
+export function resolvePostSetupPath(input: {
+  wantedPlan: StallPlanTier | null | undefined;
+  createdPlanName?: string | null;
+  theme?: string | null;
+  isAdmin?: boolean;
+}): string {
+  const wanted = input.wantedPlan;
+  if (!input.isAdmin && (wanted === "plus" || wanted === "pro")) {
+    const createdTier = getStallPlanLimits(input.createdPlanName).tier;
+    if (PLAN_RANK[createdTier] < PLAN_RANK[wanted]) {
+      return buildStallPlanPath(wanted, input.theme);
+    }
+  }
+  return "/dashboard/stall/items/new";
 }
 
 /** Register link. An empty origin gives a relative link, for when the page is already on the dashboard. */

@@ -1,12 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  buildStallPlanCheckoutUrls,
+  buildStallPlanPath,
   buildStallSetupPath,
   parseStallThemeParam,
   pickSetupTheme,
+  resolvePostSetupPath,
   resolveRegisterRedirect,
   stallRegisterHref,
 } from "@/lib/stalls/stallEntry";
+import { resolveDemoTheme } from "@/lib/stalls/demoStall";
 
 const SETUP_PLUS = "/dashboard/stall/setup?plan=basic&theme=noir-editorial";
 
@@ -87,4 +91,42 @@ test("setup and register links carry the plan and the theme, and encode them", (
     "https://dashboard.pixeocommerce.com/register?stall=pro&theme=noir-editorial"
   );
   assert.equal(stallRegisterHref({ plan: "basic", theme: "foil-pop", origin: "" }), "/register?stall=basic&theme=foil-pop");
+});
+
+test("post-setup redirect sends non-admin Plus/Pro sellers to the plan page with their theme", () => {
+  assert.equal(
+    resolvePostSetupPath({ wantedPlan: "pro", createdPlanName: "stall-basic", theme: "noir-editorial", isAdmin: false }),
+    "/dashboard/stall/plan?plan=pro&theme=noir-editorial"
+  );
+  assert.equal(
+    resolvePostSetupPath({ wantedPlan: "plus", createdPlanName: "stall-basic", theme: "sneaker-flare", isAdmin: false }),
+    "/dashboard/stall/plan?plan=plus&theme=sneaker-flare"
+  );
+  assert.equal(
+    resolvePostSetupPath({ wantedPlan: "basic", createdPlanName: "stall-basic", theme: "kicks-vault", isAdmin: false }),
+    "/dashboard/stall/items/new"
+  );
+  assert.equal(
+    resolvePostSetupPath({ wantedPlan: "pro", createdPlanName: "stall-basic", theme: "noir-editorial", isAdmin: true }),
+    "/dashboard/stall/items/new"
+  );
+  assert.equal(
+    resolvePostSetupPath({ wantedPlan: "pro", createdPlanName: "stall-pro", theme: "noir-editorial", isAdmin: false }),
+    "/dashboard/stall/items/new"
+  );
+  assert.equal(buildStallPlanPath("pro", "bad code"), "/dashboard/stall/plan?plan=pro");
+});
+
+test("checkout return URLs preserve validated theme codes on both success and cancel", () => {
+  assert.deepEqual(buildStallPlanCheckoutUrls("https://dashboard.pixeocommerce.com/", "pro", "noir-editorial"), {
+    successUrl: "https://dashboard.pixeocommerce.com/dashboard/stall/plan?subscribed=pro&theme=noir-editorial",
+    cancelUrl: "https://dashboard.pixeocommerce.com/dashboard/stall/plan?cancelled=1&plan=pro&theme=noir-editorial",
+  });
+  assert.deepEqual(buildStallPlanCheckoutUrls("https://dashboard.pixeocommerce.com", "plus", "../evil"), {
+    successUrl: "https://dashboard.pixeocommerce.com/dashboard/stall/plan?subscribed=plus",
+    cancelUrl: "https://dashboard.pixeocommerce.com/dashboard/stall/plan?cancelled=1&plan=plus",
+  });
+  assert.equal(resolveDemoTheme("noir-editorial")?.code, "noir-editorial");
+  assert.equal(resolveDemoTheme("la-famous-boutique"), null);
+  assert.equal(resolveDemoTheme("does-not-exist"), null);
 });

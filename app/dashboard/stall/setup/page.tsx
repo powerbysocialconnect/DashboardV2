@@ -18,7 +18,8 @@ import { switchActiveSite } from "@/lib/dashboard/activeStore";
 import { parseStallPlanParam, STALL_PLAN_LIMITS } from "@/lib/stalls/plans";
 import { getStallSetupThemes } from "@/lib/stalls/setupThemes";
 import { normalizeStallSlug } from "@/lib/stalls/slug";
-import { parseStallThemeParam, pickSetupTheme } from "@/lib/stalls/stallEntry";
+import { resolveDemoTheme } from "@/lib/stalls/demoStall";
+import { parseStallThemeParam, pickSetupTheme, resolvePostSetupPath } from "@/lib/stalls/stallEntry";
 
 const EMPTY_FORM = {
   name: "",
@@ -80,6 +81,9 @@ function StallSetup() {
   // A valid ?theme= from the demo wins for this visit; otherwise the saved choice, then the first selectable theme.
   const effectiveThemeCode =
     pickSetupTheme(themeParam, themes) ?? (selectableCodes.has(themeCode) ? themeCode : fallbackThemeCode);
+  const resolvedThemeParam = themeParam ? resolveDemoTheme(themeParam) : null;
+  const waitingTheme =
+    resolvedThemeParam && !selectableCodes.has(resolvedThemeParam.code) ? resolvedThemeParam : null;
   const atStallLimit = quota !== null && !quota.canCreate;
 
   async function create(event: React.FormEvent) {
@@ -109,8 +113,14 @@ function StallSetup() {
         return;
       }
       markSaved(EMPTY_FORM);
-      // The new stall becomes the open site, so the first item cannot land on another one.
-      const problem = await switchActiveSite(json.store.id, "/dashboard/stall/items/new");
+      // The new stall becomes the open site, so the next page always opens the stall just created.
+      const nextPath = resolvePostSetupPath({
+        wantedPlan: wanted,
+        createdPlanName: json.store.current_plan_name,
+        theme: waitingTheme?.code ?? (resolvedThemeParam?.code ?? effectiveThemeCode),
+        isAdmin: quota?.isAdmin === true,
+      });
+      const problem = await switchActiveSite(json.store.id, nextPath);
       if (problem) {
         setError(`Your stall was created, but we could not open it: ${problem}`);
         setSaving(false);
@@ -136,8 +146,8 @@ function StallSetup() {
       ) : null}
       {!atStallLimit && wanted && wanted !== "basic" && !quota?.isAdmin ? (
         <div className="pc-sd-lock-note is-top">
-          You chose {STALL_PLAN_LIMITS[wanted].displayName}. Your stall starts on Basic for free, and you can upgrade
-          to {STALL_PLAN_LIMITS[wanted].shortLabel} from your dashboard right after setup.
+          You chose {STALL_PLAN_LIMITS[wanted].shortLabel}. Set up your stall first, then confirm{" "}
+          {STALL_PLAN_LIMITS[wanted].shortLabel} on the next page. You are not charged until you do.
         </div>
       ) : null}
       <form onSubmit={create} className="pc-sd-columns">
@@ -191,9 +201,11 @@ function StallSetup() {
           <section className="pc-sd-card">
             <h2>Pick a theme</h2>
             <p className="pc-sd-hint">
-              {wanted && wanted !== "basic" && !quota?.isAdmin
-                ? `Start with any free starter theme below. ${STALL_PLAN_LIMITS[wanted].shortLabel} themes unlock as soon as you upgrade.`
-                : "You can change it later."}
+              {waitingTheme && wanted && wanted !== "basic" && !quota?.isAdmin
+                ? `${waitingTheme.name} unlocks with ${STALL_PLAN_LIMITS[wanted].shortLabel}. Pick a free theme to start with.`
+                : wanted && wanted !== "basic" && !quota?.isAdmin
+                  ? `Start with any free starter theme below. ${STALL_PLAN_LIMITS[wanted].shortLabel} themes unlock as soon as you upgrade.`
+                  : "You can change it later."}
             </p>
             <div className="pc-sd-themes" role="radiogroup" aria-label="Theme">
               {themes.map((theme) =>

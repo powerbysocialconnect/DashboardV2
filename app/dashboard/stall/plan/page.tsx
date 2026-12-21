@@ -1,12 +1,15 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { StallLoadState, StallMessage, StallPageHead } from "@/components/stalls/StallDashboardShell";
 import { StallConfirm } from "@/components/stalls/StallSheet";
 import { useActiveStall } from "@/components/stalls/useActiveStall";
 import { currencySymbol } from "@/lib/stalls/currencies";
+import { resolveDemoTheme } from "@/lib/stalls/demoStall";
 import { getStallPlanLimits, isGiftedStall, parseStallPlanParam, STALL_PLAN_LIMITS, type StallPlanTier } from "@/lib/stalls/plans";
+import { parseStallThemeParam } from "@/lib/stalls/stallEntry";
 
 const PLAN_POINTS: Record<StallPlanTier, string[]> = {
   basic: ["10 items, 4 photos each", "4 ready-made palettes per theme", "Hide sections you do not need"],
@@ -41,16 +44,21 @@ function Plans() {
   const stall = useActiveStall();
   const search = useSearchParams();
   const wanted = parseStallPlanParam(search?.get("plan"));
+  const subscribed = parseStallPlanParam(search?.get("subscribed"));
+  const cancelled = Boolean(search?.get("cancelled"));
+  const rawTheme = parseStallThemeParam(search?.get("theme"));
+  const pendingTheme = rawTheme ? resolveDemoTheme(rawTheme) : null;
   const current = getStallPlanLimits(stall.planName);
   const [billing, setBilling] = useState<Billing | null>(null);
   const [upgrade, setUpgrade] = useState<Upgrade | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [appliedTheme, setAppliedTheme] = useState<string | null>(null);
   const [confirmUpgrade, setConfirmUpgrade] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(
-    search?.get("subscribed")
+    subscribed
       ? { ok: true, text: "Thank you. Your new plan switches on in a moment." }
-      : search?.get("cancelled")
+      : cancelled
         ? { ok: false, text: "Checkout was cancelled. You were not charged." }
         : null
   );
@@ -119,6 +127,47 @@ function Plans() {
   const endDate = sub?.currentPeriodEnd
     ? new Date(sub.currentPeriodEnd).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })
     : null;
+  const subscribedReady = Boolean(
+    subscribed && (subscribed === "plus" || subscribed === "pro") && billing && rank[tier] >= rank[subscribed]
+  );
+
+  // Poll gently while waiting for Stripe webhook to switch the plan on.
+  useEffect(() => {
+    if (!subscribed || subscribed === "basic" || subscribedReady) return;
+    let tries = 0;
+    const timer = window.setInterval(() => {
+      tries += 1;
+      if (tries > 10) {
+        window.clearInterval(timer);
+        return;
+      }
+      void load();
+    }, 3000);
+    return () => window.clearInterval(timer);
+  }, [subscribed, subscribedReady, load]);
+
+  async function applyPendingTheme() {
+    if (!pendingTheme) return;
+    setBusy("apply-theme");
+    setMessage(null);
+    try {
+      const res = await fetch("/api/dashboard/store/theme", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ themeCode: pendingTheme.code, storeId: stall.id }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setAppliedTheme(pendingTheme.code);
+        setMessage({ ok: true, text: `${pendingTheme.name} is on your stall.` });
+      } else {
+        setMessage({ ok: false, text: json.error || "We could not apply that theme yet." });
+      }
+    } catch {
+      setMessage({ ok: false, text: "We could not reach the server. Your theme did not change." });
+    }
+    setBusy(null);
+  }
 
   return (
     <>
@@ -128,6 +177,29 @@ function Plans() {
         back={{ href: "/dashboard/stall", label: "Overview" }}
       />
       <StallMessage message={message} />
+      {!subscribed && !cancelled && wanted && wanted !== "basic" && rank[tier] < rank[wanted] ? (
+        <div className="pc-sd-lock-note is-top" role="status">
+          {pendingTheme
+            ? `Your stall is ready. Choose ${STALL_PLAN_LIMITS[wanted].shortLabel} to unlock ${pendingTheme.name}. `
+            : `Your stall is ready. Choose ${STALL_PLAN_LIMITS[wanted].shortLabel} to unlock your plan features. `}
+          <Link href="/dashboard/stall/items/new" className="underline underline-offset-2">
+            Stay on Basic for now
+          </Link>
+        </div>
+      ) : null}
+      {subscribedReady && pendingTheme && appliedTheme !== pendingTheme.code ? (
+        <div className="pc-sd-lock-note is-top" role="status">
+          <span>Your {STALL_PLAN_LIMITS[subscribed!].shortLabel} plan is active. </span>
+          <button
+            type="button"
+            className="pc-sd-btn is-primary"
+            disabled={busy !== null}
+            onClick={() => void applyPendingTheme()}
+          >
+            {busy === "apply-theme" ? "Applying..." : `Use ${pendingTheme.name}`}
+          </button>
+        </div>
+      ) : null}
       {gifted ? (
         <div className="pc-sd-lock-note is-top" role="status">
           <strong>Free plan from PixeoCommerce</strong>
@@ -175,7 +247,13 @@ function Plans() {
                     type="button"
                     className="pc-sd-btn is-primary"
                     disabled={busy !== null || !paid?.available}
-                    onClick={() => void post("stall-billing/checkout", { tier: planTier }, planTier)}
+                    onClick={() =>
+                      void post(
+                        "stall-billing/checkout",
+                        { tier: planTier, ...(pendingTheme ? { theme: pendingTheme.code } : {}) },
+                        planTier
+                      )
+                    }
                   >
                     {busy === planTier
                       ? "One moment..."

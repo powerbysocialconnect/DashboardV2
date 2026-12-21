@@ -28,6 +28,7 @@ interface ConnectData {
   countryCode: string;
   currency: StallCurrency;
   sellerType: "private" | "trader";
+  traderKind?: "individual" | "company" | null;
   trader: {
     businessName: string;
     businessAddress: string;
@@ -212,15 +213,17 @@ export default function StallPayoutsPage() {
 
           {data?.sellerType === "trader" ? (
             <section className="pc-sd-card">
-              <h2>Business seller verification</h2>
+              <h2>{data.traderKind === "individual" ? "Individual seller verification" : "Business seller verification"}</h2>
               <p className="pc-sd-hint">
                 {data.trader.verifiedAt
                   ? "Verified business seller. Your stall can accept orders."
-                  : "Trader stalls must submit business details for verification before selling."}
+                  : data.traderKind === "individual"
+                    ? "Individual sellers must submit their details for verification before selling."
+                    : "Trader stalls must submit business details for verification before selling."}
               </p>
               <div style={{ display: "grid", gap: 10, marginTop: 10 }}>
                 <label className="pc-sd-field">
-                  <span>Registered business name</span>
+                  <span>{data.traderKind === "individual" ? "Your name or trading name" : "Registered business name"}</span>
                   <input
                     type="text"
                     value={bizName}
@@ -229,7 +232,7 @@ export default function StallPayoutsPage() {
                   />
                 </label>
                 <label className="pc-sd-field">
-                  <span>Registered business address</span>
+                  <span>{data.traderKind === "individual" ? "Address" : "Registered business address"}</span>
                   <input
                     type="text"
                     value={bizAddr}
@@ -238,7 +241,11 @@ export default function StallPayoutsPage() {
                   />
                 </label>
                 <label className="pc-sd-field">
-                  <span>Company / registration number</span>
+                  <span>
+                    {data.traderKind === "individual"
+                      ? "Tax / registration number"
+                      : "Company / registration number"}
+                  </span>
                   <input
                     type="text"
                     value={bizReg}
@@ -253,7 +260,7 @@ export default function StallPayoutsPage() {
                   disabled={busy}
                   onClick={() => void saveTraderDetails()}
                 >
-                  Save business details
+                  Save {data.traderKind === "individual" ? "seller" : "business"} details
                 </button>
               </div>
             </section>

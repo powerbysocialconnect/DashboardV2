@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/server";
 import { validateStallSlug } from "@/lib/stalls/slug";
 import { parseBusinessContact } from "@/lib/stalls/businessContact";
+import { parseSellerPair } from "@/lib/stalls/sellerKind";
 import { parseStallPlanParam } from "@/lib/stalls/plans";
 import { canUseTheme, STALL_THEME_CODES } from "@/lib/billing/plans";
 import { newStallThemeError } from "@/lib/stalls/newStallTheme";
@@ -67,7 +68,13 @@ export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => ({}));
   const name = String(body?.name || "").trim().slice(0, 80);
   const slugCheck = validateStallSlug(String(body?.slug || name));
-  const sellerType = body?.sellerType === "trader" ? "trader" : "private";
+  const rawSellerType = body?.sellerType === undefined ? "private" : body?.sellerType;
+  const rawTraderKind = body?.traderKind === undefined ? null : body?.traderKind;
+  const sellerPair = parseSellerPair(rawSellerType, rawTraderKind);
+  if (!sellerPair.ok) {
+    return NextResponse.json({ error: sellerPair.error }, { status: 400 });
+  }
+  const { seller_type: sellerType, trader_kind: traderKind } = sellerPair;
   const askedTheme =
     typeof body?.themeCode === "string" && STALL_THEME_CODES.has(body.themeCode)
       ? body.themeCode
@@ -87,7 +94,7 @@ export async function POST(request: NextRequest) {
 
   let businessContact = null;
   if (sellerType === "trader") {
-    const contact = parseBusinessContact(body?.businessContact);
+    const contact = parseBusinessContact(body?.businessContact, traderKind);
     if (!contact.ok) return NextResponse.json({ error: contact.error }, { status: 400 });
     businessContact = contact.contact;
   }
@@ -142,6 +149,7 @@ export async function POST(request: NextRequest) {
       current_plan_name: planName,
       plan_source: "signup",
       seller_type: sellerType,
+      trader_kind: traderKind,
       business_contact: businessContact,
       stall_open: true,
       stall_location: String(body?.location || "").trim().slice(0, 80) || null,
@@ -153,7 +161,7 @@ export async function POST(request: NextRequest) {
       status: "active",
       public_status: "active",
     })
-    .select("id, name, subdomain, lane, current_plan_name, seller_type")
+    .select("id, name, subdomain, lane, current_plan_name, seller_type, trader_kind")
     .single();
 
   if (error?.code === "23505") {

@@ -3,6 +3,7 @@ import { stripe } from "@/lib/stripe";
 import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/server";
 import { currencyForCountry, isLaunchCountryEnabled } from "@/lib/stalls/currencies";
 import { isStallStore } from "@/lib/stalls/plans";
+import { stripeBusinessTypeForSeller } from "@/lib/stalls/sellerKind";
 
 async function verifyOwnerOrAdmin(storeId: string) {
   const userClient = await createServerSupabaseClient();
@@ -16,7 +17,7 @@ async function verifyOwnerOrAdmin(storeId: string) {
   const { data: store } = await admin
     .from("stores")
     .select(
-      "id, owner_id, name, lane, current_plan_name, country, currency, seller_type, stripe_account_id, stripe_connect_type, stripe_charges_enabled, stripe_payouts_enabled, stripe_details_submitted, trader_business_name, trader_business_address, trader_registration_number, trader_verified_at"
+      "id, owner_id, name, lane, current_plan_name, country, currency, seller_type, trader_kind, stripe_account_id, stripe_connect_type, stripe_charges_enabled, stripe_payouts_enabled, stripe_details_submitted, trader_business_name, trader_business_address, trader_registration_number, trader_verified_at"
     )
     .eq("id", storeId)
     .maybeSingle();
@@ -103,6 +104,7 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ id: stri
     countryCode,
     currency: currencyForCountry(countryCode),
     sellerType: store.seller_type || "private",
+    traderKind: store.trader_kind === "individual" || store.trader_kind === "company" ? store.trader_kind : null,
     trader: {
       businessName: store.trader_business_name || "",
       businessAddress: store.trader_business_address || "",
@@ -142,10 +144,11 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
     }
 
     if (!accountId) {
+      const businessType = stripeBusinessTypeForSeller(store.seller_type, store.trader_kind);
       const account = await stripe.accounts.create({
         type: "express",
         country: countryCode,
-        business_type: store.seller_type === "trader" ? "company" : "individual",
+        ...(businessType ? { business_type: businessType } : {}),
         capabilities: {
           transfers: { requested: true },
           card_payments: { requested: true },

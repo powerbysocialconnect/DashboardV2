@@ -1,12 +1,19 @@
 "use client";
 
 import type { StallBusinessContact } from "@/lib/stalls/businessContact";
+import type { StallSellerChoice, StallSellerType, StallTraderKind } from "@/lib/stalls/sellerKind";
 
-export type StallSellerType = "private" | "trader";
+export type { StallSellerChoice, StallSellerType, StallTraderKind };
 
 export const EMPTY_BUSINESS_CONTACT: StallBusinessContact = { businessName: "", email: "", phone: "", address: "" };
 
-const FIELDS: Array<{
+const SELLER_OPTIONS: ReadonlyArray<readonly [StallSellerChoice, string, string]> = [
+  ["private", "Private seller", "Selling your own things"],
+  ["individual", "Individual seller", "Self-employed, selling as yourself (sole trader)"],
+  ["company", "Business", "Limited company or partnership"],
+];
+
+const COMPANY_FIELDS: Array<{
   key: keyof StallBusinessContact;
   label: string;
   type: string;
@@ -18,48 +25,68 @@ const FIELDS: Array<{
   { key: "phone", label: "Business phone (optional)", type: "tel", required: false, autoComplete: "tel" },
 ];
 
-/** Private or Business seller, with the contact details the law asks business sellers to show. */
+const INDIVIDUAL_FIELDS: Array<{
+  key: keyof StallBusinessContact;
+  label: string;
+  type: string;
+  required: boolean;
+  autoComplete: string;
+}> = [
+  { key: "businessName", label: "Your name or trading name", type: "text", required: true, autoComplete: "name" },
+  { key: "email", label: "Email", type: "email", required: true, autoComplete: "email" },
+  { key: "phone", label: "Phone (optional)", type: "tel", required: false, autoComplete: "tel" },
+];
+
+/**
+ * Private seller, Individual seller (sole trader), or Business (limited company or partnership),
+ * with the contact details the law asks business sellers to show on their stall.
+ */
 export function StallSellerTypeFields({
-  sellerType,
+  sellerChoice,
   contact,
-  onSellerType,
+  onSellerChoice,
   onContact,
 }: {
-  sellerType: StallSellerType;
+  sellerChoice: StallSellerChoice | null;
   contact: StallBusinessContact;
-  onSellerType: (type: StallSellerType) => void;
+  onSellerChoice: (choice: StallSellerChoice) => void;
   onContact: (contact: StallBusinessContact) => void;
 }) {
+  const isIndividual = sellerChoice === "individual";
+  const showContact = sellerChoice === "individual" || sellerChoice === "company" || sellerChoice === null;
+  const fields = isIndividual ? INDIVIDUAL_FIELDS : COMPANY_FIELDS;
+
   return (
     <section className="pc-sd-card">
       <h2>Who is selling?</h2>
       <p className="pc-sd-hint">
-        Business sellers must show a &ldquo;Business seller&rdquo; badge and contact details on their stall.
+        Individual sellers and businesses must show a &ldquo;Business seller&rdquo; badge and contact details on their
+        stall.
       </p>
-      <div className="pc-sd-group" role="radiogroup" aria-label="Seller type">
-        {(
-          [
-            ["private", "Private seller", "Selling your own things"],
-            ["trader", "Business seller", "Buying or making things to sell"],
-          ] as const
-        ).map(([value, label, help]) => (
-          <label key={value} className={`pc-sd-option${sellerType === value ? " is-selected" : ""}`}>
+      <div className="pc-sd-group" role="radiogroup" aria-label="Who is selling?">
+        {SELLER_OPTIONS.map(([value, label, help]) => (
+          <label key={value} className={`pc-sd-option${sellerChoice === value ? " is-selected" : ""}`}>
             <span>
               {label}
               <small>{help}</small>
             </span>
             <input
               type="radio"
-              name="stall-seller-type"
-              checked={sellerType === value}
-              onChange={() => onSellerType(value)}
+              name="stall-seller-choice"
+              checked={sellerChoice === value}
+              onChange={() => onSellerChoice(value)}
             />
           </label>
         ))}
       </div>
-      {sellerType === "trader" ? (
+      {sellerChoice === null ? (
+        <p className="pc-sd-hint" role="alert">
+          Choose whether you are an individual seller or a business before saving.
+        </p>
+      ) : null}
+      {showContact ? (
         <div className="pc-sd-group">
-          {FIELDS.map((field) => (
+          {fields.map((field) => (
             <label key={field.key} className="pc-sd-field">
               <span>{field.label}</span>
               <input
@@ -72,7 +99,7 @@ export function StallSellerTypeFields({
             </label>
           ))}
           <label className="pc-sd-field">
-            <span>Business address</span>
+            <span>{isIndividual ? "Address" : "Business address"}</span>
             <textarea
               required
               autoComplete="street-address"

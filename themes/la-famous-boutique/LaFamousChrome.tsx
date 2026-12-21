@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useStall } from "@/components/themes/stall-kit/StallContext";
 import { StallReportSheet } from "@/components/themes/stall-kit/StallReportSheet";
+import { StallQRCode, downloadStallQR } from "@/components/themes/stall-kit/StallQRCode";
 import { SAMPLE_SOCIAL_SVGS } from "@/components/themes/stall-kit/sampleSocials";
 import type { StallCategoryNode } from "@/lib/stalls/categories";
 import { LA_FAMOUS_PRESET } from "./definition";
@@ -528,15 +529,27 @@ export function LaFamousFooter({
   stallName,
   reportLabel,
   productId,
+  showShare = true,
+  shareLabel = "Share this stall",
+  shareCopyLabel = "Copy link",
+  shareDownloadLabel = "Download QR",
 }: {
   logoDark: string;
   stallName: string;
   reportLabel?: string;
   productId?: string;
+  showShare?: boolean;
+  shareLabel?: string;
+  shareCopyLabel?: string;
+  shareDownloadLabel?: string;
 }) {
-  const { isPreview, hideBranding, reportLabel: ctxReportLabel } = useStall();
+  const { isPreview, hideBranding, reportLabel: ctxReportLabel, stall } = useStall();
   const [reportOpen, setReportOpen] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
   const label = reportLabel || ctxReportLabel || "Report stall";
+  const shareLink = stall?.subdomain
+    ? `https://${stall.subdomain}.pixeocommerce.com`
+    : "https://lafamousboutique.pixeocommerce.com";
   return (
     <footer
       className="lfb-ft"
@@ -544,9 +557,41 @@ export function LaFamousFooter({
       data-editor-section={isPreview ? "footer" : undefined}
     >
       <div className="lfb-ft-in">
-        <a href="#top" className="lfb-logo lfb-ft-logo" aria-label={stallName}>
-          <img src={logoDark} alt={stallName} />
-        </a>
+        <div className="lfb-ft-top">
+          <a href="#top" className="lfb-logo lfb-ft-logo" aria-label={stallName}>
+            <img src={logoDark} alt={stallName} />
+          </a>
+          {showShare ? (
+            <div className="lfb-ft-share">
+              <div className="lfb-ft-qr">
+                <StallQRCode url={shareLink} alt={`QR code for ${stallName}`} />
+              </div>
+              <div className="lfb-ft-share-copy">
+                <p className="lfb-ft-share-h">{shareLabel}</p>
+                <div className="lfb-ft-share-links">
+                  <button
+                    type="button"
+                    className="lfb-ft-link"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(shareLink).catch(() => {});
+                      setCopiedLink(true);
+                      window.setTimeout(() => setCopiedLink(false), 2000);
+                    }}
+                  >
+                    {copiedLink ? "Copied" : shareCopyLabel}
+                  </button>
+                  <button
+                    type="button"
+                    className="lfb-ft-link"
+                    onClick={() => downloadStallQR(shareLink, `${stall?.subdomain || "stall"}-qr.png`)}
+                  >
+                    {shareDownloadLabel}
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : null}
+        </div>
         <div className="lfb-ft-legal lfb-ft-bottom">
           <p>
             &copy; {new Date().getFullYear()} {stallName}

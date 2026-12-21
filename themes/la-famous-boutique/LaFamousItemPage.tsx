@@ -8,9 +8,11 @@ import { formatStallMoney, poundsToPence } from "@/lib/stalls/pricing";
 import { DEMO_STALL_NOTE, useStall } from "@/components/themes/stall-kit/StallContext";
 import { StallContactSheet, type ContactMode } from "@/components/themes/stall-kit/StallContactSheet";
 import { StallSaleBadge } from "@/components/themes/stall-kit/StallParts";
+import type { StallItemReview } from "@/components/themes/stall-kit/StallItemPage";
 import type { SectionRecord } from "@/components/themes/stall-kit/StallHome";
 import { LFB_SAMPLE_PRODUCTS } from "./definition";
 import { LaFamousFooter, LaFamousHeader } from "./LaFamousChrome";
+import { LaFamousItemReviews } from "./LaFamousItemReviews";
 import { LfbIcon } from "./icons";
 
 const BASE = "/themes/la-famous-boutique";
@@ -32,6 +34,7 @@ export interface LaFamousItemPageProps {
   itemHref: (item: StallItemData) => string;
   cartHref: string;
   acceptedOffer?: { pricePence: number; expiresAt: string; token: string } | null;
+  reviews?: StallItemReview[];
 }
 
 export function LaFamousItemPage({
@@ -43,6 +46,7 @@ export function LaFamousItemPage({
   sec,
   cartHref,
   acceptedOffer = null,
+  reviews,
 }: LaFamousItemPageProps) {
   const { stall, name, cart, homeHref, isPreview, isDemo } = useStall();
   const currency = normalizeStallCurrency(stall?.currency);
@@ -369,6 +373,8 @@ export function LaFamousItemPage({
             </div>
           </div>
         </div>
+
+        <LaFamousItemReviews productId={item.id} initialReviews={reviews} />
 
         {similarItems.length > 0 ? (
           <section

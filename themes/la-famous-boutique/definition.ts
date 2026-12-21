@@ -520,6 +520,15 @@ if (laFamousTheme.editableSections) {
       ],
     },
   ];
+  const footerSec = laFamousTheme.editableSections.find((s) => s.id === "footer");
+  if (footerSec) {
+    footerSec.fields.push(
+      { key: "showShare", label: "Show Share QR in footer", type: "boolean", defaultValue: true },
+      { key: "shareLabel", label: "Share heading", type: "text", defaultValue: "Share this stall" },
+      { key: "shareCopyLabel", label: "Copy link label", type: "text", defaultValue: "Copy link" },
+      { key: "shareDownloadLabel", label: "Download QR label", type: "text", defaultValue: "Download QR" }
+    );
+  }
   const footerIdx = laFamousTheme.editableSections.findIndex((s) => s.id === "footer");
   if (footerIdx >= 0) {
     laFamousTheme.editableSections.splice(footerIdx, 0, ...extraSections);

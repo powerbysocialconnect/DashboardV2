@@ -227,7 +227,10 @@ function LaFamousInner({ look, props }: { look: StallLook; props: ThemeLayoutPro
     );
   } else if (liveProduct) {
     const childProps = React.isValidElement(props.children)
-      ? (props.children.props as { acceptedOffer?: { pricePence: number; expiresAt: string; token: string } | null })
+      ? (props.children.props as {
+          acceptedOffer?: { pricePence: number; expiresAt: string; token: string } | null;
+          reviews?: import("@/components/themes/stall-kit/StallItemPage").StallItemReview[];
+        })
       : null;
     const similar = items
       .filter((i) => i.id !== liveProduct.id)
@@ -248,6 +251,7 @@ function LaFamousInner({ look, props }: { look: StallLook; props: ThemeLayoutPro
         itemHref={itemHref}
         cartHref={cartHref}
         acceptedOffer={childProps?.acceptedOffer ?? null}
+        reviews={childProps?.reviews}
       />
     );
   } else if (props.children) {

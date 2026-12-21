@@ -9,7 +9,6 @@ import { DEMO_STALL_NOTE, useStall } from "@/components/themes/stall-kit/StallCo
 import { StallContactSheet } from "@/components/themes/stall-kit/StallContactSheet";
 import { StallEmbed } from "@/components/themes/stall-kit/StallEmbed";
 import { StallSaleBadge } from "@/components/themes/stall-kit/StallParts";
-import { StallQRCode, downloadStallQR } from "@/components/themes/stall-kit/StallQRCode";
 import type { SectionRecord } from "@/components/themes/stall-kit/StallHome";
 import {
   LFB_SAMPLE_COLLECTIONS,
@@ -76,7 +75,7 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref, car
   const pinnedSec = sec("pinned_item");
   const embedSec = sec("media_embed");
   const shareSec = sec("share_stall");
-  const [copiedLink, setCopiedLink] = useState(false);
+  const footerSec = sec("footer");
 
   const logoLight = str(hdrSec.logo) || `${BASE}/logo/lafamous-editorial-serif-light.svg`;
   const logoDark = str(hdrSec.logoDark) || `${BASE}/logo/lafamous-editorial-serif-dark.svg`;
@@ -546,54 +545,16 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref, car
             />
           </section>
         ) : null}
-
-        {/* Share stall section with QR code */}
-        {shareSec.enabled !== false ? (() => {
-          const shareLink = stall?.subdomain
-            ? `https://${stall.subdomain}.pixeocommerce.com`
-            : "https://lafamousboutique.pixeocommerce.com";
-          const shareTitle = (str(shareSec.heading) || "Share {name}").replace("{name}", name);
-          return (
-            <section
-              className="lfb-sec lfb-share"
-              data-pc-section="share_stall"
-              data-editor-section={isPreview ? "share_stall" : undefined}
-            >
-              <div className="lfb-share-box">
-                <div className="lfb-share-qr">
-                  <StallQRCode url={shareLink} alt={`QR code for ${name}`} />
-                </div>
-                <div className="lfb-share-copy">
-                  <h2>{shareTitle}</h2>
-                  <p>{str(shareSec.caption) || "Scan to open this stall."}</p>
-                  <div className="lfb-share-btns">
-                    <button
-                      type="button"
-                      className="lfb-btn lfb-btn-line"
-                      onClick={() => {
-                        navigator.clipboard?.writeText(shareLink).catch(() => {});
-                        setCopiedLink(true);
-                        window.setTimeout(() => setCopiedLink(false), 2000);
-                      }}
-                    >
-                      {copiedLink ? "COPIED" : str(shareSec.copyLabel) || "COPY LINK"}
-                    </button>
-                    <button
-                      type="button"
-                      className="lfb-btn lfb-btn-line"
-                      onClick={() => downloadStallQR(shareLink, `${stall?.subdomain || "stall"}-qr.png`)}
-                    >
-                      {str(shareSec.downloadLabel) || "DOWNLOAD QR"}
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </section>
-          );
-        })() : null}
       </main>
 
-      <LaFamousFooter logoDark={logoDark} stallName={name} />
+      <LaFamousFooter
+        logoDark={logoDark}
+        stallName={name}
+        showShare={bool(footerSec.showShare, shareSec.enabled !== false)}
+        shareLabel={str(footerSec.shareLabel) || (str(shareSec.heading) || "Share this stall").replace("{name}", name)}
+        shareCopyLabel={str(footerSec.shareCopyLabel) || str(shareSec.copyLabel) || "Copy link"}
+        shareDownloadLabel={str(footerSec.shareDownloadLabel) || str(shareSec.downloadLabel) || "Download QR"}
+      />
 
       <LaFamousQuickShop item={quickItem} sizeGuideText={sizeGuideText} onClose={() => setQuickItem(null)} />
       <StallContactSheet mode={messaging ? "message" : null} onClose={() => setMessaging(false)} />

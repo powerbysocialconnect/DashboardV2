@@ -170,7 +170,7 @@ export async function createThemeCheckout(
   assertSellable(store);
   const code = input.themeCode.toLowerCase().trim();
   const offer = input.catalog[code];
-  if (!offer) throw new StallBillingError("We do not sell that theme.", 404, "UNKNOWN_THEME");
+  if (!offer || offer.kind === "custom") throw new StallBillingError("We do not sell that theme.", 404, "UNKNOWN_THEME");
   if (offer.kind === "pro_only") {
     throw new StallBillingError("This theme is only on Stall Pro. It cannot be bought on its own.", 409, "PRO_ONLY");
   }

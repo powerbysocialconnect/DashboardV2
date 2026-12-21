@@ -7,6 +7,7 @@
  */
 import { getAllThemes, getThemeByCode } from "@/lib/themes/registry";
 import { getThemeLane } from "@/lib/billing/plans";
+import { isCustomStallTheme } from "@/lib/stalls/themeShop";
 import type { ThemeDefinition } from "@/lib/themes/types";
 
 export const DEMO_DEFAULT_THEME = "kicks-vault";
@@ -42,7 +43,11 @@ export function stallThemeTier(def: Pick<ThemeDefinition, "minPlan" | "pricePenc
 const TIER_ORDER: Record<DemoTier, number> = { Free: 0, Plus: 1, Pro: 2 };
 
 export function isDemoStallTheme(def: ThemeDefinition | undefined | null): def is ThemeDefinition {
-  return Boolean(def) && getThemeLane(def!.code, def!.websiteOnly, def!.stallOnly) === "stall";
+  return (
+    Boolean(def) &&
+    !isCustomStallTheme(def!.code) &&
+    getThemeLane(def!.code, def!.websiteOnly, def!.stallOnly) === "stall"
+  );
 }
 
 /** Every registered Stall theme, the default first, then Free, Plus and Pro, then by name. */

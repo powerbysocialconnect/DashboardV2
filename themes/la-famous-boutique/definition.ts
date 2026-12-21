@@ -1,0 +1,518 @@
+import {
+  createStallThemeDefinition,
+  type StallThemePresetOptions,
+} from "@/components/themes/stall-kit/StallThemeDefinition";
+
+const BASE = "/themes/la-famous-boutique";
+
+export interface LfbSampleProduct {
+  id: string;
+  title: string;
+  shortTitle?: string;
+  category: string;
+  price: number;
+  image: string;
+  gallery?: string[];
+  colours: Array<{ name: string; hex: string }>;
+  sizes: string[];
+  soldOutSizes?: string[];
+  isNew?: boolean;
+  details: string;
+  care: string;
+}
+
+export const LFB_SAMPLE_PRODUCTS: LfbSampleProduct[] = [
+  {
+    id: "amara",
+    title: "Amara Ruched Mini Dress",
+    category: "Dresses",
+    price: 56,
+    image: `${BASE}/img/new-arrivals/product-1.jpg`,
+    colours: [{ name: "Burgundy", hex: "#4E1424" }],
+    sizes: ["XS", "S", "M", "L", "XL"],
+    isNew: true,
+    details: "Long-sleeved mini dress with ruching along one side.",
+    care: "Sample care note: the stall owner adds the fabric and washing details here.",
+  },
+  {
+    id: "sloane",
+    title: "Sloane Tailored Set",
+    category: "Sets",
+    price: 68,
+    image: `${BASE}/img/new-arrivals/product-2.jpg`,
+    colours: [{ name: "Chocolate", hex: "#3B2520" }],
+    sizes: ["XS", "S", "M", "L", "XL"],
+    isNew: true,
+    details: "Tailored waistcoat with matching high-waisted trousers.",
+    care: "Sample care note: the stall owner adds the fabric and washing details here.",
+  },
+  {
+    id: "celine",
+    title: "Celine Satin Maxi Dress",
+    category: "Dresses",
+    price: 62,
+    image: `${BASE}/img/new-arrivals/product-3.jpg`,
+    colours: [{ name: "Buttercream", hex: "#EFDFAE" }],
+    sizes: ["XS", "S", "M", "L", "XL"],
+    soldOutSizes: ["M"],
+    isNew: true,
+    details: "Satin maxi dress with a cowl neckline and thin straps.",
+    care: "Sample care note: the stall owner adds the fabric and washing details here.",
+  },
+  {
+    id: "margot",
+    title: "Margot Halter Mini Dress",
+    category: "Dresses",
+    price: 48,
+    image: `${BASE}/img/new-arrivals/product-4.jpg`,
+    colours: [{ name: "Black", hex: "#191717" }],
+    sizes: ["XS", "S", "M", "L", "XL"],
+    isNew: true,
+    details: "Halter-neck mini dress with a loose A-line shape.",
+    care: "Sample care note: the stall owner adds the fabric and washing details here.",
+  },
+  {
+    id: "mila",
+    title: "Mila Metallic Top",
+    category: "Tops",
+    price: 34,
+    image: `${BASE}/img/shop-the-hype/product-1.jpg`,
+    colours: [{ name: "Silver", hex: "#B9B7BB" }],
+    sizes: ["XS", "S", "M", "L", "XL"],
+    details: "One-shoulder metallic top with a gathered front.",
+    care: "Sample care note: the stall owner adds the fabric and washing details here.",
+  },
+  {
+    id: "vera",
+    title: "Vera Blazer Dress",
+    category: "Dresses",
+    price: 65,
+    image: `${BASE}/img/shop-the-hype/product-2.jpg`,
+    colours: [{ name: "Red", hex: "#A50D1E" }],
+    sizes: ["XS", "S", "M", "L", "XL"],
+    details: "Double-breasted blazer dress with structured shoulders.",
+    care: "Sample care note: the stall owner adds the fabric and washing details here.",
+  },
+  {
+    id: "lola",
+    title: "Lola Satin Skirt",
+    category: "Skirts",
+    price: 39,
+    image: `${BASE}/img/shop-the-hype/product-3.jpg`,
+    colours: [{ name: "Black", hex: "#191717" }],
+    sizes: ["XS", "S", "M", "L", "XL"],
+    details: "High-waisted satin skirt. The knitted top is not included.",
+    care: "Sample care note: the stall owner adds the fabric and washing details here.",
+  },
+  {
+    id: "valentina",
+    title: "Valentina Drape Mini",
+    category: "Dresses",
+    price: 54,
+    image: `${BASE}/img/shop-the-hype/product-4.jpg`,
+    colours: [{ name: "Pearl", hex: "#CFC6C2" }],
+    sizes: ["XS", "S", "M", "L", "XL"],
+    details: "One-shoulder mini dress with a draped waist.",
+    care: "Sample care note: the stall owner adds the fabric and washing details here.",
+  },
+  {
+    id: "sienna",
+    title: "Sienna Asymmetric Mini Dress",
+    shortTitle: "Sienna Asymmetric Mini",
+    category: "Dresses",
+    price: 58,
+    image: `${BASE}/img/product-page/sienna-front.jpg`,
+    gallery: [
+      `${BASE}/img/product-page/sienna-front.jpg`,
+      `${BASE}/img/product-page/sienna-back.jpg`,
+      `${BASE}/img/product-page/sienna-fabric.jpg`,
+      `${BASE}/img/product-page/sienna-profile.jpg`,
+    ],
+    colours: [
+      { name: "Oxblood", hex: "#681B29" },
+      { name: "Black", hex: "#191717" },
+      { name: "Caramel", hex: "#865B46" },
+    ],
+    sizes: ["XS", "S", "M", "L", "XL", "1X", "2X", "3X"],
+    isNew: true,
+    details: "Long-sleeved mini dress with an asymmetric neckline and a gathered, close-fitting shape.",
+    care: "Sample care note: the stall owner adds the fabric and washing details here.",
+  },
+  {
+    id: "noir",
+    title: "Noir Drape Mini Dress",
+    category: "Dresses",
+    price: 49.95,
+    image: `${BASE}/img/shop-the-look/noir-quick-shop.jpg`,
+    colours: [{ name: "Black", hex: "#191717" }],
+    sizes: ["XS", "S", "M", "L", "XL"],
+    details: "One-shoulder mini dress with a draped side panel.",
+    care: "Sample care note: the stall owner adds the fabric and washing details here.",
+  },
+  {
+    id: "ruby",
+    title: "Ruby Satin Slip Dress",
+    category: "Dresses",
+    price: 59,
+    image: `${BASE}/img/shop-the-look/look-2.jpg`,
+    colours: [{ name: "Ruby", hex: "#8E1420" }],
+    sizes: ["XS", "S", "M", "L", "XL"],
+    details: "Satin slip dress with a cowl neckline and thin straps.",
+    care: "Sample care note: the stall owner adds the fabric and washing details here.",
+  },
+  {
+    id: "maren",
+    title: "Maren High-Neck Maxi",
+    category: "Dresses",
+    price: 64,
+    image: `${BASE}/img/shop-the-look/look-3.jpg`,
+    colours: [{ name: "Cocoa", hex: "#4F2A22" }],
+    sizes: ["XS", "S", "M", "L", "XL"],
+    details: "Sleeveless maxi dress with a high neck and a gathered waist.",
+    care: "Sample care note: the stall owner adds the fabric and washing details here.",
+  },
+  {
+    id: "gala",
+    title: "Gala Beaded Mini Dress",
+    category: "Dresses",
+    price: 72,
+    image: `${BASE}/img/shop-the-look/look-4.jpg`,
+    colours: [{ name: "Champagne", hex: "#C9AC83" }],
+    sizes: ["XS", "S", "M", "L", "XL"],
+    details: "Beaded mini dress with thin straps and a draped skirt.",
+    care: "Sample care note: the stall owner adds the fabric and washing details here.",
+  },
+];
+
+export const LFB_SAMPLE_COLLECTIONS = [
+  { image: `${BASE}/img/collections/edit-1.jpg`, label: "Evening Edit", link: "#lfb-arrivals" },
+  { image: `${BASE}/img/collections/edit-2.jpg`, label: "Weekend Co-ords", link: "#lfb-hype" },
+  { image: `${BASE}/img/collections/edit-3.jpg`, label: "Winter Layers", link: "#lfb-arrivals" },
+  { image: `${BASE}/img/collections/edit-4.jpg`, label: "Party Season", link: "#lfb-looks" },
+];
+
+export const LFB_SAMPLE_LOOKS = [
+  { image: `${BASE}/img/shop-the-look/look-1.jpg`, alt: "Black one-shoulder draped mini dress on a city street", productId: "noir" },
+  { image: `${BASE}/img/shop-the-look/look-2.jpg`, alt: "Red satin slip dress in a velvet booth", productId: "ruby" },
+  { image: `${BASE}/img/shop-the-look/look-3.jpg`, alt: "Brown high-neck maxi dress outside a restaurant", productId: "maren" },
+  { image: `${BASE}/img/shop-the-look/look-4.jpg`, alt: "Beaded champagne mini dress on a balcony at night", productId: "gala" },
+];
+
+export const LA_FAMOUS_PRESET: StallThemePresetOptions = {
+  code: "la-famous-boutique",
+  name: "La Famous Boutique",
+  description:
+    "Custom editorial boutique stall theme with Editorial Serif logo, crisp white, noir ink and red accents, Instrument Serif promo banner, square Noir buttons, burgundy size selector, quick shop, and real stall bag.",
+  minPlan: "Stall Basic",
+  freeOnPlans: ["stall-basic", "stall-plus", "stall-pro"],
+  look: {
+    headingFont: "Georgia",
+    bodyFont: "Arial",
+    headingStyle: "normal",
+    headingWeight: "400",
+    buttonStyle: "square",
+    cardStyle: "square",
+    iconSet: "signal",
+    pageBackground: "none",
+    pattern: "dots",
+    status: { openBg: "#F5F5F5", openText: "#0E0E0E", closedBg: "#EDEDED", closedText: "#565656" },
+  },
+  colorPresets: [
+    {
+      name: "La Famous Noir",
+      background: "#FFFFFF",
+      surface: "#F5F5F5",
+      text: "#0E0E0E",
+      muted: "#565656",
+      accent: "#DC2626",
+      accentText: "#FFFFFF",
+      border: "#DADADA",
+      details: {
+        base: "#FFFFFF",
+        cardBg: "#FFFFFF",
+        bannerBg: "#0E0E0E",
+        bannerText: "#FFFFFF",
+        heroPink: "#E7E6E8",
+        heroLilac: "#F5F5F5",
+        heroSill: "#A5A5A8",
+        featureBg: "#F5F5F5",
+        tintBg: "#F5F5F5",
+        shareBg: "#FFFFFF",
+        shareText: "#0E0E0E",
+        footerBg: "#0E0E0E",
+        footerText: "#E7E7E7",
+        soldBg: "#0E0E0E",
+        soldText: "#FFFFFF",
+        stockBg: "#F5F5F5",
+        stockText: "#0E0E0E",
+        btnBg: "#151518",
+        btnText: "#FFFFFF",
+        btnLine: "#151518",
+        btn2Bg: "#FFFFFF",
+        btn2Text: "#151518",
+        btn2Line: "#A5A5A8",
+      },
+    },
+  ],
+  sample: {
+    stallName: "La Famous Boutique",
+    heroTitle: "After hours",
+    heroSubtitle: "Satin, draping and late-night plans.",
+    bannerImage: `${BASE}/img/homepage/hero-desktop.jpg`,
+    bannerFocus: "center",
+    avatarImage: `${BASE}/logo/lafamous-editorial-serif-light.svg`,
+    location: "London, UK",
+    bio: "Dresses, sets and evening looks.",
+    socialShape: "square",
+    socials: [{ slug: "instagram", label: "Instagram", handle: "@lafamousboutique", bgColor: "#FFFFFF", fgColor: "#0E0E0E" }],
+    pinnedTitle: "Sienna Asymmetric Mini Dress",
+    pinnedMeta: "Oxblood · Size S",
+    pinnedPrice: 58,
+    pinnedImage: `${BASE}/img/product-page/sienna-front.jpg`,
+    pinnedPostage: 3.95,
+    pinnedPostageService: "UK Standard",
+    pinnedCategory: "Dresses",
+    pinnedDescription: "Long-sleeved mini dress with an asymmetric neckline and a gathered, close-fitting shape.",
+    pinnedSize: "S",
+    pinnedCondition: "New",
+    pinnedFacts: [
+      { label: "Size", value: "S" },
+      { label: "Colour", value: "Oxblood" },
+    ],
+    shippingServices: [
+      { id: "std-uk", carrierName: "Royal Mail", serviceName: "UK Standard", speed: "Standard", tracked: true, priceMinor: 395, days: "2–4 working days" },
+    ],
+    pinnedGallery: [
+      `${BASE}/img/product-page/sienna-front.jpg`,
+      `${BASE}/img/product-page/sienna-back.jpg`,
+      `${BASE}/img/product-page/sienna-fabric.jpg`,
+      `${BASE}/img/product-page/sienna-profile.jpg`,
+    ],
+    pinnedOneOfOne: false,
+    pinnedDigital: false,
+    embedEnabled: false,
+    embedUrl: "",
+    embedProviderLabel: "",
+    embedTitle: "",
+    embedArtist: "",
+    embedCover: "",
+    catalogHeading: "New Arrivals",
+    categories: ["Dresses", "Sets", "Tops", "Outerwear", "Accessories"],
+    items: LFB_SAMPLE_PRODUCTS.slice(0, 4).map((p) => ({
+      id: p.id,
+      title: p.title,
+      price: p.price,
+      postage: 3.95,
+      category: p.category,
+      image: p.image,
+      sold: false,
+      size: "S",
+      condition: "New",
+    })),
+    cartItems: [
+      {
+        id: "sienna",
+        name: "Sienna Asymmetric Mini Dress",
+        price: 58,
+        postage: 3.95,
+        image: `${BASE}/img/product-page/sienna-profile.jpg`,
+        meta: "Oxblood / Size S",
+      },
+    ],
+    shareUrl: "lafamousboutique.pixeocommerce.com",
+    qrImage: "",
+  },
+};
+
+const laFamousTheme = createStallThemeDefinition(LA_FAMOUS_PRESET);
+
+const gridToken = laFamousTheme.editableTokens?.find((t) => t.key === "gridColumns");
+if (gridToken) gridToken.defaultValue = "4";
+const cornersToken = laFamousTheme.editableTokens?.find((t) => t.key === "corners");
+if (cornersToken) cornersToken.defaultValue = "none";
+
+// Add editable La Famous Boutique token defaults
+if (laFamousTheme.editableTokens) {
+  laFamousTheme.editableTokens.push(
+    { key: "la-famous-boutique_pickedColor", label: "Selected size box", type: "color", defaultValue: "#641F30" },
+    { key: "la-famous-boutique_campaignColor", label: "Campaign red", type: "color", defaultValue: "#E11D2E" },
+    { key: "la-famous-boutique_bannerKickerColor", label: "Promo banner kicker red", type: "color", defaultValue: "#C91D31" }
+  );
+}
+
+const announcementSec = laFamousTheme.editableSections?.find((s) => s.id === "announcement_bar");
+if (announcementSec) {
+  announcementSec.defaultEnabled = true;
+  announcementSec.supportsToggle = true;
+  for (const f of announcementSec.fields) {
+    if (f.key === "text") {
+      f.defaultValue = "FREE UK DELIVERY ON ORDERS OVER £75";
+      f.liveValue = "";
+      f.isDemo = true;
+    }
+  }
+  announcementSec.fields.push({ key: "link", label: "Announcement link", type: "url", defaultValue: "" });
+}
+
+const headerSec = laFamousTheme.editableSections?.find((s) => s.id === "header");
+if (headerSec) {
+  headerSec.fields.push(
+    { key: "logoDark", label: "Footer logo (light on dark)", type: "image", defaultValue: `${BASE}/logo/lafamous-editorial-serif-dark.svg` },
+    { key: "tabLabel", label: "Header tab label", type: "text", defaultValue: "WOMEN", liveValue: "WOMEN" },
+    { key: "searchPlaceholder", label: "Search placeholder", type: "text", defaultValue: "Search dresses, sets and more" },
+    { key: "showPromoAd", label: "Show Dresses menu promo card", type: "boolean", defaultValue: true },
+    { key: "promoImageUrl", label: "Menu promo image", type: "image", defaultValue: `${BASE}/img/navigation/dresses-promo.jpg` },
+    { key: "promoHeading", label: "Menu promo heading", type: "text", defaultValue: "The Occasion Edit" },
+    { key: "promoLabel", label: "Menu promo link label", type: "text", defaultValue: "Shop Dresses" },
+    { key: "promoLink", label: "Menu promo link", type: "url", defaultValue: "#lfb-arrivals" },
+    { key: "promoAlt", label: "Menu promo image description", type: "text", defaultValue: "Champagne satin dress on a rose backdrop" }
+  );
+}
+
+const profileSec = laFamousTheme.editableSections?.find((s) => s.id === "profile");
+if (profileSec) {
+  profileSec.label = "Hero & strip";
+  profileSec.fields.push(
+    { key: "heroPhoneImage", label: "Hero phone image (390)", type: "image", defaultValue: `${BASE}/img/homepage/hero-mobile.jpg` },
+    { key: "heroAlt", label: "Hero image description", type: "text", defaultValue: "Model in an off-the-shoulder burgundy dress beside a stone arch" },
+    { key: "heroEyebrow", label: "Hero eyebrow", type: "text", defaultValue: "THE EVENING COLLECTION" },
+    { key: "heroCta", label: "Hero button label", type: "text", defaultValue: "Shop the Evening Edit" },
+    { key: "heroCtaLink", label: "Hero button link", type: "url", defaultValue: "#lfb-arrivals" },
+    { key: "stripEnabled", label: "Show strip under hero", type: "boolean", defaultValue: true },
+    { key: "stripText", label: "Strip text", type: "text", defaultValue: "DRESS FOR THE OCCASION" },
+    { key: "stripCta", label: "Strip link label", type: "text", defaultValue: "EXPLORE DRESSES" },
+    { key: "stripCtaLink", label: "Strip link", type: "url", defaultValue: "#lfb-arrivals" }
+  );
+}
+
+const catalogSec = laFamousTheme.editableSections?.find((s) => s.id === "catalog");
+if (catalogSec) {
+  catalogSec.label = "New Arrivals";
+  for (const f of catalogSec.fields) {
+    if (f.key === "heading") {
+      f.defaultValue = "New Arrivals";
+      f.liveValue = "New Arrivals";
+    }
+  }
+  catalogSec.fields.push(
+    { key: "count", label: "Items shown (4, 8 or 12)", type: "text", defaultValue: "4" },
+    { key: "linkLabel", label: "View all label", type: "text", defaultValue: "VIEW ALL" },
+    { key: "linkUrl", label: "View all link", type: "url", defaultValue: "#lfb-arrivals" },
+    { key: "newTagLabel", label: "Product NEW tag label", type: "text", defaultValue: "NEW" },
+    { key: "sizeGuideText", label: "Size guide text (leave blank to hide link)", type: "text", defaultValue: "" }
+  );
+}
+
+if (laFamousTheme.editableSections) {
+  const extraSections = [
+    {
+      id: "promo_banner",
+      type: "lfb_promo_banner",
+      zone: "page" as const,
+      pages: ["home" as const],
+      label: "Promo banner (MAKE AN ENTRANCE.)",
+      helpTip: { text: "Full-width campaign banner directly below New Arrivals." },
+      supportsToggle: true,
+      defaultEnabled: true,
+      reorderable: false,
+      fields: [
+        { key: "image", label: "Desktop image (1440)", type: "image" as const, defaultValue: `${BASE}/img/promo-banner/make-an-entrance-1440.webp` },
+        { key: "phoneImage", label: "Phone image (390)", type: "image" as const, defaultValue: `${BASE}/img/promo-banner/make-an-entrance-390.webp` },
+        { key: "alt", label: "Image description", type: "text" as const, defaultValue: "Four models in black and charcoal playsuits on a grey studio backdrop" },
+        { key: "kicker", label: "Kicker", type: "text" as const, defaultValue: "The going-out edit" },
+        { key: "headline", label: "Headline line 1", type: "text" as const, defaultValue: "MAKE AN" },
+        { key: "headlineItalic", label: "Headline line 2 (italic)", type: "text" as const, defaultValue: "ENTRANCE." },
+        { key: "body", label: "Body line", type: "text" as const, defaultValue: "Statement fits for wherever the night goes." },
+        { key: "cta", label: "Button label", type: "text" as const, defaultValue: "Shop the edit" },
+        { key: "ctaLink", label: "Button link", type: "url" as const, defaultValue: "#lfb-hype" },
+      ],
+    },
+    {
+      id: "hype_row",
+      type: "lfb_hype_row",
+      zone: "page" as const,
+      pages: ["home" as const],
+      label: "Shop the Hype",
+      helpTip: { text: "Row of 4 featured items picked and ordered by the owner." },
+      supportsToggle: true,
+      defaultEnabled: true,
+      reorderable: false,
+      fields: [
+        { key: "heading", label: "Heading", type: "text" as const, defaultValue: "Shop the Hype" },
+        { key: "productIds", label: "Item IDs (comma separated, up to 4)", type: "text" as const, defaultValue: "mila,vera,lola,valentina" },
+      ],
+    },
+    {
+      id: "collections_edit",
+      type: "lfb_collections_edit",
+      zone: "page" as const,
+      pages: ["home" as const],
+      label: "The collection edit",
+      helpTip: { text: "4 collection tiles across on desktop, 2x2 on phone." },
+      supportsToggle: true,
+      defaultEnabled: true,
+      reorderable: false,
+      fields: [
+        { key: "heading", label: "Heading", type: "text" as const, defaultValue: "The collection edit" },
+        { key: "tile1Label", label: "Tile 1 label", type: "text" as const, defaultValue: "Evening Edit" },
+        { key: "tile1Image", label: "Tile 1 image", type: "image" as const, defaultValue: `${BASE}/img/collections/edit-1.jpg` },
+        { key: "tile1Link", label: "Tile 1 link", type: "url" as const, defaultValue: "#lfb-arrivals" },
+        { key: "tile2Label", label: "Tile 2 label", type: "text" as const, defaultValue: "Weekend Co-ords" },
+        { key: "tile2Image", label: "Tile 2 image", type: "image" as const, defaultValue: `${BASE}/img/collections/edit-2.jpg` },
+        { key: "tile2Link", label: "Tile 2 link", type: "url" as const, defaultValue: "#lfb-hype" },
+        { key: "tile3Label", label: "Tile 3 label", type: "text" as const, defaultValue: "Winter Layers" },
+        { key: "tile3Image", label: "Tile 3 image", type: "image" as const, defaultValue: `${BASE}/img/collections/edit-3.jpg` },
+        { key: "tile3Link", label: "Tile 3 link", type: "url" as const, defaultValue: "#lfb-arrivals" },
+        { key: "tile4Label", label: "Tile 4 label", type: "text" as const, defaultValue: "Party Season" },
+        { key: "tile4Image", label: "Tile 4 image", type: "image" as const, defaultValue: `${BASE}/img/collections/edit-4.jpg` },
+        { key: "tile4Link", label: "Tile 4 link", type: "url" as const, defaultValue: "#lfb-looks" },
+      ],
+    },
+    {
+      id: "irl_looks",
+      type: "lfb_irl_looks",
+      zone: "page" as const,
+      pages: ["home" as const],
+      label: "Spotted: IRL Looks",
+      helpTip: { text: "4 edge-to-edge portrait looks with quick-shop triggers." },
+      supportsToggle: true,
+      defaultEnabled: true,
+      reorderable: false,
+      fields: [
+        { key: "heading", label: "Heading", type: "text" as const, defaultValue: "Spotted: IRL Looks You Love" },
+        { key: "instagramLabel", label: "Instagram link label", type: "text" as const, defaultValue: "Follow us on Instagram @lafamousboutique" },
+        { key: "instagramUrl", label: "Instagram URL (blank hides link)", type: "url" as const, defaultValue: "" },
+        { key: "look1Image", label: "Look 1 image", type: "image" as const, defaultValue: `${BASE}/img/shop-the-look/look-1.jpg` },
+        { key: "look1Alt", label: "Look 1 description", type: "text" as const, defaultValue: "Black one-shoulder draped mini dress on a city street" },
+        { key: "look1ProductId", label: "Look 1 item ID", type: "text" as const, defaultValue: "noir" },
+        { key: "look2Image", label: "Look 2 image", type: "image" as const, defaultValue: `${BASE}/img/shop-the-look/look-2.jpg` },
+        { key: "look2Alt", label: "Look 2 description", type: "text" as const, defaultValue: "Red satin slip dress in a velvet booth" },
+        { key: "look2ProductId", label: "Look 2 item ID", type: "text" as const, defaultValue: "ruby" },
+        { key: "look3Image", label: "Look 3 image", type: "image" as const, defaultValue: `${BASE}/img/shop-the-look/look-3.jpg` },
+        { key: "look3Alt", label: "Look 3 description", type: "text" as const, defaultValue: "Brown high-neck maxi dress outside a restaurant" },
+        { key: "look3ProductId", label: "Look 3 item ID", type: "text" as const, defaultValue: "maren" },
+        { key: "look4Image", label: "Look 4 image", type: "image" as const, defaultValue: `${BASE}/img/shop-the-look/look-4.jpg` },
+        { key: "look4Alt", label: "Look 4 description", type: "text" as const, defaultValue: "Beaded champagne mini dress on a balcony at night" },
+        { key: "look4ProductId", label: "Look 4 item ID", type: "text" as const, defaultValue: "gala" },
+      ],
+    },
+  ];
+  const footerIdx = laFamousTheme.editableSections.findIndex((s) => s.id === "footer");
+  if (footerIdx >= 0) {
+    laFamousTheme.editableSections.splice(footerIdx, 0, ...extraSections);
+  } else {
+    laFamousTheme.editableSections.push(...extraSections);
+  }
+}
+
+const footerSec = laFamousTheme.editableSections?.find((s) => s.id === "footer");
+if (footerSec) {
+  footerSec.fields.push(
+    { key: "group1Heading", label: "Column 1 heading", type: "text", defaultValue: "HELP" },
+    { key: "group2Heading", label: "Column 2 heading", type: "text", defaultValue: "ABOUT" },
+    { key: "group3Heading", label: "Column 3 heading", type: "text", defaultValue: "EXPLORE" }
+  );
+}
+
+export const theme = laFamousTheme;
+export default laFamousTheme;

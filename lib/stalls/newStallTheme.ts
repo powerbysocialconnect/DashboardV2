@@ -12,6 +12,9 @@ export async function newStallThemeError(admin: SupabaseClient, themeCode: strin
   if (!catalog[themeCode.toLowerCase()]) return null;
   const access = resolveStallThemeAccess({ tier: "basic", themeCode, catalog, owned: new Set() });
   if (access.allowed) return null;
+  if (access.state === "unknown") {
+    return "That theme is not available.";
+  }
   return access.state === "pro_only"
     ? "That theme is only on Stall Pro. Start with a free theme and change it later."
     : "That theme has to be bought first. Start with a free theme and buy it in the theme shop.";

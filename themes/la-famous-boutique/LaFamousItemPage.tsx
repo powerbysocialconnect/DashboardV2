@@ -1,0 +1,365 @@
+"use client";
+
+import React, { useState } from "react";
+import type { StallItemData } from "@/lib/stalls/item";
+import { normalizeStallCurrency } from "@/lib/stalls/currencies";
+import { formatStallMoney, poundsToPence } from "@/lib/stalls/pricing";
+import { useStall } from "@/components/themes/stall-kit/StallContext";
+import type { SectionRecord } from "@/components/themes/stall-kit/StallHome";
+import { LA_FAMOUS_PRESET, LFB_SAMPLE_PRODUCTS } from "./definition";
+import { LaFamousFooter, LaFamousHeader } from "./LaFamousChrome";
+import { LfbIcon } from "./icons";
+
+const BASE = "/themes/la-famous-boutique";
+const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+
+export interface LaFamousItemPageProps {
+  item: StallItemData;
+  soldOutSizes?: string[];
+  colours?: Array<{ name: string; hex: string }>;
+  similarItems: Array<{
+    id: string;
+    title: string;
+    pricePounds: number;
+    image: string;
+    href: string;
+  }>;
+  sec: (id: string) => SectionRecord;
+  itemHref: (item: StallItemData) => string;
+}
+
+export function LaFamousItemPage({
+  item,
+  soldOutSizes = [],
+  colours = [],
+  similarItems,
+  sec,
+}: LaFamousItemPageProps) {
+  const { stall, name, cart, homeHref } = useStall();
+  const currency = normalizeStallCurrency(stall?.currency);
+  const bpEnabled = stall?.buyerProtection !== false;
+
+  const annSec = sec("announcement_bar");
+  const hdrSec = sec("header");
+  const catSec = sec("catalog");
+  const ftSec = sec("footer");
+
+  const photos = item.photos.length > 0 ? item.photos : [`${BASE}/img/product-page/sienna-front.jpg`];
+  const [photoIdx, setPhotoIdx] = useState(0);
+  const sizes = item.sizes.length > 0 ? item.sizes : ["XS", "S", "M", "L", "XL"];
+  const [selectedSize, setSelectedSize] = useState(sizes.includes("S") ? "S" : sizes[0] ?? "");
+  const [selectedColour, setSelectedColour] = useState(colours[0]?.name ?? "");
+  const [wished, setWished] = useState(false);
+  const [sizeError, setSizeError] = useState("");
+  const [openAcc, setOpenAcc] = useState<"details" | "delivery" | "care" | null>("details");
+  const soldOut = new Set(soldOutSizes);
+
+  const priceLabel = formatStallMoney(poundsToPence(item.pricePounds), currency);
+  const logoLight = str(hdrSec.logo) || `${BASE}/logo/lafamous-editorial-serif-light.svg`;
+  const logoDark = str(hdrSec.logoDark) || `${BASE}/logo/lafamous-editorial-serif-dark.svg`;
+  const sizeGuideText = str(catSec.sizeGuideText);
+
+  function addToBag() {
+    if (sizes.length > 0 && !selectedSize) {
+      setSizeError("Select a size");
+      return;
+    }
+    cart.add({
+      id: item.id,
+      name: item.title,
+      pricePounds: item.pricePounds,
+      postagePounds: item.postagePounds,
+      image: photos[0] ?? "",
+      meta: [selectedColour, selectedSize ? `Size ${selectedSize}` : ""].filter(Boolean).join(" / "),
+      quantity: 1,
+    });
+    cart.setOpen(true);
+  }
+
+  return (
+    <div id="top">
+      <LaFamousHeader
+        logoLight={logoLight}
+        announcementOn={annSec.enabled !== false}
+        announcementText={str(annSec.text)}
+        announcementLink={str(annSec.link)}
+        tabLabel={str(hdrSec.tabLabel) || "WOMEN"}
+        searchPlaceholder={str(hdrSec.searchPlaceholder) || "Search dresses, sets and more"}
+        categories={LA_FAMOUS_PRESET.sample.categories}
+        activeCategory={item.category || "Dresses"}
+        onSelectCategory={() => {
+          window.location.href = `${homeHref}#lfb-arrivals`;
+        }}
+        showPromoAd={hdrSec.showPromoAd !== false}
+        promoImageUrl={str(hdrSec.promoImageUrl) || `${BASE}/img/navigation/dresses-promo.jpg`}
+        promoHeading={str(hdrSec.promoHeading) || "The Occasion Edit"}
+        promoLabel={str(hdrSec.promoLabel) || "Shop Dresses"}
+        promoLink={str(hdrSec.promoLink) || "#lfb-arrivals"}
+        promoAlt={str(hdrSec.promoAlt) || "Champagne satin dress on a rose backdrop"}
+        searchHits={(q) =>
+          LFB_SAMPLE_PRODUCTS.filter((p) => p.title.toLowerCase().includes(q.toLowerCase())).map((p) => ({
+            id: p.id,
+            title: p.title,
+            priceLabel: formatStallMoney(poundsToPence(p.price), currency),
+            image: p.image,
+            href: homeHref,
+          }))
+        }
+        homeHref={homeHref}
+        stallName={name}
+      />
+
+      <main className="lfb-main" style={{ paddingBottom: 80 }}>
+        <nav className="lfb-crumb" aria-label="Breadcrumb">
+          <a href={homeHref}>Women</a>
+          <span> / </span>
+          <span>{item.category || "Dresses"}</span>
+          <span> / </span>
+          <span aria-current="page">{item.title}</span>
+        </nav>
+
+        <div className="lfb-pd">
+          <div className="lfb-gal">
+            {photos.length > 1 ? (
+              <div className="lfb-thumbs">
+                {photos.map((src, i) => (
+                  <button
+                    key={`${src}-${i}`}
+                    type="button"
+                    className="lfb-thumb"
+                    aria-current={i === photoIdx ? "true" : undefined}
+                    onClick={() => setPhotoIdx(i)}
+                  >
+                    <img src={src} alt={`${item.title} view ${i + 1}`} />
+                  </button>
+                ))}
+              </div>
+            ) : null}
+
+            <div className="lfb-stage">
+              <div className="lfb-track">
+                <img src={photos[photoIdx] ?? photos[0]} alt={item.title} />
+              </div>
+              <span className="lfb-tag">{str(catSec.newTagLabel) || "NEW"}</span>
+              {photos.length > 1 ? (
+                <>
+                  <button
+                    type="button"
+                    className="lfb-arr lfb-arr-l"
+                    aria-label="Previous photo"
+                    onClick={() => setPhotoIdx((v) => (v - 1 + photos.length) % photos.length)}
+                  >
+                    <LfbIcon name="arrow-left" />
+                  </button>
+                  <button
+                    type="button"
+                    className="lfb-arr lfb-arr-r"
+                    aria-label="Next photo"
+                    onClick={() => setPhotoIdx((v) => (v + 1) % photos.length)}
+                  >
+                    <LfbIcon name="arrow-right" />
+                  </button>
+                </>
+              ) : null}
+              <span className="lfb-pg">
+                {photoIdx + 1} / {photos.length}
+              </span>
+            </div>
+          </div>
+
+          <div className="lfb-buy">
+            <div className="lfb-buy-t">
+              <h1>{item.title}</h1>
+              <button
+                type="button"
+                className="lfb-ib"
+                aria-label="Share item"
+                onClick={() => navigator.clipboard?.writeText(window.location.href).catch(() => {})}
+              >
+                <LfbIcon name="share" />
+              </button>
+            </div>
+            <p className="lfb-buy-p">
+              {priceLabel}
+              {bpEnabled ? (
+                <span style={{ display: "block", marginTop: 4, font: "400 12px/16px Arial, sans-serif", color: "var(--lfb-text2)" }}>
+                  Buyer Protection available at checkout
+                </span>
+              ) : null}
+            </p>
+
+            {colours.length > 0 ? (
+              <div className="lfb-buy-c">
+                <p>Colour: {selectedColour}</p>
+                <div className="lfb-sws">
+                  {colours.map((c) => (
+                    <button
+                      key={c.name}
+                      type="button"
+                      className={`lfb-sw${selectedColour === c.name ? " is-on" : ""}`}
+                      aria-label={c.name}
+                      aria-pressed={selectedColour === c.name}
+                      onClick={() => setSelectedColour(c.name)}
+                    >
+                      <span style={{ background: c.hex }} />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+
+            <div className="lfb-size-h">
+              <p>Size{selectedSize ? `: ${selectedSize}` : ""}</p>
+              {sizeGuideText ? <span className="lfb-lk">{sizeGuideText}</span> : null}
+            </div>
+            <div className="lfb-sizes" style={{ "--n": Math.min(sizes.length, 8) } as React.CSSProperties}>
+              {sizes.map((s) => {
+                const isOut = soldOut.has(s);
+                const isOn = selectedSize === s;
+                return (
+                  <button
+                    key={s}
+                    type="button"
+                    disabled={isOut}
+                    aria-pressed={isOn}
+                    className={`lfb-size${isOn ? " is-on" : ""}${isOut ? " is-out" : ""}`}
+                    onClick={() => {
+                      setSelectedSize(s);
+                      setSizeError("");
+                    }}
+                  >
+                    {s}
+                  </button>
+                );
+              })}
+            </div>
+            {sizeError ? (
+              <p className="lfb-size-e" role="alert">
+                {sizeError}
+              </p>
+            ) : null}
+
+            <div className="lfb-buy-a">
+              <button type="button" className="lfb-btn" onClick={addToBag}>
+                ADD TO BAG
+              </button>
+              <button
+                type="button"
+                className="lfb-wr"
+                aria-pressed={wished}
+                aria-label={wished ? "Remove from saved" : "Save item"}
+                onClick={() => setWished((v) => !v)}
+              >
+                <LfbIcon name={wished ? "heart-full" : "heart"} />
+              </button>
+            </div>
+
+            <div className="lfb-infs">
+              <p>
+                <LfbIcon name="truck-delivery" />
+                <span>UK delivery options at checkout</span>
+              </p>
+              <p>
+                <LfbIcon name="package" />
+                <span>See delivery and returns information</span>
+              </p>
+            </div>
+
+            <div className="lfb-accs">
+              <div className="lfb-acc">
+                <button
+                  type="button"
+                  aria-expanded={openAcc === "details"}
+                  onClick={() => setOpenAcc(openAcc === "details" ? null : "details")}
+                >
+                  <span>Product Details</span>
+                  <LfbIcon name="chevron-down" />
+                </button>
+                {openAcc === "details" ? <p>{item.description || "Details added by the stall owner."}</p> : null}
+              </div>
+              <div className="lfb-acc">
+                <button
+                  type="button"
+                  aria-expanded={openAcc === "delivery"}
+                  onClick={() => setOpenAcc(openAcc === "delivery" ? null : "delivery")}
+                >
+                  <span>Delivery &amp; Returns</span>
+                  <LfbIcon name="chevron-down" />
+                </button>
+                {openAcc === "delivery" ? (
+                  <p>
+                    {bpEnabled
+                      ? "UK delivery options and Buyer Protection appear at checkout."
+                      : "UK delivery options and returns details appear at checkout."}
+                  </p>
+                ) : null}
+              </div>
+              <div className="lfb-acc">
+                <button
+                  type="button"
+                  aria-expanded={openAcc === "care"}
+                  onClick={() => setOpenAcc(openAcc === "care" ? null : "care")}
+                >
+                  <span>Fabric &amp; Care</span>
+                  <LfbIcon name="chevron-down" />
+                </button>
+                {openAcc === "care" ? <p>Sample care note: the stall owner adds fabric and washing details here.</p> : null}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {similarItems.length > 0 ? (
+          <section className="lfb-sec lfb-sim">
+            <div className="lfb-sec-h">
+              <h2>Shop Similar</h2>
+              <a href={`${homeHref}#lfb-arrivals`} className="lfb-lk">
+                VIEW {(item.category || "DRESSES").toUpperCase()}
+              </a>
+            </div>
+            <div className="lfb-cards lfb-rail">
+              {similarItems.map((s) => (
+                <article key={s.id} className="lfb-card">
+                  <div className="lfb-card-m">
+                    <a href={s.href}>
+                      <img src={s.image} alt={s.title} />
+                    </a>
+                  </div>
+                  <a href={s.href} className="lfb-card-t">
+                    {s.title}
+                  </a>
+                  <p className="lfb-card-p">{formatStallMoney(poundsToPence(s.pricePounds), currency)}</p>
+                </article>
+              ))}
+            </div>
+          </section>
+        ) : null}
+      </main>
+
+      <div className="lfb-pin">
+        <button type="button" className="lfb-btn" onClick={addToBag}>
+          ADD TO BAG &middot; {priceLabel}
+        </button>
+        <button
+          type="button"
+          className="lfb-wr"
+          aria-pressed={wished}
+          aria-label={wished ? "Remove from saved" : "Save item"}
+          onClick={() => setWished((v) => !v)}
+        >
+          <LfbIcon name={wished ? "heart-full" : "heart"} />
+        </button>
+      </div>
+
+      <LaFamousFooter
+        logoDark={logoDark}
+        stallName={name}
+        groups={[
+          { heading: str(ftSec.group1Heading) || "HELP", links: ["Contact", "Delivery", "Returns"] },
+          { heading: str(ftSec.group2Heading) || "ABOUT", links: ["Our story", "Instagram", "Size guide"] },
+          { heading: str(ftSec.group3Heading) || "EXPLORE", links: ["New In", "Dresses", "Occasion"] },
+        ]}
+      />
+    </div>
+  );
+}

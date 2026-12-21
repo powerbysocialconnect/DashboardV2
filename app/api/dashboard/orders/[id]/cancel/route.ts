@@ -2,6 +2,7 @@ import { NextRequest, NextResponse, after } from "next/server";
 import Stripe from "stripe";
 import { createServerSupabaseClient, createAdminClient } from "@/lib/supabase/server";
 import { processOrderCancel, type OrderRecordForAction } from "@/lib/commerce/refundHandler";
+import { blockingIssue } from "@/lib/issues/data";
 import { sendOrderCancelledEmail } from "@/lib/email/send";
 
 export async function POST(
@@ -34,6 +35,13 @@ export async function POST(
     if (error) throw error;
     if (!order) {
       return NextResponse.json({ error: "Order not found" }, { status: 404 });
+    }
+    const owner = (order as unknown as OrderRecordForAction).stores?.owner_id;
+    if (owner === user.id && (await blockingIssue(admin, order.id)) === "approved") {
+      return NextResponse.json(
+        { error: "A refund on this order is already being sent. Try again in a few minutes." },
+        { status: 409 }
+      );
     }
 
     const stripe = process.env.STRIPE_SECRET_KEY

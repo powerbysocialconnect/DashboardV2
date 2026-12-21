@@ -19,6 +19,7 @@ import { loadShippingSetup } from "@/lib/shipping/loadShippingConfig";
 import { recheckDeliveryZone } from "@/lib/shipping/deliveryRecheck";
 import { decodeModifiersMetadata } from "@/lib/commerce/modifiers";
 import { handleRefundEvent } from "@/lib/commerce/refund";
+import { isIssueRefund } from "@/lib/issues/refund";
 import { sendNewOrderEmails, sendOrderRefundedEmail } from "@/lib/email/send";
 import { setStorefrontReviewsEnabled } from "@/lib/billing/reviewsAddon";
 import { isReviewsAddonSubscriptionActive } from "@/lib/reviews/plan";
@@ -855,9 +856,11 @@ async function handleChargeRefunded(
   // Get the order total to determine partial vs full refund
   const { data: order } = await supabase
     .from("orders")
-    .select("total")
+    .select("total, issue_refunded_minor")
     .eq("id", resolved.orderId)
     .single();
+  // A refund from a refund request is recorded, and the buyer told, by the code that sent it.
+  if (order?.issue_refunded_minor && (await isIssueRefund(charge, event.account))) return;
 
   const refundedAmount = (charge.amount_refunded ?? 0) / 100;
   const orderTotal = order?.total ?? refundedAmount;

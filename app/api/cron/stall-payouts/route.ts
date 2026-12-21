@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { refundStallOrder, releaseStallOrderPayout } from "@/lib/stalls/money";
 import { releaseReservedOffer } from "@/lib/stalls/offers";
+import { closeExpiredRejections, runIssueJobs } from "@/lib/issues/maintenance";
 import { cronDeadline, drainQueue, isAuthorizedCronRequest, stockReconcileWindow } from "@/lib/stalls/cronRuns";
 import {
   AUTO_REFUND_FAILED_PREFIX,
@@ -26,6 +27,8 @@ const PAGE_SIZE = 50;
  * 2. Expires abandoned pending stall orders older than 2h and releases any reserved accepted offers.
  * 3. Retries the idempotent Stripe refund for orders frozen with 'auto-refund failed'.
  * 4. Reconciles recent paid+held stall orders whose stock_decremented marker was not written after a crash.
+ * 5. Refund requests: closes finished "no" answers before step 1, then escalates late ones, finishes refunds
+ *    that were cut off and deletes old evidence photos.
  * Each step drains its whole queue within the time limit, since there is only one run a day.
  */
 export async function GET(req: NextRequest) {
@@ -37,6 +40,14 @@ export async function GET(req: NextRequest) {
   const deadlineMs = cronDeadline(startMs, maxDuration);
   const admin = createAdminClient();
   const nowIso = new Date(startMs).toISOString();
+
+  // A refund request problem must never stop the payouts.
+  const issueJob = <T,>(work: Promise<T>) =>
+    work.catch((err) => {
+      console.error("[cron/stall-payouts] refund requests", err instanceof Error ? err.message : err);
+      return null;
+    });
+  const closedIssues = await issueJob(closeExpiredRejections(admin, deadlineMs));
 
   // 1. Auto-release due held payouts. A released order leaves the query; a failed one stays held.
   const released: string[] = [];
@@ -211,7 +222,11 @@ export async function GET(req: NextRequest) {
     },
   });
 
-  const timedOut = [releaseRun, expireRun, refundRun, stockRun].some((r) => r.timedOut);
+  const issues = await issueJob(runIssueJobs(admin, deadlineMs));
+
+  const timedOut = [releaseRun, expireRun, refundRun, stockRun, closedIssues, ...Object.values(issues ?? {})].some(
+    (r) => r?.timedOut
+  );
   if (timedOut) {
     console.warn("[cron/stall-payouts] stopped at the time limit; the rest runs tomorrow", {
       released: released.length,
@@ -231,6 +246,7 @@ export async function GET(req: NextRequest) {
     autoRefundRetryFailed,
     stockReconciledCount: stockReconciledIds.length,
     stockReconciledIds,
+    refundRequests: { closed: closedIssues, ...issues },
     timedOut,
   });
 }

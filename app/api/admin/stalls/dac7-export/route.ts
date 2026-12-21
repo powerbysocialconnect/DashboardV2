@@ -78,6 +78,7 @@ export async function GET(request: NextRequest) {
       payment_status: string | null;
       refund_status: string | null;
       cancelled_at: string | null;
+      issue_seller_deduction_minor: number | null;
     };
 
     const stallList = (stalls ?? []) as Dac7StallRow[];
@@ -106,7 +107,7 @@ export async function GET(request: NextRequest) {
       const { data: page, error: ordersErr } = await admin
         .from("orders")
         .select(
-          "id, store_id, subtotal, shipping_cost, total, currency, status, payment_status, refund_status, cancelled_at"
+          "id, store_id, subtotal, shipping_cost, total, currency, status, payment_status, refund_status, cancelled_at, issue_seller_deduction_minor"
         )
         .in("store_id", stallIds)
         .gte("created_at", startIso)
@@ -139,11 +140,13 @@ export async function GET(request: NextRequest) {
       if (!paid) continue;
 
       const currency = String(ord.currency || "GBP").toUpperCase();
-      // Reportable consideration paid to the seller: item subtotal + postage, excluding Buyer Protection
+      // Reportable consideration paid to the seller: item subtotal + postage, excluding Buyer Protection and
+      // whatever part refunds took back out of their payout
       const consideration =
-        ord.subtotal != null
+        (ord.subtotal != null
           ? Number(ord.subtotal) + Number(ord.shipping_cost ?? 0)
-          : Number(ord.total ?? 0);
+          : Number(ord.total ?? 0)) -
+        Number(ord.issue_seller_deduction_minor ?? 0) / 100;
 
       let storeMap = byStoreCurrency.get(ord.store_id);
       if (!storeMap) {

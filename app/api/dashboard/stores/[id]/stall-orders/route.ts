@@ -1,3 +1,4 @@
+import { publicProblemReason } from "@/lib/issues/rules";
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/server";
 import {
@@ -78,7 +79,9 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ id: stri
     .limit(100);
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  return NextResponse.json({ orders: orders ?? [] });
+  return NextResponse.json({
+    orders: (orders ?? []).map((o: { problem_reason: string | null }) => ({ ...o, problem_reason: publicProblemReason(o.problem_reason) })),
+  });
 }
 
 /**

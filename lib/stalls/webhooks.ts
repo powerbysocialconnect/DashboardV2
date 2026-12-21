@@ -16,7 +16,7 @@
 import type Stripe from "stripe";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { stripe } from "@/lib/stripe";
-import { computeStallReleaseAt, refundStallOrder } from "./money";
+import { computeStallReleaseAt, refundStallOrder, unreversedAmount } from "./money";
 import { markOfferUsed, releaseReservedOffer } from "./offers";
 import { sendStallDisputeEmail } from "./emailTriggers";
 
@@ -407,7 +407,7 @@ export async function handleStallChargeRefunded(
 
   const { data: order } = await supabase
     .from("orders")
-    .select("id, is_stall_order, total, payout_status")
+    .select("id, is_stall_order, total, payout_status, issue_refunded_minor")
     .eq("stripe_payment_intent_id", paymentIntentId)
     .eq("is_stall_order", true)
     .maybeSingle();
@@ -435,6 +435,9 @@ export async function handleStallChargeRefunded(
         updated_at: now,
       })
       .eq("id", order.id);
+  } else if (amountRefundedMinor > 0 && amountRefundedMinor <= Number(order.issue_refunded_minor || 0)) {
+    // Our own part refund from a refund request: that code already took it off the payout and records it.
+    return true;
   } else if (amountRefundedMinor > 0) {
     // Tidy (c): Only freeze 'held' payouts; for 'released'/'releasing' (or other non-held states),
     // preserve payout_status and flag for admin review.
@@ -506,7 +509,9 @@ export async function handleStallChargeDispute(
 
   const { data: order } = await supabase
     .from("orders")
-    .select("id, store_id, is_stall_order, payout_status, stripe_transfer_id, stripe_transfer_reversal_id")
+    .select(
+      "id, store_id, is_stall_order, payout_status, stripe_transfer_id, stripe_transfer_reversal_id, issue_seller_deduction_minor"
+    )
     .eq("stripe_payment_intent_id", paymentIntentId)
     .eq("is_stall_order", true)
     .maybeSingle();
@@ -520,7 +525,7 @@ export async function handleStallChargeDispute(
     try {
       const reversal = await stripe.transfers.createReversal(
         order.stripe_transfer_id,
-        { metadata: { order_id: order.id, dispute_id: dispute.id } },
+        { ...(await unreversedAmount(order)), metadata: { order_id: order.id, dispute_id: dispute.id } },
         { idempotencyKey: `stall_dispute_rev_${dispute.id}` }
       );
       reversalId = reversal.id;

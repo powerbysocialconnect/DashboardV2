@@ -1,0 +1,207 @@
+/** Refund request rules: time limits, amounts and wording. Pure, so every number can be tested without a database. */
+
+export const ISSUE_REASONS = {
+  not_received: "Item not received",
+  damaged: "Arrived damaged",
+  wrong_item: "Wrong item sent",
+  not_as_described: "Not as described",
+  missing_parts: "Parts missing",
+  changed_mind: "Changed my mind",
+  other: "Something else",
+} as const;
+export type IssueReason = keyof typeof ISSUE_REASONS;
+export const isIssueReason = (value: unknown): value is IssueReason =>
+  typeof value === "string" && Object.hasOwn(ISSUE_REASONS, value);
+
+export type IssueStatus = "requested" | "under_review" | "escalated" | "approved" | "rejected" | "refunded" | "cancelled";
+/** Someone still has to decide. */
+export const UNDECIDED: IssueStatus[] = ["requested", "under_review", "escalated"];
+
+export interface IssuePolicy {
+  stall_window_days: number;
+  store_window_days: number;
+  delivery_allowance_days: number;
+  not_received_window_days: number;
+  max_age_days: number;
+  evidence_retention_days: number;
+  max_photos: number;
+}
+
+export interface IssueOrder {
+  id: string;
+  store_id: string;
+  is_stall_order: boolean;
+  created_at: string;
+  fulfilled_at: string | null;
+  delivered_at: string | null;
+  buyer_confirmed_at: string | null;
+  currency: string | null;
+  total: number;
+  subtotal: number | null;
+  shipping_cost: number | null;
+  tax_minor: number | null;
+  refunded_amount: number | null;
+  seller_payout_minor: number | null;
+  issue_seller_deduction_minor: number;
+  products: unknown;
+}
+
+// ─── Time limits ────────────────────────────────────────────────────────────
+
+const DAY = 86_400_000;
+
+/** The last moment a request for this reason can be opened. A Store may give longer than the platform, never less. */
+export function issueDeadline(order: IssueOrder, reason: IssueReason, policy: IssuePolicy, storeDays?: number | null): Date {
+  const created = Date.parse(order.created_at);
+  const latest = created + policy.max_age_days * DAY;
+  const dispatched = order.fulfilled_at ? Date.parse(order.fulfilled_at) + policy.delivery_allowance_days * DAY : null;
+  const arrived = order.delivered_at
+    ? Date.parse(order.delivered_at)
+    : order.buyer_confirmed_at && reason !== "not_received"
+      ? Date.parse(order.buyer_confirmed_at)
+      : dispatched;
+  // Not sent yet: nothing has started counting.
+  if (arrived === null) return new Date(latest);
+  const days = order.is_stall_order
+    ? policy.stall_window_days
+    : Math.max(policy.store_window_days, storeDays ?? 0);
+  const window = reason === "not_received" ? Math.max(days, policy.not_received_window_days) : days;
+  return new Date(Math.min(latest, arrived + window * DAY));
+}
+
+// ─── Amounts (all in the smallest unit of the currency) ─────────────────────
+
+const minor = (major: number | null | undefined) => Math.round(Number(major || 0) * 100);
+/** a * b / c without losing whole pennies on large orders. */
+const share = (a: number, b: number, c: number) => (c > 0 ? Number((BigInt(a) * BigInt(b)) / BigInt(c)) : 0);
+
+export interface OrderLine {
+  index: number;
+  name: string;
+  quantity: number;
+  /** What the buyer paid for the whole line. */
+  valueMinor: number;
+}
+
+interface RawLine {
+  name?: unknown;
+  quantity?: unknown;
+  price?: unknown;
+  unit_price?: unknown;
+}
+
+/** Order lines with what each really cost. Stall lines keep the unit price; Store lines keep the line total after discount. */
+export function orderLines(order: IssueOrder): OrderLine[] {
+  const raw = (Array.isArray(order.products) ? order.products : []) as RawLine[];
+  const lines = raw.map((line, index) => {
+    const quantity = Math.max(1, Math.floor(Number(line?.quantity) || 1));
+    const price = Math.max(0, minor(Number(line?.price) || 0));
+    return {
+      index,
+      name: String(line?.name ?? "Item").slice(0, 200),
+      quantity,
+      valueMinor: !order.is_stall_order && line?.unit_price != null ? price : price * quantity,
+    };
+  });
+  // Lines can never add up to more than the items were sold for.
+  const cap = order.is_stall_order ? minor(order.subtotal) : minor(order.total);
+  const sum = lines.reduce((t, l) => t + l.valueMinor, 0);
+  return sum > cap ? lines.map((l) => ({ ...l, valueMinor: share(l.valueMinor, cap, sum) })) : lines;
+}
+
+export interface PickedItem {
+  index: number;
+  quantity: number;
+}
+
+/**
+ * The buyer's picks rebuilt from the order itself. `null` means the whole order; `undefined` means the
+ * picks do not fit the order. Only index and quantity are read from the browser.
+ */
+export function pickItems(order: IssueOrder, picked: unknown): OrderLine[] | null | undefined {
+  if (picked === null || picked === undefined) return null;
+  if (!Array.isArray(picked) || picked.length === 0 || picked.length > 100) return undefined;
+  const lines = orderLines(order);
+  const out: OrderLine[] = [];
+  for (const p of picked as PickedItem[]) {
+    const line = Number.isInteger(p?.index) ? lines[p.index] : undefined;
+    if (!line || !Number.isInteger(p.quantity) || p.quantity < 1 || p.quantity > line.quantity) return undefined;
+    if (out.some((o) => o.index === line.index)) return undefined;
+    out.push({ ...line, quantity: p.quantity, valueMinor: share(line.valueMinor, p.quantity, line.quantity) });
+  }
+  const everything = out.length === lines.length && out.every((o) => o.quantity === lines[o.index].quantity);
+  return everything ? null : out;
+}
+
+export interface RefundQuote {
+  full: boolean;
+  /** Goes back to the buyer. */
+  refundMinor: number;
+  /** Comes out of the stall seller's payout. Always 0 for a Store, whose own Stripe account pays the refund. */
+  deductionMinor: number;
+}
+
+export const refundableMinor = (order: IssueOrder) => Math.max(0, minor(order.total) - minor(order.refunded_amount));
+
+const payoutLeft = (order: IssueOrder) =>
+  Math.max(0, Number(order.seller_payout_minor || 0) - Number(order.issue_seller_deduction_minor || 0));
+
+export function fullQuote(order: IssueOrder): RefundQuote {
+  return { full: true, refundMinor: refundableMinor(order), deductionMinor: order.is_stall_order ? payoutLeft(order) : 0 };
+}
+
+/**
+ * What goes back for some of the items. On a stall that is the item price plus its share of the tax; postage
+ * and Buyer Protection only go back with a full refund. Picks that use up the seller's whole payout, or all
+ * that is left of the payment, become a full refund.
+ */
+export function itemsQuote(order: IssueOrder, items: Array<{ valueMinor: number }>): RefundQuote {
+  const value = items.reduce((t, i) => t + Math.max(0, Math.round(Number(i.valueMinor) || 0)), 0);
+  if (!order.is_stall_order) {
+    return value >= refundableMinor(order) ? fullQuote(order) : { full: false, refundMinor: value, deductionMinor: 0 };
+  }
+  const goods = minor(order.subtotal) + minor(order.shipping_cost);
+  const refund = value + share(value, Math.max(0, Number(order.tax_minor || 0)), goods);
+  if (value >= payoutLeft(order) || refund >= refundableMinor(order)) return fullQuote(order);
+  return { full: false, refundMinor: refund, deductionMinor: value };
+}
+
+/** An amount the seller or PixeoCommerce typed in. Null when it is not a valid partial or full refund. */
+export function amountQuote(order: IssueOrder, amount: unknown): RefundQuote | null {
+  if (typeof amount !== "number" || !Number.isInteger(amount) || amount < 1) return null;
+  const left = refundableMinor(order);
+  if (amount > left) return null;
+  if (amount === left) return fullQuote(order);
+  if (!order.is_stall_order) return { full: false, refundMinor: amount, deductionMinor: 0 };
+  const goods = minor(order.subtotal) + minor(order.shipping_cost);
+  const tax = Math.max(0, Number(order.tax_minor || 0));
+  // Rounded up, so the platform never pays a penny of the seller's part.
+  const deduction = Math.min(amount, tax > 0 && goods > 0 ? Math.ceil((amount * goods) / (goods + tax)) : amount);
+  return deduction < payoutLeft(order) ? { full: false, refundMinor: amount, deductionMinor: deduction } : null;
+}
+
+// ─── Wording ────────────────────────────────────────────────────────────────
+
+const PAYOUT_MARK = "Refund request:";
+/** The payout note a request leaves on an order is internal. This is what people see instead. */
+export const publicProblemReason = (reason: string | null | undefined) =>
+  reason?.startsWith(PAYOUT_MARK) ? "Refund request open" : reason ?? null;
+
+export const ISSUE_ERRORS: Record<string, [string, number]> = {
+  not_found: ["We could not find that request.", 404],
+  not_paid: ["This order is not paid, or it is already refunded.", 409],
+  disputed: ["This payment is being disputed with the bank, so it cannot be refunded here.", 409],
+  withdrawal: ["This order already has a return in progress.", 409],
+  already_open: ["This order already has an open refund request.", 409],
+  closed: ["Refund requests for this order are closed.", 409],
+  escalate_instead: ["You already have an answer on this order. You can ask PixeoCommerce to review it.", 409],
+  amount: ["That amount is more than can be refunded on this order.", 409],
+  note: ["Please add a short message.", 400],
+  status: ["This request has moved on. Refresh to see where it is now.", 409],
+  store_decides: ["Only the store owner can decide a store refund.", 403],
+  escalated_before: ["PixeoCommerce has already reviewed this request.", 409],
+  too_early: ["The seller still has time to answer.", 409],
+  payout_busy: ["The payout is being sent right now. Try again in a minute.", 409],
+  photo_limit: ["You have added the most photos allowed.", 409],
+  action: ["That is not possible.", 400],
+};

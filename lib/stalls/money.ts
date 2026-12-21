@@ -18,6 +18,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { stripe } from "@/lib/stripe";
 import { normalizeStallCurrency } from "./currencies";
 import { sendStallPayoutReleasedEmail } from "./emailTriggers";
+import { blockingIssue } from "@/lib/issues/data";
 import {
   hashBuyerAccessToken,
   isStorePayoutsFrozen,
@@ -95,7 +96,7 @@ export async function releaseStallOrderPayout(
   const { data: order, error } = await admin
     .from("orders")
     .select(
-      "id, store_id, is_stall_order, status, payment_status, refund_status, refunded_amount, currency, seller_payout_minor, payout_status, stripe_payment_intent_id, stripe_transfer_id, problem_reported_at, withdrawal_requested_at"
+      "id, store_id, is_stall_order, status, payment_status, refund_status, refunded_amount, currency, seller_payout_minor, payout_status, stripe_payment_intent_id, stripe_transfer_id, problem_reported_at, withdrawal_requested_at, issue_refunded_minor, issue_seller_deduction_minor"
     )
     .eq("id", orderId)
     .maybeSingle();
@@ -113,8 +114,9 @@ export async function releaseStallOrderPayout(
   if (
     order.status === "refunded" ||
     order.refund_status === "refunded" ||
-    order.refund_status === "partial" ||
-    Number(order.refunded_amount || 0) > 0
+    // Part refunds made through a refund request are already taken off the payout. Any other refund needs a person.
+    Math.round(Number(order.refunded_amount || 0) * 100) > Number(order.issue_refunded_minor || 0) ||
+    (order.refund_status === "partial" && !order.issue_refunded_minor)
   ) {
     return { ok: false, error: "Refunded orders cannot be paid out." };
   }
@@ -125,6 +127,9 @@ export async function releaseStallOrderPayout(
   }
   if (!options.allowFromFrozen && (order.problem_reported_at || order.withdrawal_requested_at)) {
     return { ok: false, error: "Order has an open problem or withdrawal request." };
+  }
+  if (await blockingIssue(admin, order.id)) {
+    return { ok: false, error: "Order has an open refund request. Settle it first." };
   }
 
   const { data: store } = await admin
@@ -140,7 +145,8 @@ export async function releaseStallOrderPayout(
     return { ok: false, error: "Payouts are currently frozen for this stall." };
   }
 
-  const amountMinor = Math.max(0, Math.round(Number(order.seller_payout_minor || 0)));
+  const deductionMinor = Math.max(0, Number(order.issue_seller_deduction_minor || 0));
+  const amountMinor = Math.max(0, Math.round(Number(order.seller_payout_minor || 0)) - deductionMinor);
   if (amountMinor <= 0) {
     return { ok: false, error: "Seller payout amount is zero." };
   }
@@ -170,7 +176,7 @@ export async function releaseStallOrderPayout(
 
   // Must-Fix 4: Claim atomically (held/frozen -> releasing) and check affected row count.
   const priorStatus = order.payout_status;
-  const { data: claimed, error: claimErr } = await admin
+  let claim = admin
     .from("orders")
     .update({
       payout_status: "releasing",
@@ -178,9 +184,12 @@ export async function releaseStallOrderPayout(
     })
     .eq("id", order.id)
     .eq("payout_status", priorStatus)
-    .eq("payment_status", "paid")
-    .select("id")
-    .maybeSingle();
+    .eq("payment_status", "paid");
+  // A refund approved since we read the order would change the amount.
+  if (order.issue_seller_deduction_minor != null) {
+    claim = claim.eq("issue_seller_deduction_minor", order.issue_seller_deduction_minor);
+  }
+  const { data: claimed, error: claimErr } = await claim.select("id").maybeSingle();
 
   if (claimErr || !claimed) {
     return { ok: false, skipped: true, error: "Payout was already claimed by another request." };
@@ -208,7 +217,7 @@ export async function releaseStallOrderPayout(
             platform: "PixeoCommerce Stalls",
           },
         },
-        { idempotencyKey: `${order.id}payout` }
+        { idempotencyKey: deductionMinor > 0 ? `${order.id}payout-${deductionMinor}` : `${order.id}payout` }
       );
       transferId = transfer.id;
     }
@@ -248,6 +257,16 @@ export async function releaseStallOrderPayout(
   }
 }
 
+/** After a part refund some of the transfer may be back already, so only the rest can be reversed. */
+export async function unreversedAmount(order: {
+  stripe_transfer_id: string | null;
+  issue_seller_deduction_minor?: number | null;
+}): Promise<{ amount?: number }> {
+  if (!order.stripe_transfer_id || !order.issue_seller_deduction_minor) return {};
+  const transfer = await stripe.transfers.retrieve(order.stripe_transfer_id);
+  return { amount: transfer.amount - transfer.amount_reversed };
+}
+
 export interface StallRefundResult {
   ok: boolean;
   refundId?: string;
@@ -268,7 +287,7 @@ export async function refundStallOrder(
   const { data: order, error } = await admin
     .from("orders")
     .select(
-      "id, store_id, is_stall_order, total, payout_status, stripe_payment_intent_id, stripe_transfer_id, stripe_transfer_reversal_id"
+      "id, store_id, is_stall_order, total, payout_status, stripe_payment_intent_id, stripe_transfer_id, stripe_transfer_reversal_id, issue_seller_deduction_minor"
     )
     .eq("id", orderId)
     .maybeSingle();
@@ -278,13 +297,19 @@ export async function refundStallOrder(
   if (order.payout_status === "refunded") {
     return { ok: true, transferReversalId: order.stripe_transfer_reversal_id ?? null };
   }
+  if ((await blockingIssue(admin, order.id)) === "approved") {
+    return { ok: false, error: "A refund on this order is already being sent. Try again in a few minutes." };
+  }
 
   let transferReversalId: string | null = order.stripe_transfer_reversal_id ?? null;
   if (order.stripe_transfer_id && !transferReversalId) {
     try {
       const reversal = await stripe.transfers.createReversal(
         order.stripe_transfer_id,
-        { metadata: { order_id: order.id, reason: reason.slice(0, 200) } },
+        {
+          ...(await unreversedAmount(order)),
+          metadata: { order_id: order.id, reason: reason.slice(0, 200) },
+        },
         { idempotencyKey: `stall_reversal_${order.id}` }
       );
       transferReversalId = reversal.id;

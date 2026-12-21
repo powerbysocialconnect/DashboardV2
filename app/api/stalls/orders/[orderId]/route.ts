@@ -1,3 +1,4 @@
+import { publicProblemReason } from "@/lib/issues/rules";
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import {
@@ -143,7 +144,7 @@ export async function GET(req: NextRequest, props: { params: Promise<{ orderId: 
         releaseAt: order.release_at,
         buyerConfirmedAt: order.buyer_confirmed_at,
         problemReportedAt: order.problem_reported_at,
-        problemReason: order.problem_reason,
+        problemReason: publicProblemReason(order.problem_reason),
         digitalWaiverAcceptedAt: order.digital_waiver_accepted_at,
         digitalDownloadCount: order.digital_download_count,
         withdrawalRequestedAt: order.withdrawal_requested_at,

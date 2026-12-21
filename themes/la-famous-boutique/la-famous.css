@@ -631,6 +631,7 @@
 }
 
 .lfb-hero img {
+  display: block;
   width: 100%;
   height: auto;
   aspect-ratio: 900 / 1200;
@@ -639,10 +640,13 @@
 }
 
 .lfb-hero-in {
-  position: relative;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
   z-index: 1;
   padding: 6px 24px 24px;
-  margin-top: -158px;
+  margin-top: 0;
   text-align: center;
 }
 
@@ -2678,6 +2682,7 @@
     left: 52%;
     right: 0;
     top: 50%;
+    bottom: auto;
     transform: translateY(-50%);
     margin-top: 0;
     padding: 0 64px 0 24px;

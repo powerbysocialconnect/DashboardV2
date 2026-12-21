@@ -351,9 +351,8 @@ const itGirlThemeBase: ThemeDefinition = {
             isSample: true,
             helpText: "One link per line as: Label | /link",
             defaultValue: [
-              { title: "Shop", links: "Dresses | /collections/all\nHeels | /collections/all\nBags | /collections/all\nOccasionwear | /collections/all" },
-              { title: "Help", links: "Contact | #footer\nDelivery & returns | #footer" },
-              { title: "About", links: "Our story | /\nPrivacy policy | /\nTerms | /" },
+              { title: "Shop", links: "Shop all | /collections/all" },
+              { title: "Help", links: "Contact | #footer" },
             ],
             itemFields: [
               { key: "title", label: "Column Title", type: "text" },

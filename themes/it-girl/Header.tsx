@@ -62,7 +62,7 @@ export default function ItGirlHeader() {
 
   const showAnnouncement = announcementSection && announcementSection.enabled !== false;
   const announceText =
-    announcementSection?.text || "Explore the occasion edit";
+    announcementSection?.text ?? "Explore the occasion edit";
   const announceBg = announcementSection?.bgColor || announcementSection?.backgroundColor;
   const announceFg = announcementSection?.textColor;
   const announceLink = announcementSection?.linkUrl || announcementSection?.link || "";

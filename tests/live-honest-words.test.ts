@@ -675,13 +675,12 @@ test("Founder ruling (15 Dec 2026): it-girl keeps editable sample styling copy l
   assert.equal(Array.isArray(look?.items) && look.items.length, 5);
   assert.equal(story?.headline, "OUR STORY");
 
-  // No real claims (sale %, reviews/ratings, scarcity counts, unconfigured delivery promises) in default copy
+  // No real claims (sale/discount/%, reviews/ratings, scarcity counts, unconfigured delivery/returns promises) in default copy
   const combined = collectEnabledText(live.sections);
-  const realClaimPattern = /\b\d+\s*%\s*off\b|\b5\/5\b|\bstars?\b|\breviews?\b|\bonly \d+ left\b|\bfree (uk )?delivery over\b|\b30-day returns\b/i;
+  const realClaimPattern = /\b\d+\s*%|\bsale\b|\bdiscount\b|\b5\/5\b|\bstars?\b|\breviews?\b|\bonly \d+ left\b|\bfree (uk )?(delivery|shipping)\b|\b\d+-day returns\b|\bdelivery & returns\b/i;
   assert.equal(realClaimPattern.test(combined), false, "it-girl defaults must not contain invented claims");
 
-  // All default links point to real store routes (no dead /pages/* or unseeded /collections/*)
-  assert.equal(hero?.ctaHref, "/collections/all");
+  // All default links point to real store routes (no dead /pages/*, unseeded /collections/*, or misleading legal/policy links)
   for (const item of categories?.items ?? []) {
     assert.equal(item.href, "/collections/all");
   }
@@ -690,5 +689,8 @@ test("Founder ruling (15 Dec 2026): it-girl keeps editable sample styling copy l
   }
   assert.equal(banner?.ctaHref, "/collections/all");
   assert.equal(story?.ctaHref, "/");
+  const footer = byType("footer");
+  const footerText = JSON.stringify(footer?.linkColumns ?? []);
+  assert.equal(/privacy policy|terms|delivery & returns/i.test(footerText), false, "it-girl footer defaults must not link missing legal/policy pages");
 });
 

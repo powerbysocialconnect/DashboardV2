@@ -18,10 +18,10 @@ export type IssueStatus = "requested" | "under_review" | "escalated" | "approved
 export const UNDECIDED: IssueStatus[] = ["requested", "under_review", "escalated"];
 
 export interface IssuePolicy {
-  stall_window_days: number;
-  store_window_days: number;
+  trader_return_days: number;
+  store_return_days: number;
   delivery_allowance_days: number;
-  not_received_window_days: number;
+  problem_window_days: number;
   max_age_days: number;
   evidence_retention_days: number;
   max_photos: number;
@@ -50,23 +50,25 @@ export interface IssueOrder {
 
 const DAY = 86_400_000;
 
-/** The last moment a request for this reason can be opened. A Store may give longer than the platform, never less. */
-export function issueDeadline(order: IssueOrder, reason: IssueReason, policy: IssuePolicy, storeDays?: number | null): Date {
-  const created = Date.parse(order.created_at);
-  const latest = created + policy.max_age_days * DAY;
+/** What a Store can choose for a change of mind. */
+export const STORE_RETURN_DAYS = [14, 28, 30, 60];
+
+/**
+ * The last moment a request for this reason can be opened, or null when the reason is not offered at all.
+ * `returnDays` is for a change of mind only (0: the seller does not take those back). Problems with an order
+ * always get the platform's own time, whatever the seller chose.
+ */
+export function issueDeadline(order: IssueOrder, reason: IssueReason, policy: IssuePolicy, returnDays: number): Date | null {
+  const days = reason === "changed_mind" ? returnDays : policy.problem_window_days;
+  if (days <= 0) return null;
   const dispatched = order.fulfilled_at ? Date.parse(order.fulfilled_at) + policy.delivery_allowance_days * DAY : null;
   const arrived = order.delivered_at
     ? Date.parse(order.delivered_at)
     : order.buyer_confirmed_at && reason !== "not_received"
       ? Date.parse(order.buyer_confirmed_at)
       : dispatched;
-  // Not sent yet: nothing has started counting.
-  if (arrived === null) return new Date(latest);
-  const days = order.is_stall_order
-    ? policy.stall_window_days
-    : Math.max(policy.store_window_days, storeDays ?? 0);
-  const window = reason === "not_received" ? Math.max(days, policy.not_received_window_days) : days;
-  return new Date(Math.min(latest, arrived + window * DAY));
+  // Not marked as sent: the time after delivery has not started, so only the age of the order counts.
+  return new Date(arrived === null ? Date.parse(order.created_at) + policy.max_age_days * DAY : arrived + days * DAY);
 }
 
 // ─── Amounts (all in the smallest unit of the currency) ─────────────────────

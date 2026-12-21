@@ -74,10 +74,11 @@ export async function POST(request: NextRequest, { params }: Props) {
       return reply({ ok: result.state !== "failed", ...result }, result.state === "failed" ? 502 : 200);
     }
 
-    const audience =
-      action === "reply" && (body.audience === "buyer" || body.audience === "seller" || body.audience === "admin")
-        ? body.audience
-        : "all";
+    // "all" is the buyer and the seller. Anything unknown is refused, so a private note can never go out by mistake.
+    const audience = action === "reply" ? body.audience ?? "all" : "all";
+    if (audience !== "all" && audience !== "seller" && audience !== "admin") {
+      return refuse("Choose who can read this: everyone, the seller, or only PixeoCommerce.");
+    }
     const moved = await issueRpc(admin, "order_issue_transition", {
       p_request: issue.id,
       p_action: action,
@@ -95,8 +96,8 @@ export async function POST(request: NextRequest, { params }: Props) {
         await sendIssueEmail(admin, issue.id, "settled", opts);
         return;
       }
-      if (audience === "all" || audience === "buyer") await sendIssueEmail(admin, issue.id, "seller_replied", opts);
-      if (audience === "all" || audience === "seller") await sendIssueEmail(admin, issue.id, "platform_replied", opts);
+      if (audience === "all") await sendIssueEmail(admin, issue.id, "seller_replied", opts);
+      if (audience !== "admin") await sendIssueEmail(admin, issue.id, "platform_replied", opts);
     });
     return reply({ ok: true, status: moved.status });
   } catch (err) {

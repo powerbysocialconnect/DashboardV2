@@ -119,10 +119,10 @@ BEGIN
   UPDATE public.order_issue_requests SET stripe_transfer_reversal_id = 'trr_1' WHERE id = r;
   PERFORM pg_temp.expect('fail after reversal', public.order_issue_fail_refund(r, 'x', true), 'reversed');
 
-  -- Late seller: the system escalates. An order refunded elsewhere closes its request.
+  -- Late seller: the system escalates, also when the seller only replied. An order refunded elsewhere closes its request.
   r := (public.order_issue_open(d, buyer, 'not_received', 'It never turned up', NULL, 2470)->>'id')::uuid;
   PERFORM pg_temp.expect('system early', public.order_issue_transition(r, 'escalate', 'system', NULL), 'status');
-  UPDATE public.order_issue_requests SET respond_by = now() - interval '1 minute' WHERE id = r;
+  UPDATE public.order_issue_requests SET status = 'under_review', respond_by = now() - interval '1 minute' WHERE id = r;
   PERFORM pg_temp.expect('system', public.order_issue_transition(r, 'escalate', 'system', NULL), 'ok');
   UPDATE public.orders SET payment_status = 'refunded' WHERE id = d;
   IF (SELECT status FROM public.order_issue_requests WHERE id = r) <> 'refunded' THEN RAISE EXCEPTION 'request left open on a refunded order'; END IF;

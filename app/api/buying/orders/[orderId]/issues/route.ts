@@ -1,6 +1,6 @@
 import { after, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
-import { issueRpc, issueViews, loadPolicy, loadStoreDays, type IssueRow } from "@/lib/issues/data";
+import { issueRpc, issueViews, loadPolicy, loadReturnDays, type IssueRow } from "@/lib/issues/data";
 import { sendIssueEmail } from "@/lib/issues/emails";
 import { buyerOrder, cleanText, issueFailure, refuseCode } from "@/lib/issues/http";
 import {
@@ -29,18 +29,20 @@ export async function GET(request: NextRequest, { params }: Props) {
     if ("error" in found) return found.error;
     const { order } = found;
 
-    const [policy, storeDays, { data, error }] = await Promise.all([
-      loadPolicy(admin),
-      order.is_stall_order ? null : loadStoreDays(admin, order.store_id),
+    const policy = await loadPolicy(admin);
+    const [returnDays, { data, error }] = await Promise.all([
+      loadReturnDays(admin, order, policy),
       admin.from("order_issue_requests").select("*").eq("order_id", order.id).order("created_at", { ascending: false }),
     ]);
     if (error) throw error;
     const rows = (data ?? []) as IssueRow[];
 
-    const reasons = (Object.keys(ISSUE_REASONS) as IssueReason[])
-      .map((code) => ({ code, label: ISSUE_REASONS[code], until: issueDeadline(order, code, policy, storeDays) }))
-      .filter((r) => r.until.getTime() > Date.now())
-      .map((r) => ({ ...r, until: r.until.toISOString() }));
+    const reasons = (Object.keys(ISSUE_REASONS) as IssueReason[]).flatMap((code) => {
+      const until = issueDeadline(order, code, policy, returnDays);
+      return until && until.getTime() > Date.now()
+        ? [{ code, label: ISSUE_REASONS[code], until: until.toISOString() }]
+        : [];
+    });
     // The database checks all of this again when a request is sent.
     const settled =
       rows.length >= 3 ||
@@ -98,11 +100,10 @@ export async function POST(request: NextRequest, { params }: Props) {
     const items = pickItems(order, body.items);
     if (items === undefined) return refuse("Choose the items again. Something does not match your order.");
 
-    const [policy, storeDays] = await Promise.all([
-      loadPolicy(admin),
-      order.is_stall_order ? null : loadStoreDays(admin, order.store_id),
-    ]);
-    if (issueDeadline(order, body.reason, policy, storeDays).getTime() <= Date.now()) {
+    const policy = await loadPolicy(admin);
+    const until = issueDeadline(order, body.reason, policy, await loadReturnDays(admin, order, policy));
+    if (!until) return refuse("This is a private seller, who does not take items back for a change of mind.", 409);
+    if (until.getTime() <= Date.now()) {
       return refuse("The time to ask for a refund for this reason has passed.", 409);
     }
     // Counted last, so a form mistake does not use up a try.

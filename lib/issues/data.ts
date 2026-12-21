@@ -92,11 +92,23 @@ export async function loadPolicy(admin: SupabaseClient): Promise<IssuePolicy> {
   return data as IssuePolicy;
 }
 
-/** Days a Store gives its buyers, when it chose its own number. */
-export async function loadStoreDays(admin: SupabaseClient, storeId: string): Promise<number | null> {
-  const { data, error } = await admin.from("store_issue_settings").select("window_days").eq("store_id", storeId).maybeSingle();
+/** Days a Store takes back things the buyer no longer wants. */
+export async function loadStoreReturnDays(admin: SupabaseClient, storeId: string, policy: IssuePolicy): Promise<number> {
+  const { data, error } = await admin.from("store_issue_settings").select("return_days").eq("store_id", storeId).maybeSingle();
   if (error) throw error;
-  return data?.window_days ?? null;
+  return Math.max(policy.store_return_days, data?.return_days ?? 0);
+}
+
+/** Days for a change of mind on this order. 0 for a private seller: only a business has to take those back. */
+export async function loadReturnDays(
+  admin: SupabaseClient,
+  order: Pick<LoadedOrder, "store_id" | "is_stall_order">,
+  policy: IssuePolicy
+): Promise<number> {
+  if (!order.is_stall_order) return loadStoreReturnDays(admin, order.store_id, policy);
+  const { data, error } = await admin.from("stores").select("seller_type").eq("id", order.store_id).maybeSingle();
+  if (error) throw error;
+  return data?.seller_type === "trader" ? policy.trader_return_days : 0;
 }
 
 /**

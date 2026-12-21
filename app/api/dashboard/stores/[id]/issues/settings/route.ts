@@ -1,58 +1,61 @@
 import type { NextRequest } from "next/server";
-import { loadPolicy, loadStoreDays } from "@/lib/issues/data";
+import { loadPolicy, loadStoreReturnDays } from "@/lib/issues/data";
 import { issueFailure } from "@/lib/issues/http";
+import { STORE_RETURN_DAYS } from "@/lib/issues/rules";
 import { sellerAccess } from "@/lib/issues/sellerAccess";
 import { sameOrigin } from "@/lib/stalls/buyerTokens";
 import { readBody, refuse, reply } from "@/lib/stalls/chatHttp";
 import { isStallStore } from "@/lib/stalls/plans";
 
 type Props = { params: Promise<{ id: string }> };
-const MAX_DAYS = 90;
 
 async function storeOwner(id: string) {
   const access = await sellerAccess(id);
   if ("error" in access) return access;
   if (access.role !== "seller") return { error: refuse("Only the owner can change this.", 403) };
-  if (isStallStore(access.store)) return { error: refuse("Every stall uses the same refund time.", 400) };
+  if (isStallStore(access.store)) return { error: refuse("Stalls all use the same return time.", 400) };
   return access;
 }
+
+const choices = (least: number) => STORE_RETURN_DAYS.filter((days) => days >= least);
 
 export async function GET(_request: NextRequest, { params }: Props) {
   try {
     const access = await storeOwner((await params).id);
     if ("error" in access) return access.error;
-    const [{ store_window_days: min }, days] = await Promise.all([
-      loadPolicy(access.admin),
-      loadStoreDays(access.admin, access.store.id),
-    ]);
-    return reply({ windowDays: Math.max(min, days ?? 0), minDays: min, maxDays: MAX_DAYS });
+    const policy = await loadPolicy(access.admin);
+    return reply({
+      returnDays: await loadStoreReturnDays(access.admin, access.store.id, policy),
+      choices: choices(policy.store_return_days),
+      problemDays: policy.problem_window_days,
+    });
   } catch (err) {
     return issueFailure(err);
   }
 }
 
-/** A Store can give its buyers longer than the platform minimum, never less. */
+/** How long the Store takes back things a buyer no longer wants. Problems with an order are not up to the Store. */
 export async function PATCH(request: NextRequest, { params }: Props) {
   try {
     if (!sameOrigin(request)) return refuse("Please try again from your dashboard.", 403);
     const access = await storeOwner((await params).id);
     if ("error" in access) return access.error;
-    const { windowDays } = await readBody(request);
-    const { store_window_days: min } = await loadPolicy(access.admin);
-    if (typeof windowDays !== "number" || !Number.isInteger(windowDays) || windowDays < min || windowDays > MAX_DAYS) {
-      return refuse(`Choose between ${min} and ${MAX_DAYS} days.`);
+    const { returnDays } = await readBody(request);
+    const allowed = choices((await loadPolicy(access.admin)).store_return_days);
+    if (typeof returnDays !== "number" || !allowed.includes(returnDays)) {
+      return refuse(`Choose one of these: ${allowed.join(", ")} days.`);
     }
     const { error } = await access.admin.from("store_issue_settings").upsert(
       {
         store_id: access.store.id,
-        window_days: windowDays,
+        return_days: returnDays,
         updated_at: new Date().toISOString(),
         updated_by: access.user.id,
       },
       { onConflict: "store_id" }
     );
     if (error) throw error;
-    return reply({ ok: true, windowDays });
+    return reply({ ok: true, returnDays });
   } catch (err) {
     return issueFailure(err);
   }

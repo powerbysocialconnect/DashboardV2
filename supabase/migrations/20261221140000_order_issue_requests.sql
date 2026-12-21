@@ -13,26 +13,29 @@
 -- 1. Platform rules, changeable without a deploy.
 CREATE TABLE IF NOT EXISTS public.order_issue_policy (
   id boolean PRIMARY KEY DEFAULT true CHECK (id),
-  stall_window_days integer NOT NULL DEFAULT 14 CHECK (stall_window_days BETWEEN 1 AND 180),
-  store_window_days integer NOT NULL DEFAULT 14 CHECK (store_window_days BETWEEN 1 AND 180),
+  -- A change of mind. UK and EU law: at least 14 days when a business sells online. Private sellers: none.
+  trader_return_days integer NOT NULL DEFAULT 14 CHECK (trader_return_days BETWEEN 14 AND 180),
+  store_return_days integer NOT NULL DEFAULT 14 CHECK (store_return_days BETWEEN 14 AND 60),
   -- Added to the dispatch date when no delivery date is known.
   delivery_allowance_days integer NOT NULL DEFAULT 7 CHECK (delivery_allowance_days BETWEEN 0 AND 60),
-  not_received_window_days integer NOT NULL DEFAULT 30 CHECK (not_received_window_days BETWEEN 1 AND 180),
-  -- Nothing can be opened later than this after the order, delivered or not.
+  -- Every other reason (missing, damaged, wrong), whoever sold it. Nothing a seller sets changes this.
+  problem_window_days integer NOT NULL DEFAULT 30 CHECK (problem_window_days BETWEEN 1 AND 180),
+  -- For an order that was never marked as sent or delivered: counted from the order date.
   max_age_days integer NOT NULL DEFAULT 120 CHECK (max_age_days BETWEEN 14 AND 365),
   seller_response_hours integer NOT NULL DEFAULT 48 CHECK (seller_response_hours BETWEEN 1 AND 336),
   escalation_days integer NOT NULL DEFAULT 7 CHECK (escalation_days BETWEEN 1 AND 60),
-  evidence_retention_days integer NOT NULL DEFAULT 30 CHECK (evidence_retention_days BETWEEN 1 AND 730),
+  -- Longer than the 120 days a buyer usually has to dispute a card payment with the bank.
+  evidence_retention_days integer NOT NULL DEFAULT 150 CHECK (evidence_retention_days BETWEEN 1 AND 730),
   max_photos integer NOT NULL DEFAULT 5 CHECK (max_photos BETWEEN 1 AND 10),
   updated_at timestamptz NOT NULL DEFAULT now(),
   updated_by uuid REFERENCES auth.users(id) ON DELETE SET NULL
 );
 INSERT INTO public.order_issue_policy (id) VALUES (true) ON CONFLICT (id) DO NOTHING;
 
--- A Store may offer longer than the platform minimum. Stalls always use the platform window.
+-- How long a Store takes back things the buyer no longer wants. Never affects problems with an order.
 CREATE TABLE IF NOT EXISTS public.store_issue_settings (
   store_id uuid PRIMARY KEY REFERENCES public.stores(id) ON DELETE CASCADE,
-  window_days integer NOT NULL CHECK (window_days BETWEEN 1 AND 180),
+  return_days integer NOT NULL CHECK (return_days IN (14, 28, 30, 60)),
   updated_at timestamptz NOT NULL DEFAULT now(),
   updated_by uuid REFERENCES auth.users(id) ON DELETE SET NULL
 );
@@ -260,7 +263,8 @@ BEGIN
     IF r.is_stall OR r.status <> 'escalated' THEN RETURN jsonb_build_object('ok', false, 'code', 'status'); END IF;
     v_to := 'under_review';
   ELSIF p_action = 'escalate' AND p_role IN ('buyer', 'system') THEN
-    IF p_role = 'system' AND NOT (r.is_stall AND r.status = 'requested' AND r.respond_by <= now()) THEN
+    -- A reply does not stop the clock: only a decision does.
+    IF p_role = 'system' AND NOT (r.is_stall AND r.status IN ('requested', 'under_review') AND r.respond_by <= now()) THEN
       RETURN jsonb_build_object('ok', false, 'code', 'status');
     END IF;
     IF r.escalated_at IS NOT NULL OR r.final THEN RETURN jsonb_build_object('ok', false, 'code', 'escalated_before'); END IF;

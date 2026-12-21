@@ -15,12 +15,12 @@ import {
 } from "@/lib/issues/rules";
 
 const policy: IssuePolicy = {
-  stall_window_days: 14,
-  store_window_days: 14,
+  trader_return_days: 14,
+  store_return_days: 14,
   delivery_allowance_days: 7,
-  not_received_window_days: 30,
+  problem_window_days: 30,
   max_age_days: 120,
-  evidence_retention_days: 30,
+  evidence_retention_days: 150,
   max_photos: 5,
 };
 // 2 cups at 10.00 and 1 bowl at 5.00, postage 3.00, tax 2.80, Buyer Protection 1.70.
@@ -53,20 +53,29 @@ const shop: IssueOrder = {
   products: [{ name: "Tee", quantity: 2, price: 24, unit_price: 12 }],
 };
 const day = (iso: string) => new Date(iso).toISOString().slice(0, 10);
-const until = (o: Partial<IssueOrder>, reason: Parameters<typeof issueDeadline>[1], days?: number) =>
-  day(issueDeadline({ ...stall, ...o }, reason, policy, days).toISOString());
+const until = (o: Partial<IssueOrder>, reason: Parameters<typeof issueDeadline>[1], returnDays = 14) => {
+  const end = issueDeadline({ ...stall, ...o }, reason, policy, returnDays);
+  return end && day(end.toISOString());
+};
 
-test("time limits count from delivery, then dispatch plus a week, and stop at 120 days", () => {
-  assert.equal(until({}, "damaged"), "2026-05-01");
-  assert.equal(until({ delivered_at: "2026-01-10T00:00:00Z" }, "damaged"), "2026-01-24");
-  assert.equal(until({ fulfilled_at: "2026-01-03T00:00:00Z" }, "damaged"), "2026-01-24");
-  assert.equal(until({ fulfilled_at: "2026-01-03T00:00:00Z" }, "not_received"), "2026-02-09");
-  assert.equal(until({ delivered_at: "2026-04-28T00:00:00Z" }, "damaged"), "2026-05-01");
-  // A Store can give longer, never less. A stall cannot change it.
+test("problems get 30 days from delivery; a change of mind gets what the seller offers, or nothing", () => {
   const delivered = { delivered_at: "2026-01-10T00:00:00Z" };
-  assert.equal(until({ ...delivered, is_stall_order: false }, "damaged", 30), "2026-02-09");
-  assert.equal(until({ ...delivered, is_stall_order: false }, "damaged", 3), "2026-01-24");
-  assert.equal(until(delivered, "damaged", 30), "2026-01-24");
+  for (const kind of [{ is_stall_order: true }, { is_stall_order: false }]) {
+    for (const problem of ["not_received", "damaged", "wrong_item", "not_as_described", "missing_parts", "other"] as const) {
+      for (const returnDays of [0, 14, 60]) {
+        assert.equal(until({ ...delivered, ...kind }, problem, returnDays), "2026-02-09", `${problem} ${returnDays}`);
+      }
+    }
+    assert.equal(until({ ...delivered, ...kind }, "changed_mind", 14), "2026-01-24");
+    assert.equal(until({ ...delivered, ...kind }, "changed_mind", 60), "2026-03-11");
+    assert.equal(until({ ...delivered, ...kind }, "changed_mind", 0), null);
+    assert.equal(until(kind, "changed_mind", 0), null, "not before delivery either");
+  }
+  // No delivery date: a week after it was sent. Not sent: 120 days from the order.
+  assert.equal(until({ fulfilled_at: "2026-01-03T00:00:00Z" }, "changed_mind"), "2026-01-24");
+  assert.equal(until({ fulfilled_at: "2026-01-03T00:00:00Z" }, "not_received"), "2026-02-09");
+  assert.equal(until({}, "damaged"), "2026-05-01");
+  assert.equal(until({ delivered_at: "2026-04-28T00:00:00Z" }, "damaged"), "2026-05-28", "a slow delivery still gets 30 days");
 });
 
 test("picked items are rebuilt from the order; anything that does not fit is refused", () => {

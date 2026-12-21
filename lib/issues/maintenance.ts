@@ -1,5 +1,6 @@
 /** The daily refund request jobs. They run inside the existing payout job, so there is no extra cron. */
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { stripe } from "@/lib/stripe";
 import { drainQueue } from "@/lib/stalls/cronRuns";
 import { EVIDENCE_BUCKET, issueRpc, loadPolicy } from "./data";
 import { sendIssueEmail } from "./emails";
@@ -33,7 +34,7 @@ export async function runIssueJobs(admin: SupabaseClient, deadlineMs: number) {
   const escalated = await drainRequests(
     admin,
     deadlineMs,
-    (q) => q.eq("status", "requested").eq("is_stall", true).lte("respond_by", ago(0)),
+    (q) => q.in("status", ["requested", "under_review"]).is("escalated_at", null).eq("is_stall", true).lte("respond_by", ago(0)),
     async (row) => {
       const moved = await systemMove(admin, row.id, "escalate");
       if (moved) await sendIssueEmail(admin, row.id, "escalated");
@@ -121,18 +122,11 @@ async function safely(id: string, work: () => Promise<boolean>): Promise<boolean
 }
 
 async function purgeEvidence(admin: SupabaseClient, row: Row): Promise<boolean> {
-  const { data: order, error: orderError } = await admin
-    .from("orders")
-    .select("payout_status")
-    .eq("id", row.order_id)
-    .maybeSingle();
-  if (orderError) throw orderError;
-  // The bank is still looking at this payment, so the photos may be needed.
-  if (order?.payout_status === "disputed") return false;
-
   const { data: photos, error } = await admin.from("order_issue_photos").select("id, path").eq("request_id", row.id);
   if (error) throw error;
   if (photos?.length) {
+    // The bank is still looking at this payment, so the photos may be needed.
+    if (await hasOpenDispute(admin, row.order_id)) return false;
     await removePhotos(admin, photos as Photo[]);
     const logged = await admin.from("order_issue_events").insert({
       request_id: row.id,
@@ -145,6 +139,29 @@ async function purgeEvidence(admin: SupabaseClient, row: Row): Promise<boolean> 
   const marked = await admin.from("order_issue_requests").update({ evidence_purged_at: ago(0) }).eq("id", row.id);
   if (marked.error) throw marked.error;
   return true;
+}
+
+/**
+ * Asked of Stripe itself, because our own records miss some: Store orders do not record disputes, and an order that
+ * was already refunded keeps that status. When Stripe cannot be reached this throws, and the photos stay for now.
+ */
+async function hasOpenDispute(admin: SupabaseClient, orderId: string): Promise<boolean> {
+  const { data: order, error } = await admin
+    .from("orders")
+    .select("store_id, is_stall_order, stripe_payment_intent_id")
+    .eq("id", orderId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!order?.stripe_payment_intent_id) return false;
+  let on: { stripeAccount: string } | undefined;
+  if (!order.is_stall_order) {
+    const store = await admin.from("stores").select("stripe_account_id").eq("id", order.store_id).maybeSingle();
+    if (store.error) throw store.error;
+    if (!store.data?.stripe_account_id) throw new Error("Cannot check for a bank dispute: the store is not connected to Stripe");
+    on = { stripeAccount: store.data.stripe_account_id };
+  }
+  const disputes = await stripe.disputes.list({ payment_intent: order.stripe_payment_intent_id, limit: 100 }, on);
+  return disputes.data.some((d) => !["won", "lost", "warning_closed"].includes(d.status));
 }
 
 /** The file first, then its row, so a failure leaves something to retry from. */

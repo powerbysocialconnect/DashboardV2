@@ -172,7 +172,8 @@ async function giveBack(admin: SupabaseClient, request: IssueRow, reason: string
       // The seller's part is already back with us, so the refund has to go forward. A person needs to look.
       const { error } = await admin.from("order_issue_requests").update({ refund_error: reason }).eq("id", request.id);
       if (error) throw error;
-      await sendIssueEmail(admin, request.id, "stuck");
+      // Tried again every day, but only news is worth an email.
+      if (request.refund_error !== reason) await sendIssueEmail(admin, request.id, "stuck");
     }
   } catch (err) {
     console.error("[issue-refund] could not record the failure", request.id, messageOf(err));

@@ -46,6 +46,7 @@ const bank = {
   reversals: [] as any[],
   transfers: [] as any[],
   calls: [] as any[],
+  disputes: [] as any[],
   keys: new Map<string, any>(),
   /** Name of a call that should fail, and how. */
   fail: {} as Record<string, "refuse" | "lost" | "lost-after" | undefined>,
@@ -102,6 +103,10 @@ before(async () => {
     });
   };
   s.paymentIntents.retrieve = async (pi: string) => ({ id: pi, latest_charge: { ...charge(pi), transfer: null } });
+  s.disputes.list = async (q: any, o: any) => {
+    if (bank.fail.disputes) throw new Error("connection lost");
+    return { data: bank.disputes.filter((d) => d.payment_intent === q.payment_intent && d.account === o?.stripeAccount) };
+  };
   s.transfers.list = async () => ({ data: [] });
   s.transfers.create = async (p: any, o: any) =>
     once("transfer", o.idempotencyKey, () => {
@@ -143,8 +148,10 @@ beforeEach(async () => {
   await db.sql("DELETE FROM order_issue_photos");
   await db.sql("DELETE FROM order_issue_requests");
   await db.sql("DELETE FROM orders");
+  await db.sql("DELETE FROM store_issue_settings");
+  await db.sql("UPDATE stores SET seller_type = 'private'");
   await db.sql("DELETE FROM stall_rate_hits").catch(() => undefined);
-  Object.assign(bank, { refunds: [], reversals: [], transfers: [], calls: [], keys: new Map(), fail: {} });
+  Object.assign(bank, { refunds: [], reversals: [], transfers: [], calls: [], disputes: [], keys: new Map(), fail: {} });
   db.files.clear();
   mail = [];
 });
@@ -257,7 +264,12 @@ test("sellers reach only their own requests; co-owners reply but never decide; s
   assert.equal(mail.length, 0, "an internal note is not emailed");
   assert.equal((await issueRow(id)).status, "requested", "an internal note is not an answer");
   assert.equal((await seller(id, { action: "reply", note: "Sorry! Can you send a photo?" }, CO_OWNER)).body.status, "under_review");
-  await staff(id, { action: "reply", note: "Staff only", audience: "admin" });
+  mail = [];
+  assert.equal((await staff(id, { action: "reply", note: "For you alone", audience: "buyer" })).status, 400, "no such choice");
+  assert.equal((await staff(id, { action: "reply", note: "Staff only", audience: "admin" })).status, 200);
+  assert.equal(mail.length, 0, "a staff note is not emailed");
+  assert.equal((await staff(id, { action: "reply", note: "Between us", audience: "seller" })).status, 200);
+  assert.ok(mail.length > 0 && mail.every((m) => m.to !== "buyer@example.test"));
   const order = (await issueRow(id)).order_id;
   const text = JSON.stringify((await call(r.buyerOrder.GET, { orderId: order }, undefined, BUYER)).body);
   assert.ok(text.includes("Can you send a photo") && !/Between us|Staff only|co_owner|Deduction|refundError/.test(text), text);
@@ -387,11 +399,47 @@ test("a stall no: 7 days to ask for a review, then the payout goes; a review is 
   assert.equal((await call(r.buyerOrder.POST, { orderId: other }, STORY, BUYER)).status, 409);
 });
 
+test("a reply does not stop the 48 hours: PixeoCommerce takes over, once", async () => {
+  const id = await open(await newOrder("stall"));
+  assert.equal((await seller(id, { action: "reply", note: "I will look into it" })).body.status, "under_review");
+  assert.equal((await r.jobs.runIssueJobs(db.admin, Date.now() + 60_000)).escalated.handled, 0, "still in time");
+  await age(id, "respond_by = now() - interval '1 minute'");
+  assert.equal((await r.jobs.runIssueJobs(db.admin, soon())).escalated.handled, 1);
+  assert.equal((await issueRow(id)).status, "escalated");
+  // Staff reply: back under review, but it stays with staff and is not handed over again.
+  await staff(id, { action: "reply", note: "One more question", audience: "all" });
+  mail = [];
+  assert.deepEqual((await r.jobs.runIssueJobs(db.admin, soon())).escalated, { handled: 0, stuck: 0, timedOut: false });
+  assert.equal(mail.length, 0);
+});
+
+test("a refund that is stuck is tried again daily but emailed once", async () => {
+  const order = await newOrder("stall");
+  await r.money.releaseStallOrderPayout(db.admin, order, {});
+  const id = await open(order);
+  bank.fail.refund = "refuse";
+  mail = [];
+  assert.equal((await seller(id, { action: "approve", refund: "full" })).body.state, "processing");
+  const alerts = () => mail.filter((m) => m.to === "team@example.test").length;
+  assert.equal(alerts(), 1);
+  for (let day = 0; day < 2; day++) {
+    await age(id, "updated_at = now() - interval '1 day'");
+    await r.jobs.runIssueJobs(db.admin, soon());
+  }
+  assert.equal(alerts(), 1);
+  assert.ok(bank.calls.filter((c) => c.name === "refund").length >= 3, "it did try again");
+  bank.fail = {};
+  await age(id, "updated_at = now() - interval '1 day'");
+  await r.jobs.runIssueJobs(db.admin, soon());
+  assert.equal((await issueRow(id)).status, "refunded");
+  assert.deepEqual([bank.refunds.length, bank.reversals.length], [1, 1]);
+});
+
 // ─── Photos ─────────────────────────────────────────────────────────────────
 const photo = (colour: string) =>
   sharp({ create: { width: 30, height: 20, channels: 3, background: colour } }).withExif({ IFD0: { Make: "SECRET" } }).jpeg().toBuffer();
 
-test("photos: buyer only, cleaned, limited, private links, and deleted 30 days after the end but never before", async () => {
+test("photos: buyer only, cleaned, limited, private links, and deleted 150 days after the end but never before", async () => {
   const order = await newOrder("stall");
   const id = await open(order);
   const send = (data: Uint8Array, as: string | null = BUYER, headers = {}) => call(r.photos.POST, { requestId: id }, data, as, headers);
@@ -421,14 +469,18 @@ test("photos: buyer only, cleaned, limited, private links, and deleted 30 days a
     assert.equal(db.files.size, 5, status);
   }
   await staff(id, { action: "reject", note: "Normal wear" });
-  await age(id, "resolved_at = now() - interval '29 days'");
+  await age(id, "resolved_at = now() - interval '149 days'");
   await r.jobs.runIssueJobs(db.admin, soon());
   assert.equal(db.files.size, 5);
-  await age(id, "resolved_at = now() - interval '31 days'");
-  await db.sql("UPDATE orders SET payout_status = 'disputed' WHERE id = $1", [order]);
+  await age(id, "resolved_at = now() - interval '151 days'");
+  bank.disputes = [{ payment_intent: `pi_${order}`, status: "under_review" }];
   await r.jobs.runIssueJobs(db.admin, soon());
   assert.equal(db.files.size, 5, "kept while the bank is looking");
-  await db.sql("UPDATE orders SET payout_status = 'held' WHERE id = $1", [order]);
+  bank.disputes[0].status = "lost";
+  bank.fail.disputes = "lost";
+  await r.jobs.runIssueJobs(db.admin, soon());
+  assert.equal(db.files.size, 5, "kept while Stripe cannot say");
+  bank.fail = {};
   assert.equal((await r.jobs.runIssueJobs(db.admin, soon())).purged.handled, 1);
   assert.equal(db.files.size, 0);
   const row = await issueRow(id);
@@ -457,11 +509,57 @@ test("limits: five new requests an hour", async () => {
   assert.deepEqual(codes, [201, 201, 201, 201, 201, 429]);
 });
 
-test("a Store can give more days, never fewer; stalls cannot change it", async () => {
-  const patch = (id: string, windowDays: unknown, as = OWNER) => call(r.settings.PATCH, { id }, { windowDays }, as);
-  assert.equal((await patch(STORE, 30)).status, 200);
-  assert.equal((await call(r.settings.GET, { id: STORE }, undefined, OWNER)).body.windowDays, 30);
-  for (const bad of [13, 91, 20.5, "30", null]) assert.equal((await patch(STORE, bad)).status, 400);
+test("photos: an open bank dispute on a Store order keeps them, asked on the store's own Stripe account", async () => {
+  const order = await newOrder("store");
+  const id = await open(order);
+  assert.equal((await call(r.photos.POST, { requestId: id }, await photo("red"), BUYER)).status, 201);
+  assert.equal((await seller(id, { action: "approve", refund: "full" }, OWNER, STORE)).status, 200);
+  await age(id, "resolved_at = now() - interval '151 days'");
+  bank.disputes = [{ payment_intent: `pi_${order}`, status: "needs_response", account: "acct_shop" }];
+  assert.equal((await r.jobs.runIssueJobs(db.admin, soon())).purged.handled, 0);
+  assert.equal(db.files.size, 1);
+  bank.disputes[0].status = "won";
+  assert.equal((await r.jobs.runIssueJobs(db.admin, soon())).purged.handled, 1);
+  assert.equal(db.files.size, 0);
+});
+
+test("time limits: 30 days for a problem everywhere; a change of mind depends on who sells", async () => {
+  const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
+  /** Opens a request on a new order delivered n days ago, and checks the page offers the reason exactly when it works. */
+  const tryIt = async (kind: "stall" | "store", reason: string, n: number) => {
+    await db.sql("DELETE FROM stall_rate_hits");
+    const orderId = await newOrder(kind, { created_at: daysAgo(n + 5), delivered_at: daysAgo(n) });
+    const page = await call(r.buyerOrder.GET, { orderId }, undefined, BUYER);
+    const { status } = await call(r.buyerOrder.POST, { orderId }, { ...STORY, reason }, BUYER);
+    assert.equal(page.body.reasons.some((x: any) => x.code === reason), status === 201, `${kind} ${reason} ${n}`);
+    return status;
+  };
+  const sells = (type: string) => db.sql("UPDATE stores SET seller_type = $2 WHERE id = $1", [STALL, type]);
+  for (const type of ["private", "trader"]) {
+    await sells(type);
+    assert.deepEqual([await tryIt("stall", "damaged", 29), await tryIt("stall", "damaged", 31)], [201, 409], type);
+  }
+  assert.deepEqual([await tryIt("stall", "changed_mind", 13), await tryIt("stall", "changed_mind", 15)], [201, 409]);
+  await sells("private");
+  assert.equal(await tryIt("stall", "changed_mind", 1), 409);
+
+  assert.deepEqual([await tryIt("store", "changed_mind", 13), await tryIt("store", "changed_mind", 15)], [201, 409]);
+  assert.deepEqual([await tryIt("store", "damaged", 29), await tryIt("store", "damaged", 31)], [201, 409]);
+  assert.equal((await call(r.settings.PATCH, { id: STORE }, { returnDays: 60 }, OWNER)).status, 200);
+  assert.deepEqual([await tryIt("store", "changed_mind", 59), await tryIt("store", "changed_mind", 61)], [201, 409]);
+  assert.deepEqual([await tryIt("store", "damaged", 29), await tryIt("store", "damaged", 31)], [201, 409]);
+});
+
+test("a Store picks 14, 28, 30 or 60 days for a change of mind; stalls cannot change it", async () => {
+  const patch = (id: string, returnDays: unknown, as = OWNER) => call(r.settings.PATCH, { id }, { returnDays }, as);
+  const read = async () => (await call(r.settings.GET, { id: STORE }, undefined, OWNER)).body;
+  assert.deepEqual(await read(), { returnDays: 14, choices: [14, 28, 30, 60], problemDays: 30 });
+  for (const days of [28, 30, 60, 14]) {
+    assert.equal((await patch(STORE, days)).status, 200);
+    assert.equal((await read()).returnDays, days);
+  }
+  for (const bad of [0, 13, 15, 20.5, 90, "30", null]) assert.equal((await patch(STORE, bad)).status, 400);
+  await assert.rejects(db.sql("UPDATE store_issue_settings SET return_days = 45"), /check/);
   assert.equal((await patch(STALL, 30)).status, 400);
   assert.ok([403, 404].includes((await patch(STORE, 30, OTHER)).status));
 });

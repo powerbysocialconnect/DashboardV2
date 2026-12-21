@@ -6,7 +6,7 @@ import { ThemeFrame, type ThemeLayoutProps } from "@/components/themes/shared/Th
 import { EditorSectionMarker } from "@/components/themes/shared/EditorSectionMarker";
 import { SectionRenderer } from "@/components/themes/sections/SectionRenderer";
 import { ThemePageViewsProvider, type ThemePageViews } from "@/components/themes/shared/pageViews";
-import ItGirlHeader from "./Header";
+import ItGirlHeader, { ItGirlAnnouncementContext } from "./Header";
 import ItGirlFooter from "./Footer";
 import ItGirlWishlist from "./WishlistPage";
 import {
@@ -36,6 +36,12 @@ export default function ItGirlThemeLayout(props: ThemeLayoutProps) {
   const currency = store?.currency;
   const subdomain = store?.subdomain || "";
   const activeSections = Array.isArray(sections) && sections.length > 0 ? sections : DEFAULT_HOME_SECTIONS;
+  const announcementSection = activeSections.find(
+    (s: any) => s && (s.type === "announcement_bar" || s.id === "announcement_bar")
+  ) || null;
+  const frameSections = announcementSection
+    ? activeSections.filter((s: any) => s !== announcementSection)
+    : activeSections;
 
   const renderSection = (section: any, idx: number) => {
     if (!section || section.enabled === false) return null;
@@ -94,16 +100,18 @@ export default function ItGirlThemeLayout(props: ThemeLayoutProps) {
   };
 
   return (
-    <ThemeFrame
-      {...props}
-      themeCode="it-girl"
-      sections={activeSections}
-      header={ItGirlHeader}
-      footer={ItGirlFooter}
-    >
-      <ThemePageViewsProvider value={VIEWS}>
-        {children ?? activeSections.map(renderSection)}
-      </ThemePageViewsProvider>
-    </ThemeFrame>
+    <ItGirlAnnouncementContext.Provider value={announcementSection}>
+      <ThemeFrame
+        {...props}
+        themeCode="it-girl"
+        sections={frameSections}
+        header={ItGirlHeader}
+        footer={ItGirlFooter}
+      >
+        <ThemePageViewsProvider value={VIEWS}>
+          {children ?? activeSections.map(renderSection)}
+        </ThemePageViewsProvider>
+      </ThemeFrame>
+    </ItGirlAnnouncementContext.Provider>
   );
 }

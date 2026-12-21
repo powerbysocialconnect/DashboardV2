@@ -297,7 +297,14 @@ const itGirlThemeBase: ThemeDefinition = {
   ],
 
   editableSections: [
-    createAnnouncementBarSection({ defaultText: "Explore the occasion edit" }),
+    withField(
+      createAnnouncementBarSection({
+        defaultText: "Explore the occasion edit",
+        defaultBg: "#F2CED4",
+        defaultTextColor: "#39212B",
+      }),
+      { key: "showSocialLinks", label: "Show Social Icons", type: "boolean", defaultValue: true }
+    ),
 
     withField(
       withField(

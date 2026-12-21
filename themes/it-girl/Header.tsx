@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { WishlistLink } from "@/components/themes/shared/Wishlist";
+import { EditorSectionMarker } from "@/components/themes/shared/EditorSectionMarker";
 import { useStorefront, useStoreLink, useUIStrings } from "@/components/themes/shared/ThemeFrame";
 import { StorefrontNavLink } from "@/components/themes/shared/StorefrontNavLink";
 import { STOREFRONT_LOGO_HEADER_CLASSES } from "@/components/themes/core/storefrontLogo";
@@ -13,8 +14,29 @@ import { cn } from "@/lib/utils";
 
 const IMG = "/themes/it-girl";
 
+export const ItGirlAnnouncementContext = createContext<any>(null);
+
+const DEMO_NAV_ITEMS = [
+  { id: "home", title: "Home", href: "/" },
+  { id: "shop", title: "Shop all", href: "/collections/all" },
+  {
+    id: "collections",
+    title: "Collections",
+    href: "/collections/all",
+    children: [
+      { id: "dresses", title: "Dresses", href: "/collections/all" },
+      { id: "heels", title: "Heels", href: "/collections/all" },
+      { id: "bags", title: "Bags", href: "/collections/all" },
+      { id: "occasionwear", title: "Occasionwear", href: "/collections/all" },
+    ],
+  },
+  { id: "contact", title: "Contact", href: "/pages/contact" },
+];
+
 export default function ItGirlHeader() {
   const router = useRouter();
+  const pathname = usePathname();
+  const announcementSection = useContext(ItGirlAnnouncementContext);
   const { store, headerPages, sections, cartDrawerConfig, isPreview } = useStorefront();
   const getStoreLink = useStoreLink();
   const t = useUIStrings();
@@ -22,6 +44,7 @@ export default function ItGirlHeader() {
   const { items } = useCart();
 
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [desktopMenuOpen, setDesktopMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const menuBtnRef = useRef<HTMLButtonElement | null>(null);
   const drawerRef = useRef<HTMLDivElement | null>(null);
@@ -33,6 +56,18 @@ export default function ItGirlHeader() {
   const storeName = store?.name || headerSection.logoText || "It Girl";
   const wordmarkUrl = headerSection.wordmarkImage || `${IMG}/header/it-girl-wordmark.svg`;
   const searchPlaceholder = headerSection.searchPlaceholder || t.searchPlaceholder || "Search";
+
+  const showAnnouncement = announcementSection && announcementSection.enabled !== false;
+  const announceText =
+    announcementSection?.text ?? (isPreview ? "Explore the occasion edit" : "");
+  const announceBg = announcementSection?.bgColor || announcementSection?.backgroundColor;
+  const announceFg = announcementSection?.textColor;
+  const announceLink = announcementSection?.linkUrl || announcementSection?.link || "";
+  const showAnnounceSocials = announcementSection?.showSocialLinks !== false;
+  const instagramUrl = (store?.social_links as any)?.instagram || (isPreview ? "#" : "");
+  const tiktokUrl = (store?.social_links as any)?.tiktok || (isPreview ? "#" : "");
+
+  const navItems: any[] = isPreview ? DEMO_NAV_ITEMS : headerPages;
 
   const handleCartClick = () => {
     if (cartDrawerConfig?.cartType === "page") {
@@ -80,6 +115,63 @@ export default function ItGirlHeader() {
 
   return (
     <>
+      {showAnnouncement && (announceText || isPreview) && (
+        <EditorSectionMarker
+          sectionId={announcementSection.id || "announcement_bar"}
+          label="Announcement Bar"
+          isPreview={isPreview}
+          section={announcementSection}
+        >
+          <div
+            className="ig-announce-bar"
+            style={{
+              ...(announceBg ? { backgroundColor: announceBg } : {}),
+              ...(announceFg ? { color: announceFg } : {}),
+            }}
+          >
+            {showAnnounceSocials && (instagramUrl || tiktokUrl) && (
+              <div className="ig-announce-socials">
+                {instagramUrl && (
+                  <a
+                    href={instagramUrl}
+                    aria-label="Instagram"
+                    target={instagramUrl.startsWith("http") ? "_blank" : undefined}
+                    rel={instagramUrl.startsWith("http") ? "noopener noreferrer" : undefined}
+                  >
+                    <img src={`${IMG}/icons/instagram.svg`} alt="" width={14} height={14} />
+                  </a>
+                )}
+                {tiktokUrl && (
+                  <a
+                    href={tiktokUrl}
+                    aria-label="TikTok"
+                    target={tiktokUrl.startsWith("http") ? "_blank" : undefined}
+                    rel={tiktokUrl.startsWith("http") ? "noopener noreferrer" : undefined}
+                  >
+                    <img src={`${IMG}/icons/tiktok.svg`} alt="" width={14} height={14} />
+                  </a>
+                )}
+              </div>
+            )}
+            {announceLink ? (
+              <Link
+                href={announceLink.startsWith("http") ? announceLink : getStoreLink(announceLink)}
+                className="ig-announce-link"
+                data-editor-field={isPreview ? "text" : undefined}
+              >
+                {announceText}
+              </Link>
+            ) : (
+              <span
+                className="ig-announce-link"
+                data-editor-field={isPreview ? "text" : undefined}
+              >
+                {announceText}
+              </span>
+            )}
+          </div>
+        </EditorSectionMarker>
+      )}
       <header
         className={cn(
           "ig-site-header",
@@ -155,16 +247,66 @@ export default function ItGirlHeader() {
           </div>
         </div>
 
-        {headerPages.length > 0 && (
+        {navItems.length > 0 && (
           <nav className="ig-desktop-nav" aria-label="Primary">
-            {headerPages.map((page, idx) => (
-              <StorefrontNavLink
-                key={page.id || `${page.slug}-${idx}`}
-                page={page}
-                allowDropdown
-                className="ig-nav-link"
-              />
-            ))}
+            {navItems.map((page, idx) => {
+              if (!isPreview) {
+                return (
+                  <StorefrontNavLink
+                    key={page.id || `${page.slug}-${idx}`}
+                    page={page}
+                    allowDropdown
+                    className="ig-nav-link"
+                  />
+                );
+              }
+              const hasChildren = Array.isArray(page.children) && page.children.length > 0;
+              if (hasChildren) {
+                return (
+                  <div
+                    key={page.id || idx}
+                    className="ig-nav-dropdown-wrap"
+                    onMouseEnter={() => setDesktopMenuOpen(true)}
+                    onMouseLeave={() => setDesktopMenuOpen(false)}
+                  >
+                    <button
+                      type="button"
+                      className="ig-nav-link ig-nav-dropdown-btn"
+                      aria-expanded={desktopMenuOpen}
+                      onClick={() => setDesktopMenuOpen((v) => !v)}
+                    >
+                      <span>{page.title}</span>
+                      <img src={`${IMG}/icons/down.svg`} alt="" width={12} height={12} />
+                    </button>
+                    {desktopMenuOpen && (
+                      <div className="ig-nav-dropdown-menu">
+                        {page.children.map((child: any, cIdx: number) => (
+                          <Link
+                            key={child.id || cIdx}
+                            href={getStoreLink(child.href || "/collections/all")}
+                            onClick={() => setDesktopMenuOpen(false)}
+                          >
+                            {child.title}
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              }
+              const isActive =
+                page.href === "/" &&
+                (pathname === "/" || pathname?.startsWith("/theme-preview"));
+              return (
+                <Link
+                  key={page.id || idx}
+                  href={getStoreLink(page.href || "/")}
+                  className={cn("ig-nav-link", isActive && "is-active")}
+                >
+                  {page.title}
+                </Link>
+              );
+            })}
           </nav>
         )}
 
@@ -189,7 +331,7 @@ export default function ItGirlHeader() {
             </form>
             <nav aria-label="Mobile menu">
               <ul className="ig-mobile-nav-list">
-                {headerPages.map((page, idx) => {
+                {navItems.map((page, idx) => {
                   const hasChildren = Array.isArray((page as any).children) && (page as any).children.length > 0;
                   if (hasChildren) {
                     return (
@@ -199,6 +341,22 @@ export default function ItGirlHeader() {
                         getStoreLink={getStoreLink}
                         onNavigate={() => closeMobileMenu(false)}
                       />
+                    );
+                  }
+                  if (isPreview) {
+                    return (
+                      <li
+                        key={page.id || idx}
+                        className="ig-mobile-nav-item"
+                        onClick={() => closeMobileMenu(false)}
+                      >
+                        <Link
+                          href={getStoreLink(page.href || "/")}
+                          className="ig-mobile-nav-link"
+                        >
+                          {page.title}
+                        </Link>
+                      </li>
                     );
                   }
                   return (
@@ -214,6 +372,9 @@ export default function ItGirlHeader() {
                     </li>
                   );
                 })}
+                <li className="ig-mobile-nav-item ig-mobile-wishlist-row" onClick={() => closeMobileMenu(false)}>
+                  <WishlistLink display="text" className="ig-mobile-wishlist-link" />
+                </li>
               </ul>
             </nav>
           </div>

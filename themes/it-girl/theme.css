@@ -971,3 +971,125 @@
   font-size: clamp(28px, 4vw, 44px);
   color: var(--ig-paper);
 }
+
+/* Announcement bar (blush, sentence-case ink, left socials) */
+[data-pc-theme="it-girl"] .ig-announce-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 0 48px;
+  background: var(--ig-wash);
+  color: var(--ig-ink);
+  border-bottom: 1px solid var(--ig-rule);
+}
+
+[data-pc-theme="it-girl"] .ig-announce-socials {
+  position: absolute;
+  left: 78px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+[data-pc-theme="it-girl"] .ig-announce-socials a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 2px;
+}
+
+[data-pc-theme="it-girl"] .ig-announce-socials img {
+  width: 14px;
+  height: 14px;
+}
+
+[data-pc-theme="it-girl"] .ig-announce-link {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: inherit;
+  text-decoration: none;
+  text-transform: none;
+}
+
+[data-pc-theme="it-girl"] .ig-announce-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* Desktop nav active underline & Collections dropdown */
+[data-pc-theme="it-girl"] .ig-nav-link.is-active {
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+
+[data-pc-theme="it-girl"] .ig-nav-dropdown-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+[data-pc-theme="it-girl"] .ig-nav-dropdown-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+[data-pc-theme="it-girl"] .ig-nav-dropdown-menu {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 180px;
+  background: var(--ig-paper);
+  border: 1px solid var(--ig-rule);
+  box-shadow: 0 12px 24px rgba(57, 33, 43, 0.12);
+  padding: 8px 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+}
+
+[data-pc-theme="it-girl"] .ig-nav-dropdown-menu a {
+  padding: 9px 18px;
+  font-size: 13px;
+  color: var(--ig-ink);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+[data-pc-theme="it-girl"] .ig-nav-dropdown-menu a:hover {
+  background: var(--ig-wash);
+}
+
+/* Mobile menu Wishlist row & accordion */
+[data-pc-theme="it-girl"] .ig-mobile-wishlist-row {
+  border-bottom: 0;
+}
+
+[data-pc-theme="it-girl"] .ig-mobile-wishlist-link {
+  width: 100%;
+  justify-content: flex-start !important;
+  min-height: 44px;
+  font-size: 14px !important;
+  font-weight: 400;
+  color: var(--ig-ink);
+}
+
+@media (max-width: 760px) {
+  [data-pc-theme="it-girl"] .ig-announce-socials {
+    display: none;
+  }
+
+  [data-pc-theme="it-girl"] .ig-announce-bar {
+    padding: 0 16px;
+  }
+}

@@ -90,7 +90,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
   const { id } = await props.params;
   const auth = await verifyOwnerOrAdmin(id, true);
   if ("error" in auth) return auth.error;
-  const { admin, store } = auth;
+  const { admin, store, user, actorRole } = auth;
 
   const body = (await req.json().catch(() => ({}))) as {
     orderId?: string;
@@ -103,6 +103,24 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
   if (!body.orderId || !body.action) {
     return NextResponse.json({ error: "Missing orderId or action." }, { status: 400 });
   }
+
+  // Refunds move the owner's money, so they stay owner-only. Co-owners can ship and approve returns.
+  if ((body.action === "cancel" || body.action === "refund_withdrawal") && actorRole !== "owner") {
+    return NextResponse.json(
+      { error: "Only the stall owner can cancel or refund an order.", code: "STALL_OWNER_ONLY" },
+      { status: 403 }
+    );
+  }
+
+  const audit = (summary: string) =>
+    recordStallAudit(admin, {
+      storeId: store.id,
+      actorUserId: user.id,
+      actorEmail: user.email ?? null,
+      actorRole,
+      area: "Orders",
+      summary,
+    }).catch(() => {});
 
   const { data: order } = await admin
     .from("orders")
@@ -172,6 +190,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
       .eq("fulfillment_status", "unfulfilled");
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    await audit(`Marked order ${order.id.slice(0, 8)} shipped`);
     return NextResponse.json({ ok: true, releaseAt: releaseAt?.toISOString() ?? null });
   }
 
@@ -188,6 +207,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
       body.reason?.trim() || "Cancelled by seller (100% refund including Buyer Protection)"
     );
     if (!res.ok) return NextResponse.json({ error: res.error }, { status: 400 });
+    await audit(`Cancelled and refunded order ${order.id.slice(0, 8)}`);
     return NextResponse.json({ ok: true, refundId: res.refundId });
   }
 
@@ -204,6 +224,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
       .eq("id", order.id)
       .eq("withdrawal_status", "requested");
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    await audit(`Approved EU return on order ${order.id.slice(0, 8)}`);
     return NextResponse.json({ ok: true });
   }
 
@@ -220,6 +241,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
       .from("orders")
       .update({ withdrawal_status: "refunded", updated_at: nowIso })
       .eq("id", order.id);
+    await audit(`Refunded EU return on order ${order.id.slice(0, 8)}`);
     return NextResponse.json({ ok: true, refundId: res.refundId });
   }
 

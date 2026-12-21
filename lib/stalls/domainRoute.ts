@@ -56,6 +56,10 @@ export async function openDomainStore(storeId: string, opts: { requireAllowed: b
   if (!isUuid(storeId)) return { error: fail("Not found.", 404) } as const;
   const access = await assertStoreOwnerOrAdmin(storeId);
   if ("error" in access) return { error: fail(access.error ?? "Not allowed.", access.status ?? 403) } as const;
+  // Domains are bought on the owner's account: never a co-owner (second lock; the guard above already refuses).
+  if (access.memberRole === "co_owner") {
+    return { error: fail("Only the stall owner can manage custom domains.", 403, { code: "STALL_OWNER_ONLY" }) } as const;
+  }
   const { data: store } = await access.admin.from("stores").select(COLUMNS).eq("id", storeId).maybeSingle();
   if (!store) return { error: fail("Not found.", 404) } as const;
   const lane: DomainLane = domainLaneOf(store);

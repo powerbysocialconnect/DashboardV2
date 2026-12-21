@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
-import { assertStoreOwnerOrAdmin } from "@/lib/stores/assertStoreOwnerOrAdmin";
+import { assertStoreOwnerOrAdmin } from "@/lib/themes/themeEditorAccess";
 import { isStallStore } from "@/lib/stalls/plans";
 import {
   doesSetupRequestAllowStyling,
@@ -42,13 +42,13 @@ async function loadBrand(admin: SupabaseClient, storeId: string) {
 export async function GET(_request: NextRequest, props: { params: Promise<{ id: string }> }) {
   try {
     const { id: storeId } = await props.params;
-    const access = await assertStoreOwnerOrAdmin(storeId);
+    const access = await assertStoreOwnerOrAdmin(storeId, undefined, { allowCoOwner: true });
     if ("error" in access) {
       return NextResponse.json({ error: access.error }, { status: access.status });
     }
     if (
       isStallStore(access.store) &&
-      access.store.owner_id !== access.user.id &&
+      access.store.owner_id !== access.user.id && !access.isCoOwner &&
       !doesSetupRequestAllowStyling(access.setupRequest)
     ) {
       return NextResponse.json(
@@ -83,13 +83,13 @@ export async function GET(_request: NextRequest, props: { params: Promise<{ id: 
 export async function PUT(request: NextRequest, props: { params: Promise<{ id: string }> }) {
   try {
     const { id: storeId } = await props.params;
-    const access = await assertStoreOwnerOrAdmin(storeId, { area: "Brand", detail: "Saved brand details" });
+    const access = await assertStoreOwnerOrAdmin(storeId, { area: "Brand", detail: "Saved brand details" }, { allowCoOwner: true });
     if ("error" in access) {
       return NextResponse.json({ error: access.error }, { status: access.status });
     }
     if (
       isStallStore(access.store) &&
-      access.store.owner_id !== access.user.id &&
+      access.store.owner_id !== access.user.id && !access.isCoOwner &&
       !doesSetupRequestAllowStyling(access.setupRequest)
     ) {
       return NextResponse.json(

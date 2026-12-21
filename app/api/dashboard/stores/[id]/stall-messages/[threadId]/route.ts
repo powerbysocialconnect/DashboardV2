@@ -11,7 +11,7 @@ type Props = { params: Promise<{ id: string; threadId: string }> };
 async function openChat(props: Props) {
   const { id, threadId } = await props.params;
   if (!isUuid(id)) return { refused: refuse("Stall not found.", 404) } as const;
-  const access = await assertStoreOwnerOrAdmin(id);
+  const access = await assertStoreOwnerOrAdmin(id, undefined, { allowCoOwner: true });
   if ("error" in access) return { refused: refuse(access.error ?? "Not allowed.", access.status ?? 403) } as const;
   if (access.memberRole !== "owner" && access.memberRole !== "co_owner") {
     return { refused: refuse("Only the stall owner or a co-owner can view or reply to buyer messages.", 403) } as const;

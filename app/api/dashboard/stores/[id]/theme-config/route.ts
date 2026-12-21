@@ -17,7 +17,7 @@ export async function GET(
 ) {
   const { id: storeId } = await props.params;
   try {
-    const access = await assertStoreOwnerOrAdmin(storeId);
+    const access = await assertStoreOwnerOrAdmin(storeId, undefined, { allowCoOwner: true });
     if ("error" in access) {
       return NextResponse.json({ error: access.error }, { status: access.status });
     }
@@ -48,7 +48,7 @@ export async function PUT(
 ) {
   const { id: storeId } = await props.params;
   try {
-    const access = await assertStoreOwnerOrAdmin(storeId, { area: "Design", detail: "Saved design changes" });
+    const access = await assertStoreOwnerOrAdmin(storeId, { area: "Design", detail: "Saved design changes" }, { allowCoOwner: true });
     if ("error" in access) {
       return NextResponse.json({ error: access.error }, { status: access.status });
     }

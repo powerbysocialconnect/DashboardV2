@@ -26,6 +26,17 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  // An unverified sign-up using the invited address plus a leaked link must not be able to join.
+  if (!user.email_confirmed_at) {
+    return NextResponse.json(
+      {
+        error: "Confirm your email address first, then open the invite link again.",
+        code: "EMAIL_NOT_CONFIRMED",
+      },
+      { status: 403 }
+    );
+  }
+
   const admin = createAdminClient();
   const allowed = await checkStallRateLimit(
     admin,

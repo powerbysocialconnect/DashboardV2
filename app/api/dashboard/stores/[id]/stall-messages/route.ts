@@ -11,7 +11,7 @@ export async function GET(request: NextRequest, props: Props) {
   try {
     const { id } = await props.params;
     if (!isUuid(id)) return refuse("Stall not found.", 404);
-    const access = await assertStoreOwnerOrAdmin(id);
+    const access = await assertStoreOwnerOrAdmin(id, undefined, { allowCoOwner: true });
     if ("error" in access) return refuse(access.error ?? "Not allowed.", access.status ?? 403);
     if (access.memberRole !== "owner" && access.memberRole !== "co_owner") {
       return refuse("Only the stall owner or a co-owner can view buyer messages.", 403);

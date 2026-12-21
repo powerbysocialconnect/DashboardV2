@@ -18,9 +18,18 @@ import {
  * When an admin saves on a store they do not own, one line goes to that store's
  * History tab, only if the response is a success.
  */
+export const STALL_OWNER_ONLY_ERROR = "Only the stall owner can do this.";
+
+/**
+ * Co-owner access is opt-in. Routes that a co-owner may use (items, orders, messages,
+ * settings, shipping, styling, discounts, sales) pass `{ allowCoOwner: true }`. Every other
+ * caller (billing, payouts, domains, theme purchases, setup service, imports) stays
+ * owner-or-admin, so a new route can never leak owner-only power by default.
+ */
 export async function assertStoreOwnerOrAdmin(
   storeId: string,
-  logAs?: { area: string; detail?: string }
+  logAs?: { area: string; detail?: string },
+  opts?: { allowCoOwner?: boolean }
 ) {
   const supabase = await createServerSupabaseClient();
   const {
@@ -36,7 +45,7 @@ export async function assertStoreOwnerOrAdmin(
   const [{ data: store }, { data: profile }] = await Promise.all([
     admin
       .from("stores")
-      .select("id, owner_id, public_status, lane")
+      .select("id, owner_id, public_status, lane, current_plan_name")
       .eq("id", storeId)
       .maybeSingle(),
     admin.from("profiles").select("is_admin, email").eq("id", user.id).maybeSingle(),
@@ -49,8 +58,15 @@ export async function assertStoreOwnerOrAdmin(
   const isOwner = store.owner_id === user.id;
   const isAdmin = profile?.is_admin === true;
   const isStall = isStallStore(store);
-  const isCoOwner =
+  const isActiveCoOwner =
     !isOwner && isStall ? await isActiveStallCoOwner(admin, store.id, user.id) : false;
+
+  if (isActiveCoOwner && !isAdmin && opts?.allowCoOwner !== true) {
+    return { error: STALL_OWNER_ONLY_ERROR, status: 403 } as const;
+  }
+  // A co-owner counts as a co-owner only on routes that opt in; elsewhere an admin who also
+  // happens to be a co-owner goes through the normal admin path.
+  const isCoOwner = isActiveCoOwner && opts?.allowCoOwner === true;
 
   if (!isOwner && !isCoOwner && !isAdmin) {
     return { error: "Forbidden", status: 403 } as const;

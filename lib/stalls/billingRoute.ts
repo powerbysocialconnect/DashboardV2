@@ -21,6 +21,10 @@ export async function openBillingStall(storeId: string) {
   if (!isUuid(storeId)) return { error: billingFail("Stall not found.", 404) } as const;
   const access = await assertStoreOwnerOrAdmin(storeId);
   if ("error" in access) return { error: billingFail(access.error ?? "Not allowed.", access.status ?? 403) } as const;
+  // Billing uses the owner's Stripe customer: never a co-owner (second lock; the guard above already refuses).
+  if (access.memberRole === "co_owner") {
+    return { error: billingFail("Only the stall owner can manage billing.", 403, "STALL_OWNER_ONLY") } as const;
+  }
   const { data: store } = await access.admin.from("stores").select(STALL_STORE_COLUMNS).eq("id", storeId).maybeSingle();
   if (!store || !isStallStore(store)) return { error: billingFail("This is not a stall.", 404) } as const;
   return { access, store: store as StallBillingStore & Record<string, unknown> } as const;

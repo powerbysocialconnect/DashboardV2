@@ -253,7 +253,8 @@ test("every route handler that names a History line also returns through logSave
   for (const f of files) {
     const source = readFileSync(join("app/api", f), "utf8");
     for (const handler of source.split(/(?=export async function )/)) {
-      if (!/assertStoreOwnerOrAdmin\(\s*\w+,/.test(handler)) continue;
+      // A read that only passes options (`storeId, undefined, { allowCoOwner: true }`) names no History line.
+      if (!/assertStoreOwnerOrAdmin\(\s*\w+,(?!\s*undefined\b)/.test(handler)) continue;
       checked += 1;
       assert.ok(handler.includes("return access.logSaved("), `${f} logs a save but never calls logSaved`);
     }

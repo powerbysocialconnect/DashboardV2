@@ -2,6 +2,9 @@ import { describe, it, mock } from "node:test";
 import assert from "node:assert/strict";
 import { NextRequest } from "next/server";
 
+// The orders, billing and domain modules import the Stripe client; these tests never reach it.
+process.env.STRIPE_SECRET_KEY ||= "sk_test_dummy_for_unit_tests";
+
 const STALL_ID = "11111111-1111-4111-8111-111111111111";
 const OWNER_ID = "22222222-2222-4222-8222-222222222222";
 const CO_OWNER_ID = "33333333-3333-4333-8333-333333333333";
@@ -14,6 +17,7 @@ const state = {
   actorEmail: "owner@example.com",
   planName: "stall-plus",
   coOwnerActive: true,
+  emailConfirmed: true,
   createInviteRpcResult: { ok: true, id: INVITE_ID } as Record<string, unknown>,
   acceptInviteRpcResult: {
     ok: true,
@@ -152,7 +156,13 @@ mock.module("@/lib/supabase/server", {
     createServerSupabaseClient: async () => ({
       auth: {
         getUser: async () => ({
-          data: { user: { id: state.actorId, email: state.actorEmail } },
+          data: {
+            user: {
+              id: state.actorId,
+              email: state.actorEmail,
+              email_confirmed_at: state.emailConfirmed ? "2026-12-01T00:00:00Z" : null,
+            },
+          },
           error: null,
         }),
       },
@@ -178,6 +188,10 @@ const memberItemRoute = await import("../app/api/dashboard/stores/[id]/stall-mem
 const leaveRoute = await import("../app/api/dashboard/stores/[id]/stall-members/leave/route");
 const acceptRoute = await import("../app/api/stalls/invites/accept/route");
 const settingsRoute = await import("../app/api/dashboard/stores/[id]/stall-settings/route");
+const ordersRoute = await import("../app/api/dashboard/stores/[id]/stall-orders/route");
+const { assertStoreOwnerOrAdmin, STALL_OWNER_ONLY_ERROR } = await import("../lib/themes/themeEditorAccess");
+const { openBillingStall } = await import("../lib/stalls/billingRoute");
+const { openDomainStore, openDomainStall } = await import("../lib/stalls/domainRoute");
 
 describe("Stall co-owners & invites (Phase 3)", () => {
   it("hashes single-use invite tokens and enforces locked seat limits (Basic 0, Plus 1, Pro 3)", () => {
@@ -340,5 +354,77 @@ describe("Stall co-owners & invites (Phase 3)", () => {
       { params: Promise.resolve({ id: STALL_ID }) }
     );
     assert.equal(strangerRes.status, 403);
+  });
+});
+
+describe("Co-owner owner-only boundaries (Sage must-fix on 3f2fa9a7)", () => {
+  const asCoOwner = () => {
+    state.actorId = CO_OWNER_ID;
+    state.actorEmail = "co@example.com";
+    state.coOwnerActive = true;
+    state.planName = "stall-pro";
+  };
+
+  it("refuses co-owners by default and only lets them in where a route opts in", async () => {
+    asCoOwner();
+    const denied = await assertStoreOwnerOrAdmin(STALL_ID);
+    assert.ok("error" in denied);
+    assert.equal(denied.status, 403);
+    assert.equal(denied.error, STALL_OWNER_ONLY_ERROR);
+
+    const shared = await assertStoreOwnerOrAdmin(STALL_ID, undefined, { allowCoOwner: true });
+    assert.ok(!("error" in shared));
+    if (!("error" in shared)) assert.equal(shared.memberRole, "co_owner");
+
+    state.actorId = OWNER_ID;
+    state.actorEmail = "owner@example.com";
+    const owner = await assertStoreOwnerOrAdmin(STALL_ID);
+    assert.ok(!("error" in owner));
+    if (!("error" in owner)) assert.equal(owner.memberRole, "owner");
+  });
+
+  it("refuses co-owners on billing (checkout, portal, theme buy) and domains (search, buy, orders)", async () => {
+    asCoOwner();
+    const billing = await openBillingStall(STALL_ID);
+    assert.ok("error" in billing && billing.error);
+    assert.equal(billing.error.status, 403);
+
+    const domainStore = await openDomainStore(STALL_ID, { requireAllowed: false });
+    assert.ok("error" in domainStore && domainStore.error);
+    assert.equal(domainStore.error.status, 403);
+
+    const domainStall = await openDomainStall(STALL_ID, { requireAllowed: false });
+    assert.ok("error" in domainStall && domainStall.error);
+    assert.equal(domainStall.error.status, 403);
+  });
+
+  it("keeps refunds and cancellations owner-only", async () => {
+    asCoOwner();
+    for (const action of ["cancel", "refund_withdrawal"]) {
+      const res = await ordersRoute.POST(
+        new NextRequest("http://localhost:3000/api/dashboard/stores/x/stall-orders", {
+          method: "POST",
+          body: JSON.stringify({ orderId: "77777777-7777-4777-8777-777777777777", action }),
+        }),
+        { params: Promise.resolve({ id: STALL_ID }) }
+      );
+      assert.equal(res?.status, 403, action);
+      assert.equal((await res!.json()).code, "STALL_OWNER_ONLY");
+    }
+  });
+
+  it("refuses an invite from an account whose email is not confirmed", async () => {
+    asCoOwner();
+    state.emailConfirmed = false;
+    state.acceptInviteRpcResult = { ok: true, store_id: STALL_ID, invite_id: INVITE_ID, invited_by: OWNER_ID };
+    const res = await acceptRoute.POST(
+      new NextRequest("http://localhost:3000/api/stalls/invites/accept", {
+        method: "POST",
+        body: JSON.stringify({ token: "a".repeat(32) }),
+      })
+    );
+    assert.equal(res.status, 403);
+    assert.equal((await res.json()).code, "EMAIL_NOT_CONFIRMED");
+    state.emailConfirmed = true;
   });
 });

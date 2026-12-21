@@ -153,13 +153,11 @@ CREATE POLICY "Stall owners and members read stall_audit_log"
 GRANT SELECT ON TABLE public.stall_audit_log TO authenticated;
 GRANT ALL ON TABLE public.stall_audit_log TO service_role;
 
--- 7. Extend existing table RLS for active co-owners (NEVER grant UPDATE on public.stores!)
+-- 7. Extend existing table RLS for active co-owners.
+-- No policy on public.stores at all for co-owners: a browser-client SELECT would expose the
+-- whole row (Stripe/payout ids, trader details). Co-owners read stall details only through
+-- the service-role dashboard APIs, which return safe columns. NEVER grant UPDATE on stores.
 DROP POLICY IF EXISTS "Stall members can view shared stall" ON public.stores;
-CREATE POLICY "Stall members can view shared stall"
-  ON public.stores
-  FOR SELECT
-  TO authenticated
-  USING (public.is_stall_member(id));
 
 DROP POLICY IF EXISTS "Stall members can manage stall products" ON public.products;
 CREATE POLICY "Stall members can manage stall products"

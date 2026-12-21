@@ -18,8 +18,28 @@ export function activeSiteCookieOptions() {
   };
 }
 
-/** Every site this user owns or actively co-owns (stalls), newest first. Throws on lookup failure. */
-export async function loadOwnerSites(userId: string, admin: SupabaseClient): Promise<OwnerSiteRow[]> {
+/**
+ * Every site this user owns, plus (unless includeCoOwned is false) the stalls they actively
+ * co-own, newest first. Throws on lookup failure.
+ *
+ * Security: store-less dashboard APIs (resolveDashboardStoreId) MUST pass includeCoOwned: false.
+ * Those routes treat "the user's active site" as owned, so a co-owned stall there would hand a
+ * co-owner owner-only power (billing, domains, theme switch, subdomain).
+ */
+export async function loadOwnerSites(
+  userId: string,
+  admin: SupabaseClient,
+  opts: { includeCoOwned?: boolean } = {}
+): Promise<OwnerSiteRow[]> {
+  if (opts.includeCoOwned === false) {
+    const { data, error } = await admin
+      .from("stores")
+      .select("id, name, subdomain, branding, current_plan_name, public_status, created_at")
+      .eq("owner_id", userId)
+      .order("created_at", { ascending: false });
+    if (error) throw new Error("Could not load your sites.");
+    return (data ?? []) as OwnerSiteRow[];
+  }
   const [ownedRes, memberRes] = await Promise.all([
     admin
       .from("stores")
@@ -59,9 +79,10 @@ export async function loadOwnerSites(userId: string, admin: SupabaseClient): Pro
 /** The owner's active site and the sites they can switch between. */
 export async function resolveOwnerSite(
   userId: string,
-  admin: SupabaseClient
+  admin: SupabaseClient,
+  opts: { includeCoOwned?: boolean } = {}
 ): Promise<{ site: OwnerSiteRow | null; sites: OwnerSiteRow[] }> {
-  const sites = await loadOwnerSites(userId, admin);
+  const sites = await loadOwnerSites(userId, admin, opts);
   if (sites.length < 2) return { site: sites[0] ?? null, sites };
 
   const cookieValue = (await cookies()).get(ACTIVE_SITE_COOKIE)?.value ?? null;

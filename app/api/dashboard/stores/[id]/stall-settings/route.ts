@@ -22,7 +22,7 @@ export async function GET(
   props: { params: Promise<{ id: string }> }
 ) {
   const { id: storeId } = await props.params;
-  const access = await assertStoreOwnerOrAdmin(storeId);
+  const access = await assertStoreOwnerOrAdmin(storeId, undefined, { allowCoOwner: true });
   if ("error" in access) {
     return NextResponse.json({ error: access.error }, { status: access.status });
   }
@@ -70,7 +70,7 @@ export async function PATCH(
   const access = await assertStoreOwnerOrAdmin(storeId, {
     area: "Stall settings",
     detail: "Saved stall settings",
-  });
+  }, { allowCoOwner: true });
   if ("error" in access) {
     return NextResponse.json({ error: access.error }, { status: access.status });
   }

@@ -60,7 +60,7 @@ async function loadCapOverrides(
  */
 export async function GET(req: NextRequest, props: { params: Promise<{ id: string }> }) {
   const { id } = await props.params;
-  const access = await assertStoreOwnerOrAdmin(id);
+  const access = await assertStoreOwnerOrAdmin(id, undefined, { allowCoOwner: true });
   if ("error" in access) return NextResponse.json({ error: access.error }, { status: access.status });
   const loaded = await loadStallForShipping(access.admin, id);
   if ("error" in loaded) return loaded.error;
@@ -92,7 +92,7 @@ export async function GET(req: NextRequest, props: { params: Promise<{ id: strin
  */
 export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
   const { id } = await props.params;
-  const access = await assertStoreOwnerOrAdmin(id, { area: "Shipping", detail: "Updated stall shipping" });
+  const access = await assertStoreOwnerOrAdmin(id, { area: "Shipping", detail: "Updated stall shipping" }, { allowCoOwner: true });
   if ("error" in access) return NextResponse.json({ error: access.error }, { status: access.status });
   const loaded = await loadStallForShipping(access.admin, id);
   if ("error" in loaded) return loaded.error;

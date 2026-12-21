@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { assertStoreOwnerOrAdmin } from "@/lib/stores/assertStoreOwnerOrAdmin";
+import { assertStoreOwnerOrAdmin } from "@/lib/themes/themeEditorAccess";
 import { isStallStore } from "@/lib/stalls/plans";
 import { doesSetupRequestAllowStyling, STALL_SETUP_STYLING_LOCKED_ERROR } from "@/lib/stalls/setupService";
 import { publishStoreThemeDraftPayload } from "@/lib/themes/themeConfigService";
@@ -15,13 +15,13 @@ export async function POST(
 ) {
   const { id: storeId } = await props.params;
   try {
-    const access = await assertStoreOwnerOrAdmin(storeId, { area: "Design", detail: "Published design changes" });
+    const access = await assertStoreOwnerOrAdmin(storeId, { area: "Design", detail: "Published design changes" }, { allowCoOwner: true });
     if ("error" in access) {
       return NextResponse.json({ error: access.error }, { status: access.status });
     }
     if (
       isStallStore(access.store) &&
-      access.store.owner_id !== access.user.id &&
+      access.store.owner_id !== access.user.id && !access.isCoOwner &&
       !doesSetupRequestAllowStyling(access.setupRequest)
     ) {
       return NextResponse.json(

@@ -16,7 +16,7 @@ export async function GET(_request: NextRequest, props: Props) {
     return NextResponse.json({ error: "Stall not found." }, { status: 404 });
   }
 
-  const access = await assertStoreOwnerOrAdmin(storeId);
+  const access = await assertStoreOwnerOrAdmin(storeId, undefined, { allowCoOwner: true });
   if ("error" in access) {
     return NextResponse.json({ error: access.error }, { status: access.status });
   }

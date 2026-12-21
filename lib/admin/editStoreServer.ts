@@ -100,7 +100,9 @@ export async function resolveDashboardStoreId(
 ): Promise<{ storeId: string | null; adminEdit: AdminEditStore | null }> {
   const target = await getAdminEditTarget(userId, admin);
   if (target) return { storeId: target.id, adminEdit: target };
-  const { site } = await resolveOwnerSite(userId, admin);
+  // Owned sites only: these store-less routes treat the result as owned (see loadOwnerSites).
+  // Co-owners reach a shared stall only through /api/dashboard/stores/[id]/* routes that opt in.
+  const { site } = await resolveOwnerSite(userId, admin, { includeCoOwned: false });
   return { storeId: site?.id ?? null, adminEdit: null };
 }
 

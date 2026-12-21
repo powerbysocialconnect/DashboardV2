@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { assertStoreOwnerOrAdmin } from "@/lib/stores/assertStoreOwnerOrAdmin";
+import { assertStoreOwnerOrAdmin } from "@/lib/themes/themeEditorAccess";
 import { planHasBlog } from "@/lib/blog/plan";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
 import { mergeBuiltInAndCustomPages } from "@/lib/themes/linkValue";
@@ -89,7 +89,7 @@ export async function GET(
 ) {
   const { id: storeId } = await props.params;
   try {
-    const access = await assertStoreOwnerOrAdmin(storeId);
+    const access = await assertStoreOwnerOrAdmin(storeId, undefined, { allowCoOwner: true });
     if ("error" in access) {
       return NextResponse.json({ error: access.error }, { status: access.status });
     }

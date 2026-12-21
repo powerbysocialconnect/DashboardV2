@@ -85,7 +85,7 @@ function saveError(error: { message?: string; code?: string } | null, planName: 
 /** GET: the stall's items, categories, counts and plan limits. */
 export async function GET(_request: NextRequest, props: Props) {
   const { id: storeId } = await props.params;
-  const opened = await openStall(storeId, await assertStoreOwnerOrAdmin(storeId));
+  const opened = await openStall(storeId, await assertStoreOwnerOrAdmin(storeId, undefined, { allowCoOwner: true }));
   if ("error" in opened) return opened.error;
   const { access, store } = opened;
 
@@ -122,7 +122,7 @@ export async function POST(request: NextRequest, props: Props) {
   const { id: storeId } = await props.params;
   const opened = await openStall(
     storeId,
-    await assertStoreOwnerOrAdmin(storeId, { area: "Products", detail: "Added a stall item" })
+    await assertStoreOwnerOrAdmin(storeId, { area: "Products", detail: "Added a stall item" }, { allowCoOwner: true })
   );
   if ("error" in opened) return opened.error;
   const { access, store } = opened;
@@ -201,7 +201,7 @@ export async function PATCH(request: NextRequest, props: Props) {
   const { id: storeId } = await props.params;
   const opened = await openStall(
     storeId,
-    await assertStoreOwnerOrAdmin(storeId, { area: "Products", detail: "Changed a stall item" })
+    await assertStoreOwnerOrAdmin(storeId, { area: "Products", detail: "Changed a stall item" }, { allowCoOwner: true })
   );
   if ("error" in opened) return opened.error;
   const { access, store } = opened;
@@ -297,7 +297,7 @@ export async function DELETE(request: NextRequest, props: Props) {
   const { id: storeId } = await props.params;
   const opened = await openStall(
     storeId,
-    await assertStoreOwnerOrAdmin(storeId, { area: "Products", detail: "Deleted a stall item" })
+    await assertStoreOwnerOrAdmin(storeId, { area: "Products", detail: "Deleted a stall item" }, { allowCoOwner: true })
   );
   if ("error" in opened) return opened.error;
   const { access } = opened;

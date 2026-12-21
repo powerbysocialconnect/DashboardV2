@@ -12,7 +12,7 @@ export async function GET(
 ) {
   const { id: storeId } = await props.params;
   try {
-    const access = await assertStoreOwnerOrAdmin(storeId);
+    const access = await assertStoreOwnerOrAdmin(storeId, undefined, { allowCoOwner: true });
     if ("error" in access) {
       return NextResponse.json({ error: access.error }, { status: access.status });
     }
@@ -40,7 +40,7 @@ export async function POST(
     const access = await assertStoreOwnerOrAdmin(storeId, {
       area: "Categories",
       detail: "Created category from theme editor",
-    });
+    }, { allowCoOwner: true });
     if ("error" in access) {
       return NextResponse.json({ error: access.error }, { status: access.status });
     }

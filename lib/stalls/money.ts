@@ -22,9 +22,11 @@ import { blockingIssue } from "@/lib/issues/data";
 import { hasOpenDispute } from "@/lib/issues/disputes";
 import { NOT_RECOVERED } from "@/lib/issues/rules";
 import {
+  aggregateCheckoutQuantities,
   deriveOrderBuyerToken,
   hashBuyerAccessToken,
   isStorePayoutsFrozen,
+  stockKey,
   verifyBuyerAccessTokenHash,
 } from "./moneyRules";
 export {
@@ -404,5 +406,149 @@ export async function refundStallOrder(
     })
     .eq("id", order.id);
 
+  await restoreStallOrderStock(admin, order.id);
+
   return { ok: true, refundId, transferReversalId };
+}
+
+export interface StallStockRestoreResult {
+  ok: boolean;
+  restocked: number;
+  skipped?: boolean;
+  failedKeys?: string[];
+}
+
+interface StallOrderStockLine {
+  product_id?: string;
+  variant_id?: string;
+  quantity?: number;
+  stock_decremented?: boolean;
+  stock_restored_at?: string;
+  [key: string]: unknown;
+}
+
+/**
+ * Atomically restores product/variant stock for a fully refunded stall order.
+ * Only lines with `stock_decremented === true` are restored, flipped to
+ * `stock_decremented: false` (+ `stock_restored_at`) via an optimistic CAS on
+ * `orders.updated_at` before calling the increment RPCs. This guarantees a
+ * seller refund followed by (or racing with) the `charge.refunded` webhook can
+ * never restock twice. Partial refunds must NOT call this.
+ */
+export async function restoreStallOrderStock(
+  admin: SupabaseClient,
+  orderId: string
+): Promise<StallStockRestoreResult> {
+  const MAX_ATTEMPTS = 3;
+  let claimedLines: StallOrderStockLine[] | null = null;
+
+  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+    const { data: order, error: loadErr } = await admin
+      .from("orders")
+      .select("id, products, updated_at")
+      .eq("id", orderId)
+      .eq("is_stall_order", true)
+      .maybeSingle();
+
+    if (loadErr || !order) {
+      if (loadErr) console.error(`[stall-restock] Failed to load order ${orderId}:`, loadErr.message);
+      return { ok: false, restocked: 0 };
+    }
+
+    const items = Array.isArray(order.products) ? (order.products as StallOrderStockLine[]) : [];
+    const toRestore = items.filter(
+      (item) => Boolean(item?.product_id) && item.stock_decremented === true
+    );
+    if (toRestore.length === 0) {
+      return { ok: true, restocked: 0, skipped: true };
+    }
+
+    const now = new Date().toISOString();
+    const flipped = items.map((item) =>
+      item?.product_id && item.stock_decremented === true
+        ? { ...item, stock_decremented: false, stock_restored_at: now }
+        : item
+    );
+
+    const { data: claimed, error: claimErr } = await admin
+      .from("orders")
+      .update({
+        products: flipped,
+        updated_at: now,
+      })
+      .eq("id", orderId)
+      .eq("updated_at", order.updated_at)
+      .select("id")
+      .maybeSingle();
+
+    if (claimErr) {
+      console.error(`[stall-restock] Claim failed for order ${orderId}:`, claimErr.message);
+      return { ok: false, restocked: 0 };
+    }
+
+    if (claimed) {
+      claimedLines = toRestore;
+      break;
+    }
+  }
+
+  if (!claimedLines) {
+    console.warn(`[stall-restock] Could not claim order ${orderId} after ${MAX_ATTEMPTS} attempts`);
+    return { ok: false, restocked: 0 };
+  }
+
+  const quantities = aggregateCheckoutQuantities(
+    claimedLines.map((item) => ({
+      productId: item.product_id!,
+      variantId: item.variant_id,
+      quantity: Number(item.quantity || 1),
+    }))
+  );
+
+  let restocked = 0;
+  const failedKeySet = new Set<string>();
+
+  for (const [key, qty] of quantities.entries()) {
+    const [productId, variantId] = key.split("|");
+    const fn = variantId ? "increment_variant_stock_atomic" : "increment_product_stock_atomic";
+    const { data: ok, error: rpcErr } = await admin.rpc(fn, {
+      p_product_id: productId,
+      ...(variantId ? { p_variant_id: variantId } : {}),
+      p_qty: qty,
+    });
+    if (rpcErr || ok !== true) {
+      console.error(
+        `[stall-restock] ${fn} failed for order ${orderId} ${variantId ?? productId} (+${qty}):`,
+        rpcErr?.message ?? "returned false"
+      );
+      failedKeySet.add(key);
+    } else {
+      restocked += qty;
+    }
+  }
+
+  if (failedKeySet.size > 0) {
+    const { data: latest } = await admin
+      .from("orders")
+      .select("id, products")
+      .eq("id", orderId)
+      .maybeSingle();
+    if (latest && Array.isArray(latest.products)) {
+      const reverted = (latest.products as StallOrderStockLine[]).map((item) => {
+        if (!item?.product_id) return item;
+        const k = stockKey(item.product_id, item.variant_id);
+        if (!failedKeySet.has(k)) return item;
+        const { stock_restored_at: _drop, ...rest } = item;
+        void _drop;
+        return { ...rest, stock_decremented: true };
+      });
+      await admin
+        .from("orders")
+        .update({ products: reverted, updated_at: new Date().toISOString() })
+        .eq("id", orderId);
+    }
+    return { ok: false, restocked, failedKeys: [...failedKeySet] };
+  }
+
+  return { ok: true, restocked };
 }

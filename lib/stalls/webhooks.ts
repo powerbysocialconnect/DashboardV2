@@ -16,7 +16,13 @@
 import type Stripe from "stripe";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { stripe } from "@/lib/stripe";
-import { aggregateCheckoutQuantities, computeStallReleaseAt, refundStallOrder, unreversedAmount } from "./money";
+import {
+  aggregateCheckoutQuantities,
+  computeStallReleaseAt,
+  refundStallOrder,
+  restoreStallOrderStock,
+  unreversedAmount,
+} from "./money";
 import { markOfferUsed, releaseReservedOffer } from "./offers";
 import { redeemStallDiscountSlot, releaseStallDiscountSlot } from "./discounts";
 import { isIssueRefund } from "@/lib/issues/refund";
@@ -546,6 +552,8 @@ export async function handleStallChargeRefunded(
         updated_at: now,
       })
       .eq("id", order.id);
+
+    await restoreStallOrderStock(supabase, order.id);
 
     // A full refund made through a buyer's refund request already sent sendIssueEmail(..., "refunded").
     let fromIssueRefund = false;

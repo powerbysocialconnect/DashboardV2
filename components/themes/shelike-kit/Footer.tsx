@@ -7,13 +7,14 @@ import { editable, kitHref, list, str, useKitSection } from "@/components/themes
 import { isUnpublishedPageLink } from "@/lib/themes/pageLinks";
 import { listSocialLinks } from "@/lib/social/links";
 import { socialLinkProps } from "@/components/themes/shared/SocialLinks";
+import { searchCategoryLinks } from "@/lib/storefront/searchItems";
 import { Icon } from "./icons";
 
 const COLUMNS = [1, 2, 3, 4] as const;
 
 export default function SheLikeFooter() {
   const s = useKitSection("footer");
-  const { store, isPreview, showPlatformBadge, settings } = useStorefront();
+  const { store, isPreview, showPlatformBadge, settings, categories, products } = useStorefront();
   const getStoreLink = useStoreLink();
   const [open, setOpen] = useState<number | null>(null);
 
@@ -30,7 +31,10 @@ export default function SheLikeFooter() {
     const isSocial = n === 4 && s.socialColumn !== false;
     const links = isSocial
       ? social.map((l) => ({ label: l.label, href: l.href, external: true, props: socialLinkProps(l.platform, l.label, l.href) }))
-      : list(linkRows[n - 1])
+      : (n === 1 && list(linkRows[0]).filter((row) => str(row.label).trim()).length === 0
+          ? searchCategoryLinks(categories, products, (path) => path, 8).map((c) => ({ label: c.name, link: c.href }))
+          : list(linkRows[n - 1])
+        )
           .filter((row) => str(row.label).trim())
           // A link to a page that is not published would be a 404 for visitors.
           .filter((row) => isPreview || !isUnpublishedPageLink(row.link, settings?.publishedPageSlugs))

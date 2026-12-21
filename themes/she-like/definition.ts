@@ -278,19 +278,15 @@ const footer = section(
   "Footer",
   "Three link columns, a social column and the small print",
   [
-    ...linkColumn(1, "Shop", [
-      ["Matching sets & loungewear", "/collections/all"],
-      ["Dresses", "/collections/all"],
-      ["Jeans", "/collections/all"],
-      ["Going-out tops", "/collections/all"],
-    ]),
+    // Empty: the Shop column lists the store's own categories until the owner picks links.
+    ...linkColumn(1, "Shop", []),
     ...linkColumn(2, "Help", [
       ["FAQ", "/faq"],
       ["Delivery & returns", "/shipping-and-returns"],
       ["Contact", "/contact"],
     ]),
     ...linkColumn(3, "About", [
-      ["About She Like", "/about"],
+      ["About us", "/about"],
       ["Terms", "/terms"],
       ["Privacy Policy", "/privacy-policy"],
     ]),
@@ -481,6 +477,9 @@ const cartWords = section(
 
 const kit: ThemeDefinition = {
   ...base,
+  // About, Contact, FAQ and Delivery & returns are made and published with plain wording, so the footer and menu links work at once.
+  starterPages: ["About", "Contact", "FAQ", "Shipping & Returns", "Privacy Policy"],
+  publishStarterPages: true,
   // "display": the design sets its own type scale.
   typography: "display",
   supportsWishlist: true,

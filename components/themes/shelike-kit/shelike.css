@@ -653,13 +653,11 @@
 [data-pc-theme="she-like"] .atb__h .ico{color:var(--pc-accent)}
 [data-pc-theme="she-like"] .atb__x{width:43px;height:43px;border:1px solid var(--pc-border);margin:-8px -6px 0 0;display:inline-flex;align-items:center;justify-content:center;border-radius:2px}
 [data-pc-theme="she-like"] .atb__r div.im img{width:100%;height:100%;object-fit:cover;object-position:top}
-[data-pc-theme="she-like"] .atb__btn .btn{font-weight:500;letter-spacing:.7px}
 @media (max-width:900px){
 [data-pc-theme="she-like"] .atb{border:1px solid var(--pc-border);border-top:3px solid var(--pc-accent);border-bottom:0}
 }
 [data-pc-theme="she-like"] .atb__x{margin:-2px -6px 0 0;color:var(--pc-text)}
 [data-pc-theme="she-like"] .atb__x:hover{color:var(--pc-text);background:var(--pc-bg)}
-[data-pc-theme="she-like"] .atb__btn .btn{font-weight:400;letter-spacing:.8px}
 @media (max-width:900px){
 [data-pc-theme="she-like"] .li__a,[data-pc-theme="she-like"] .li__b,[data-pc-theme="she-like"] .li>*{min-width:0}
 [data-pc-theme="she-like"] .li .fld,[data-pc-theme="she-like"] .li select{min-width:0;max-width:100%}
@@ -729,4 +727,14 @@
 }
 
 /* long store names wrap inside the brand column */
-.ft__top>.wm{white-space:normal;overflow-wrap:anywhere;line-height:1.05;padding-right:24px;box-sizing:border-box}
+[data-pc-theme="she-like"] .ft__top>.wm{white-space:normal;overflow-wrap:anywhere;line-height:1.05;padding-right:24px;box-sizing:border-box}
+
+/* phone: the wordmark scales so any store name stays on one line (menu 44px, search + bag 88px) */
+@media (max-width:900px){
+  [data-pc-theme="she-like"] .hd__row{grid-template-columns:44px minmax(0,1fr) auto}
+  [data-pc-theme="she-like"] .hd__row .wm{justify-self:center;white-space:nowrap;max-width:100%;font-size:clamp(14px,calc((100vw - 170px) / (var(--wmn,8) * .74)),31px)}
+}
+/* phone: the fixed total bar never covers the last of the bag page */
+@media (max-width:767px){
+  [data-pc-theme="she-like"] .cart{padding-bottom:calc(24px + 77px)}
+}

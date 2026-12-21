@@ -122,7 +122,7 @@ export default function SheLikeHeader() {
               </button>
             ) : null}
           </div>
-          <Link href={getStoreLink("/")} className="wm" onClick={closeAll}>
+          <Link href={getStoreLink("/")} className="wm" style={{ "--wmn": Math.max(6, String(name).length) } as React.CSSProperties} onClick={closeAll}>
             {store?.logo_url ? <img src={store.logo_url} alt={name} /> : <span {...editable(isPreview, "logoText")}>{name}</span>}
           </Link>
           <div className="hd__tools">

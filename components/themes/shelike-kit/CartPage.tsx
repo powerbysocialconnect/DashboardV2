@@ -1,7 +1,7 @@
 "use client";
 
 /** The full bag page: lines on the left, order summary on the right, a "you may also like" row below. */
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useStorefront, useStoreLink, useUIStrings } from "@/components/themes/shared/ThemeFrame";
 import { str, useKitSection } from "@/components/themes/shop-kit/shared";
@@ -17,6 +17,7 @@ import { vatNote } from "@/lib/stores/brandSettings";
 import { formatPrice } from "@/lib/currency";
 import { productPath } from "@/lib/products/handle";
 import { isColourGroup, optionGroups, variantsWith } from "@/components/themes/repvale-kit/options";
+import { createClient } from "@/lib/supabase/client";
 import { bagLine } from "./addToBag";
 import ProductCard from "./ProductCard";
 import { pickProducts } from "./pick";
@@ -57,8 +58,33 @@ export default function CartPage() {
   const checkout = useDrawerCheckout({ store: ctx.store, subdomain: ctx.subdomain ?? "", isPreview: ctx.isPreview, open: true, orderNoteOn: config.orderNoteEnabled });
   usePriceCheckOnOpen();
 
-  const products: any[] = ctx.products ?? [];
   const preview = Boolean(ctx.isPreview);
+  // The bag page is served without the product list, so the products in the bag (with their sizes and colours) are read here.
+  const [fetched, setFetched] = useState<any[]>([]);
+  const products: any[] = useMemo(() => {
+    const own: any[] = ctx.products ?? [];
+    return [...own, ...fetched.filter((f) => !own.some((p) => p.id === f.id))];
+  }, [ctx.products, fetched]);
+  const bagKey = cart.items.map((i: any) => i.product_id || i.id).join(",");
+  useEffect(() => {
+    if (preview || !bagKey) return;
+    const have = new Set(products.map((p) => String(p.id)));
+    const missing = Array.from(new Set(bagKey.split(","))).filter((id) => id && !have.has(id));
+    if (!missing.length) return;
+    let live = true;
+    createClient()
+      .from("products")
+      .select(
+        "*, product_option_groups(id, name, position, product_option_values(id, value)), product_variants(id, stock, active, is_default, price, compare_at_price, sale_price, image_url, product_variant_options(option_value_id, product_option_values(id, value, option_group_id)))"
+      )
+      .in("id", missing)
+      .then(({ data }) => {
+        if (live && data?.length) setFetched((now) => [...now, ...data.filter((d: any) => !now.some((n) => n.id === d.id))]);
+      });
+    return () => {
+      live = false;
+    };
+  }, [bagKey, preview, products]);
   const sampling = preview && cart.items.length === 0;
   const [sample, setSample] = useState<Record<string, { quantity: number; size?: string; colour?: string }> | null>(null);
   const [sampleShip, setSampleShip] = useState("standard");
@@ -80,9 +106,10 @@ export default function CartPage() {
     const groups = product ? optionGroups(product) : [];
     const colourGroup = groups.find((g) => isColourGroup(g.name));
     const sels: Record<string, string> = item.variant_selections ?? {};
-    const colour = (colourGroup && sels[colourGroup.name]) || (colourGroup ? parts[groups.indexOf(colourGroup)] : "") || "";
+    const picked = (test: (name: string) => boolean) => Object.entries(sels).find(([name]) => test(name))?.[1] ?? "";
+    const colour = (colourGroup && sels[colourGroup.name]) || (colourGroup ? parts[groups.indexOf(colourGroup)] : "") || picked(isColourGroup);
     const other = groups.find((g) => !isColourGroup(g.name));
-    const size = (other && sels[other.name]) || (other ? parts[groups.indexOf(other)] : "") || "";
+    const size = (other && sels[other.name]) || (other ? parts[groups.indexOf(other)] : "") || picked((n) => !isColourGroup(n));
     const card = product ? getCardPrice(product) : { price: item.price, wasPrice: 0 };
     return {
       id: item.id,
@@ -183,6 +210,11 @@ export default function CartPage() {
     { id: "standard", label: str(w.standardLabel, "Standard"), note: str(w.standardNote), fee: bar.unlocked ? 0 : num(w.standardFee, 3.95) },
     { id: "express", label: str(w.expressLabel, "Express"), note: str(w.expressNote), fee: num(w.expressFee, 6.95) },
   ];
+  // The cheapest real delivery rate is picked at first, so checkout works straight away.
+  const cheapestRate = useMemo(() => [...checkout.options].sort((a, b) => a.amount - b.amount)[0]?.rateId ?? "", [checkout.options]);
+  useEffect(() => {
+    if (!preview && checkout.mustChoose && cheapestRate) checkout.setRateId(cheapestRate);
+  }, [preview, checkout.mustChoose, cheapestRate, checkout.setRateId]);
   const liveDelivered = Boolean(checkout.selected) || checkout.quote.nothingToShip;
   const total = sampling
     ? merch + (sampleOptions.find((o) => o.id === sampleShip)?.fee ?? 0)

@@ -1,6 +1,6 @@
 /* It Girl — Free Store theme
  * Local OFL fonts from /themes/it-girl/fonts.
- * Square controls (2px max radius), zero pills, rose focus ring, per-section colour support.
+ * Square controls (2px max radius), zero pills, per-section colour support.
  */
 
 @font-face {
@@ -53,7 +53,7 @@
   overflow-x: clip;
 }
 
-[data-pc-theme="it-girl"] :is(a, button, input, select):focus-visible {
+[data-pc-theme="it-girl"] :is(a, button):focus-visible {
   outline: 2px solid var(--ig-accent);
   outline-offset: 2px;
 }
@@ -895,4 +895,39 @@
 [data-pc-theme="it-girl"] .ig-drawer-rate.is-selected {
   border-color: var(--ig-accent);
   box-shadow: inset 0 0 0 0.5px var(--ig-accent);
+}
+
+/* Text fields: no floating outline while typing (founder, 21 Dec 2026). The field's own border darkens instead. */
+[data-pc-theme="it-girl"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select):focus,
+[data-pc-theme="it-girl"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select):focus-visible {
+  outline: none;
+  outline-offset: 0;
+  border-color: var(--ig-ink);
+  box-shadow: inset 0 0 0 1px var(--ig-ink);
+}
+
+[data-pc-theme="it-girl"] .search-bar-inner input:focus,
+[data-pc-theme="it-girl"] .search-bar-inner input:focus-visible,
+[data-pc-theme="it-girl"] .ig-search-bar-inner input:focus,
+[data-pc-theme="it-girl"] .ig-search-bar-inner input:focus-visible,
+[data-pc-theme="it-girl"] .mobile-search input:focus,
+[data-pc-theme="it-girl"] .mobile-search input:focus-visible,
+[data-pc-theme="it-girl"] .ig-mobile-search input:focus,
+[data-pc-theme="it-girl"] .ig-mobile-search input:focus-visible {
+  box-shadow: none;
+}
+
+[data-pc-theme="it-girl"] .search-bar-inner:focus-within,
+[data-pc-theme="it-girl"] .ig-search-bar-inner:focus-within,
+[data-pc-theme="it-girl"] .mobile-search:focus-within,
+[data-pc-theme="it-girl"] .ig-mobile-search:focus-within {
+  outline: none;
+  border-color: var(--ig-ink);
+}
+
+[data-pc-theme="it-girl"] input:-webkit-autofill,
+[data-pc-theme="it-girl"] input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--ig-ink);
+  -webkit-box-shadow: 0 0 0 1000px #FFFFFF inset, inset 0 0 0 1px var(--ig-ink);
+  caret-color: var(--ig-ink);
 }

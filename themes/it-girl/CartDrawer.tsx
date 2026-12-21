@@ -30,6 +30,8 @@ export default function ItGirlCartDrawer() {
   usePriceCheckOnOpen(isCartOpen);
 
   const panelRef = useRef<HTMLElement | null>(null);
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
 
   const checkout = useDrawerCheckout({
     store: ctx?.store,
@@ -41,8 +43,10 @@ export default function ItGirlCartDrawer() {
 
   useEffect(() => {
     if (!isCartOpen) return;
+    openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    requestAnimationFrame(() => closeBtnRef.current?.focus());
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") closeCart();
     };
@@ -50,6 +54,10 @@ export default function ItGirlCartDrawer() {
     return () => {
       document.body.style.overflow = prev;
       document.removeEventListener("keydown", onKey);
+      const opener = openerRef.current;
+      if (opener && document.contains(opener)) {
+        requestAnimationFrame(() => opener.focus());
+      }
     };
   }, [isCartOpen, closeCart]);
 
@@ -106,6 +114,7 @@ export default function ItGirlCartDrawer() {
         <div className="ig-drawer-head">
           <h2>{title}</h2>
           <button
+            ref={closeBtnRef}
             type="button"
             className="ig-drawer-close-btn"
             onClick={closeCart}
@@ -230,7 +239,10 @@ export default function ItGirlCartDrawer() {
                           value={item.quantity}
                           onChange={(e) => updateQuantity(item.id, Number(e.target.value))}
                         >
-                          {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((q) => (
+                          {Array.from(
+                            { length: Math.max(10, Number(item.quantity) || 1) },
+                            (_, i) => i + 1
+                          ).map((q) => (
                             <option key={q} value={q}>
                               Qty {q}
                             </option>

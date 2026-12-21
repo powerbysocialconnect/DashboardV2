@@ -100,24 +100,46 @@ export default function ItGirlProductView({
   const [openAcc, setOpenAcc] = useState<string | null>("details");
   const [zoomOpen, setZoomOpen] = useState(false);
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
+  const zoomOpenerRef = React.useRef<HTMLButtonElement | null>(null);
+  const zoomCloseRef = React.useRef<HTMLButtonElement | null>(null);
+  const sgOpenerRef = React.useRef<HTMLButtonElement | null>(null);
+  const sgCloseRef = React.useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     rememberProductVariants(product);
-    setPicked(startingPick(product));
-    setActiveIdx(0);
-  }, [product?.id, product]);
+  }, [product]);
 
   useEffect(() => {
-    if (!zoomOpen && !sizeGuideOpen) return;
+    setPicked(startingPick(product));
+    setActiveIdx(0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [product?.id]);
+
+  useEffect(() => {
+    if (!zoomOpen) return;
+    zoomCloseRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setZoomOpen(false);
-        setSizeGuideOpen(false);
+        requestAnimationFrame(() => zoomOpenerRef.current?.focus());
       }
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [zoomOpen, sizeGuideOpen]);
+  }, [zoomOpen]);
+
+  useEffect(() => {
+    if (!sizeGuideOpen) return;
+    sgCloseRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setSizeGuideOpen(false);
+        requestAnimationFrame(() => sgOpenerRef.current?.focus());
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [sizeGuideOpen]);
 
   const rawDescription = String(product?.description || content.detailsIntro || "").trim();
   const descIsHtml = looksLikeHtml(rawDescription);
@@ -176,46 +198,40 @@ export default function ItGirlProductView({
     "";
   const singleSwatch = rawColorHint ? swatchColour(String(rawColorHint), undefined, content.swatches) : "";
 
+  const sellerSizeGuide = content.sizeGuide;
+  const hasSizeGuide = Boolean(sellerSizeGuide?.rows?.length) || Boolean(ctx.isPreview);
+
   const labels = pageConfig.infoBlockLabels || {};
   const accordions = [
     {
       id: "details",
       title: labels.details || "Details",
-      body: descText
-        ? null
-        : "Designed for an effortless evening silhouette with soft satin sheen and considered finish.",
       html: descIsHtml ? descHtml : null,
-      plain: !descIsHtml && descText ? descText : null,
+      plain: !descIsHtml && descText ? descText : ctx.isPreview && !descText ? "Designed for an effortless evening silhouette." : null,
     },
     {
       id: "materials",
       title: labels.materials || "Fabric & fit",
-      plain:
-        content.materials ||
-        "Check garment label for exact fabric composition and fit notes.",
+      plain: content.materials || (ctx.isPreview ? "Check garment label for exact fabric composition and fit notes." : null),
     },
     {
       id: "care",
       title: labels.sizeFit || "Care",
-      plain:
-        content.sizeFit ||
-        "Gentle cool wash or dry clean. Reshape and steam lightly on the reverse.",
+      plain: content.sizeFit || (ctx.isPreview ? "Follow garment care label instructions." : null),
     },
     {
       id: "delivery",
       title: labels.shippingReturns || "Delivery & returns",
-      plain:
-        content.shippingReturns ||
-        "Delivery options and pricing are confirmed in your bag before Stripe checkout.",
+      plain: content.shippingReturns || (ctx.isPreview ? "Delivery options and pricing are confirmed in your bag before Stripe checkout." : null),
     },
-  ];
+  ].filter((acc) => Boolean(acc.html || acc.plain));
 
   const stockNote = soldOut
-    ? "Currently sold out."
+    ? "Sold out"
     : stock !== null && stock <= 5
-    ? `Low stock (${stock} left).`
+    ? `Low stock (${stock} left)`
     : stock !== null
-    ? "In stock, ready to dispatch."
+    ? "In stock"
     : "";
 
   return (
@@ -252,6 +268,7 @@ export default function ItGirlProductView({
             )}
 
             <button
+              ref={zoomOpenerRef}
               type="button"
               className="ig-pdp-zoom-btn"
               onClick={() => setZoomOpen(true)}
@@ -356,8 +373,9 @@ export default function ItGirlProductView({
                         {group.values.find((v) => v.id === picked[group.id])?.value}
                       </strong>
                     </span>
-                    {isSize && (
+                    {isSize && hasSizeGuide && (
                       <button
+                        ref={sgOpenerRef}
                         type="button"
                         className="ig-pdp-size-guide-btn"
                         onClick={() => setSizeGuideOpen(true)}
@@ -428,7 +446,7 @@ export default function ItGirlProductView({
                       {acc.html ? (
                         <div dangerouslySetInnerHTML={{ __html: acc.html }} />
                       ) : (
-                        <p>{acc.plain || acc.body}</p>
+                        <p>{acc.plain}</p>
                       )}
                     </div>
                   </div>
@@ -501,7 +519,13 @@ export default function ItGirlProductView({
       </div>
 
       {zoomOpen && (
-        <div className="ig-zoom-backdrop" onClick={() => setZoomOpen(false)}>
+        <div
+          className="ig-zoom-backdrop"
+          onClick={() => {
+            setZoomOpen(false);
+            requestAnimationFrame(() => zoomOpenerRef.current?.focus());
+          }}
+        >
           <div
             className="ig-zoom-dialog"
             role="dialog"
@@ -510,9 +534,13 @@ export default function ItGirlProductView({
             onClick={(e) => e.stopPropagation()}
           >
             <button
+              ref={zoomCloseRef}
               type="button"
               className="ig-icon-btn ig-zoom-close"
-              onClick={() => setZoomOpen(false)}
+              onClick={() => {
+                setZoomOpen(false);
+                requestAnimationFrame(() => zoomOpenerRef.current?.focus());
+              }}
               aria-label="Close zoom"
             >
               <img src={`${IMG}/icons/close.svg`} alt="" width={20} height={20} />
@@ -522,8 +550,14 @@ export default function ItGirlProductView({
         </div>
       )}
 
-      {sizeGuideOpen && (
-        <div className="ig-sg-backdrop" onClick={() => setSizeGuideOpen(false)}>
+      {sizeGuideOpen && hasSizeGuide && (
+        <div
+          className="ig-sg-backdrop"
+          onClick={() => {
+            setSizeGuideOpen(false);
+            requestAnimationFrame(() => sgOpenerRef.current?.focus());
+          }}
+        >
           <div
             className="ig-sg-dialog"
             role="dialog"
@@ -534,36 +568,65 @@ export default function ItGirlProductView({
             <div className="ig-sg-head">
               <h2 id="ig-sg-title">Size guide</h2>
               <button
+                ref={sgCloseRef}
                 type="button"
                 className="ig-icon-btn"
-                onClick={() => setSizeGuideOpen(false)}
+                onClick={() => {
+                  setSizeGuideOpen(false);
+                  requestAnimationFrame(() => sgOpenerRef.current?.focus());
+                }}
                 aria-label="Close size guide"
               >
                 <img src={`${IMG}/icons/close.svg`} alt="" width={20} height={20} />
               </button>
             </div>
             <div className="ig-sg-body">
-              <p className="ig-sg-note">Body measurements in centimetres. Between sizes? Size up for a relaxed satin drape.</p>
-              <table className="ig-sg-table">
-                <thead>
-                  <tr>
-                    <th>Size</th>
-                    <th>Bust</th>
-                    <th>Waist</th>
-                    <th>Hips</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {DEFAULT_SIZE_GUIDE_ROWS.map((row) => (
-                    <tr key={row.size}>
-                      <td>{row.size}</td>
-                      <td>{row.bust}</td>
-                      <td>{row.waist}</td>
-                      <td>{row.hips}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              {sellerSizeGuide?.rows?.length ? (
+                <table className="ig-sg-table">
+                  {sellerSizeGuide.columns?.length ? (
+                    <thead>
+                      <tr>
+                        {sellerSizeGuide.columns.map((col, idx) => (
+                          <th key={`${col}-${idx}`}>{col}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                  ) : null}
+                  <tbody>
+                    {sellerSizeGuide.rows.map((row, rIdx) => (
+                      <tr key={rIdx}>
+                        {row.map((cell, cIdx) => (
+                          <td key={cIdx}>{cell}</td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : (
+                <>
+                  <p className="ig-sg-note">Body measurements in centimetres. Between sizes? Size up for a relaxed satin drape.</p>
+                  <table className="ig-sg-table">
+                    <thead>
+                      <tr>
+                        <th>Size</th>
+                        <th>Bust</th>
+                        <th>Waist</th>
+                        <th>Hips</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {DEFAULT_SIZE_GUIDE_ROWS.map((row) => (
+                        <tr key={row.size}>
+                          <td>{row.size}</td>
+                          <td>{row.bust}</td>
+                          <td>{row.waist}</td>
+                          <td>{row.hips}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </>
+              )}
             </div>
           </div>
         </div>

@@ -18,7 +18,7 @@ import {
 type Props = { params: Promise<{ id: string }> };
 
 const ITEM_COLUMNS =
-  "id, name, handle, price, compare_at_price, category, description, image_url, image_urls, stock, status, active, condition, size_label, sizes, colors, item_type, one_of_one, accept_offers, pinned, postage_price, postage_service, created_at";
+  "id, name, handle, price, compare_at_price, category, description, image_url, image_urls, stock, status, active, condition, size_label, sizes, colors, item_type, one_of_one, accept_offers, pinned, postage_price, postage_service, created_at, updated_at, updated_by";
 
 const fail = (error: string, status: number, code?: string) =>
   NextResponse.json({ error, ...(code ? { code } : {}) }, { status });
@@ -127,7 +127,7 @@ export async function POST(request: NextRequest, props: Props) {
   if ("error" in opened) return opened.error;
   const { access, store } = opened;
 
-  const isNonOwnerAdmin = Boolean(store.owner_id && access.user?.id && store.owner_id !== access.user.id);
+  const isNonOwnerAdmin = access.memberRole === "admin";
   if (isNonOwnerAdmin && hasReachedSetupItemCap(access.setupRequest)) {
     return fail(STALL_SETUP_ITEM_CAP_ERROR, 403, "SETUP_ITEM_CAP_REACHED");
   }
@@ -180,6 +180,7 @@ export async function POST(request: NextRequest, props: Props) {
       store_id: storeId,
       handle: `${handleFromName(item.name)}-${crypto.randomUUID().slice(0, 6)}`,
       category_id: category.id,
+      updated_by: access.user.id,
       ...stallItemColumns(item),
     })
     .select(ITEM_COLUMNS)

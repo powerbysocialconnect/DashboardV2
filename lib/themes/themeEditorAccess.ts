@@ -3,6 +3,11 @@ import { savedResponseLogger } from "@/lib/admin/editStoreServer";
 import { isStallStore } from "@/lib/stalls/plans";
 import { STALL_SETUP_NOT_BOOKED_ERROR } from "@/lib/stalls/setupService";
 import { hasActiveStallSetupAccess } from "@/lib/stalls/setupServiceServer";
+import {
+  isActiveStallCoOwner,
+  recordStallAudit,
+  type StallActorRole,
+} from "@/lib/stalls/members";
 
 /**
  * Owner (or admin) check for a store's theme editor API. Trashed stores are
@@ -41,8 +46,13 @@ export async function assertStoreOwnerOrAdmin(
     return { error: "Store not found", status: 404 } as const;
   }
 
+  const isOwner = store.owner_id === user.id;
   const isAdmin = profile?.is_admin === true;
-  if (store.owner_id !== user.id && !isAdmin) {
+  const isStall = isStallStore(store);
+  const isCoOwner =
+    !isOwner && isStall ? await isActiveStallCoOwner(admin, store.id, user.id) : false;
+
+  if (!isOwner && !isCoOwner && !isAdmin) {
     return { error: "Forbidden", status: 403 } as const;
   }
 
@@ -51,7 +61,7 @@ export async function assertStoreOwnerOrAdmin(
   }
 
   let setupRequest = null;
-  if (isStallStore(store) && store.owner_id !== user.id) {
+  if (isStall && !isOwner && !isCoOwner) {
     const { active, request } = await hasActiveStallSetupAccess(admin, store.id, {
       id: user.id,
       email: profile?.email ?? user.email ?? null,
@@ -63,7 +73,26 @@ export async function assertStoreOwnerOrAdmin(
     setupRequest = request;
   }
 
-  const logSaved = savedResponseLogger({ userId: user.id, store, logAs, admin });
+  const memberRole: StallActorRole = isOwner ? "owner" : isCoOwner ? "co_owner" : "admin";
+  const adminLogger = savedResponseLogger({ userId: user.id, store, logAs, admin });
+  const logSaved = async <R extends Response>(response: R): Promise<R> => {
+    if (logAs && response.ok) {
+      if (memberRole === "admin") {
+        await adminLogger(response);
+      }
+      if (isStall) {
+        await recordStallAudit(admin, {
+          storeId: store.id,
+          actorUserId: user.id,
+          actorEmail: profile?.email ?? user.email ?? null,
+          actorRole: memberRole,
+          area: logAs.area,
+          summary: logAs.detail || logAs.area,
+        });
+      }
+    }
+    return response;
+  };
 
-  return { user, admin, isAdmin, store, setupRequest, logSaved } as const;
+  return { user, admin, isAdmin, isCoOwner, memberRole, store, setupRequest, logSaved } as const;
 }

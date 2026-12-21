@@ -18,15 +18,42 @@ export function activeSiteCookieOptions() {
   };
 }
 
-/** Every site this user owns, newest first. Throws when the lookup fails: never guess. */
+/** Every site this user owns or actively co-owns (stalls), newest first. Throws on lookup failure. */
 export async function loadOwnerSites(userId: string, admin: SupabaseClient): Promise<OwnerSiteRow[]> {
-  const { data, error } = await admin
+  const [ownedRes, memberRes] = await Promise.all([
+    admin
+      .from("stores")
+      .select("id, name, subdomain, branding, current_plan_name, public_status, created_at")
+      .eq("owner_id", userId)
+      .order("created_at", { ascending: false }),
+    admin
+      .from("stall_members")
+      .select("store_id")
+      .eq("user_id", userId)
+      .eq("status", "active"),
+  ]);
+  if (ownedRes.error) throw new Error("Could not load your sites.");
+  const owned = (ownedRes.data ?? []) as OwnerSiteRow[];
+
+  // Ignore missing table error on pre-migration environments; revoked members are filtered out by status = 'active'.
+  const memberIds =
+    !memberRes.error && Array.isArray(memberRes.data)
+      ? (memberRes.data as Array<{ store_id: string }>)
+          .map((m) => m.store_id)
+          .filter((id) => !owned.some((o) => o.id === id))
+      : [];
+
+  if (memberIds.length === 0) return owned;
+
+  const { data: sharedData, error: sharedErr } = await admin
     .from("stores")
     .select("id, name, subdomain, branding, current_plan_name, public_status, created_at")
-    .eq("owner_id", userId)
+    .in("id", memberIds)
+    .neq("public_status", "trashed")
     .order("created_at", { ascending: false });
-  if (error) throw new Error("Could not load your sites.");
-  return (data ?? []) as OwnerSiteRow[];
+
+  if (sharedErr) return owned;
+  return [...owned, ...((sharedData ?? []) as OwnerSiteRow[])];
 }
 
 /** The owner's active site and the sites they can switch between. */

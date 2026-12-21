@@ -13,8 +13,8 @@ export async function GET(request: NextRequest, props: Props) {
     if (!isUuid(id)) return refuse("Stall not found.", 404);
     const access = await assertStoreOwnerOrAdmin(id);
     if ("error" in access) return refuse(access.error ?? "Not allowed.", access.status ?? 403);
-    if (access.store.owner_id !== access.user.id) {
-      return refuse("Only the stall owner can view buyer messages.", 403);
+    if (access.memberRole !== "owner" && access.memberRole !== "co_owner") {
+      return refuse("Only the stall owner or a co-owner can view buyer messages.", 403);
     }
     if (!(await loadChatStall(access.admin, { storeId: id }))) return refuse("This is not a stall.", 404);
     if (request.nextUrl.searchParams.get("count")) {

@@ -77,6 +77,7 @@ mock.module("@/lib/themes/themeEditorAccess", {
       admin,
       user: actor,
       isAdmin: actorIsAdmin,
+      memberRole: actorIsAdmin ? "admin" : "owner",
       setupRequest: null,
       logSaved: (res: Response) => res,
     }),

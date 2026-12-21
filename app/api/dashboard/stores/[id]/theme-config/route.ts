@@ -54,7 +54,7 @@ export async function PUT(
     }
     if (
       isStallStore(access.store) &&
-      access.store.owner_id !== access.user.id &&
+      access.memberRole === "admin" &&
       !doesSetupRequestAllowStyling(access.setupRequest)
     ) {
       return NextResponse.json(

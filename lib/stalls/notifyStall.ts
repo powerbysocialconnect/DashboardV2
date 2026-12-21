@@ -8,6 +8,7 @@ import { sendResendEmail } from "@/lib/email/resend";
 import { chatToken, unsubscribeToken } from "./chatToken";
 import { stallEmailContent, type StallEmailKind } from "./emailContent";
 import { loadStallLook, type ChatStall } from "./messaging";
+import { loadActiveCoOwnerEmails } from "./members";
 
 export const appUrl = () => (process.env.NEXT_PUBLIC_APP_URL || "https://dashboard.pixeocommerce.com").replace(/\/+$/, "");
 
@@ -35,39 +36,63 @@ export interface NotifyInput {
 export async function notifyStall(admin: SupabaseClient, input: NotifyInput): Promise<void> {
   try {
     const { stall, thread } = input;
-    const email = input.to === "buyer" ? thread.buyer_email : await ownerEmail(admin, stall.ownerId);
-    if (!email) return;
-    const { data: optedOut } = await admin.from("stall_email_optouts").select("email").eq("email", email).maybeSingle();
-    if (optedOut) return;
+    const recipients: string[] = [];
+    if (input.to === "buyer") {
+      if (thread.buyer_email) recipients.push(thread.buyer_email.toLowerCase());
+    } else {
+      const [mainEmail, coOwnerEmails] = await Promise.all([
+        ownerEmail(admin, stall.ownerId),
+        loadActiveCoOwnerEmails(admin, stall.id),
+      ]);
+      if (mainEmail) recipients.push(mainEmail);
+      for (const co of coOwnerEmails) {
+        if (!recipients.includes(co)) recipients.push(co);
+      }
+    }
+    if (recipients.length === 0) return;
 
     const look = await loadStallLook(admin, stall.id);
     const url =
       input.to === "buyer"
         ? `${appUrl()}/stall-chat/${thread.id}?k=${chatToken(thread.id, thread.token_version ?? 0)}`
         : `${appUrl()}/dashboard/stall/messages/${thread.id}`;
-    const rendered = renderStallEmail(
-      stallEmailContent({
-        kind: input.kind,
-        to: input.to,
-        brand: { name: stall.name, logoUrl: stall.logoUrl, accent: look?.colours.accent ?? null },
-        buyerName: thread.buyer_name,
-        itemTitle: thread.item_title,
-        text: input.text,
-        facts: input.facts,
-        url,
-        unsubscribeUrl: unsubscribeUrl(email),
-      })
-    );
     const address = process.env.RESEND_ORDERS_FROM_EMAIL || "orders@pixeocommerce.com";
     const fromName = stall.name.replace(/["<>\r\n\\]/g, "").trim() || "PixeoCommerce";
-    await sendResendEmail({
-      to: email,
-      from: `"${fromName} on PixeoCommerce" <${address}>`,
-      subject: rendered.subject,
-      html: rendered.html,
-      text: rendered.text,
-      idempotencyKey: `stall-${input.kind}-${input.to}-${input.eventId}`,
-    });
+
+    for (let i = 0; i < recipients.length; i++) {
+      const email = recipients[i];
+      const { data: optedOut } = await admin
+        .from("stall_email_optouts")
+        .select("email")
+        .eq("email", email)
+        .maybeSingle();
+      if (optedOut) continue;
+
+      const rendered = renderStallEmail(
+        stallEmailContent({
+          kind: input.kind,
+          to: input.to,
+          brand: { name: stall.name, logoUrl: stall.logoUrl, accent: look?.colours.accent ?? null },
+          buyerName: thread.buyer_name,
+          itemTitle: thread.item_title,
+          text: input.text,
+          facts: input.facts,
+          url,
+          unsubscribeUrl: unsubscribeUrl(email),
+        })
+      );
+      await sendResendEmail({
+        to: email,
+        from: `"${fromName} on PixeoCommerce" <${address}>`,
+        subject: rendered.subject,
+        html: rendered.html,
+        text: rendered.text,
+        idempotencyKey:
+          i === 0
+            ? `stall-${input.kind}-${input.to}-${input.eventId}`
+            : `stall-${input.kind}-${input.to}-${input.eventId}-m${i}`,
+      });
+    }
   } catch (err) {
     console.error("[stall-email] failed", input.kind, err instanceof Error ? err.message : "unknown");
   }

@@ -86,10 +86,9 @@ export async function PATCH(
     return NextResponse.json({ error: "This is not a stall." }, { status: 404 });
   }
 
-  const isNonOwnerAdmin = Boolean(
-    access.isAdmin && current.owner_id && access.user?.id && current.owner_id !== access.user.id
-  );
-  if (isNonOwnerAdmin) {
+  const isNonOwner = access.memberRole !== "owner";
+  const isSetupAdmin = access.memberRole === "admin";
+  if (isNonOwner) {
     const changingSubdomain =
       typeof body.subdomain === "string" && body.subdomain.trim() !== current.subdomain;
     const changingSellerType =
@@ -104,6 +103,7 @@ export async function PATCH(
       );
     }
     if (
+      isSetupAdmin &&
       (body.saved_looks !== undefined || body.stall_social_config !== undefined) &&
       !doesSetupRequestAllowStyling(access.setupRequest)
     ) {
@@ -137,7 +137,7 @@ export async function PATCH(
     }
     // After the first order the currency is fixed. Support can still change it (non-owner admin).
     if (
-      !isNonOwnerAdmin &&
+      !isSetupAdmin &&
       countryChangeChangesCurrency(current, country) &&
       (await stallHasOrders(access.admin, storeId))
     ) {
@@ -158,7 +158,7 @@ export async function PATCH(
   if (typeof body.stall_bio === "string") {
     patch.stall_bio = body.stall_bio.trim().slice(0, 400) || null;
   }
-  if (!isNonOwnerAdmin && (body.seller_type === "private" || body.seller_type === "trader")) {
+  if (!isNonOwner && (body.seller_type === "private" || body.seller_type === "trader")) {
     patch.seller_type = body.seller_type;
     if (body.seller_type === "private") {
       patch.business_contact = null;

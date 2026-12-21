@@ -9,8 +9,9 @@ import { isStallStore } from "@/lib/stalls/plans";
 import { readStallShippingConfig } from "@/lib/stalls/shipping";
 import { STALL_SETUP_NOT_BOOKED_ERROR } from "@/lib/stalls/setupService";
 import { hasActiveStallSetupAccess } from "@/lib/stalls/setupServiceServer";
+import { isActiveStallCoOwner, recordStallAudit, type StallActorRole } from "@/lib/stalls/members";
 
-async function verifyOwnerOrAdmin(storeId: string, ownerOnly = false) {
+async function verifyOwnerOrAdmin(storeId: string, sellerAction = false) {
   const userClient = await createServerSupabaseClient();
   const {
     data: { user },
@@ -27,11 +28,15 @@ async function verifyOwnerOrAdmin(storeId: string, ownerOnly = false) {
 
   if (!store) return { error: NextResponse.json({ error: "Stall not found" }, { status: 404 }) };
   if (!isStallStore(store)) return { error: NextResponse.json({ error: "Not a stall" }, { status: 400 }) };
-  if (store.owner_id !== user.id) {
-    if (ownerOnly) {
+  const isOwner = store.owner_id === user.id;
+  const isCoOwner = !isOwner ? await isActiveStallCoOwner(admin, store.id, user.id) : false;
+  let actorRole: StallActorRole = isOwner ? "owner" : isCoOwner ? "co_owner" : "admin";
+
+  if (!isOwner && !isCoOwner) {
+    if (sellerAction) {
       return {
         error: NextResponse.json(
-          { error: "Only the stall owner can ship, cancel, or refund orders." },
+          { error: "Only the stall owner or a co-owner can ship, cancel, or refund orders." },
           { status: 403 }
         ),
       };
@@ -46,8 +51,9 @@ async function verifyOwnerOrAdmin(storeId: string, ownerOnly = false) {
     if (!active) {
       return { error: NextResponse.json({ error: STALL_SETUP_NOT_BOOKED_ERROR }, { status: 403 }) };
     }
+    actorRole = "admin";
   }
-  return { admin, store };
+  return { admin, store, user, actorRole };
 }
 
 /**

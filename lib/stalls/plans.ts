@@ -36,6 +36,8 @@ export interface StallPlanLimits {
   allowedButtonPacks: readonly StallButtonPack[];
   allowedSocialShapes: readonly StallSocialShapeValue[];
   allowCustomDomain: boolean;
+  /** Co-owner seats in addition to the main owner (Basic: 0, Plus: 1, Pro: 3). */
+  coOwnerSeats: number;
 }
 
 export const STALL_PLAN_LIMITS: Record<StallPlanTier, StallPlanLimits> = {
@@ -57,6 +59,7 @@ export const STALL_PLAN_LIMITS: Record<StallPlanTier, StallPlanLimits> = {
     allowFullCustomisation: false,
     allowRemoveBranding: false,
     allowCustomDomain: false,
+    coOwnerSeats: 0,
     allowedButtonStyles: allowedStallButtonStyles("basic"),
     allowedButtonPacks: allowedStallButtonPacks("basic"),
     allowedSocialShapes: allowedStallSocialShapes("basic"),
@@ -79,6 +82,7 @@ export const STALL_PLAN_LIMITS: Record<StallPlanTier, StallPlanLimits> = {
     allowFullCustomisation: true,
     allowRemoveBranding: true,
     allowCustomDomain: true,
+    coOwnerSeats: 1,
     allowedButtonStyles: allowedStallButtonStyles("plus"),
     allowedButtonPacks: allowedStallButtonPacks("plus"),
     allowedSocialShapes: allowedStallSocialShapes("plus"),
@@ -101,6 +105,7 @@ export const STALL_PLAN_LIMITS: Record<StallPlanTier, StallPlanLimits> = {
     allowFullCustomisation: true,
     allowRemoveBranding: true,
     allowCustomDomain: true,
+    coOwnerSeats: 3,
     allowedButtonStyles: allowedStallButtonStyles("pro"),
     allowedButtonPacks: allowedStallButtonPacks("pro"),
     allowedSocialShapes: allowedStallSocialShapes("pro"),
@@ -125,6 +130,11 @@ export function getStallPlanTier(planName: string | null | undefined): StallPlan
 
 export function getStallPlanLimits(planName: string | null | undefined): StallPlanLimits {
   return STALL_PLAN_LIMITS[getStallPlanTier(planName)];
+}
+
+/** Maximum co-owner seats allowed on this stall plan (in addition to the main owner). */
+export function stallCoOwnerSeatLimit(planName: string | null | undefined): number {
+  return getStallPlanLimits(planName).coOwnerSeats;
 }
 
 /** Reads a plan from a link such as /register?stall=plus. Unknown values give null and are ignored. */

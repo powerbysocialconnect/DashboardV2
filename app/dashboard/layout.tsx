@@ -28,7 +28,13 @@ import { getPublicStoreUrl } from "@/lib/dashboard/storeUrl";
 import { ENQUIRIES_CHANGED_EVENT, fetchUnreadEnquiryCount } from "@/lib/dashboard/contactEnquiriesClient";
 import { ActiveStallContext } from "@/components/stalls/useActiveStall";
 import { StallDashboardShell } from "@/components/stalls/StallDashboardShell";
-import { isStallPath, stallDashboardRedirect, STALL_SETUP } from "@/lib/stalls/dashboardRoutes";
+import {
+  CO_OWNER_BLOCKED_PATHS,
+  isCoOwnerBlockedPath,
+  isStallPath,
+  stallDashboardRedirect,
+  STALL_SETUP,
+} from "@/lib/stalls/dashboardRoutes";
 import { isStallStore } from "@/lib/stalls/plans";
 import { stallCurrencyOf } from "@/lib/stalls/currencies";
 import { markLocalManualSignOut } from "@/lib/dev-login/clientSignOut";
@@ -52,6 +58,8 @@ export default function DashboardLayout({
   const [confirmSignOut, setConfirmSignOut] = useState(false);
   // True while a platform admin edits a client's store ("Edit this store" in /admin).
   const [adminEditing, setAdminEditing] = useState(false);
+  // True when the signed-in person co-owns this stall. Their frame is loaded through the API, not the database.
+  const [coOwner, setCoOwner] = useState(false);
   // Active setup request styling permission while admin-editing a stall ("items" locks styling).
   const [adminStallStylingLocked, setAdminStallStylingLocked] = useState(false);
   // The owner's own sites, for the switcher. Empty while an admin edits a client's store.
@@ -175,7 +183,21 @@ export default function DashboardLayout({
       setAdminEditing(target.mode === "admin");
       setSites(target.mode === "owner" ? target.sites ?? [] : []);
 
-      if (!stores || stores.length === 0) {
+      // A co-owner cannot read the stall table directly: ask the API for the frame fields instead.
+      let shellStores = stores as unknown[] | null;
+      let isCoOwnerHere = false;
+      if ((!shellStores || shellStores.length === 0) && target.mode === "owner" && target.storeId) {
+        const shell = await fetch(`/api/dashboard/stores/${target.storeId}/stall-shell`, { cache: "no-store" })
+          .then((res) => (res.ok ? res.json() : null))
+          .catch(() => null);
+        if (shell?.store && shell.role === "co_owner") {
+          shellStores = [shell.store];
+          isCoOwnerHere = true;
+        }
+      }
+      setCoOwner(isCoOwnerHere);
+
+      if (!shellStores || shellStores.length === 0) {
         // Someone who made an account to buy is not a seller without a stall: send them to their buying.
         if (!isStallPath(pathname)) {
           const me = await fetch("/api/stalls/buyer/me", { cache: "no-store" })
@@ -193,13 +215,13 @@ export default function DashboardLayout({
       }
 
       try {
-        const res = await fetch(`/api/dashboard/stores/${stores[0].id}/entitlements`);
+        const res = await fetch(`/api/dashboard/stores/${(shellStores[0] as { id: string }).id}/entitlements`);
         if (res.ok) setEffectivePlan((await res.json()).planSlug);
       } catch {
         // Falls back to the store's own plan below.
       }
 
-      setStore(stores[0] as Store);
+      setStore(shellStores[0] as Store);
       setLoading(false);
     }
 
@@ -240,7 +262,11 @@ export default function DashboardLayout({
   // A stall has its own screens; stores and websites keep the ones below.
   const isStall = isStallStore(store);
   const stallRedirect =
-    store || noStore ? stallDashboardRedirect(pathname, noStore ? "none" : isStall ? "stall" : "other") : null;
+    store && isStall && coOwner && isCoOwnerBlockedPath(pathname)
+      ? "/dashboard/stall"
+      : store || noStore
+        ? stallDashboardRedirect(pathname, noStore ? "none" : isStall ? "stall" : "other")
+        : null;
   useEffect(() => {
     if (stallRedirect) router.replace(stallRedirect);
   }, [stallRedirect, router]);
@@ -359,7 +385,9 @@ export default function DashboardLayout({
           "/dashboard/stall/plan",
           ...(adminStallStylingLocked ? ["/dashboard/stall/theme", "/dashboard/stall/social-icons"] : []),
         ]
-      : undefined;
+      : coOwner
+        ? [...CO_OWNER_BLOCKED_PATHS]
+        : undefined;
 
     return (
       <StallDashboardShell
@@ -384,12 +412,15 @@ export default function DashboardLayout({
             currency: stallCurrencyOf(store as { country?: string | null; stall_shipping_config?: unknown }).currency,
             url: storeUrl,
             adminEditing,
+            coOwner,
           }}
         >
+          {coOwner ? null : (
           <StoreStatusBanner
             store={store}
             onStoreUpdated={(patch) => setStore((prev) => (prev ? { ...prev, ...patch } : prev))}
           />
+          )}
           {adminEditing && isAdminEditViewOnlyPath(pathname) ? (
             <AdminEditNotice
               title="Orders are view only for admins"

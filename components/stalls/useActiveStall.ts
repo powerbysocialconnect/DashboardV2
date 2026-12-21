@@ -23,6 +23,8 @@ export interface ActiveStall {
   url?: string;
   /** True while a platform admin is editing this stall via admin edit mode. */
   adminEditing?: boolean;
+  /** True when the signed-in person is a co-owner, not the owner. Owner-only screens stay hidden. */
+  coOwner?: boolean;
 }
 
 export const ActiveStallContext = createContext<ActiveStall | null>(null);

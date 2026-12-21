@@ -15,6 +15,7 @@ const NAV_ITEMS: Array<{ label: string; href: string; icon: StallDashIconName }>
   { label: "Messages", href: "/dashboard/stall/messages", icon: "messages" },
   { label: "Payouts", href: "/dashboard/stall/payouts", icon: "payouts" },
   { label: "Shipping", href: "/dashboard/stall/shipping", icon: "orders" },
+  { label: "Co-owners", href: "/dashboard/stall/co-owners", icon: "team" },
   { label: "Theme", href: "/dashboard/stall/theme", icon: "theme" },
   { label: "Social icons", href: "/dashboard/stall/social-icons", icon: "share" },
   { label: "Settings", href: "/dashboard/stall/settings", icon: "settings" },
@@ -24,6 +25,7 @@ const NAV_ITEMS: Array<{ label: string; href: string; icon: StallDashIconName }>
 const MORE_ITEMS: Array<{ label: string; href: string; icon: StallDashIconName }> = [
   { label: "Orders", href: "/dashboard/stall/orders", icon: "orders" },
   { label: "Shipping", href: "/dashboard/stall/shipping", icon: "orders" },
+  { label: "Co-owners", href: "/dashboard/stall/co-owners", icon: "team" },
   { label: "Theme", href: "/dashboard/stall/theme", icon: "theme" },
   { label: "Social icons", href: "/dashboard/stall/social-icons", icon: "share" },
   { label: "Own domain", href: "/dashboard/stall/domain", icon: "globe" },

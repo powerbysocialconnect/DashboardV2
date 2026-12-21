@@ -1,7 +1,9 @@
 /* She Like: ported from the approved static demo. Colours and fonts come from the theme tokens; layout numbers are the demo's. */
 /* She Like demo. One accent variable. Square corners (2px max). No pills. */
-@font-face{font-family:"Bodoni Moda";src:url("/themes/she-like/fonts/BodoniModa.ttf") format("truetype");font-weight:400 900;font-style:normal;font-display:swap}
-@font-face{font-family:"Bodoni Moda";src:url("/themes/she-like/fonts/BodoniModa-Italic.ttf") format("truetype");font-weight:400 900;font-style:italic;font-display:swap}
+/* Static Bodoni Moda cuts, overlaps removed. opsz 96 keeps the original high-contrast look; the variable file drew overlapping contours as white cuts. */
+@font-face{font-family:"Bodoni Moda";src:url("/themes/she-like/fonts/BodoniModa-Regular.ttf?v=3") format("truetype");font-weight:400 700;font-style:normal;font-display:swap}
+@font-face{font-family:"Bodoni Moda";src:url("/themes/she-like/fonts/BodoniModa-ExtraBold.ttf?v=3") format("truetype");font-weight:701 900;font-style:normal;font-display:swap}
+@font-face{font-family:"Bodoni Moda";src:url("/themes/she-like/fonts/BodoniModa-ExtraBoldItalic.ttf?v=3") format("truetype");font-weight:400 900;font-style:italic;font-display:swap}
 @font-face{font-family:"Inter";src:url("/themes/she-like/fonts/Inter.ttf") format("truetype");font-weight:100 900;font-style:normal;font-display:swap}
 @font-face{font-family:"Mrs Saint Delafield";src:url("/themes/she-like/fonts/MrsSaintDelafield-Regular.ttf") format("truetype");font-weight:400;font-display:swap}
 [data-pc-theme="she-like"]{
@@ -738,3 +740,5 @@
 @media (max-width:767px){
   [data-pc-theme="she-like"] .cart{padding-bottom:calc(24px + 77px)}
 }
+/* Bodoni hairlines: a thin stroke in the text colour keeps the hairlines visible on normal screens without changing the look */
+[data-pc-theme="she-like"] .wm,[data-pc-theme="she-like"] .hero__l1,[data-pc-theme="she-like"] .hero__l2,[data-pc-theme="she-like"] .promo__l1,[data-pc-theme="she-like"] .promo__l2,[data-pc-theme="she-like"] .pdp__i h1{-webkit-text-stroke:1.1px currentColor;paint-order:stroke fill}

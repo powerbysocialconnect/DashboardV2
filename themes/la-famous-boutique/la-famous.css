@@ -2016,7 +2016,7 @@
     line-height: 20px;
   }
 
-  .lfb-card-p {
+  .lfb-root .lfb-card-p {
     margin-top: 2px;
     font-size: 14px;
     line-height: 18px;

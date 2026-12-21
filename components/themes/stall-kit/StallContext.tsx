@@ -2,6 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { StallCategoryNode } from "@/lib/stalls/categories";
+import type { StallItemData } from "@/lib/stalls/item";
 import type { StallLook } from "@/lib/stalls/look";
 import type { PublicStallInfo } from "@/lib/stalls/publicStall";
 import type { SellerShippingService } from "@/lib/stalls/shipping";
@@ -127,7 +128,13 @@ export function isStallCartRoute(pathname: string | null | undefined): boolean {
 }
 
 /** One cart per stall, kept in the buyer's browser. Previews pass no key, so nothing is kept. */
-export function useStallCart(storageKey: string | null, startItems: StallCartItem[], startOpen: boolean): StallCart {
+export function useStallCart(
+  storageKey: string | null,
+  startItems: StallCartItem[],
+  startOpen: boolean,
+  /** The stall's items as they are now, so a bag saved days ago shows the postage checkout will charge. */
+  catalogue?: StallItemData[]
+): StallCart {
   const [items, setItems] = useState<StallCartItem[]>(startItems);
   const [open, setOpen] = useState(startOpen && !storageKey);
 
@@ -155,9 +162,20 @@ export function useStallCart(storageKey: string | null, startItems: StallCartIte
     [storageKey]
   );
 
+  const bag = useMemo(() => {
+    if (!catalogue?.length) return items;
+    const now = new Map(catalogue.map((i) => [i.id, i]));
+    return items.map((line) => {
+      const item = now.get(line.id.split("|")[0]);
+      return item
+        ? { ...line, digital: item.digital, postagePounds: item.postagePounds, freePostage: item.freePostage === true }
+        : { ...line, freePostage: false };
+    });
+  }, [items, catalogue]);
+
   return useMemo(
     () => ({
-      items,
+      items: bag,
       open,
       setOpen,
       add: (item) =>
@@ -170,6 +188,6 @@ export function useStallCart(storageKey: string | null, startItems: StallCartIte
         change((prev) => prev.map((p) => (p.id === id ? { ...p, quantity: atMost(p, quantity) } : p))),
       remove: (id) => change((prev) => prev.filter((p) => p.id !== id)),
     }),
-    [items, open, change]
+    [bag, open, change]
   );
 }

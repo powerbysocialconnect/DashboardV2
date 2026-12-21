@@ -5,6 +5,7 @@ import { Check, ChevronRight, Clock, Flag, Send, Tag, X } from "lucide-react";
 import type { ChatOffer, ChatView } from "@/lib/stalls/messaging";
 import { MESSAGE_MAX_CHARS, REPORT_REASONS, offerProblem, parseOfferPence } from "@/lib/stalls/messageRules";
 import { calculateSingleItemTotals, poundsToPence, stallPostageLabel } from "@/lib/stalls/pricing";
+import { stallOfferPostageMajor } from "@/lib/stalls/shipping";
 import { currencySymbol, formatStallMoney, type StallCurrency } from "@/lib/stalls/currencies";
 import { ChatSheet } from "./ChatSheet";
 import "./chat.css";
@@ -46,7 +47,8 @@ export function OfferFields({
   value,
   onChange,
   itemPence,
-  postagePounds,
+  postageFor,
+  digital = false,
   label = "Your offer",
   currency = "GBP",
   buyerProtection = true,
@@ -54,7 +56,9 @@ export function OfferFields({
   value: string;
   onChange: (next: string) => void;
   itemPence: number;
-  postagePounds: number;
+  /** Postage in major units at the offered amount, which can reach the spend for free postage. */
+  postageFor: (amountPence: number) => number;
+  digital?: boolean;
   label?: string;
   /** The stall's currency (buyers pay in it). */
   currency?: StallCurrency;
@@ -62,6 +66,7 @@ export function OfferFields({
   buyerProtection?: boolean;
 }) {
   const pence = parseOfferPence(value);
+  const postagePounds = pence ? postageFor(pence) : 0;
   const totals = pence ? calculateSingleItemTotals(pence / 100, postagePounds, currency, buyerProtection) : null;
   const money = (minor: number) => formatStallMoney(minor, currency);
   return (
@@ -85,7 +90,7 @@ export function OfferFields({
           <strong>{money(totals.itemSubtotalPence + totals.buyerProtectionPence)}</strong>
           <span>
             {buyerProtection ? "incl. Buyer Protection " : ""}
-            <b>+ {stallPostageLabel(postagePounds, false, currency)}</b>
+            <b>{postagePounds > 0 ? "+ " : ""}{stallPostageLabel(postagePounds, digital, currency)}</b>
           </span>
           {buyerProtection ? (
             <span>
@@ -170,7 +175,9 @@ function OfferCard({
 }) {
   const mine = offer.madeBy === role;
   const other = role === "buyer" ? chat.stallName : chat.buyerName;
-  const postage = chat.item?.postagePounds ?? 0;
+  const postage = chat.item ? stallOfferPostageMajor(chat.item, offer.amountPence) : 0;
+  const digital = chat.item?.digital === true;
+  const plusPostage = digital ? "" : chat.item && postage === 0 ? ", with free postage" : ", plus postage";
   const money = (minor: number) => formatStallMoney(minor, chat.currency);
   const bpOn = chat.buyerProtection !== false;
   const eyebrow =
@@ -191,7 +198,7 @@ function OfferCard({
       if (role === "buyer") {
         return `${chat.stallName} accepted your ${money(offer.allInPence)} offer. Held until ${fullTime(offer.expiresAt)}.`;
       }
-      return `Accepted. The buyer pays ${money(offer.allInPence)}${bpOn ? " with Buyer Protection" : ""}, plus postage.`;
+      return `Accepted. The buyer pays ${money(offer.allInPence)}${bpOn ? " with Buyer Protection" : ""}${plusPostage}.`;
     }
     if (offer.state === "declined") {
       if (role === "buyer") return `${chat.stallName} declined this offer. You can send a new one.`;
@@ -220,12 +227,13 @@ function OfferCard({
       <p className="pc-chat-offer-detail">{description}</p>
       {role === "buyer" ? (
         <p className="pc-chat-offer-detail">
-          Item price {money(offer.amountPence)} <b>+ {stallPostageLabel(postage, false, chat.currency)}</b>
+          Item price {money(offer.amountPence)} <b>{postage > 0 ? "+ " : "· "}{stallPostageLabel(postage, digital, chat.currency)}</b>
         </p>
       ) : offer.state === "pending" ? (
         <p className="pc-chat-offer-detail">
           Buyer pays {money(offer.allInPence)}
-          {bpOn ? " with Buyer Protection" : ""}, plus postage.
+          {bpOn ? " with Buyer Protection" : ""}
+          {plusPostage}.
         </p>
       ) : null}
 
@@ -291,12 +299,12 @@ function BuyingOfferCard({
 }) {
   const money = (minor: number) => formatStallMoney(minor, chat.currency);
   const mine = offer.madeBy === "buyer";
-  const postage = poundsToPence(chat.item?.postagePounds ?? 0);
+  const postage = poundsToPence(chat.item ? stallOfferPostageMajor(chat.item, offer.amountPence) : 0);
   const fee = offer.allInPence - offer.amountPence;
   const showTotal = Boolean(chat.item) && (offer.state === "accepted" || (offer.state === "pending" && !mine));
   const extras = [
     chat.buyerProtection && fee > 0 ? `${money(fee)} Buyer Protection` : "",
-    postage > 0 ? `${money(postage)} postage` : "no postage to pay",
+    postage > 0 ? `${money(postage)} postage` : chat.item?.digital ? "no postage to pay" : "free postage",
   ].filter(Boolean);
 
   const note = {
@@ -588,7 +596,8 @@ export function ChatThreadView({
             value={amount}
             onChange={setAmount}
             itemPence={itemPence}
-            postagePounds={item?.postagePounds ?? 0}
+            postageFor={(pence) => (item ? stallOfferPostageMajor(item, pence) : 0)}
+            digital={item?.digital}
             label={sheet === "counter" ? "Your price" : "Your offer"}
             currency={chat.currency}
             buyerProtection={chat.buyerProtection !== false}

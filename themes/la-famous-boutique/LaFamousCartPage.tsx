@@ -6,7 +6,7 @@ import { useStallDiscount, useStallDiscountMode } from "@/components/themes/stal
 import type { StallCategoryNode } from "@/lib/stalls/categories";
 import { normalizeStallCurrency } from "@/lib/stalls/currencies";
 import { calculateStallOrderTotals, formatStallMoney, poundsToPence } from "@/lib/stalls/pricing";
-import { computeCartPostageMinor } from "@/lib/stalls/shipping";
+import { stallBagPostage } from "@/lib/stalls/shipping";
 import type { SectionRecord } from "@/components/themes/stall-kit/StallHome";
 import { LFB_SAMPLE_PRODUCTS } from "./definition";
 import { buildStallCategoryHref } from "./hypeAndLooks";
@@ -57,27 +57,22 @@ export function LaFamousCartPage({
   const itemLines = cart.items.map((item) => ({
     pricePence: poundsToPence(item.pricePounds),
     quantity: item.quantity || 1,
-    postagePence: item.digital ? 0 : poundsToPence(item.postagePounds || 0),
   }));
   const rawSubtotal = itemLines.reduce((sum, l) => sum + l.pricePence * l.quantity, 0);
   const services = postage?.services ?? [];
-  const activeService = services.find((s) => s.id === postage?.selectedId) ?? services[0] ?? null;
-  const overridePostage = activeService
-    ? computeCartPostageMinor(activeService, rawSubtotal, postage?.freeOverMinor ?? null)
-    : undefined;
-
-  const baseTotals = calculateStallOrderTotals(itemLines, overridePostage, currency, bpEnabled);
   const discountMode = useStallDiscountMode();
   const discount = useStallDiscount({
     subdomain: stall?.subdomain,
-    items: cart.items.map((it) => ({ id: it.id, quantity: it.quantity || 1, offerToken: it.offerToken })),
-    postageMinor: baseTotals.postagePence,
+    items: cart.items.map((it) => ({ id: it.id, variantId: it.variantId, quantity: it.quantity || 1, offerToken: it.offerToken })),
+    shippingServiceId: postage?.selectedId,
     enabled: discountMode.show,
     live: discountMode.live,
   });
   const discountMinor = discount.applied?.discountMinor ?? 0;
   const appliedCode = discount.applied?.code ?? null;
-  const totals = calculateStallOrderTotals(itemLines, overridePostage, currency, bpEnabled, discountMinor);
+  const bag = stallBagPostage(cart.items, postage, discountMinor, currency);
+  const activeService = bag.service;
+  const totals = calculateStallOrderTotals(itemLines, bag.postageMinor, currency, bpEnabled, discountMinor);
   const postageMinor = totals.postagePence;
   const displayTotal = totals.totalPence;
   const totalCount = cart.items.reduce((sum, i) => sum + (i.quantity || 1), 0);
@@ -201,9 +196,9 @@ export function LaFamousCartPage({
 
                 {services.length > 0 ? (
                   <fieldset className="lfb-ship-opts">
-                    <legend>Delivery option</legend>
+                    <legend>Postage option</legend>
                     {services.map((svc) => {
-                      const svcMinor = computeCartPostageMinor(svc, rawSubtotal, postage?.freeOverMinor ?? null);
+                      const svcMinor = bag.priceOf(svc);
                       const checked = activeService?.id === svc.id;
                       return (
                         <label key={svc.id} className={`lfb-ship-opt${checked ? " is-on" : ""}`}>
@@ -232,7 +227,7 @@ export function LaFamousCartPage({
                     <dd>{formatStallMoney(rawSubtotal, currency)}</dd>
                   </div>
                   <div>
-                    <dt>Estimated delivery</dt>
+                    <dt>Postage</dt>
                     <dd>{postageMinor === 0 ? "Free" : formatStallMoney(postageMinor, currency)}</dd>
                   </div>
                   {bpEnabled ? (
@@ -261,6 +256,11 @@ export function LaFamousCartPage({
                     </div>
                   ) : null}
                 </dl>
+                {bag.note ? (
+                  <p className="lfb-post-note" role="status">
+                    {bag.note}
+                  </p>
+                ) : null}
 
                 {discountMode.show ? (
                   <form

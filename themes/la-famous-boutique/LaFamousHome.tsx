@@ -5,6 +5,7 @@ import type { StallItemData } from "@/lib/stalls/item";
 import type { StallCategoryNode } from "@/lib/stalls/categories";
 import { normalizeStallCurrency } from "@/lib/stalls/currencies";
 import { formatStallMoney, poundsToPence } from "@/lib/stalls/pricing";
+import { stallItemFreePostage } from "@/lib/stalls/shipping";
 import { DEMO_STALL_NOTE, useStall } from "@/components/themes/stall-kit/StallContext";
 import { StallContactSheet } from "@/components/themes/stall-kit/StallContactSheet";
 import { StallEmbed } from "@/components/themes/stall-kit/StallEmbed";
@@ -54,6 +55,7 @@ interface CardView {
   priceFrom?: boolean;
   wasPounds?: number | null;
   postagePounds: number;
+  freePostage?: boolean;
   image: string;
   colour: string;
   sizes: string[];
@@ -70,7 +72,7 @@ interface CardView {
 }
 
 export function LaFamousHome({ items, categories, sec, itemHref, sampleHref, cartHref }: LaFamousHomeProps) {
-  const { stall, name, isSample, isPreview, isDemo, homeHref } = useStall();
+  const { stall, name, postage, isSample, isPreview, isDemo, homeHref } = useStall();
   const currency = normalizeStallCurrency(stall?.currency);
   const [wishlist, setWishlist] = useState<Set<string>>(() => new Set());
   const [quickItem, setQuickItem] = useState<LfbQuickShopItem | null>(null);
@@ -126,6 +128,7 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref, car
       priceFrom: it.priceFrom,
       wasPounds: it.wasPounds,
       postagePounds: it.postagePounds,
+      freePostage: it.freePostage,
       image: it.photos[0] ?? "",
       colour: it.colours[0] ?? "",
       sizes: it.sizes.length > 0 ? it.sizes : it.size ? [it.size] : [],
@@ -308,6 +311,7 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref, car
             <s className="lfb-was-p">{formatPrice(card.wasPounds)}</s>
           ) : null}
         </p>
+        {!card.sold && stallItemFreePostage(card, postage) ? <p className="lfb-free-post">Free postage</p> : null}
       </article>
     );
   };

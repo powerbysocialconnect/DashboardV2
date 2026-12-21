@@ -15,6 +15,8 @@ export interface LfbQuickShopItem {
   pricePounds: number;
   priceFrom?: boolean;
   postagePounds: number;
+  digital?: boolean;
+  freePostage?: boolean;
   image: string;
   colour: string;
   sizes: string[];
@@ -140,6 +142,8 @@ export function LaFamousQuickShop({
       name: item.title,
       pricePounds: item.pricePounds,
       postagePounds: item.postagePounds,
+      digital: item.digital,
+      freePostage: item.freePostage,
       image: item.image,
       meta: [item.colour, formatLfbSizeMeta(size, sizeHeading)].filter(Boolean).join(" / "),
       quantity: 1,

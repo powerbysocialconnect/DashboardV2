@@ -455,7 +455,7 @@
   min-width: 0;
 }
 
-.pc-sd-field input:disabled,
+.pc-sd-field input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):disabled,
 .pc-sd-field select:disabled {
   background: #f0eeea;
   color: #595650;
@@ -938,6 +938,13 @@
   color: #4f4b45;
   font-size: 13px;
   margin-top: 12px;
+}
+
+.pc-sd-lock-note a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  /* A 44px touch area without making the line taller. */
+  padding-block: 14px;
 }
 
 .pc-sd-lock-note.is-top {

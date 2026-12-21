@@ -9,6 +9,7 @@ import { BuyerSignIn, fetchBuyer, onStallOwnHost, type SignedInBuyer } from "@/c
 import { OfferFields } from "@/components/stalls/chat/ChatThreadView";
 import { MESSAGE_MAX_CHARS, offerProblem, parseOfferPence } from "@/lib/stalls/messageRules";
 import { calculateSingleItemTotals, poundsToPence } from "@/lib/stalls/pricing";
+import { stallBagPostage } from "@/lib/stalls/shipping";
 import { formatStallMoney, normalizeStallCurrency } from "@/lib/stalls/currencies";
 import { buildBuyerPagesUrl } from "@/lib/stores/routing";
 import { useStall } from "./StallContext";
@@ -42,6 +43,8 @@ export function StallContactSheet({
     photos: string[];
     pricePounds: number;
     postagePounds: number;
+    digital?: boolean;
+    freePostage?: boolean;
     acceptOffers: boolean;
     stock: number;
     /** The Colour / Size picked on the page: the message or offer is about that one. */
@@ -50,7 +53,7 @@ export function StallContactSheet({
   /** Back from signing in: show the variant the saved message was about. */
   onResume?: (variantId: string | null | undefined) => void;
 }) {
-  const { isPreview, isSample, name: stallName, stall } = useStall();
+  const { isPreview, isSample, name: stallName, stall, postage } = useStall();
   const { subdomain } = useStorefront();
   const [name, setName] = useState("");
   const [message, setMessage] = useState("");
@@ -305,7 +308,10 @@ export function StallContactSheet({
                 value={amount}
                 onChange={setAmount}
                 itemPence={poundsToPence(item.pricePounds)}
-                postagePounds={item.postagePounds}
+                postageFor={(pence) =>
+                  stallBagPostage([{ ...item, pricePounds: pence / 100, quantity: 1 }], postage ?? stall?.shipping, 0, currency).postageMinor / 100
+                }
+                digital={item.digital}
                 currency={currency}
                 buyerProtection={protection}
               />

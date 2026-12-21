@@ -13,7 +13,7 @@ import {
   stallPostageLabel,
 } from "@/lib/stalls/pricing";
 import {
-  computeCartPostageMinor,
+  stallPostageMinor,
   getCountryCarriers,
   getLaunchCountries,
   isDomesticShippingAllowed,
@@ -191,8 +191,10 @@ test("Shipping validation enforces domestic-only, soft warning, hard cap 2x, adm
   assert.equal(parsed.ok, true);
   if (parsed.ok) {
     assert.equal(parsed.config.currency, "USD");
-    assert.equal(computeCartPostageMinor(parsed.config.services[0], 6000, 5000), 0);
-    assert.equal(computeCartPostageMinor(parsed.config.services[0], 3000, 5000), 500);
+    const postage = (subtotalMinor: number) =>
+      stallPostageMinor({ lines: [{ postageMinor: 0 }], service: parsed.config.services[0], subtotalMinor, freeOverMinor: 5000 });
+    assert.equal(postage(6000), 0);
+    assert.equal(postage(3000), 500);
   }
 });
 

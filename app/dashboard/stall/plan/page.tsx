@@ -17,6 +17,7 @@ const PLAN_POINTS: Record<StallPlanTier, string[]> = {
     "40 items, 8 photos each",
     "Every colour, font, background and layout setting",
     "Sale prices, size and colour options",
+    "Free postage over an amount you choose, or on single items",
     "Pin up to 3 items",
     "Remove \u201cMade with PixeoCommerce\u201d",
   ],

@@ -2,7 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { calculateStallOrderTotals, poundsToPence } from "../lib/stalls/pricing";
-import { computeCartPostageMinor, type SellerShippingService } from "../lib/stalls/shipping";
+import { stallPostageMinor, type SellerShippingService } from "../lib/stalls/shipping";
 import { buildStallCheckoutBody, discountBoxMode } from "../components/themes/stall-kit/discountMode";
 
 const proStall = { discountCodes: true };
@@ -39,7 +39,7 @@ describe("Foil Pop cart total with a code", () => {
     { pricePence: poundsToPence(15), quantity: 2, postagePence: 0 },
   ];
   const subtotal = 5000;
-  const postage = computeCartPostageMinor(service, subtotal, null);
+  const postage = stallPostageMinor({ lines: [{ postageMinor: 0 }], service, subtotalMinor: subtotal, freeOverMinor: null });
 
   it("takes the discount off items, then works Buyer Protection out on what is left", () => {
     const plain = calculateStallOrderTotals(lines, postage, "GBP", true, 0);
@@ -59,8 +59,10 @@ describe("Foil Pop cart total with a code", () => {
   it("uses the same discount argument as the shared cart", () => {
     const foil = readFileSync("themes/foil-pop/FoilCart.tsx", "utf8");
     const shared = readFileSync("components/themes/stall-kit/StallCartDrawer.tsx", "utf8");
-    assert.match(foil, /calculateStallOrderTotals\(orderLines, postageFor\(chosen\), currency, bpOn, discount\.applied\?\.discountMinor \?\? 0\)/);
-    assert.match(shared, /bpOn,\s*discount\.applied\?\.discountMinor \?\? 0/);
+    assert.match(foil, /const discountMinor = discount\.applied\?\.discountMinor \?\? 0/);
+    assert.match(foil, /calculateStallOrderTotals\(orderLines, bag\.priceOf\(chosen\), currency, bpOn, discountMinor\)/);
+    assert.match(shared, /const discountMinor = discount\.applied\?\.discountMinor \?\? 0/);
+    assert.match(shared, /bpOn,\s*discountMinor/);
     assert.match(foil, /discountCode: discount\.applied\?\.code/);
     assert.match(foil, /<StallDiscountBox state=\{discount\}/);
   });

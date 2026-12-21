@@ -9,7 +9,7 @@ import {
   poundsToPence,
   stallHeadlinePrice,
 } from "@/lib/stalls/pricing";
-import { computeCartPostageMinor } from "@/lib/stalls/shipping";
+import { stallBagPostage } from "@/lib/stalls/shipping";
 import { DEMO_STALL_NOTE, useStall } from "@/components/themes/stall-kit/StallContext";
 import { StallContactSheet, type ContactMode } from "@/components/themes/stall-kit/StallContactSheet";
 import { StallPhoto } from "@/components/themes/stall-kit/StallParts";
@@ -118,8 +118,14 @@ export function NoirEditorialItemPage({
   const hasSavedServices = Boolean(postage?.services && postage.services.length > 0);
   const [localServiceId, setLocalServiceId] = useState(serviceOptions[0].id);
   const selectedServiceId = hasSavedServices ? (postage?.selectedId ?? "") : localServiceId;
-  const activeService =
-    serviceOptions.find((s) => s.id === selectedServiceId) ?? serviceOptions[0];
+  // The same sum as the cart. With no saved services the item's own postage stands in as Standard.
+  const bag = stallBagPostage(
+    [{ ...item, pricePounds: effectivePricePounds, quantity: 1 }],
+    { services: serviceOptions, freeOverMinor: postage?.freeOverMinor, selectedId: selectedServiceId },
+    0,
+    currency
+  );
+  const activeService = bag.service ?? serviceOptions[0];
 
   const [detailsOpen, setDetailsOpen] = useState(true);
   const [contactMode, setContactMode] = useState<ContactMode | null>(null);
@@ -128,11 +134,11 @@ export function NoirEditorialItemPage({
 
   const headline = stallHeadlinePrice(effectivePricePounds, currency, bpEnabled);
   const itemSubtotalMinor = poundsToPence(effectivePricePounds);
-  const freeOverMinor = postage?.freeOverMinor ?? null;
-  const activePostageMinor = computeCartPostageMinor(activeService, itemSubtotalMinor, freeOverMinor);
+  // While an offer is on, the price line says so whichever service is picked below.
+  const linePostageMinor = bag.state.kind === "got" ? 0 : bag.postageMinor;
   const totals = calculateStallOrderTotals(
     [{ pricePence: itemSubtotalMinor, quantity: 1 }],
-    activePostageMinor,
+    bag.postageMinor,
     currency,
     bpEnabled
   );
@@ -164,6 +170,8 @@ export function NoirEditorialItemPage({
       quantity: 1,
       oneOfOne: item.oneOfOne,
       stock: item.stock,
+      digital: item.digital,
+      freePostage: item.freePostage,
     });
     // Add to cart never changes the postage choice; the buyer's choice is already saved on change.
     cart.setOpen(true);
@@ -273,9 +281,9 @@ export function NoirEditorialItemPage({
               </strong>
               {bpEnabled ? <span className="ne-price-note">incl. Buyer Protection</span> : null}
               <span className="ne-price-note">
-                {activePostageMinor === 0
+                {linePostageMinor === 0
                   ? "Free postage"
-                  : `+ ${formatStallMoney(activePostageMinor, currency)} postage`}
+                  : `+ ${formatStallMoney(linePostageMinor, currency)} postage`}
               </span>
               <span className="ne-price-note">{headline.formattedItem} item price</span>
             </div>
@@ -363,9 +371,7 @@ export function NoirEditorialItemPage({
                         <span>{svc.serviceName}</span>
                       </span>
                       <span className="ne-postage-price">
-                        {computeCartPostageMinor(svc, itemSubtotalMinor, freeOverMinor) === 0
-                          ? "Free"
-                          : formatStallMoney(computeCartPostageMinor(svc, itemSubtotalMinor, freeOverMinor), currency)}
+                        {bag.priceOf(svc) === 0 ? "Free" : formatStallMoney(bag.priceOf(svc), currency)}
                       </span>
                     </label>
                   );
@@ -477,7 +483,7 @@ export function NoirEditorialItemPage({
                         <strong className="ne-price-main">{mh.formattedAllIn}</strong>
                         {bpEnabled ? <span className="ne-price-note">incl. Buyer Protection</span> : null}
                         <span className="ne-price-note">
-                          + {formatStallMoney(poundsToPence(m.postage), currency)} postage
+                          {m.postage > 0 ? `+ ${formatStallMoney(poundsToPence(m.postage), currency)} postage` : "Free postage"}
                         </span>
                         <span className="ne-price-note">{mh.formattedItem} item price</span>
                       </div>
@@ -506,9 +512,7 @@ export function NoirEditorialItemPage({
         mode={contactMode}
         onClose={() => setContactMode(null)}
         item={
-          hasVariants
-            ? { ...choice.contactItem, postagePounds: activeService.priceMinor / 100 }
-            : { ...item, postagePounds: activeService.priceMinor / 100 }
+          hasVariants ? choice.contactItem : item
         }
         onResume={hasVariants ? choice.selectVariant : undefined}
       />

@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
-import { isStallStore } from "@/lib/stalls/plans";
+import { getStallPlanLimits, isStallStore } from "@/lib/stalls/plans";
 import { isStallBlocked } from "@/lib/stalls/money";
 import { checkStallRateLimit, extractClientIp } from "@/lib/stalls/rateLimit";
-import { currencyForCountry } from "@/lib/stalls/currencies";
 import { resolveStallLineVariant, STALL_VARIANT_SELECT } from "@/lib/stalls/variants";
-import { calculateStallOrderTotals } from "@/lib/stalls/pricing";
+import { calculateStallOrderTotals, poundsToPence } from "@/lib/stalls/pricing";
+import { chooseStallService, readStallShippingConfig, stallPostageMinor, type StallPostageLine } from "@/lib/stalls/shipping";
 import {
   DISCOUNT_OFFER_STACK_ERROR,
   evaluateStallDiscount,
@@ -54,7 +54,7 @@ export async function POST(
   const { data: store } = await admin
     .from("stores")
     .select(
-      "id, subdomain, lane, branding, current_plan_name, country, stall_open, stall_paused, stall_closed_at, buyer_protection_enabled"
+      "id, subdomain, lane, branding, current_plan_name, country, stall_shipping_config, stall_open, stall_paused, stall_closed_at, buyer_protection_enabled"
     )
     .eq("subdomain", subdomain)
     .maybeSingle();
@@ -72,7 +72,7 @@ export async function POST(
   const body = (await req.json().catch(() => ({}))) as {
     code?: string;
     items?: ValidateItemInput[];
-    postageMinor?: number;
+    shippingServiceId?: string;
   };
 
   const code = normalizeStallDiscountCode(body.code);
@@ -92,12 +92,14 @@ export async function POST(
   const productIds = [...new Set(rawItems.map((i) => i.productId).filter(Boolean))];
   let itemSubtotalMinor = 0;
   const lineInputs: Array<{ pricePence: number; quantity: number }> = [];
+  const postageLines: StallPostageLine[] = [];
+  const limits = getStallPlanLimits(store.current_plan_name);
 
   if (productIds.length > 0) {
     const [{ data: products }, { data: sales }] = await Promise.all([
       admin
         .from("products")
-        .select(`id, name, price, compare_at_price, category_id, status, stock, ${STALL_VARIANT_SELECT}`)
+        .select(`id, name, price, compare_at_price, category_id, status, stock, item_type, postage_price, free_postage, ${STALL_VARIANT_SELECT}`)
         .eq("store_id", store.id)
         .in("id", productIds),
       admin
@@ -114,6 +116,9 @@ export async function POST(
         compare_at_price: number | null;
         category_id: string | null;
         status: string | null;
+        item_type: string | null;
+        postage_price: number | null;
+        free_postage: boolean | null;
       }>).map((p) => [p.id, p])
     );
 
@@ -136,6 +141,13 @@ export async function POST(
       });
       itemSubtotalMinor += saleResolved.unitMinor * qty;
       lineInputs.push({ pricePence: saleResolved.unitMinor, quantity: qty });
+      const digital = p.item_type === "digital";
+      postageLines.push({
+        digital,
+        freePostage: limits.freePostageRules && !digital && p.free_postage === true,
+        postageMinor: digital ? 0 : poundsToPence(Number(p.postage_price ?? 0)),
+        priceMinor: saleResolved.unitMinor * qty,
+      });
     }
   }
 
@@ -152,11 +164,15 @@ export async function POST(
     return NextResponse.json({ valid: false, reason: failure.reason, error: failure.error });
   }
 
-  const currency = currencyForCountry(store.country || "GB");
-  const postageMinor =
-    typeof body.postageMinor === "number" && Number.isFinite(body.postageMinor)
-      ? Math.max(0, Math.round(body.postageMinor))
-      : 0;
+  // Postage as checkout works it out, on what is left to pay after this code. Nothing the bag says about it counts.
+  const { currency, services, freeOverMinor } = readStallShippingConfig(store.stall_shipping_config, store.country || "GB");
+  const order = {
+    lines: postageLines,
+    services,
+    subtotalMinor: itemSubtotalMinor - result.discountMinor,
+    freeOverMinor: limits.freePostageRules ? freeOverMinor : null,
+  };
+  const postageMinor = stallPostageMinor({ ...order, service: chooseStallService(order, body.shippingServiceId) });
   const totals = calculateStallOrderTotals(
     lineInputs,
     postageMinor,

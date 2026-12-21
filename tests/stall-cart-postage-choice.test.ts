@@ -6,6 +6,8 @@ import { Window } from "happy-dom";
 import type { SellerShippingService } from "@/lib/stalls/shipping";
 import { formatStallMoney } from "@/lib/stalls/pricing";
 import { StallCartDrawer, type StallCartItem } from "@/components/themes/stall-kit/StallCartDrawer";
+import { FoilCart } from "@/themes/foil-pop/FoilCart";
+import { LaFamousBagDrawer } from "@/themes/la-famous-boutique/LaFamousBagDrawer";
 import { StallProvider, type StallContextValue, useStallPostageChoice } from "@/components/themes/stall-kit/StallContext";
 
 const win = new Window();
@@ -133,3 +135,30 @@ test("choosing another postage option updates the total and checkout service, wi
 test("choosing another postage option updates the total and checkout service, without the page's postage choice", async () => {
   await runScenario(false);
 });
+
+for (const [name, Bag] of [["the shared bag", StallCartDrawer], ["the Foil Pop bag", FoilCart], ["the La Famous Boutique bag", LaFamousBagDrawer]] as const) {
+  test(`${name} says how far away free postage is, then charges none`, async () => {
+    const show = async (quantity: number, freeOverMinor: number | null) => {
+      const value = stallValue({ services, freeOverMinor, selectedId: "", select: () => {} } as never);
+      const cart = { ...value.cart, items: [{ ...items[0], quantity }] };
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const root = createRoot(container);
+      await act(async () => {
+        root.render(React.createElement(StallProvider, { value: { ...value, cart } as StallContextValue }, React.createElement(Bag as React.ComponentType<{ text: object }>, { text: {} })));
+      });
+      const text = container.textContent ?? "";
+      const total = Array.from(container.querySelectorAll("dt")).find((el) => el.textContent?.startsWith("Postage"))?.nextElementSibling?.textContent;
+      await act(async () => root.unmount());
+      container.remove();
+      return { text, total };
+    };
+    const under = await show(1, 5000);
+    assert.match(under.text, /Spend £30\.00 more for free postage/);
+    assert.equal(under.total, "£3.50");
+    const over = await show(3, 5000);
+    assert.match(over.text, /You've got free postage/);
+    assert.match(over.total ?? "", /^(Free|£0\.00)$/);
+    assert.doesNotMatch((await show(3, null)).text, /free postage/i);
+  });
+}

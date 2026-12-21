@@ -35,7 +35,7 @@ test("uses the cheapest saved service instead of item postage_price", () => {
   );
 });
 
-test("applies freeOverMinor rule on Standard services like computeCartPostageMinor", () => {
+test("applies freeOverMinor rule on Standard services like checkout", () => {
   // Below threshold: pays cheapest Standard (£4.49)
   assert.equal(
     stallCardPostageMajor(

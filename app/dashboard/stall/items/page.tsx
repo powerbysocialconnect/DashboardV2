@@ -167,7 +167,7 @@ function ItemsScreen() {
                       </p>
                       <p className="pc-sd-hint">
                         Your price {formatStallMoney(poundsToPence(Number(item.price)), currency)},{" "}
-                        {stallPostageLabel(Number(item.postage_price) || 0, item.item_type === "digital", currency).toLowerCase()}
+                        {stallPostageLabel(limits.freePostageRules && item.free_postage ? 0 : Number(item.postage_price) || 0, item.item_type === "digital", currency).toLowerCase()}
                       </p>
                       <p className="pc-sd-marks">
                         {draft ? <span className="pc-sd-badge is-neutral">Draft</span> : null}

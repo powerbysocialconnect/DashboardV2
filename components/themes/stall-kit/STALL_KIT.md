@@ -46,6 +46,7 @@ Applied to `pixeocommerce-test` (`cxxejzrxeqydygwxpalz`):
 - `supabase/migrations/20261219180000_stalls_foundation.sql`:
   - `stores`: `lane` (`'store'|'website'|'stall'`), `seller_type` (`'private'|'trader'`), `business_contact`, `stall_open`, `stall_location`, `stall_bio`, `stall_social_config`.
   - `products`: `item_type` (`'physical'|'digital'`), `one_of_one`, `accept_offers`, `pinned`, `postage_price`, `postage_service`, `size_label`.
+  - `products.free_postage` (`20261221170000`): free postage on one item (Plus and Pro).
   - `stall_social_networks`: admin-managed network catalog with public read & admin write RLS.
 - `supabase/migrations/20261219190000_stalls_plans.sql`:
   - `plans`: `stall-basic` (10), `stall-plus` (40), `stall-pro` (75).

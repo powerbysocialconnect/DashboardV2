@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { assertStoreOwnerOrAdmin } from "@/lib/themes/themeEditorAccess";
 import { COUNTRY_LOCKED_MESSAGE, countryChangeChangesCurrency, stallHasOrders } from "@/lib/stalls/countryLock";
 import { currencyForCountry, stallCurrencyOf } from "@/lib/stalls/currencies";
-import { isStallStore } from "@/lib/stalls/plans";
+import { isStallStore, stallHasFeature } from "@/lib/stalls/plans";
 import {
   getCountryCarriers,
   getLaunchCountries,
@@ -83,6 +83,7 @@ export async function GET(req: NextRequest, props: { params: Promise<{ id: strin
     launchCountries,
     carriers: countryCarriers,
     capOverrides: overrides,
+    freePostageRules: stallHasFeature(store.current_plan_name, "freePostageRules"),
   });
 }
 
@@ -105,7 +106,16 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ id: str
       : store.country || "GB";
 
   const overrides = await loadCapOverrides(access.admin, countryCode);
-  const parsed = parseStallShippingConfig(raw, overrides);
+  // Free postage over a spend is a paid extra. On other plans the saved amount stays as it is, whatever was sent.
+  const parsed = parseStallShippingConfig(
+    stallHasFeature(store.current_plan_name, "freePostageRules")
+      ? raw
+      : {
+          ...(raw && typeof raw === "object" ? raw : {}),
+          freeOverMinor: readStallShippingConfig(store.stall_shipping_config, store.country || "GB").freeOverMinor,
+        },
+    overrides
+  );
   if (!parsed.ok) {
     return NextResponse.json({ error: parsed.error }, { status: 400 });
   }

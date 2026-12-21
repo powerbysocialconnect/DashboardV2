@@ -38,6 +38,8 @@ export interface StallItemInput {
   colours: string[];
   postagePrice: number;
   postageService: string | null;
+  /** Undefined: the form did not send it, so the saved setting stays. */
+  freePostage?: boolean;
   preset: StallItemPreset | null;
   facts: StallItemFact[];
   /** Undefined: leave the saved variants alone. Empty groups: the item has none any more. */
@@ -227,6 +229,7 @@ export function parseStallItemInput(raw: unknown): StallItemParse {
       colours: hasVariants ? [] : options(body.colourOptions),
       postagePrice: digital ? 0 : postage ?? 0,
       postageService: digital ? null : text(body.postageService, 80) || null,
+      ...(digital ? { freePostage: false } : typeof body.freePostage === "boolean" ? { freePostage: body.freePostage } : {}),
       preset: readStallPreset(body.preset),
       facts: digital ? [] : readStallItemFacts(body.facts),
       ...(variants ? { variants } : {}),
@@ -273,6 +276,7 @@ export function stallItemColumns(item: StallItemInput) {
     pinned: item.pinned,
     postage_price: item.postagePrice,
     postage_service: item.postageService,
+    ...(item.freePostage !== undefined ? { free_postage: item.freePostage } : {}),
     item_preset: item.preset,
     item_facts: item.facts,
     ...(item.variants ? { item_option_photos: item.variants.photoSets ?? {} } : {}),

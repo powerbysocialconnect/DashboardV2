@@ -5,7 +5,7 @@ import { useStall } from "@/components/themes/stall-kit/StallContext";
 import { useStallDiscount, useStallDiscountMode } from "@/components/themes/stall-kit/StallDiscount";
 import { normalizeStallCurrency } from "@/lib/stalls/currencies";
 import { calculateStallOrderTotals, formatStallMoney, poundsToPence } from "@/lib/stalls/pricing";
-import { computeCartPostageMinor } from "@/lib/stalls/shipping";
+import { stallBagPostage } from "@/lib/stalls/shipping";
 import { LfbIcon } from "./icons";
 
 export function LaFamousBagDrawer() {
@@ -18,26 +18,21 @@ export function LaFamousBagDrawer() {
   const itemLines = cart.items.map((item) => ({
     pricePence: poundsToPence(item.pricePounds),
     quantity: item.quantity || 1,
-    postagePence: item.digital ? 0 : poundsToPence(item.postagePounds || 0),
   }));
   const rawSubtotal = itemLines.reduce((sum, l) => sum + l.pricePence * l.quantity, 0);
-  const activeService = postage?.services?.find((s) => s.id === postage.selectedId) ?? postage?.services?.[0] ?? null;
-  const overridePostage = activeService
-    ? computeCartPostageMinor(activeService, rawSubtotal, postage?.freeOverMinor ?? null)
-    : undefined;
-
-  const baseTotals = calculateStallOrderTotals(itemLines, overridePostage, currency, bpEnabled);
   const discountMode = useStallDiscountMode();
   const discount = useStallDiscount({
     subdomain: stall?.subdomain,
-    items: cart.items.map((it) => ({ id: it.id, quantity: it.quantity || 1, offerToken: it.offerToken })),
-    postageMinor: baseTotals.postagePence,
+    items: cart.items.map((it) => ({ id: it.id, variantId: it.variantId, quantity: it.quantity || 1, offerToken: it.offerToken })),
+    shippingServiceId: postage?.selectedId,
     enabled: discountMode.show,
     live: discountMode.live,
   });
   const discountMinor = discount.applied?.discountMinor ?? 0;
   const appliedCode = discount.applied?.code ?? null;
-  const totals = calculateStallOrderTotals(itemLines, overridePostage, currency, bpEnabled, discountMinor);
+  const bag = stallBagPostage(cart.items, postage, discountMinor, currency);
+  const activeService = bag.service;
+  const totals = calculateStallOrderTotals(itemLines, bag.postageMinor, currency, bpEnabled, discountMinor);
   const postageMinor = totals.postagePence;
   const displayTotal = totals.totalPence;
   const totalCount = cart.items.reduce((sum, i) => sum + (i.quantity || 1), 0);
@@ -140,7 +135,7 @@ export function LaFamousBagDrawer() {
                   <dd>{formatStallMoney(rawSubtotal, currency)}</dd>
                 </div>
                 <div>
-                  <dt>Estimated delivery</dt>
+                  <dt>Postage</dt>
                   <dd>{postageMinor === 0 ? "Free" : formatStallMoney(postageMinor, currency)}</dd>
                 </div>
                 {bpEnabled ? (
@@ -169,6 +164,11 @@ export function LaFamousBagDrawer() {
                   </div>
                 ) : null}
               </dl>
+              {bag.note ? (
+                <p className="lfb-post-note" role="status">
+                  {bag.note}
+                </p>
+              ) : null}
 
               {discountMode.show ? (
                 <form

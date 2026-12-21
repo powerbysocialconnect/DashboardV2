@@ -5,7 +5,7 @@
 import React, { useId } from "react";
 import type { StallItemData } from "@/lib/stalls/item";
 import { normalizeStallCurrency, type StallCurrency } from "@/lib/stalls/currencies";
-import { computeCartPostageMinor, type SellerShippingService } from "@/lib/stalls/shipping";
+import { stallBagPostage, type SellerShippingService } from "@/lib/stalls/shipping";
 import {
   BUYER_PROTECTION_LEGAL_NOTE,
   buyerProtectionFormulaLabel,
@@ -58,14 +58,14 @@ const postagePrice = (pence: number, currency: StallCurrency) =>
 
 function PostagePicker({
   label,
-  subtotalMinor,
+  priceOf,
   selected,
   fallbackName,
   fallbackPence,
   currency,
 }: {
   label: string;
-  subtotalMinor: number;
+  priceOf: (service: SellerShippingService) => number;
   selected: SellerShippingService | null;
   fallbackName?: string;
   fallbackPence: number;
@@ -79,7 +79,7 @@ function PostagePicker({
         name: stallServiceName(service),
         speed: service.speed,
         tracked: service.tracked,
-        pence: computeCartPostageMinor(service, subtotalMinor, postage.freeOverMinor),
+        pence: priceOf(service),
       }))
     : [{ id: "", name: stallServiceName(null, fallbackName), speed: null, tracked: null, pence: fallbackPence }];
 
@@ -137,18 +137,9 @@ export function LookbookDetails({
   // Admin switch per stall. Off: headline = item price, no fee wording.
   const bpOn = stall?.buyerProtection !== false;
   const money = (pence: number) => formatStallMoney(pence, currency);
-  const itemMinor = poundsToPence(item.pricePounds);
-  const service = item.digital
-    ? null
-    : postage?.services.find((s) => s.id === postage.selectedId) ?? postage?.services[0] ?? null;
-  const totals = calculateSingleItemTotals(
-    item.pricePounds,
-    service
-      ? computeCartPostageMinor(service, itemMinor, postage?.freeOverMinor ?? null) / 100
-      : item.postagePounds,
-    currency,
-    bpOn
-  );
+  const bag = stallBagPostage([{ ...item, quantity: 1 }], postage ?? stall?.shipping, 0, currency);
+  const service = bag.service;
+  const totals = calculateSingleItemTotals(item.pricePounds, bag.postageMinor / 100, currency, bpOn);
   const onSale = Boolean(item.wasPounds && item.wasPounds > item.pricePounds);
   const sold = item.stock <= 0;
 
@@ -179,6 +170,7 @@ export function LookbookDetails({
             ) : null}
           </div>
           {bpOn ? <div className="pc-stall-total-label">incl. Buyer Protection</div> : null}
+          {bag.state.kind === "got" ? <div className="pc-stall-total-label">Free postage</div> : null}
         </div>
         {bpOn ? (
         <p className="pc-stall-price-item">
@@ -212,7 +204,7 @@ export function LookbookDetails({
       ) : (
         <PostagePicker
           label="Postage"
-          subtotalMinor={itemMinor}
+          priceOf={bag.priceOf}
           selected={service}
           fallbackName={item.postageService}
           fallbackPence={totals.postagePence}
@@ -280,7 +272,8 @@ export function LookbookCartBody({
   totals,
   currency,
   service,
-  subtotalMinor,
+  priceOf,
+  postageNote,
   hasPhysical,
   waiver,
   busy,
@@ -294,7 +287,9 @@ export function LookbookCartBody({
   totals: StallOrderTotals;
   currency: StallCurrency;
   service: SellerShippingService | null;
-  subtotalMinor: number;
+  priceOf: (service: SellerShippingService) => number;
+  /** How much more to spend for free postage, when the stall has an offer. */
+  postageNote: string;
   hasPhysical: boolean;
   waiver: { accepted: boolean; set: (accepted: boolean) => void } | null;
   busy: boolean;
@@ -369,11 +364,16 @@ export function LookbookCartBody({
       {hasPhysical ? (
         <PostagePicker
           label="Postage for this stall"
-          subtotalMinor={subtotalMinor}
+          priceOf={priceOf}
           selected={service}
           fallbackPence={totals.postagePence}
           currency={currency}
         />
+      ) : null}
+      {postageNote ? (
+        <p className="pc-stall-postage-note" role="status">
+          {postageNote}
+        </p>
       ) : null}
 
       {waiver ? (
@@ -417,7 +417,7 @@ export function LookbookCartBody({
         {hasPhysical ? (
           <div className="pc-stall-drawer-line">
             <dt>{stallServiceName(service)}</dt>
-            <dd>{money(totals.postagePence)}</dd>
+            <dd>{postagePrice(totals.postagePence, currency)}</dd>
           </div>
         ) : null}
         <div className="pc-stall-drawer-line is-total">

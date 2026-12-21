@@ -42,6 +42,8 @@ export interface StallPlanLimits {
   stallSales: boolean;
   /** Pro-only stall announcement bar section (hidden on Basic/Plus, text kept). */
   announcementBar: boolean;
+  /** Free postage over a spend, and free postage on one item (Plus and Pro). Paused, not deleted, on Basic. */
+  freePostageRules: boolean;
   /** Co-owner seats in addition to the main owner (Basic: 0, Plus: 1, Pro: 3). */
   coOwnerSeats: number;
 }
@@ -68,6 +70,7 @@ export const STALL_PLAN_LIMITS: Record<StallPlanTier, StallPlanLimits> = {
     discountCodes: false,
     stallSales: false,
     announcementBar: false,
+    freePostageRules: false,
     coOwnerSeats: 0,
     allowedButtonStyles: allowedStallButtonStyles("basic"),
     allowedButtonPacks: allowedStallButtonPacks("basic"),
@@ -94,6 +97,7 @@ export const STALL_PLAN_LIMITS: Record<StallPlanTier, StallPlanLimits> = {
     discountCodes: false,
     stallSales: false,
     announcementBar: false,
+    freePostageRules: true,
     coOwnerSeats: 1,
     allowedButtonStyles: allowedStallButtonStyles("plus"),
     allowedButtonPacks: allowedStallButtonPacks("plus"),
@@ -120,6 +124,7 @@ export const STALL_PLAN_LIMITS: Record<StallPlanTier, StallPlanLimits> = {
     discountCodes: true,
     stallSales: true,
     announcementBar: true,
+    freePostageRules: true,
     coOwnerSeats: 3,
     allowedButtonStyles: allowedStallButtonStyles("pro"),
     allowedButtonPacks: allowedStallButtonPacks("pro"),
@@ -147,9 +152,9 @@ export function getStallPlanLimits(planName: string | null | undefined): StallPl
   return STALL_PLAN_LIMITS[getStallPlanTier(planName)];
 }
 
-export type StallProFeature = "discountCodes" | "stallSales" | "announcementBar";
+export type StallProFeature = "discountCodes" | "stallSales" | "announcementBar" | "freePostageRules";
 
-/** Single server-side entitlement check for Pro-only stall features. */
+/** Single server-side entitlement check for paid stall features. */
 export function stallHasFeature(
   planName: string | null | undefined,
   feature: StallProFeature

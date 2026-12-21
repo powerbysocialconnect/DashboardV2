@@ -5,6 +5,7 @@ import type { StallItemData } from "@/lib/stalls/item";
 import type { StallCategoryNode } from "@/lib/stalls/categories";
 import { normalizeStallCurrency } from "@/lib/stalls/currencies";
 import { formatStallMoney, poundsToPence } from "@/lib/stalls/pricing";
+import { stallItemFreePostage } from "@/lib/stalls/shipping";
 import { DEMO_STALL_NOTE, useStall } from "@/components/themes/stall-kit/StallContext";
 import { StallContactSheet, type ContactMode } from "@/components/themes/stall-kit/StallContactSheet";
 import { StallSaleBadge } from "@/components/themes/stall-kit/StallParts";
@@ -59,7 +60,7 @@ export function LaFamousItemPage({
   acceptedOffer = null,
   reviews,
 }: LaFamousItemPageProps) {
-  const { stall, name, cart, homeHref, isPreview, isDemo, isSample } = useStall();
+  const { stall, name, cart, postage, homeHref, isPreview, isDemo, isSample } = useStall();
   const currency = normalizeStallCurrency(stall?.currency);
   const bpEnabled = stall?.buyerProtection !== false;
 
@@ -118,6 +119,7 @@ export function LaFamousItemPage({
     : acceptedOffer
       ? item.pricePounds
       : item.wasPounds;
+  const freePostage = !sold && stallItemFreePostage({ ...item, pricePounds: effectivePricePounds }, postage);
   const activeSale = hasVariants ? choice.view.sale : item.sale;
   const priceLabel = formatStallMoney(poundsToPence(effectivePricePounds), currency);
   const logoLight = str(hdrSec.logo) || `${BASE}/logo/lafamous-editorial-serif-light.svg`;
@@ -151,6 +153,7 @@ export function LaFamousItemPage({
       quantity: 1,
       oneOfOne: item.oneOfOne,
       digital: item.digital,
+      freePostage: item.freePostage,
       stock: acceptedOffer ? 1 : item.stock,
       ...(acceptedOffer ? { offerToken: acceptedOffer.token, offerExpiresAt: acceptedOffer.expiresAt } : {}),
     });
@@ -289,6 +292,7 @@ export function LaFamousItemPage({
               {wasPounds && wasPounds > effectivePricePounds ? (
                 <s className="lfb-was-p">{formatStallMoney(poundsToPence(wasPounds), currency)}</s>
               ) : null}
+              {freePostage ? <span className="lfb-free-post">Free postage</span> : null}
               {item.oneOfOne || item.digital || sold || hasVariants ? (
                 <span className="lfb-item-flags">
                   {hasVariants ? <span>{choice.view.stockLabel}</span> : sold ? <span>Sold</span> : null}

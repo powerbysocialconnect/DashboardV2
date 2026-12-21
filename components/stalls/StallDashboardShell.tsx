@@ -18,6 +18,7 @@ const NAV_ITEMS: Array<{ label: string; href: string; icon: StallDashIconName }>
   { label: "Theme", href: "/dashboard/stall/theme", icon: "theme" },
   { label: "Social icons", href: "/dashboard/stall/social-icons", icon: "share" },
   { label: "Settings", href: "/dashboard/stall/settings", icon: "settings" },
+  { label: "Custom stall", href: "/dashboard/stall/custom-request", icon: "theme" },
   { label: "Buying", href: "/buying", icon: "orders" },
 ];
 
@@ -30,6 +31,7 @@ const MORE_ITEMS: Array<{ label: string; href: string; icon: StallDashIconName }
   { label: "Plan", href: "/dashboard/stall/plan", icon: "plan" },
   { label: "Payouts", href: "/dashboard/stall/payouts", icon: "payouts" },
   { label: "Settings", href: "/dashboard/stall/settings", icon: "settings" },
+  { label: "Custom stall", href: "/dashboard/stall/custom-request", icon: "theme" },
   { label: "Buying", href: "/buying", icon: "orders" },
 ];
 

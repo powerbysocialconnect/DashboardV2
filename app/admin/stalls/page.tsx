@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { AdminThemesPanel } from "@/components/stalls/AdminThemesPanel";
 import { AdminDomainsPanel } from "@/components/stalls/AdminDomainsPanel";
+import { AdminCustomRequestsPanel } from "@/components/stalls/AdminCustomRequestsPanel";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -120,7 +121,7 @@ interface Dac7Row {
   qualifies_2000_eur: string;
 }
 
-type TabKey = "stalls" | "reports" | "domains" | "themes" | "audit" | "dac7";
+type TabKey = "stalls" | "reports" | "domains" | "custom" | "themes" | "audit" | "dac7";
 type FilterKey = "all" | "setup_booked" | "open" | "closed" | "gifted" | "reported" | "flagged";
 
 const FILTER_OPTIONS: Array<{ key: FilterKey; label: string }> = [
@@ -144,6 +145,8 @@ function formatShortDate(iso: string | null | undefined): string {
 
 export default function AdminStallsPage() {
   const [tab, setTab] = useState<TabKey>("stalls");
+  // Custom stall requests nobody has opened yet: shown on the tab.
+  const [customNew, setCustomNew] = useState(0);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<FilterKey>("all");
 
@@ -501,6 +504,7 @@ export default function AdminStallsPage() {
             { key: "stalls", label: `Stalls (${stalls.length})` },
             { key: "reports", label: `Reports${openReportsCount > 0 ? ` (${openReportsCount})` : ""}` },
             { key: "domains", label: `Domains${domainQueue > 0 ? ` (${domainQueue})` : ""}` },
+            { key: "custom", label: `Custom requests${customNew > 0 ? ` (${customNew})` : ""}` },
             { key: "themes", label: "Themes" },
             { key: "audit", label: "Audit log" },
             { key: "dac7", label: "DAC7 / UK DPR" },
@@ -1111,6 +1115,8 @@ export default function AdminStallsPage() {
       ) : null}
 
       {tab === "domains" ? <AdminDomainsPanel onNotice={setNotice} onQueueCount={setDomainQueue} /> : null}
+
+      {tab === "custom" ? <AdminCustomRequestsPanel onNotice={setNotice} onNewCount={setCustomNew} /> : null}
 
       {tab === "themes" ? <AdminThemesPanel onNotice={setNotice} /> : null}
 

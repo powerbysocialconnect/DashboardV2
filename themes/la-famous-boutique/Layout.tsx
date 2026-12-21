@@ -114,7 +114,9 @@ function LaFamousInner({ look, props }: { look: StallLook; props: ThemeLayoutPro
     return [];
   }, [isSample, props.categories, items]);
 
-  const name = str(store.name) || LA_FAMOUS_PRESET.sample.stallName;
+  const name = isSample
+    ? LA_FAMOUS_PRESET.sample.stallName
+    : str(store.name) || LA_FAMOUS_PRESET.sample.stallName;
   const location = stall?.location ?? LA_FAMOUS_PRESET.sample.location;
   const avatar = str(store.logo_url) || LA_FAMOUS_PRESET.sample.avatarImage;
 

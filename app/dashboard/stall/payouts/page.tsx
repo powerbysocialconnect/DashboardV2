@@ -212,66 +212,63 @@ export default function StallPayoutsPage() {
           </section>
 
           {data?.sellerType === "trader" ? (
-            <section className="pc-sd-card">
-              <h2>
-                {data.traderKind === "individual"
-                  ? "Individual seller verification"
-                  : data.traderKind === "company"
-                    ? "Business seller verification"
-                    : "Seller verification"}
-              </h2>
-              <p className="pc-sd-hint">
-                {data.trader.verifiedAt
-                  ? "Verified business seller. Your stall can accept orders."
-                  : data.traderKind === "individual"
-                    ? "Individual sellers must submit their details for verification before selling."
-                    : data.traderKind === "company"
-                      ? "Business sellers must submit business details for verification before selling."
-                      : "Please submit your verification details before selling."}
-              </p>
-              <div style={{ display: "grid", gap: 10, marginTop: 10 }}>
-                <label className="pc-sd-field">
-                  <span>{data.traderKind === "individual" ? "Your name or trading name" : "Registered business name"}</span>
-                  <input
-                    type="text"
-                    value={bizName}
-                    onChange={(e) => setBizName(e.target.value)}
-                    style={{ fontSize: 16, minHeight: 44 }}
-                  />
-                </label>
-                <label className="pc-sd-field">
-                  <span>{data.traderKind === "individual" ? "Address" : "Registered business address"}</span>
-                  <input
-                    type="text"
-                    value={bizAddr}
-                    onChange={(e) => setBizAddr(e.target.value)}
-                    style={{ fontSize: 16, minHeight: 44 }}
-                  />
-                </label>
-                <label className="pc-sd-field">
-                  <span>
-                    {data.traderKind === "individual"
-                      ? "Tax / registration number"
-                      : "Company / registration number"}
-                  </span>
-                  <input
-                    type="text"
-                    value={bizReg}
-                    onChange={(e) => setBizReg(e.target.value)}
-                    style={{ fontSize: 16, minHeight: 44 }}
-                  />
-                </label>
-                <button
-                  type="button"
-                  className="pc-sd-btn is-primary"
-                  style={{ minHeight: 44 }}
-                  disabled={busy}
-                  onClick={() => void saveTraderDetails()}
-                >
-                  Save {data.traderKind === "individual" ? "seller" : "business"} details
-                </button>
-              </div>
-            </section>
+            data.traderKind === "company" ? (
+              <section className="pc-sd-card">
+                <h2>Business seller verification</h2>
+                <p className="pc-sd-hint">
+                  {data.trader.verifiedAt
+                    ? "Verified business seller. Your stall can accept orders."
+                    : "Business sellers must submit business details for verification before selling."}
+                </p>
+                <div style={{ display: "grid", gap: 10, marginTop: 10 }}>
+                  <label className="pc-sd-field">
+                    <span>Registered business name</span>
+                    <input
+                      type="text"
+                      value={bizName}
+                      onChange={(e) => setBizName(e.target.value)}
+                      style={{ fontSize: 16, minHeight: 44 }}
+                    />
+                  </label>
+                  <label className="pc-sd-field">
+                    <span>Registered business address</span>
+                    <input
+                      type="text"
+                      value={bizAddr}
+                      onChange={(e) => setBizAddr(e.target.value)}
+                      style={{ fontSize: 16, minHeight: 44 }}
+                    />
+                  </label>
+                  <label className="pc-sd-field">
+                    <span>Company / registration number</span>
+                    <input
+                      type="text"
+                      value={bizReg}
+                      onChange={(e) => setBizReg(e.target.value)}
+                      style={{ fontSize: 16, minHeight: 44 }}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    className="pc-sd-btn is-primary"
+                    style={{ minHeight: 44 }}
+                    disabled={busy}
+                    onClick={() => void saveTraderDetails()}
+                  >
+                    Save business details
+                  </button>
+                </div>
+              </section>
+            ) : (
+              <section className="pc-sd-card">
+                <h2>Seller verification</h2>
+                <p className="pc-sd-hint">
+                  {data.trader.verifiedAt
+                    ? "Verified through Stripe. Your stall is ready to accept orders."
+                    : "Connect your bank through Stripe Express above and we will verify your stall automatically. No company number is required."}
+                </p>
+              </section>
+            )
           ) : null}
         </div>
 

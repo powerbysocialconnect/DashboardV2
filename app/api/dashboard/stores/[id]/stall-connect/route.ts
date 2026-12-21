@@ -17,7 +17,7 @@ async function verifyOwnerOrAdmin(storeId: string) {
   const { data: store } = await admin
     .from("stores")
     .select(
-      "id, owner_id, name, lane, current_plan_name, country, currency, seller_type, trader_kind, stripe_account_id, stripe_connect_type, stripe_charges_enabled, stripe_payouts_enabled, stripe_details_submitted, trader_business_name, trader_business_address, trader_registration_number, trader_verified_at"
+      "id, owner_id, name, lane, current_plan_name, country, currency, seller_type, trader_kind, business_contact, stripe_account_id, stripe_connect_type, stripe_charges_enabled, stripe_payouts_enabled, stripe_details_submitted, trader_business_name, trader_business_address, trader_registration_number, trader_verified_at"
     )
     .eq("id", storeId)
     .maybeSingle();
@@ -51,19 +51,41 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ id: stri
   let payoutsEnabled = Boolean(store.stripe_payouts_enabled);
   let detailsSubmitted = Boolean(store.stripe_details_submitted);
 
+  let verifiedAt = store.trader_verified_at as string | null;
+
   if (store.stripe_account_id) {
     try {
       const acct = await stripe.accounts.retrieve(store.stripe_account_id);
       chargesEnabled = Boolean(acct.charges_enabled);
       payoutsEnabled = Boolean(acct.payouts_enabled);
       detailsSubmitted = Boolean(acct.details_submitted);
+      const ready = chargesEnabled && payoutsEnabled;
+      const autoVerifyIndividual =
+        ready && store.seller_type === "trader" && store.trader_kind === "individual" && !verifiedAt;
+      const biz = (store.business_contact && typeof store.business_contact === "object"
+        ? store.business_contact
+        : {}) as Record<string, unknown>;
+      if (autoVerifyIndividual) {
+        verifiedAt = new Date().toISOString();
+      }
       await admin
         .from("stores")
         .update({
           stripe_charges_enabled: chargesEnabled,
           stripe_payouts_enabled: payoutsEnabled,
           stripe_details_submitted: detailsSubmitted,
-          stripe_connected: chargesEnabled && payoutsEnabled,
+          stripe_connected: ready,
+          ...(autoVerifyIndividual
+            ? {
+                trader_verified_at: verifiedAt,
+                ...(!store.trader_business_name && typeof biz.businessName === "string" && biz.businessName.trim()
+                  ? { trader_business_name: biz.businessName.trim() }
+                  : {}),
+                ...(!store.trader_business_address && typeof biz.address === "string" && biz.address.trim()
+                  ? { trader_business_address: biz.address.trim() }
+                  : {}),
+              }
+            : {}),
         })
         .eq("id", store.id);
     } catch (err) {
@@ -109,7 +131,7 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ id: stri
       businessName: store.trader_business_name || "",
       businessAddress: store.trader_business_address || "",
       registrationNumber: store.trader_registration_number || "",
-      verifiedAt: store.trader_verified_at || null,
+      verifiedAt,
     },
     balances: { heldMinor, releasedMinor, frozenMinor, refundedMinor },
     payouts: orders ?? [],

@@ -194,3 +194,57 @@ describe("stall-connect POST business_type mapping", () => {
     }
   });
 });
+
+describe("handleStallConnectAccountUpdated", () => {
+  it("syncs stripe_connected=true and auto-verifies sole traders when charges and payouts are enabled", async () => {
+    const updates: Array<Record<string, unknown>> = [];
+    const fakeSupabase = {
+      from() {
+        return {
+          select() {
+            return this;
+          },
+          eq() {
+            return this;
+          },
+          async maybeSingle() {
+            return {
+              data: {
+                id: "store-sole-1",
+                seller_type: "trader",
+                trader_kind: "individual",
+                trader_verified_at: null,
+                trader_business_name: null,
+                trader_business_address: null,
+                business_contact: { businessName: "Alex Vintage", address: "London, UK" },
+              },
+              error: null,
+            };
+          },
+          update(patch: Record<string, unknown>) {
+            updates.push(patch);
+            return { eq: async () => ({ error: null }) };
+          },
+        };
+      },
+    };
+
+    const { handleStallConnectAccountUpdated } = await import("../lib/stalls/webhooks");
+    const ok = await handleStallConnectAccountUpdated(fakeSupabase as never, {
+      id: "acct_sole_1",
+      charges_enabled: true,
+      payouts_enabled: true,
+      details_submitted: true,
+    } as never);
+
+    assert.equal(ok, true);
+    assert.equal(updates.length, 1);
+    assert.equal(updates[0].stripe_connected, true);
+    assert.equal(updates[0].stripe_charges_enabled, true);
+    assert.equal(updates[0].stripe_payouts_enabled, true);
+    assert.equal(updates[0].stripe_details_submitted, true);
+    assert.equal(typeof updates[0].trader_verified_at, "string");
+    assert.equal(updates[0].trader_business_name, "Alex Vintage");
+    assert.equal(updates[0].trader_business_address, "London, UK");
+  });
+});

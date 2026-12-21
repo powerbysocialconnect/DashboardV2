@@ -7,22 +7,9 @@ export type { StallSellerChoice, StallSellerType, StallTraderKind };
 
 export const EMPTY_BUSINESS_CONTACT: StallBusinessContact = { businessName: "", email: "", phone: "", address: "" };
 
-const SELLER_OPTIONS: ReadonlyArray<readonly [StallSellerChoice, string, string]> = [
-  ["private", "Private seller", "Selling your own things"],
-  ["individual", "Individual seller", "Self-employed, selling as yourself (sole trader)"],
-  ["company", "Business", "Limited company or partnership"],
-];
-
-const COMPANY_FIELDS: Array<{
-  key: keyof StallBusinessContact;
-  label: string;
-  type: string;
-  required: boolean;
-  autoComplete: string;
-}> = [
-  { key: "businessName", label: "Business name", type: "text", required: true, autoComplete: "organization" },
-  { key: "email", label: "Business email", type: "email", required: true, autoComplete: "email" },
-  { key: "phone", label: "Business phone (optional)", type: "tel", required: false, autoComplete: "tel" },
+const SELLER_OPTIONS: ReadonlyArray<readonly [Exclude<StallSellerChoice, "company">, string, string]> = [
+  ["private", "Clearing out my own stuff", "Not a business, selling second-hand or spare items"],
+  ["individual", "Sole trader / Side hustle", "Selling as yourself to make a profit"],
 ];
 
 const INDIVIDUAL_FIELDS: Array<{
@@ -38,8 +25,8 @@ const INDIVIDUAL_FIELDS: Array<{
 ];
 
 /**
- * Private seller, Individual seller (sole trader), or Business (limited company or partnership),
- * with the contact details the law asks business sellers to show on their stall.
+ * Two plain choices for stalls: personal clear-out vs sole trader / side hustle.
+ * Registered companies belong on a full PixeoCommerce website or store, not a quick-selling stall.
  */
 export function StallSellerTypeFields({
   sellerChoice,
@@ -52,16 +39,14 @@ export function StallSellerTypeFields({
   onSellerChoice: (choice: StallSellerChoice) => void;
   onContact: (contact: StallBusinessContact) => void;
 }) {
-  const isIndividual = sellerChoice === "individual";
   const showContact = sellerChoice === "individual" || sellerChoice === "company" || sellerChoice === null;
-  const fields = isIndividual ? INDIVIDUAL_FIELDS : COMPANY_FIELDS;
 
   return (
     <section className="pc-sd-card">
       <h2>Who is selling?</h2>
       <p className="pc-sd-hint">
-        Individual sellers and businesses must show a &ldquo;Business seller&rdquo; badge and contact details on their
-        stall.
+        Sole traders must show contact details on their stall. Verification happens automatically when you connect
+        Stripe.
       </p>
       <div className="pc-sd-group" role="radiogroup" aria-label="Who is selling?">
         {SELLER_OPTIONS.map(([value, label, help]) => (
@@ -79,14 +64,18 @@ export function StallSellerTypeFields({
           </label>
         ))}
       </div>
+      <p className="pc-sd-hint">
+        Running a registered company? Use a full PixeoCommerce website or store instead — stalls are built for quick
+        selling.
+      </p>
       {sellerChoice === null ? (
         <p className="pc-sd-hint" role="alert">
-          Choose whether you are an individual seller or a business before saving.
+          Pick one of the options above before saving seller changes.
         </p>
       ) : null}
       {showContact ? (
         <div className="pc-sd-group">
-          {fields.map((field) => (
+          {INDIVIDUAL_FIELDS.map((field) => (
             <label key={field.key} className="pc-sd-field">
               <span>{field.label}</span>
               <input
@@ -99,7 +88,7 @@ export function StallSellerTypeFields({
             </label>
           ))}
           <label className="pc-sd-field">
-            <span>{isIndividual ? "Address" : "Business address"}</span>
+            <span>Address</span>
             <textarea
               required
               autoComplete="street-address"
@@ -107,7 +96,7 @@ export function StallSellerTypeFields({
               onChange={(e) => onContact({ ...contact, address: e.target.value })}
             />
           </label>
-          <p className="pc-sd-hint">Buyers see these details on your stall.</p>
+          <p className="pc-sd-hint">Buyers see these details on your stall. No company number is required.</p>
         </div>
       ) : null}
     </section>

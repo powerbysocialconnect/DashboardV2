@@ -198,3 +198,85 @@ export function resolveLookAction<T extends { id: string; handle?: string | null
 
   return { kind: "none" };
 }
+
+/**
+ * Normalizes the New Arrivals item count to 4, 8, or 12 (default 4).
+ */
+export function parseArrivalsCount(raw: unknown): 4 | 8 | 12 {
+  const n = Number(typeof raw === "string" ? raw.trim() : raw);
+  return n === 8 || n === 12 ? n : 4;
+}
+
+function parseTimestamp(value?: string): number | null {
+  if (!value) return null;
+  const ms = Date.parse(value);
+  return Number.isFinite(ms) ? ms : null;
+}
+
+/**
+ * Sorts stall items newest-first by `createdAt` descending, with a stable `id`
+ * ascending tie-breaker when timestamps match or are missing. Pinned items do
+ * not jump ahead.
+ */
+export function sortNewestFirst<T extends { id: string; createdAt?: string }>(
+  items: readonly T[]
+): T[] {
+  return [...items].sort((a, b) => {
+    const ta = parseTimestamp(a.createdAt);
+    const tb = parseTimestamp(b.createdAt);
+    if (ta !== null && tb !== null && ta !== tb) return tb - ta;
+    if (ta !== null && tb === null) return -1;
+    if (ta === null && tb !== null) return 1;
+    return a.id.localeCompare(b.id);
+  });
+}
+
+/**
+ * Returns the IDs currently shown in New Arrivals, using the same newest-first
+ * order and count as the home section.
+ */
+export function getNewArrivalIds<T extends { id: string; createdAt?: string }>(
+  items: readonly T[],
+  count: unknown
+): Set<string> {
+  const limit = parseArrivalsCount(count);
+  return new Set(sortNewestFirst(items).slice(0, limit).map((item) => item.id));
+}
+
+/**
+ * Resolves the "View all" link for New Arrivals. Both legacy section anchors
+ * (`#lfb-arrivals` and `/#lfb-arrivals`) and blank values open `/shop`; any
+ * link the owner actually chose wins.
+ */
+export function resolveArrivalsViewAllHref(rawLink: unknown, shopHref: string): string {
+  const trimmed = typeof rawLink === "string" ? rawLink.trim() : "";
+  if (!trimmed || trimmed === "#lfb-arrivals" || trimmed === "/#lfb-arrivals") {
+    return shopHref;
+  }
+  return trimmed;
+}
+
+/**
+ * Builds the stall's `/shop` URL for live stalls or editor previews.
+ */
+export function buildStallShopHref(homeHref: string, isPreview: boolean): string {
+  if (isPreview) {
+    return `${homeHref}${homeHref.includes("?") ? "&" : "?"}pf=shop`;
+  }
+  return `${homeHref.replace(/\/$/, "")}/shop`;
+}
+
+/**
+ * Builds a category-filtered `/shop?cat=...` URL (or plain `/shop` when empty)
+ * for live stalls or editor previews.
+ */
+export function buildStallCategoryHref(
+  homeHref: string,
+  isPreview: boolean,
+  category: string
+): string {
+  const shopHref = buildStallShopHref(homeHref, isPreview);
+  const trimmed = category.trim();
+  if (!trimmed) return shopHref;
+  return `${shopHref}${shopHref.includes("?") ? "&" : "?"}cat=${encodeURIComponent(trimmed)}`;
+}

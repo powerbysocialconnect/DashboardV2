@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import type { StallItemData } from "@/lib/stalls/item";
-import { resolveStallEmptyFilter, stallItemMatchesCategoryFilter, type StallCategoryNode } from "@/lib/stalls/categories";
+import type { StallCategoryNode } from "@/lib/stalls/categories";
 import { normalizeStallCurrency } from "@/lib/stalls/currencies";
 import { formatStallMoney, poundsToPence } from "@/lib/stalls/pricing";
 import { DEMO_STALL_NOTE, useStall } from "@/components/themes/stall-kit/StallContext";
@@ -15,7 +15,15 @@ import {
   LFB_SAMPLE_LOOKS,
   LFB_SAMPLE_PRODUCTS,
 } from "./definition";
-import { resolveHypeCards, resolveLookAction } from "./hypeAndLooks";
+import {
+  buildStallCategoryHref,
+  buildStallShopHref,
+  parseArrivalsCount,
+  resolveArrivalsViewAllHref,
+  resolveHypeCards,
+  resolveLookAction,
+  sortNewestFirst,
+} from "./hypeAndLooks";
 import { LaFamousFooter, LaFamousHeader, resolveLaFamousInstagramUrl } from "./LaFamousChrome";
 import { LaFamousQuickShop, type LfbQuickShopItem } from "./LaFamousQuickShop";
 import { LfbIcon } from "./icons";
@@ -51,20 +59,25 @@ interface CardView {
   digital?: boolean;
   sale?: StallItemData["sale"];
   pinned?: boolean;
+  createdAt?: string;
   href: string;
 }
 
 export function LaFamousHome({ items, categories, sec, itemHref, sampleHref, cartHref }: LaFamousHomeProps) {
   const { stall, name, isSample, isPreview, isDemo, homeHref } = useStall();
   const currency = normalizeStallCurrency(stall?.currency);
-  const [activeCategory, setActiveCategory] = useState(() => {
-    if (typeof window === "undefined") return "";
-    return new URLSearchParams(window.location.search).get("cat")?.trim() ?? "";
-  });
   const [wishlist, setWishlist] = useState<Set<string>>(() => new Set());
   const [quickItem, setQuickItem] = useState<LfbQuickShopItem | null>(null);
   const [messaging, setMessaging] = useState(false);
   const [demoNotice, setDemoNotice] = useState("");
+
+  useEffect(() => {
+    if (isPreview || typeof window === "undefined") return;
+    const cat = new URLSearchParams(window.location.search).get("cat")?.trim() ?? "";
+    if (cat) {
+      window.location.replace(buildStallCategoryHref(homeHref, false, cat));
+    }
+  }, [homeHref, isPreview]);
 
   const annSec = sec("announcement_bar");
   const hdrSec = sec("header");
@@ -97,7 +110,7 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref, car
         href: sampleHref(p.id),
       }));
     }
-    return items.map((it) => ({
+    return sortNewestFirst(items).map((it) => ({
       id: it.id,
       handle: it.handle,
       title: it.title,
@@ -115,36 +128,17 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref, car
       digital: it.digital,
       sale: it.sale,
       pinned: it.pinned,
+      createdAt: it.createdAt,
       href: itemHref(it),
     }));
   }, [isSample, items, itemHref, sampleHref]);
 
-  const activeCategoryLabel = useMemo(() => {
-    const f = activeCategory.trim().toLowerCase();
-    if (!f) return "";
-    for (const node of categories) {
-      if (node.id.toLowerCase() === f || node.slug.toLowerCase() === f || node.name.toLowerCase() === f) {
-        return node.name;
-      }
-      const child = node.children.find(
-        (c) => c.id.toLowerCase() === f || c.slug.toLowerCase() === f || c.name.toLowerCase() === f
-      );
-      if (child) return child.name;
-    }
-    return activeCategory;
-  }, [activeCategory, categories]);
+  const arrivalsCount = parseArrivalsCount(catSec.count);
 
-  const arrivalsCount = (() => {
-    const n = Number(str(catSec.count));
-    return n === 8 || n === 12 ? n : 4;
-  })();
-
-  const newArrivals = useMemo(() => {
-    const filtered = activeCategory.trim()
-      ? allCards.filter((c) => stallItemMatchesCategoryFilter(c, activeCategory, categories))
-      : allCards;
-    return filtered.slice(0, activeCategory.trim() ? filtered.length : arrivalsCount);
-  }, [allCards, activeCategory, categories, arrivalsCount]);
+  const newArrivals = useMemo(
+    () => allCards.slice(0, arrivalsCount),
+    [allCards, arrivalsCount]
+  );
 
   const hypeState = useMemo(
     () =>
@@ -224,7 +218,7 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref, car
   const promoPhone = str(promoSec.phoneImage) || `${BASE}/img/promo-banner/make-an-entrance-390.webp`;
   const instaUrl = str(looksSec.instagramUrl) || resolveLaFamousInstagramUrl(stall, profSec.socials);
   const sizeGuideText = str(catSec.sizeGuideText);
-  const shopHref = isPreview ? `${homeHref}${homeHref.includes("?") ? "&" : "?"}pf=shop` : `${homeHref.replace(/\/$/, "")}/shop`;
+  const shopHref = buildStallShopHref(homeHref, isPreview);
   const stripCat = str(profSec.stripCategory);
   const stripCatMatch =
     stripCat && stripCat !== "__all__" && stripCat !== "__custom__"
@@ -320,8 +314,10 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref, car
         tabLabel={str(hdrSec.tabLabel) || "WOMEN"}
         searchPlaceholder={str(hdrSec.searchPlaceholder) || "Search dresses, sets and more"}
         categories={categories}
-        activeCategory={activeCategory}
-        onSelectCategory={setActiveCategory}
+        activeCategory=""
+        onSelectCategory={(cat) => {
+          window.location.href = buildStallCategoryHref(homeHref, isPreview, cat);
+        }}
         showPromoAd={bool(hdrSec.showPromoAd, true)}
         promoImageUrl={str(hdrSec.promoImageUrl) || `${BASE}/img/navigation/dresses-promo.jpg`}
         promoHeading={str(hdrSec.promoHeading) || "The Occasion Edit"}
@@ -393,44 +389,18 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref, car
             data-editor-section={isPreview ? "catalog" : undefined}
           >
             <div className="lfb-sec-h">
-              <h2>{activeCategoryLabel || str(catSec.heading) || "New Arrivals"}</h2>
-              {activeCategory ? (
-                <button
-                  type="button"
-                  className="lfb-lk"
-                  style={{ background: "none", border: 0, cursor: "pointer" }}
-                  onClick={() => setActiveCategory("")}
-                >
-                  VIEW ALL
-                </button>
-              ) : (
-                <a href={str(catSec.linkUrl) && str(catSec.linkUrl) !== "#lfb-arrivals" ? str(catSec.linkUrl) : shopHref} className="lfb-lk">
-                  {str(catSec.linkLabel) || "VIEW ALL"}
-                </a>
-              )}
+              <h2>{str(catSec.heading) || "New Arrivals"}</h2>
+              <a href={resolveArrivalsViewAllHref(catSec.linkUrl, shopHref)} className="lfb-lk">
+                {str(catSec.linkLabel) || "VIEW ALL"}
+              </a>
             </div>
             <div className="lfb-cards lfb-rail">
               {newArrivals.length > 0 ? (
                 newArrivals.map(renderCard)
               ) : (
-                (() => {
-                  const empty = resolveStallEmptyFilter(activeCategory, categories);
-                  return (
-                    <div role="status" style={{ padding: "12px 0", color: "var(--lfb-muted)", display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 8 }}>
-                      <p style={{ margin: 0 }}>No items in {empty.label} yet.</p>
-                      {activeCategory ? (
-                        <button
-                          type="button"
-                          className="lfb-lk"
-                          style={{ background: "none", border: 0, cursor: "pointer", padding: 0 }}
-                          onClick={() => setActiveCategory(empty.resetValue)}
-                        >
-                          {empty.resetLabel}
-                        </button>
-                      ) : null}
-                    </div>
-                  );
-                })()
+                <div role="status" style={{ padding: "12px 0", color: "var(--lfb-muted)" }}>
+                  <p style={{ margin: 0 }}>No items yet.</p>
+                </div>
               )}
             </div>
           </section>
@@ -501,13 +471,12 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref, car
                   </div>
                   <div className="lfb-tiles">
                     {collections.map((tile) => {
-                      const tileHref = !isSample && categories.length === 0 ? "#lfb-arrivals" : tile.link;
+                      const tileHref = !isSample && categories.length === 0 ? shopHref : tile.link;
                       return (
                         <a
                           key={tile.label}
                           href={tileHref}
                           className="lfb-tile"
-                          onClick={!isSample && categories.length === 0 ? () => setActiveCategory("") : undefined}
                         >
                           <img src={tile.image} alt={tile.label} />
                           <span className="lfb-tile-l">

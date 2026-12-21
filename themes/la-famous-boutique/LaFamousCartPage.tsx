@@ -9,6 +9,7 @@ import { calculateStallOrderTotals, formatStallMoney, poundsToPence } from "@/li
 import { computeCartPostageMinor } from "@/lib/stalls/shipping";
 import type { SectionRecord } from "@/components/themes/stall-kit/StallHome";
 import { LFB_SAMPLE_PRODUCTS } from "./definition";
+import { buildStallCategoryHref } from "./hypeAndLooks";
 import { LaFamousFooter, LaFamousHeader } from "./LaFamousChrome";
 import { LfbIcon } from "./icons";
 
@@ -97,8 +98,7 @@ export function LaFamousCartPage({
         categories={categories}
         activeCategory=""
         onSelectCategory={(cat) => {
-          const sep = homeHref.includes("?") ? "&" : "?";
-          window.location.href = `${homeHref}${sep}cat=${encodeURIComponent(cat)}#lfb-arrivals`;
+          window.location.href = buildStallCategoryHref(homeHref, isPreview, cat);
         }}
         showPromoAd={hdrSec.showPromoAd !== false}
         promoImageUrl={str(hdrSec.promoImageUrl) || `${BASE}/img/navigation/dresses-promo.jpg`}

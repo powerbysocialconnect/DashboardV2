@@ -11,6 +11,7 @@ import { StallSaleBadge } from "@/components/themes/stall-kit/StallParts";
 import type { StallItemReview } from "@/components/themes/stall-kit/StallItemPage";
 import type { SectionRecord } from "@/components/themes/stall-kit/StallHome";
 import { LFB_SAMPLE_PRODUCTS } from "./definition";
+import { buildStallCategoryHref } from "./hypeAndLooks";
 import { LaFamousFooter, LaFamousHeader } from "./LaFamousChrome";
 import { LaFamousItemReviews } from "./LaFamousItemReviews";
 import { LfbIcon } from "./icons";
@@ -33,6 +34,7 @@ export interface LaFamousItemPageProps {
   sec: (id: string) => SectionRecord;
   itemHref: (item: StallItemData) => string;
   cartHref: string;
+  isNew?: boolean;
   acceptedOffer?: { pricePence: number; expiresAt: string; token: string } | null;
   reviews?: StallItemReview[];
 }
@@ -45,6 +47,7 @@ export function LaFamousItemPage({
   categories,
   sec,
   cartHref,
+  isNew = false,
   acceptedOffer = null,
   reviews,
 }: LaFamousItemPageProps) {
@@ -114,8 +117,7 @@ export function LaFamousItemPage({
         categories={categories}
         activeCategory={item.categoryId || item.category || ""}
         onSelectCategory={(cat) => {
-          const sep = homeHref.includes("?") ? "&" : "?";
-          window.location.href = `${homeHref}${sep}cat=${encodeURIComponent(cat)}#lfb-arrivals`;
+          window.location.href = buildStallCategoryHref(homeHref, isPreview, cat);
         }}
         showPromoAd={hdrSec.showPromoAd !== false}
         promoImageUrl={str(hdrSec.promoImageUrl) || `${BASE}/img/navigation/dresses-promo.jpg`}
@@ -175,7 +177,7 @@ export function LaFamousItemPage({
               <div className="lfb-track">
                 <img src={photos[photoIdx] ?? photos[0]} alt={item.title} />
               </div>
-              <span className="lfb-tag">{str(catSec.newTagLabel) || "NEW"}</span>
+              {isNew ? <span className="lfb-tag">{str(catSec.newTagLabel) || "NEW"}</span> : null}
               {photos.length > 1 ? (
                 <>
                   <button
@@ -388,7 +390,7 @@ export function LaFamousItemPage({
           >
             <div className="lfb-sec-h">
               <h2>Shop Similar</h2>
-              <a href={`${homeHref}#lfb-arrivals`} className="lfb-lk">
+              <a href={buildStallCategoryHref(homeHref, isPreview, item.categoryId || item.category || "")} className="lfb-lk">
                 VIEW {(item.category || "DRESSES").toUpperCase()}
               </a>
             </div>

@@ -1,9 +1,14 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
+  buildStallCategoryHref,
+  getNewArrivalIds,
+  parseArrivalsCount,
   parseHypeProductIds,
+  resolveArrivalsViewAllHref,
   resolveHypeCards,
   resolveLookAction,
+  sortNewestFirst,
 } from "../../themes/la-famous-boutique/hypeAndLooks";
 
 const LIVE_CARDS = [
@@ -102,5 +107,69 @@ describe("La Famous irl_looks helpers", () => {
     const res = resolveLookAction("/product/vera-blazer-dress", "", previewCards, { isSample: false });
     assert.equal(res.kind, "quick_shop");
     if (res.kind === "quick_shop") assert.equal(res.card.id, "uuid-vera");
+  });
+});
+
+describe("La Famous New Arrivals helpers", () => {
+  const ITEMS = [
+    { id: "old-pinned", createdAt: "2026-12-01T10:00:00Z", pinned: true },
+    { id: "tie-b", createdAt: "2026-12-10T10:00:00Z" },
+    { id: "tie-a", createdAt: "2026-12-10T10:00:00Z" },
+    { id: "newest", createdAt: "2026-12-20T10:00:00Z" },
+    { id: "mid", createdAt: "2026-12-15T10:00:00Z" },
+    { id: "no-date" },
+  ];
+
+  it("sorts newest first with a stable id tie-breaker and never promotes pinned items", () => {
+    const sorted = sortNewestFirst(ITEMS);
+    assert.deepEqual(
+      sorted.map((i) => i.id),
+      ["newest", "mid", "tie-a", "tie-b", "old-pinned", "no-date"]
+    );
+  });
+
+  it("supports counts of 4, 8 and 12 (defaulting invalid values to 4) and tags only items in New Arrivals", () => {
+    assert.equal(parseArrivalsCount("4"), 4);
+    assert.equal(parseArrivalsCount("8"), 8);
+    assert.equal(parseArrivalsCount(12), 12);
+    assert.equal(parseArrivalsCount("99"), 4);
+
+    const newIds4 = getNewArrivalIds(ITEMS, "4");
+    assert.deepEqual([...newIds4], ["newest", "mid", "tie-a", "tie-b"]);
+    assert.equal(newIds4.has("old-pinned"), false);
+
+    const newIds8 = getNewArrivalIds(ITEMS, "8");
+    assert.equal(newIds8.size, 6);
+    assert.equal(newIds8.has("old-pinned"), true);
+
+    const many = Array.from({ length: 14 }, (_, i) => ({
+      id: `item-${String(i).padStart(2, "0")}`,
+      createdAt: new Date(Date.UTC(2026, 11, i + 1)).toISOString(),
+    }));
+    assert.equal(getNewArrivalIds(many, "4").size, 4);
+    assert.equal(getNewArrivalIds(many, "8").size, 8);
+    assert.equal(getNewArrivalIds(many, "12").size, 12);
+    assert.equal(getNewArrivalIds(many, "12").has("item-13"), true);
+    assert.equal(getNewArrivalIds(many, "12").has("item-00"), false);
+  });
+
+  it("treats blank, #lfb-arrivals, and /#lfb-arrivals View all links as /shop while keeping custom links", () => {
+    assert.equal(resolveArrivalsViewAllHref("", "/shop"), "/shop");
+    assert.equal(resolveArrivalsViewAllHref("#lfb-arrivals", "/shop"), "/shop");
+    assert.equal(resolveArrivalsViewAllHref("/#lfb-arrivals", "/shop"), "/shop");
+    assert.equal(resolveArrivalsViewAllHref("/shop?cat=dresses", "/shop"), "/shop?cat=dresses");
+    assert.equal(
+      resolveArrivalsViewAllHref("/#lfb-arrivals", "/theme-preview/la-famous-boutique?pf=shop"),
+      "/theme-preview/la-famous-boutique?pf=shop"
+    );
+  });
+
+  it("builds /shop?cat= links for category selections on live stalls and previews", () => {
+    assert.equal(buildStallCategoryHref("/", false, "cat-dresses"), "/shop?cat=cat-dresses");
+    assert.equal(buildStallCategoryHref("/", false, ""), "/shop");
+    assert.equal(
+      buildStallCategoryHref("/theme-preview/la-famous-boutique", true, "Dresses"),
+      "/theme-preview/la-famous-boutique?pf=shop&cat=Dresses"
+    );
   });
 });

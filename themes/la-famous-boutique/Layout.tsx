@@ -20,6 +20,7 @@ import { StallContactSheet } from "@/components/themes/stall-kit/StallContactShe
 import type { SectionRecord } from "@/components/themes/stall-kit/StallHome";
 import "@/components/themes/stall-kit/stall.css";
 import { LA_FAMOUS_PRESET, LFB_SAMPLE_PRODUCTS } from "./definition";
+import { getNewArrivalIds } from "./hypeAndLooks";
 import { LaFamousCartPage } from "./LaFamousCartPage";
 import { LaFamousHome } from "./LaFamousHome";
 import { LaFamousItemPage } from "./LaFamousItemPage";
@@ -185,6 +186,12 @@ function LaFamousInner({ look, props }: { look: StallLook; props: ThemeLayoutPro
     }
   }, [pathname]);
 
+  const catalogCount = byId.get("catalog")?.count;
+  const newArrivalIds = useMemo(
+    () => getNewArrivalIds(items, catalogCount),
+    [items, catalogCount]
+  );
+
   const liveProduct = useMemo(() => {
     if (isPreview || !productSlug || items.length === 0) return null;
     return items.find((i) => i.handle.toLowerCase() === productSlug || i.id.toLowerCase() === productSlug) ?? null;
@@ -242,6 +249,7 @@ function LaFamousInner({ look, props }: { look: StallLook; props: ThemeLayoutPro
         sec={sec}
         itemHref={itemHref}
         cartHref={cartHref}
+        isNew={Boolean(LFB_SAMPLE_PRODUCTS.find((p) => p.id === picked.item.id)?.isNew)}
       />
     );
   } else if (liveProduct) {
@@ -269,6 +277,7 @@ function LaFamousInner({ look, props }: { look: StallLook; props: ThemeLayoutPro
         sec={sec}
         itemHref={itemHref}
         cartHref={cartHref}
+        isNew={newArrivalIds.has(liveProduct.id)}
         acceptedOffer={childProps?.acceptedOffer ?? null}
         reviews={childProps?.reviews}
       />

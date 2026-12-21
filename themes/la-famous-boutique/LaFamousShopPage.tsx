@@ -11,6 +11,7 @@ import { StallSaleBadge } from "@/components/themes/stall-kit/StallParts";
 import { StallShopPage } from "@/components/themes/stall-kit/StallShopPage";
 import type { SectionRecord } from "@/components/themes/stall-kit/StallHome";
 import { LFB_SAMPLE_PRODUCTS } from "./definition";
+import { buildStallCategoryHref } from "./hypeAndLooks";
 import { LaFamousFooter, LaFamousHeader } from "./LaFamousChrome";
 
 const BASE = "/themes/la-famous-boutique";
@@ -34,7 +35,7 @@ export function LaFamousShopPage({
   cartHref,
   initialCategory = "",
 }: LaFamousShopPageProps) {
-  const { stall, name, isDemo, homeHref, isSample } = useStall();
+  const { stall, name, isDemo, homeHref, isSample, isPreview } = useStall();
   const currency = normalizeStallCurrency(stall?.currency);
   const [messaging, setMessaging] = useState(false);
   const [demoNotice, setDemoNotice] = useState("");
@@ -93,10 +94,7 @@ export function LaFamousShopPage({
         categories={categories}
         activeCategory={initialCategory}
         onSelectCategory={(cat) => {
-          const sep = homeHref.includes("?") ? "&" : "?";
-          window.location.href = cat
-            ? `${homeHref.replace(/\/$/, "")}/shop?cat=${encodeURIComponent(cat)}`
-            : `${homeHref}${sep}pf=shop`;
+          window.location.href = buildStallCategoryHref(homeHref, isPreview, cat);
         }}
         showPromoAd={bool(hdrSec.showPromoAd, true)}
         promoImageUrl={str(hdrSec.promoImageUrl) || `${BASE}/img/navigation/dresses-promo.jpg`}

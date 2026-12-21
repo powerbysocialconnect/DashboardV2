@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { stripe } from "@/lib/stripe";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { parseFreeShippingRuleInput } from "@/lib/discounts/freeShippingRuleInput";
+import { isStallStore, stallHasFeature } from "@/lib/stalls/plans";
+import { DISCOUNT_CODES_REQUIRES_PRO_ERROR } from "@/lib/stalls/discounts";
 
 
 
@@ -45,9 +47,21 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
     // 1. Fetch store for currency and stripe account
     const { data: store, error: storeError } = await supabase
       .from("stores")
-      .select("stripe_account_id, currency")
+      .select("stripe_account_id, currency, lane, branding, current_plan_name")
       .eq("id", storeId)
       .single();
+
+    if (store && isStallStore(store) && !stallHasFeature(store.current_plan_name, "discountCodes")) {
+      return NextResponse.json(
+        {
+          error: DISCOUNT_CODES_REQUIRES_PRO_ERROR,
+          code: "DISCOUNT_CODES_REQUIRES_PRO",
+          requiresUpgrade: true,
+          requiredPlan: "Stall Pro",
+        },
+        { status: 403 }
+      );
+    }
 
     // A free-shipping-only code (value 0) changes nothing Stripe charges for goods, so it needs no
     // Stripe coupon; checkout applies the free shipping itself.

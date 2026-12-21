@@ -30,6 +30,8 @@ export const BUYER_PROTECTION_LEGAL_NOTE =
 export interface StallOrderTotals {
   currency: StallCurrency;
   itemSubtotalPence: number;
+  discountPence: number;
+  discountedSubtotalPence: number;
   postagePence: number;
   buyerProtectionPence: number;
   totalPence: number;
@@ -81,7 +83,8 @@ export function calculateStallOrderTotals(
   items: Array<{ pricePence: number; quantity: number; postagePence?: number }>,
   overridePostagePence?: number,
   currency: StallCurrency = "GBP",
-  buyerProtectionEnabled: boolean = true
+  buyerProtectionEnabled: boolean = true,
+  discountPenceInput: number = 0
 ): StallOrderTotals {
   const resolvedCurrency = normalizeStallCurrency(currency);
   let itemSubtotalPence = 0;
@@ -96,18 +99,30 @@ export function calculateStallOrderTotals(
     if (itemPost > maxItemPostage) maxItemPostage = itemPost;
   }
 
+  const safeDiscount = Number.isFinite(discountPenceInput)
+    ? Math.max(0, Math.round(discountPenceInput))
+    : 0;
+  const discountPence = Math.min(safeDiscount, itemSubtotalPence);
+  const discountedSubtotalPence = Math.max(0, itemSubtotalPence - discountPence);
+
   const postagePence =
     typeof overridePostagePence === "number" && Number.isFinite(overridePostagePence)
       ? Math.max(0, Math.round(overridePostagePence))
       : maxItemPostage;
 
-  const buyerProtectionPence = calculateBuyerProtectionPence(itemSubtotalPence, buyerProtectionEnabled);
-  const totalPence = itemSubtotalPence + postagePence + buyerProtectionPence;
-  const sellerReceivesPence = itemSubtotalPence + postagePence;
+  // Discount comes off the item subtotal first; Buyer Protection (5% + 50p) is worked out on the discounted subtotal.
+  const buyerProtectionPence = calculateBuyerProtectionPence(
+    discountedSubtotalPence,
+    buyerProtectionEnabled
+  );
+  const totalPence = discountedSubtotalPence + postagePence + buyerProtectionPence;
+  const sellerReceivesPence = discountedSubtotalPence + postagePence;
 
   return {
     currency: resolvedCurrency,
     itemSubtotalPence,
+    discountPence,
+    discountedSubtotalPence,
     postagePence,
     buyerProtectionPence,
     totalPence,

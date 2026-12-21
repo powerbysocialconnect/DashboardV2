@@ -135,10 +135,11 @@ export function LaFamousQuickShop({
 
   function handleAdd() {
     if (!item || isLiveSample) return;
-    if (item.sizes.length > 0 && !size) {
+    if (item.sizes.length > 1 && !size) {
       setError(`Pick a ${sizeHeading.toLowerCase()} first.`);
       return;
     }
+    const effectiveSize = item.sizes.length === 1 ? item.sizes[0] : size;
     cart.add({
       id: item.id,
       name: item.title,
@@ -147,7 +148,7 @@ export function LaFamousQuickShop({
       digital: item.digital,
       freePostage: item.freePostage,
       image: item.image,
-      meta: [item.colour, formatLfbSizeMeta(size, sizeHeading)].filter(Boolean).join(" / "),
+      meta: [item.colour, formatLfbSizeMeta(effectiveSize, sizeHeading)].filter(Boolean).join(" / "),
       quantity: 1,
     });
     onClose();
@@ -183,7 +184,7 @@ export function LaFamousQuickShop({
             </div>
 
             <div className="lfb-qs-buy">
-              {item.sizes.length > 0 ? (
+              {item.sizes.length > 1 ? (
                 <>
                   <div className="lfb-size-h">
                     <p>{sizeHeading}{size ? `: ${size}` : ""}</p>
@@ -216,6 +217,8 @@ export function LaFamousQuickShop({
                     </p>
                   ) : null}
                 </>
+              ) : item.sizes.length === 1 ? (
+                <p className="lfb-size-meta">{formatLfbSizeMeta(item.sizes[0], sizeHeading)}</p>
               ) : null}
 
               <button type="button" className="lfb-btn lfb-qs-add" disabled={isLiveSample} onClick={handleAdd}>

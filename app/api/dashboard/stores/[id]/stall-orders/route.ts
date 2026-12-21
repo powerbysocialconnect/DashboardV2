@@ -72,7 +72,7 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ id: stri
   const { data: orders, error } = await admin
     .from("orders")
     .select(
-      "id, created_at, status, payment_status, fulfillment_status, total, subtotal, shipping_cost, currency, products, address, tracking_number, shipping_carrier, shipping_service_name, shipping_speed, shipping_tracked, fulfilled_at, delivered_at, buyer_protection_fee_minor, seller_payout_minor, tax_minor, buyer_country, buyer_state, payout_status, release_at, buyer_confirmed_at, problem_reported_at, problem_reason, stripe_transfer_id, withdrawal_requested_at, withdrawal_reason, withdrawal_status"
+      "id, created_at, status, payment_status, refund_status, fulfillment_status, total, subtotal, shipping_cost, currency, products, address, tracking_number, shipping_carrier, shipping_service_name, shipping_speed, shipping_tracked, fulfilled_at, delivered_at, buyer_protection_fee_minor, seller_payout_minor, tax_minor, buyer_country, buyer_state, payout_status, release_at, buyer_confirmed_at, problem_reported_at, problem_reason, stripe_transfer_id, withdrawal_requested_at, withdrawal_reason, withdrawal_status"
     )
     .eq("store_id", store.id)
     .eq("is_stall_order", true)

@@ -344,13 +344,13 @@ export function formatLfbSizeMeta(size: string | null | undefined, sizeLabel?: s
   return `${label} ${trimmed}`;
 }
 
-/** Action button label on La Famous cards: options, size, or quick shop. */
+/** Action button label on La Famous cards: options, size (2+), or quick shop. */
 export function resolveLfbCardActionLabel(card: {
   sizes?: readonly string[];
   stallItem?: { variants?: readonly unknown[] };
 }): "SELECT OPTIONS" | "SELECT A SIZE" | "QUICK SHOP" {
   if (card.stallItem?.variants?.length) return "SELECT OPTIONS";
-  if (card.sizes && card.sizes.length > 0) return "SELECT A SIZE";
+  if (card.sizes && card.sizes.length > 1) return "SELECT A SIZE";
   return "QUICK SHOP";
 }
 

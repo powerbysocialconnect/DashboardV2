@@ -63,7 +63,7 @@ async function loadBuyerOrder(req: NextRequest, orderId: string, token: string |
     };
   }
 
-  const { data: order } = await admin
+  const { data: order, error: orderError } = await admin
     .from("orders")
     .select(
       "id, store_id, created_at, status, payment_status, fulfillment_status, total, subtotal, discount_amount, discount_minor, shipping_cost, tax_minor, currency, products, tracking_number, shipping_carrier, shipping_service_name, shipping_speed, shipping_tracked, fulfilled_at, delivered_at, buyer_protection_fee_minor, seller_payout_minor, buyer_country, payout_status, payout_released_at, release_at, buyer_confirmed_at, problem_reported_at, problem_reason, digital_waiver_accepted_at, digital_download_count, withdrawal_requested_at, withdrawal_reason, withdrawal_status, seller_type_at_purchase"
@@ -71,6 +71,20 @@ async function loadBuyerOrder(req: NextRequest, orderId: string, token: string |
     .eq("id", orderId)
     .eq("is_stall_order", true)
     .maybeSingle();
+
+  if (orderError) {
+    console.error("[stalls/orders GET] Failed to load order", { orderId, code: orderError.code, message: orderError.message });
+    return {
+      error: NextResponse.json(
+        {
+          error: "Could not load this order right now. Please try again in a moment.",
+          code: "order_load_failed",
+          stall: null,
+        },
+        { status: 500 }
+      ),
+    };
+  }
 
   if (!order) {
     return {

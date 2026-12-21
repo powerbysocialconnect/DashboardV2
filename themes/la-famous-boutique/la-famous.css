@@ -1942,7 +1942,7 @@
     letter-spacing: 3px;
   }
 
-  .lfb-hero h1 {
+  .lfb-root .lfb-hero h1 {
     margin: 8px 0 0 -7px;
     font-size: 104px;
     line-height: 112px;
@@ -2144,7 +2144,8 @@
     gap: 80px;
   }
 
-  .lfb-ft-links h2 {
+  .lfb-root .lfb-ft-links h2 {
+    color: #ffffff;
     font: 700 11px/16px var(--lfb-sans);
     letter-spacing: 1.1px;
   }

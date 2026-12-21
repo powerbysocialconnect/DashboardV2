@@ -229,6 +229,7 @@ export function LaFamousHome({ items, sec, itemHref, sampleHref }: LaFamousHomeP
                 href={str(profSec.heroCtaLink) || "#lfb-arrivals"}
                 className="lfb-btn lfb-btn-line lfb-btn-arrow lfb-hero-c"
               >
+                <LfbIcon name="arrow-right" />
                 <span>{str(profSec.heroCta) || "Shop the Evening Edit"}</span>
               </a>
             </div>
@@ -284,8 +285,8 @@ export function LaFamousHome({ items, sec, itemHref, sampleHref }: LaFamousHomeP
                     </h2>
                     <p className="lfb-ban-b">{str(promoSec.body) || "Statement fits for wherever the night goes."}</p>
                     <a href={str(promoSec.ctaLink) || "#lfb-hype"} className="lfb-btn lfb-btn-promo lfb-btn-arrow">
-                      <span>{str(promoSec.cta) || "Shop the edit"}</span>
                       <LfbIcon name="arrow-right" />
+                      <span>{str(promoSec.cta) || "Shop the edit"}</span>
                     </a>
                   </div>
                 </section>

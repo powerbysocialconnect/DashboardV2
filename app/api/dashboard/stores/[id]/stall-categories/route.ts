@@ -87,10 +87,20 @@ export async function POST(request: NextRequest, props: Props) {
     if (parent.parent_id) return fail("Subcategories can only sit under a main category.", 400);
   }
 
-  let siblingsQuery = admin.from("categories").select("sort_order").eq("store_id", storeId);
+  let siblingsQuery = admin.from("categories").select("name, sort_order").eq("store_id", storeId);
   siblingsQuery = parentId ? siblingsQuery.eq("parent_id", parentId) : siblingsQuery.is("parent_id", null);
   const { data: siblings } = await siblingsQuery;
-  const maxOrder = ((siblings ?? []) as Array<{ sort_order?: number | null }>).reduce(
+  const siblingRows = (siblings ?? []) as Array<{ name?: string | null; sort_order?: number | null }>;
+  const needle = name.toLowerCase();
+  if (siblingRows.some((r) => (r.name ?? "").trim().toLowerCase() === needle)) {
+    return fail(
+      parentId
+        ? "That subcategory already exists under this category in this stall."
+        : "That category already exists in this stall.",
+      409
+    );
+  }
+  const maxOrder = siblingRows.reduce(
     (max, r) => Math.max(max, typeof r.sort_order === "number" ? r.sort_order : 0),
     0
   );
@@ -150,11 +160,30 @@ export async function PATCH(request: NextRequest, props: Props) {
 
   const { data: current } = await admin
     .from("categories")
-    .select("id")
+    .select("id, parent_id")
     .eq("id", catId)
     .eq("store_id", storeId)
     .maybeSingle();
   if (!current) return fail("Category not found.", 404);
+
+  let siblingsQuery = admin.from("categories").select("id, name").eq("store_id", storeId);
+  siblingsQuery = current.parent_id
+    ? siblingsQuery.eq("parent_id", current.parent_id)
+    : siblingsQuery.is("parent_id", null);
+  const { data: siblings } = await siblingsQuery;
+  const needle = name.toLowerCase();
+  if (
+    ((siblings ?? []) as Array<{ id: string; name?: string | null }>).some(
+      (r) => r.id !== catId && (r.name ?? "").trim().toLowerCase() === needle
+    )
+  ) {
+    return fail(
+      current.parent_id
+        ? "That subcategory already exists under this category in this stall."
+        : "That category already exists in this stall.",
+      409
+    );
+  }
 
   const slug = await uniqueSlug(admin, storeId, name, catId);
   const { error } = await admin

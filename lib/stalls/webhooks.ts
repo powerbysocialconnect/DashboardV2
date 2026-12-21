@@ -553,7 +553,14 @@ export async function handleStallChargeRefunded(
       })
       .eq("id", order.id);
 
-    await restoreStallOrderStock(supabase, order.id);
+    const restockRes = await restoreStallOrderStock(supabase, order.id);
+    if (!restockRes.ok) {
+      // Throw so the webhook route rolls back the dedup claim and Stripe retries the failed restock.
+      // Lines that already succeeded remain stock_decremented=false; the refunded email is idempotent.
+      throw new Error(
+        `[stall-webhook] Failed to restore stock for refunded order ${order.id}`
+      );
+    }
 
     // A full refund made through a buyer's refund request already sent sendIssueEmail(..., "refunded").
     let fromIssueRefund = false;

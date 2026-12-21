@@ -114,14 +114,42 @@ export type StallCheckoutSessionCreateParams = Stripe.Checkout.SessionCreatePara
   branding_settings?: StallCheckoutBrandingSettings;
 };
 
+export interface StallCheckoutSessionDeps {
+  brandedClient?: Pick<Stripe, "checkout">;
+  fallbackClient?: Pick<Stripe, "checkout">;
+  logWarn?: (msg: string, detail?: unknown) => void;
+}
+
 /**
  * Create a Stripe Checkout Session for a stall order.
- * Uses the `2025-09-30.clover` API version only when `branding_settings` is set;
- * otherwise delegates to the shared `lib/stripe.ts` client.
+ * Uses the `2025-09-30.clover` API version only when `branding_settings` is set.
+ * Branding must never block a payment: if the branded create throws for any reason,
+ * log the error and retry once with the shared client without `branding_settings`
+ * (keeping `payment_intent_data.statement_descriptor_suffix`).
  */
 export async function createStallCheckoutSession(
-  params: StallCheckoutSessionCreateParams
+  params: StallCheckoutSessionCreateParams,
+  deps: StallCheckoutSessionDeps = {}
 ): Promise<Stripe.Checkout.Session> {
-  const client = params.branding_settings ? getBrandingStripeClient() : stripe;
-  return client.checkout.sessions.create(params as Stripe.Checkout.SessionCreateParams);
+  const fallbackClient = deps.fallbackClient ?? stripe;
+  if (!params.branding_settings) {
+    return fallbackClient.checkout.sessions.create(params as Stripe.Checkout.SessionCreateParams);
+  }
+
+  const brandedClient = deps.brandedClient ?? getBrandingStripeClient();
+  const warn = deps.logWarn ?? ((msg: string, detail?: unknown) => console.warn(msg, detail));
+  try {
+    return await brandedClient.checkout.sessions.create(params as Stripe.Checkout.SessionCreateParams);
+  } catch (err) {
+    const errMsg = err instanceof Error ? err.message : String(err);
+    warn(
+      "[stall-checkout] Branded checkout session create failed; retrying without branding_settings:",
+      errMsg
+    );
+    const { branding_settings: _drop, ...unbrandedParams } = params;
+    void _drop;
+    return fallbackClient.checkout.sessions.create(
+      unbrandedParams as Stripe.Checkout.SessionCreateParams
+    );
+  }
 }

@@ -276,3 +276,37 @@ test("failed RPC reverts only the failed line back to stock_decremented=true for
   assert.equal(products[1].stock_decremented, true);
   assert.equal("stock_restored_at" in products[1], false);
 });
+
+test("handleStallChargeRefunded throws when restoreStallOrderStock fails so Stripe retries", async () => {
+  const { client } = makeStatefulAdmin(
+    {
+      id: "ord-wh-fail",
+      store_id: "store-1",
+      is_stall_order: true,
+      stripe_payment_intent_id: "pi_wh_fail",
+      total: 30,
+      payout_status: "held",
+      issue_refunded_minor: 0,
+      updated_at: "2026-12-21T22:00:00.000Z",
+      products: [{ product_id: "prod-fail", quantity: 1, stock_decremented: true }],
+    },
+    { failRpcFor: new Set(["prod-fail"]) }
+  );
+
+  const fullCharge = {
+    id: "ch_wh_fail",
+    payment_intent: "pi_wh_fail",
+    amount: 3000,
+    amount_refunded: 3000,
+    refunded: true,
+    refunds: { data: [{ id: "re_wh_fail" }] },
+  } as unknown as Stripe.Charge;
+
+  await assert.rejects(
+    () =>
+      handleStallChargeRefunded(client, fullCharge, {
+        checkIsIssueRefund: async () => false,
+      }),
+    /Failed to restore stock for refunded order ord-wh-fail/
+  );
+});

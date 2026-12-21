@@ -137,7 +137,21 @@ describe("country list and validation", () => {
     assert.equal(stallCountryName("BR"), "Brazil");
     assert.equal(parseKnownCountry("XX"), null);
   });
-  it("defaults from the browser region, else United Kingdom", () => {
+  it("defaults from the device time zone, then browser region, else United Kingdom", () => {
+    // Time zone takes priority over browser language (e.g. UK computer with en-US locale).
+    assert.equal(defaultStallCountry(["en-US"], "Europe/London"), "GB");
+    assert.equal(defaultStallCountry(["en-GB"], "Europe/Dublin"), "IE");
+    assert.equal(defaultStallCountry(["en-GB"], "America/New_York"), "US");
+    assert.equal(defaultStallCountry(["en-GB"], "America/Los_Angeles"), "US");
+    assert.equal(defaultStallCountry(["en-US"], "Europe/Paris"), "FR");
+    assert.equal(defaultStallCountry(["en-US"], "Europe/Berlin"), "DE");
+    // Unsupported or unknown time zones fall back to the browser language, then GB.
+    assert.equal(defaultStallCountry(["fr-FR"], "Asia/Tokyo"), "FR");
+    assert.equal(defaultStallCountry(["en-US"], "America/Toronto"), "US");
+    assert.equal(defaultStallCountry(["en-GB"], "America/Toronto"), "GB");
+    assert.equal(defaultStallCountry(["en-GB"], "Australia/Sydney"), "GB");
+    assert.equal(defaultStallCountry(["en-US"], "Unknown/Zone"), "US");
+    // Language-only behavior unchanged when timeZone is omitted or empty.
     assert.equal(defaultStallCountry(["fr-FR", "en"]), "FR");
     assert.equal(defaultStallCountry(["en", "de-DE"]), "DE");
     assert.equal(defaultStallCountry(["en"]), "GB");

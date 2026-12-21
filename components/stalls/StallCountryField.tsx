@@ -3,12 +3,19 @@
 import { useEffect, useState } from "react";
 import { defaultStallCountry, stallCountryName, stallCountryOptions } from "@/lib/stalls/places/countries";
 
-/** The browser's region as a country code (United Kingdom when it has none). Runs after mount. */
+/** The browser's country guess (device time zone, then browser language, else United Kingdom). Runs after mount. */
 export function useBrowserCountry(): string {
   const [code, setCode] = useState("GB");
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- the browser language is only known after mount
-    setCode(defaultStallCountry(typeof navigator === "undefined" ? [] : navigator.languages ?? [navigator.language]));
+    let timeZone: string | undefined;
+    try {
+      timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    } catch {
+      timeZone = undefined;
+    }
+    const locales = typeof navigator === "undefined" ? [] : navigator.languages ?? [navigator.language];
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- time zone and browser language are only known after mount
+    setCode(defaultStallCountry(locales, timeZone));
   }, []);
   return code;
 }

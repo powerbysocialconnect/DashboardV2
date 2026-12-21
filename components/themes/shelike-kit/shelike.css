@@ -742,3 +742,7 @@
 }
 /* Bodoni hairlines: a thin stroke in the text colour keeps the hairlines visible on normal screens without changing the look */
 [data-pc-theme="she-like"] .wm,[data-pc-theme="she-like"] .hero__l1,[data-pc-theme="she-like"] .hero__l2,[data-pc-theme="she-like"] .promo__l1,[data-pc-theme="she-like"] .promo__l2,[data-pc-theme="she-like"] .pdp__i h1{-webkit-text-stroke:1.1px currentColor;paint-order:stroke fill}
+/* Contact form (22 Dec 2026): underline fields darken only their bottom line on focus (no box), and the submit button keeps its height against the button reset above. */
+[data-pc-theme="she-like"] :is(input,textarea)[class~="border-b"]:focus,
+[data-pc-theme="she-like"] :is(input,textarea)[class~="border-b"]:focus-visible{box-shadow:none!important;border-top-color:transparent!important;border-left-color:transparent!important;border-right-color:transparent!important;border-bottom-color:var(--pc-text)!important}
+[data-pc-theme="she-like"] form button[type="submit"][class*="py-4"]{display:flex;align-items:center;justify-content:center;min-height:48px;padding:14px 0;line-height:1.2}

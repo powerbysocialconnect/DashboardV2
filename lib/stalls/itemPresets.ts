@@ -25,6 +25,8 @@ export interface StallPresetConfig {
   sizeLabel: string;
   /** Short facts shown on the item page. */
   facts: string[];
+  /** The switch that opens the options. */
+  multiLabel: string;
   /** Options offered for variants, in order. */
   axes: StallPresetAxis[];
 }
@@ -44,6 +46,7 @@ export const STALL_PRESET_CONFIG: Record<StallItemPreset, StallPresetConfig> = {
     category: "Clothing",
     sizeLabel: "Size",
     facts: ["Colour"],
+    multiLabel: "Comes in more than one colour or size",
     axes: [
       { name: "Colour", sets: [COLOURS] },
       {
@@ -61,6 +64,7 @@ export const STALL_PRESET_CONFIG: Record<StallItemPreset, StallPresetConfig> = {
     category: "Shoes",
     sizeLabel: "Shoe size",
     facts: ["Colour"],
+    multiLabel: "Comes in more than one colour or size",
     axes: [
       { name: "Colour", sets: [COLOURS] },
       { name: "Shoe size", sets: [{ label: "UK 3 to 12", values: SHOE_SIZES }] },
@@ -72,6 +76,7 @@ export const STALL_PRESET_CONFIG: Record<StallItemPreset, StallPresetConfig> = {
     category: "Electronics",
     sizeLabel: "Storage",
     facts: ["Brand", "Model", "Colour"],
+    multiLabel: "Comes in more than one colour or storage size",
     axes: [
       { name: "Colour", sets: [{ label: "Colours", values: ["Black", "White", "Silver", "Grey", "Gold", "Blue"] }] },
       { name: "Storage", sets: [{ label: "64GB to 1TB", values: ["64GB", "128GB", "256GB", "512GB", "1TB"] }] },
@@ -83,6 +88,7 @@ export const STALL_PRESET_CONFIG: Record<StallItemPreset, StallPresetConfig> = {
     category: null,
     sizeLabel: "Size",
     facts: [],
+    multiLabel: "Comes in more than one version",
     axes: [],
   },
 };

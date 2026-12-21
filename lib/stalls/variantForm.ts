@@ -11,26 +11,38 @@ import {
   type VariantsState,
 } from "@/components/dashboard/products/variantsData";
 import { MAX_STALL_PRICE } from "@/lib/stalls/itemInput";
-import { readStallVariants } from "@/lib/stalls/variants";
+import { readStallPhotoSets, readStallVariants } from "@/lib/stalls/variants";
 
 type SavedRow = {
   product_option_groups?: Array<{ id: string; name: string; position?: number | null; product_option_values?: Array<{ value: string; position?: number | null }> | null }> | null;
   product_variants?: Array<{ id: string; price: number | null; stock: number | null; image_url: string | null }> | null;
+  item_option_photos?: unknown;
+  image_url?: string | null;
+  image_urls?: string[] | null;
   sizes?: string[] | null;
   colors?: string[] | null;
 };
 
 const FRESH = "fresh";
 
+/** The photos of this row's colour. Every row of one colour has the same list. */
+export const rowPhotos = (row: VariantGridRow | undefined): string[] => {
+  const photos = (row as { photos?: unknown } | undefined)?.photos;
+  return Array.isArray(photos) ? photos : row?.image_url ? [row.image_url] : [];
+};
+
+/** Puts photos on a row. image_url keeps the first, which is what the shared grid checks for unsaved work. */
+export const withPhotos = (row: VariantGridRow, photos: string[]): VariantGridRow => ({ ...row, photos, image_url: photos[0] ?? null });
+
 /** Applies new options. New rows start with an empty price (the item price) and an empty stock to fill in. */
 export function planStallVariants(state: VariantsState, groups: VariantGroup[]): VariantsState {
   const next = replanRows(state, groups, { price: null, [FRESH]: true });
   const photoGroup = photoOption(groups);
-  const photoOf = new Map<string, string>();
+  const photoOf = new Map<string, string[]>();
   if (photoGroup) {
     for (const row of [...next.rows, ...state.rows]) {
       const value = row.options[photoGroup.name.trim()];
-      if (value && row.image_url && !photoOf.has(value)) photoOf.set(value, row.image_url);
+      if (value && rowPhotos(row).length > 0 && !photoOf.has(value)) photoOf.set(value, rowPhotos(row));
     }
   }
   return {
@@ -38,8 +50,8 @@ export function planStallVariants(state: VariantsState, groups: VariantGroup[]):
     rows: next.rows.map((row) => {
       if (!row[FRESH]) return row;
       const { [FRESH]: _fresh, ...rest } = row;
-      const image = photoGroup ? photoOf.get(rest.options[photoGroup.name.trim()]) : undefined;
-      return { ...(rest as VariantGridRow), stock: undefined, image_url: image ?? null };
+      const photos = photoGroup ? photoOf.get(rest.options[photoGroup.name.trim()]) : undefined;
+      return withPhotos({ ...(rest as VariantGridRow), stock: undefined }, photos ?? []);
     }),
   };
 }
@@ -69,15 +81,13 @@ export function stallVariantsFromItem(item: SavedRow | undefined): { state: Vari
       const id = byName.get(o.name)?.id ?? null;
       return group(id ?? o.name, id, o.name, o.values);
     });
-    const rows = saved.variants.map(
-      (v): VariantGridRow => ({
-        id: v.id,
-        options: v.options,
-        price: raw.get(v.id)?.price ?? null,
-        stock: v.stock,
-        image_url: v.image || null,
-        active: true,
-      })
+    const itemPhotos = item.image_urls?.length ? item.image_urls : item.image_url ? [item.image_url] : [];
+    const sets = readStallPhotoSets(item.item_option_photos, saved.options, itemPhotos);
+    const rows = saved.variants.map((v) =>
+      withPhotos(
+        { id: v.id, options: v.options, price: raw.get(v.id)?.price ?? null, stock: v.stock, image_url: null, active: true },
+        sets ? sets.photos[v.options[sets.option]] ?? [] : v.image ? [v.image] : []
+      )
     );
     return { state: planStallVariants({ groups: [], rows, overLimit: null, stash: {} }, groups), legacy: false };
   }
@@ -111,7 +121,17 @@ export function stallVariantsProblem(state: VariantsState): string | null {
 /** What the item API expects in "variants". */
 export function stallVariantsPayload(state: VariantsState) {
   const groups = state.groups.filter((g) => g.name.trim() && g.values.length > 0);
+  const byPhoto = photoOption(groups);
+  const option = byPhoto?.name.trim() ?? "";
   return {
+    photoSets: byPhoto
+      ? {
+          option,
+          photos: Object.fromEntries(
+            byPhoto.values.map((v) => [v.value.trim(), rowPhotos(state.rows.find((r) => r.options[option] === v.value.trim()))])
+          ),
+        }
+      : null,
     groups: groups.map((g) => ({ id: g.id ?? null, name: g.name.trim(), values: g.values.map((v) => ({ value: v.value.trim() })) })),
     variants: groups.length === 0
       ? []

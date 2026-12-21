@@ -43,7 +43,7 @@ export interface StallChoiceView {
   stock: number;
   sold: boolean;
   stockLabel: string;
-  /** Item photos, with any variant photo that is not among them added at the end. */
+  /** The photos of the picked colour when it has its own, else the item photos. */
   photos: string[];
   /** Which photo belongs to this choice, or -1 to leave the gallery where it is. */
   photoIndex: number;
@@ -88,6 +88,22 @@ export function pickStallChoice(item: StallItemData, selection: StallSelection, 
   return data ? pickStallValue(data, selection, option, value) : { ...selection, [option]: value };
 }
 
+/** What the gallery shows. A colour without photos of its own shows the ones that belong to no colour. */
+function choicePhotos(item: StallItemData, selection: StallSelection, variantImage: string) {
+  const sets = item.photoSets;
+  const picked = sets ? selection[sets.option] : undefined;
+  if (sets && picked) {
+    const taken = new Set(Object.values(sets.photos).flat());
+    const shared = item.photos.filter((src) => !taken.has(src));
+    return { photos: sets.photos[picked] ?? (shared.length > 0 ? shared : item.photos), photoIndex: 0 };
+  }
+  const photos = [...item.photos];
+  for (const variant of item.variants ?? []) {
+    if (variant.image && !photos.includes(variant.image)) photos.push(variant.image);
+  }
+  return { photos, photoIndex: variantImage ? photos.indexOf(variantImage) : -1 };
+}
+
 export function viewStallChoice(
   item: StallItemData,
   selection: StallSelection,
@@ -99,10 +115,7 @@ export function viewStallChoice(
   const offer = acceptedOffer && (acceptedOffer.variantId ?? null) === variantId && (!data || variantId) ? acceptedOffer : null;
 
   const itemPrice = view ? view.pricePounds : item.pricePounds;
-  const photos = [...item.photos];
-  for (const variant of data?.variants ?? []) {
-    if (variant.image && !photos.includes(variant.image)) photos.push(variant.image);
-  }
+  const { photos, photoIndex } = choicePhotos(item, selection, view?.image ?? "");
   const plain = plainOptions(item);
   const stock = view ? view.stock : item.stock;
   const sale = view ? view.sale : item.sale;
@@ -142,7 +155,7 @@ export function viewStallChoice(
     sold,
     stockLabel,
     photos,
-    photoIndex: view?.image ? photos.indexOf(view.image) : -1,
+    photoIndex,
     offer,
   };
 }

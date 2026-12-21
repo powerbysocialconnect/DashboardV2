@@ -234,7 +234,7 @@ export function StallImageWarnings({ warnings }: { warnings: StallImageWarning[]
       <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700" aria-hidden="true" />
       <ul className="space-y-1">
         {warnings.map((w) => (
-          <li key={w.code}>{w.message}</li>
+          <li key={`${w.code}-${w.message}`}>{w.message}</li>
         ))}
       </ul>
     </div>

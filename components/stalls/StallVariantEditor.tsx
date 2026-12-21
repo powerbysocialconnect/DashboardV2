@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, X } from "lucide-react";
+import { Check, Plus, X } from "lucide-react";
 import { StallConfirm } from "@/components/stalls/StallSheet";
 import {
   droppedRowsWithData,
@@ -14,7 +14,7 @@ import {
 import { variantKey } from "@/lib/commerce/variantMatrix";
 import { MAX_VARIANT_OPTIONS } from "@/lib/stalls/itemInput";
 import type { StallPresetAxis } from "@/lib/stalls/itemPresets";
-import { photoOption, planStallVariants, stallVariantLabel, totalStallStock } from "@/lib/stalls/variantForm";
+import { photoOption, planStallVariants, rowPhotos, stallVariantLabel, totalStallStock, withPhotos } from "@/lib/stalls/variantForm";
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
@@ -140,8 +140,8 @@ function OptionBlock({
           <h4>{name}</h4>
         )}
         {onRemove ? (
-          <button type="button" className="pc-sd-icon-btn" aria-label={`Remove ${name.trim() || "this option"}`} onClick={onRemove}>
-            <X size={16} strokeWidth={1.8} aria-hidden />
+          <button type="button" className="pc-sd-btn is-text" aria-label={`${axis ? "Clear" : "Remove"} ${name.trim() || "this option"}`} onClick={onRemove}>
+            {axis ? "Clear" : "Remove"}
           </button>
         ) : null}
       </div>
@@ -215,7 +215,7 @@ function OptionBlock({
   );
 }
 
-/** Options and variants of a stall item: a price, a stock and a photo for each combination. */
+/** Options and variants of a stall item: a price and a stock for each combination, and photos for each colour. */
 export function StallVariantEditor({
   value,
   axes,
@@ -327,36 +327,37 @@ export function StallVariantEditor({
 
       {photoGroup && rows.length > 0 ? (
         <div className="pc-sd-variant-photos">
-          <h4>Photo for each {photoGroup.name.trim().toLowerCase()}</h4>
+          <h4>Photos for each {photoGroup.name.trim().toLowerCase()}</h4>
           {photos.length === 0 ? (
-            <p className="pc-sd-hint">Add photos above, then pick one for each. This is optional.</p>
+            <p className="pc-sd-hint">Add photos above, then choose which ones belong to each {photoGroup.name.trim().toLowerCase()}. This is optional.</p>
           ) : (
             <>
-              <p className="pc-sd-hint">Optional. Buyers see this photo when they pick it.</p>
+              <p className="pc-sd-hint">Optional. Tap every photo that shows it. Buyers who pick it see only those photos.</p>
               {photoGroup.values.map(({ value: choice }) => {
                 const name = photoGroup.name.trim();
-                const current = rows.find((r) => r.options[name] === choice)?.image_url ?? null;
+                const chosen = rowPhotos(rows.find((r) => r.options[name] === choice));
+                const toggle = (src: string) =>
+                  photos.filter((p) => (p === src ? !chosen.includes(p) : chosen.includes(p)));
                 return (
-                  <div key={choice} className="pc-sd-variant-photo-row" role="group" aria-label={`Photo for ${choice}`}>
+                  <div key={choice} className="pc-sd-variant-photo-row" role="group" aria-label={`Photos for ${choice}`}>
                     <span>{choice}</span>
                     <div>
                       {photos.map((src, index) => (
                         <button
                           key={src}
                           type="button"
-                          aria-pressed={current === src}
+                          aria-pressed={chosen.includes(src)}
                           aria-label={`Photo ${index + 1}`}
                           onClick={() =>
                             onChange({
                               ...value,
-                              rows: rows.map((r) =>
-                                r.options[name] === choice ? { ...r, image_url: current === src ? null : src } : r
-                              ),
+                              rows: rows.map((r) => (r.options[name] === choice ? withPhotos(r, toggle(src)) : r)),
                             })
                           }
                         >
                           {/* eslint-disable-next-line @next/next/no-img-element -- the seller's own upload, any host */}
                           <img src={src} alt="" loading="lazy" />
+                          {chosen.includes(src) ? <Check size={14} strokeWidth={2.4} aria-hidden /> : null}
                         </button>
                       ))}
                     </div>

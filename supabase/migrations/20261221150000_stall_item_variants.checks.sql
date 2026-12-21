@@ -12,6 +12,11 @@ BEGIN
     IF NOT has_function_privilege('service_role', f, 'EXECUTE') THEN RAISE EXCEPTION 'server cannot run %', f; END IF;
   END LOOP;
   IF has_function_privilege('anon', 'public.variant_has_orders(uuid)', 'EXECUTE') THEN RAISE EXCEPTION 'anon can run variant_has_orders'; END IF;
+  -- Offers and chats, with their new variant columns, are for the server only: row security on, no policies.
+  IF EXISTS (SELECT 1 FROM pg_class WHERE oid IN ('public.stall_offers'::regclass, 'public.stall_threads'::regclass) AND NOT relrowsecurity)
+     OR EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename IN ('stall_offers', 'stall_threads')) THEN
+    RAISE EXCEPTION 'the browser may read offers or chats';
+  END IF;
 END $$;
 
 SET LOCAL ROLE service_role;
@@ -57,7 +62,27 @@ BEGIN
   INSERT INTO public.stall_offers (thread_id, product_id, variant_id, amount_pence, made_by, expires_at) VALUES (th, p, ink, 100, 'buyer', now() + interval '1 day');
   IF NOT public.variant_has_orders(ink) THEN RAISE EXCEPTION 'offer not seen'; END IF;
 
-  -- No active variants left: the plain item quantity is untouched by the sync.
+  -- Someone else's signed-in account learns nothing: always "keep".
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', gen_random_uuid(), 'role', 'authenticated')::text, true);
+  IF NOT public.variant_has_orders(gen_random_uuid()) THEN RAISE EXCEPTION 'a stranger can probe orders'; END IF;
+  PERFORM set_config('request.jwt.claims', '', true);
+  IF public.variant_has_orders(gen_random_uuid()) THEN RAISE EXCEPTION 'the server gets a wrong yes'; END IF;
+
+  -- The offer outlives its variant.
+  INSERT INTO public.product_variants (product_id, stock, active) VALUES (other, 1, true) RETURNING id INTO clay;
+  UPDATE public.stall_offers SET variant_id = clay WHERE thread_id = th;
+  DELETE FROM public.product_variants WHERE id = clay;
+  IF NOT EXISTS (SELECT 1 FROM public.stall_offers WHERE thread_id = th AND variant_id IS NULL) THEN RAISE EXCEPTION 'offer went with its variant'; END IF;
+  UPDATE public.stall_offers SET variant_id = ink WHERE thread_id = th;
+
+  -- Every option switched off: nothing left to sell.
+  UPDATE public.product_variants SET active = false WHERE product_id = p;
+  PERFORM public.sync_stall_item_stock(p);
+  IF (SELECT stock FROM public.products WHERE id = p) <> 0 THEN RAISE EXCEPTION 'switched-off item still in stock'; END IF;
+  UPDATE public.product_variants SET active = true WHERE id = ink;
+  PERFORM public.sync_stall_item_stock(p);
+
+  -- Options removed: a plain item again, and the sync leaves its quantity alone.
   PERFORM public.save_stall_item_variants(p, '[]', '[]');
   IF (SELECT stock FROM public.products WHERE id = p) <> 4 THEN RAISE EXCEPTION 'plain stock changed'; END IF;
 END $$;

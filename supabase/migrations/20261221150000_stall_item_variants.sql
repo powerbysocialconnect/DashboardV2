@@ -10,21 +10,29 @@ ALTER TABLE public.stall_threads
   ADD COLUMN IF NOT EXISTS variant_id uuid REFERENCES public.product_variants(id) ON DELETE SET NULL,
   ADD COLUMN IF NOT EXISTS variant_label text;
 ALTER TABLE public.stall_offers
-  ADD COLUMN IF NOT EXISTS variant_id uuid REFERENCES public.product_variants(id) ON DELETE CASCADE;
+  ADD COLUMN IF NOT EXISTS variant_id uuid;
+-- An offer that a paid order used must outlive its variant. Without the variant it matches no option any more.
+ALTER TABLE public.stall_offers DROP CONSTRAINT IF EXISTS stall_offers_variant_id_fkey;
+ALTER TABLE public.stall_offers ADD CONSTRAINT stall_offers_variant_id_fkey
+  FOREIGN KEY (variant_id) REFERENCES public.product_variants(id) ON DELETE SET NULL;
 CREATE INDEX IF NOT EXISTS stall_threads_variant ON public.stall_threads (variant_id) WHERE variant_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS stall_offers_variant ON public.stall_offers (variant_id) WHERE variant_id IS NOT NULL;
 
 -- Add item presets ("What are you selling?") and the short facts they ask for, such as Brand or Storage.
 -- item_facts: [{ "label": "Brand", "value": "..." }], shown on the item page.
+-- item_option_photos: { "option": "Colour", "photos": { "Pink": ["https://..."] } }. The URLs are also in image_urls.
 ALTER TABLE public.products
   ADD COLUMN IF NOT EXISTS item_preset text,
-  ADD COLUMN IF NOT EXISTS item_facts jsonb NOT NULL DEFAULT '[]'::jsonb;
+  ADD COLUMN IF NOT EXISTS item_facts jsonb NOT NULL DEFAULT '[]'::jsonb,
+  ADD COLUMN IF NOT EXISTS item_option_photos jsonb NOT NULL DEFAULT '{}'::jsonb;
 ALTER TABLE public.products DROP CONSTRAINT IF EXISTS products_item_preset_check;
 ALTER TABLE public.products ADD CONSTRAINT products_item_preset_check
   CHECK (item_preset IS NULL OR item_preset IN ('clothing', 'shoes', 'electronics', 'custom'));
 
 -- 2. A variant that was ordered or has an offer is switched off, never deleted.
 --    Stall orders keep their lines in orders.products; stores use order_items.
+--    The store editor saves from the browser, so signed-in users need this function. Someone who does not
+--    own the store always gets true ("keep it"), which says nothing about another store's orders.
 CREATE OR REPLACE FUNCTION public.variant_has_orders(p_variant_id uuid)
 RETURNS boolean
 LANGUAGE sql
@@ -32,7 +40,13 @@ STABLE
 SECURITY DEFINER
 SET search_path TO 'public'
 AS $$
-  SELECT EXISTS (SELECT 1 FROM public.order_items oi WHERE oi.variant_id = p_variant_id)
+  SELECT (auth.uid() IS NOT NULL AND NOT public.is_admin() AND NOT EXISTS (
+            SELECT 1
+              FROM public.product_variants pv
+              JOIN public.products p ON p.id = pv.product_id
+              JOIN public.stores s ON s.id = p.store_id
+             WHERE pv.id = p_variant_id AND s.owner_id = auth.uid()))
+      OR EXISTS (SELECT 1 FROM public.order_items oi WHERE oi.variant_id = p_variant_id)
       OR EXISTS (SELECT 1 FROM public.stall_offers so WHERE so.variant_id = p_variant_id)
       OR EXISTS (
         SELECT 1
@@ -46,7 +60,8 @@ REVOKE ALL ON FUNCTION public.variant_has_orders(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.variant_has_orders(uuid) TO authenticated, service_role;
 
 -- 3. products.stock of an item with variants is the total of its active variants, so every list,
---    "sold" badge and filter that reads products.stock stays right.
+--    "sold" badge and filter that reads products.stock stays right. All switched off = 0. An item whose
+--    options were removed (no option groups left) is a plain item again and keeps its own quantity.
 CREATE OR REPLACE FUNCTION public.sync_stall_item_stock(p_product_id uuid)
 RETURNS void
 LANGUAGE sql
@@ -57,7 +72,9 @@ AS $$
      SET stock = (SELECT COALESCE(sum(GREATEST(COALESCE(pv.stock, 0), 0)), 0)::integer
                     FROM public.product_variants pv WHERE pv.product_id = p.id AND pv.active IS NOT FALSE)
    WHERE p.id = p_product_id
-     AND EXISTS (SELECT 1 FROM public.product_variants pv WHERE pv.product_id = p.id AND pv.active IS NOT FALSE);
+     AND EXISTS (SELECT 1 FROM public.product_variants pv WHERE pv.product_id = p.id)
+     AND (EXISTS (SELECT 1 FROM public.product_variants pv WHERE pv.product_id = p.id AND pv.active IS NOT FALSE)
+       OR EXISTS (SELECT 1 FROM public.product_option_groups og WHERE og.product_id = p.id));
 $$;
 REVOKE ALL ON FUNCTION public.sync_stall_item_stock(uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.sync_stall_item_stock(uuid) TO service_role;

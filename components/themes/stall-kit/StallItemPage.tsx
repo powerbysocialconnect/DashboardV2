@@ -180,7 +180,7 @@ export function StallItemPage({ item, moreItems, reviews: initialReviews = EMPTY
             tabIndex={0}
             onScroll={(e) => {
               const box = e.currentTarget;
-              const index = Math.round(box.scrollLeft / (box.clientWidth || 1));
+              const index = Math.round((box.scrollLeft / (box.scrollWidth - box.clientWidth || 1)) * (photos.length - 1));
               if (index >= 0 && index < photos.length) setActiveSlide(index);
             }}
           >

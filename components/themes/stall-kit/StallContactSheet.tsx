@@ -370,10 +370,10 @@ export function StallContactSheet({
                   const known = name.trim() || found.name;
                   if (!known) {
                     // Saved so a reload on the name step keeps what was written; cleared once it sends.
-                    sessionStorage.setItem(draftKey, JSON.stringify({ mode: active, name: "", message, amount, website }));
+                    sessionStorage.setItem(draftKey, JSON.stringify({ mode: active, name: "", message, amount, website, variantId: item?.variantId }));
                     return setNaming(true);
                   }
-                  void send({ mode: active, name: known, message, amount, website }, found);
+                  void send({ mode: active, name: known, message, amount, website, variantId: item?.variantId }, found);
                 }}
               />
             )}

@@ -1399,6 +1399,32 @@
   display: none;
 }
 
+/* Add item: Publish and Save draft stay under the top bar while the long form scrolls. */
+@media (min-width: 768px) {
+  .pc-sd-column.has-savebar {
+    align-self: stretch;
+    align-content: start;
+  }
+
+  .has-savebar > .pc-sd-savebar {
+    position: sticky;
+    top: 69px;
+    z-index: 15;
+    order: -1;
+    margin-block: -13px 0;
+    padding-block: 13px;
+    background: #f7f7f7;
+  }
+
+  .has-savebar > .pc-sd-savebar .pc-sd-actions {
+    max-width: none;
+  }
+
+  .has-savebar > .pc-sd-savebar .pc-sd-message {
+    margin-bottom: 8px;
+  }
+}
+
 .pc-sd-savebar.is-row {
   position: sticky;
   bottom: 16px;
@@ -2369,8 +2395,37 @@
   gap: 8px;
 }
 
-.pc-sd-variant-option-head .pc-sd-icon-btn {
-  margin-left: auto;
+.pc-sd-variant-option-head:has(h4) {
+  align-items: center;
+}
+
+/* The link keeps a 44px tap area without pushing the rows apart. */
+.pc-sd-variant-option-head .pc-sd-btn.is-text,
+.pc-sd-variant-quick-head .pc-sd-btn.is-text,
+.pc-sd-kept .pc-sd-btn.is-text {
+  margin: -12px 0 -12px auto;
+  padding: 0;
+  justify-content: flex-end;
+}
+
+.pc-sd-variant-option-head:not(:has(h4)) .pc-sd-btn.is-text {
+  margin-block: 0;
+}
+
+.pc-sd-kept {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 8px 0 0;
+}
+
+.pc-sd-kept .pc-sd-btn.is-text {
+  justify-content: flex-start;
+  margin-left: 0;
+}
+
+.pc-sd-feature-group.is-switch {
+  margin-top: 14px;
 }
 
 .pc-sd-variant-option-head .pc-sd-field,
@@ -2397,10 +2452,6 @@
 .pc-sd-variant-table-head small {
   color: var(--sd-muted);
   font-size: 13px;
-}
-
-.pc-sd-variant-quick-head .pc-sd-btn {
-  padding-inline: 0;
 }
 
 .pc-sd-variant-chips {
@@ -2451,6 +2502,7 @@
 .pc-sd-variant-table {
   display: grid;
   gap: 8px;
+  margin-top: 10px;
 }
 
 .pc-sd-variant-photos .pc-sd-hint,
@@ -2478,6 +2530,7 @@
 }
 
 .pc-sd-variant-photo-row button {
+  position: relative;
   width: 48px;
   height: 56px;
   padding: 0;
@@ -2490,6 +2543,17 @@
 
 .pc-sd-variant-photo-row button[aria-pressed="true"] {
   border: 2px solid var(--sd-ink);
+}
+
+.pc-sd-variant-photo-row button > svg {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  padding: 2px;
+  box-sizing: content-box;
+  border-top-left-radius: 6px;
+  background: var(--sd-ink);
+  color: #fff;
 }
 
 .pc-sd-variant-photo-row img {

@@ -6,7 +6,8 @@ import { StallItemMeter } from "@/components/stalls/StallItemMeter";
 import { StallPhotos } from "@/components/stalls/StallPhotos";
 import { StallPresetPicker } from "@/components/stalls/StallPresetPicker";
 import { StallVariantEditor } from "@/components/stalls/StallVariantEditor";
-import type { VariantsState } from "@/components/dashboard/products/variantsData";
+import { StallConfirm } from "@/components/stalls/StallSheet";
+import { EMPTY_VARIANTS, type VariantsState } from "@/components/dashboard/products/variantsData";
 import { PlanBadge, StallMessage, StallPageHead, UpgradeLink } from "@/components/stalls/StallDashboardShell";
 import { useDraft } from "@/components/stalls/useDraft";
 import { DIGITAL_NOT_READY, STALL_ITEM_CONDITIONS } from "@/lib/stalls/itemInput";
@@ -63,6 +64,7 @@ export interface StallSavedItem {
   postage_service: string | null;
   item_preset?: string | null;
   item_facts?: StallItemFact[] | null;
+  item_option_photos?: unknown;
   created_at?: string | null;
   product_option_groups?: Parameters<typeof stallVariantsFromItem>[0] extends infer R ? (R extends { product_option_groups?: infer G } ? G : never) : never;
   product_variants?: Array<{ id: string; price: number | null; stock: number | null; image_url: string | null; active?: boolean | null }> | null;
@@ -72,6 +74,8 @@ interface FormValues {
   preset: StallItemPreset;
   /** Brand, Model and other short facts, by label. */
   facts: Record<string, string>;
+  /** "Comes in more than one colour or size". Off keeps `variants` here, so switching back loses nothing. */
+  multi: boolean;
   variants: VariantsState;
   photos: string[];
   title: string;
@@ -100,7 +104,8 @@ const PRESET_CATEGORY = "__preset__";
 const EMPTY: FormValues = {
   preset: "custom",
   facts: {},
-  variants: { groups: [], rows: [], overLimit: null, stash: {} },
+  multi: false,
+  variants: EMPTY_VARIANTS,
   photos: [],
   title: "",
   price: "",
@@ -126,10 +131,12 @@ function fromSaved(item: StallSavedItem): FormValues {
   const old = Number(item.compare_at_price) || 0;
   const onSale = old > price;
   const pounds = (n: number) => n.toFixed(2);
+  const variants = stallVariantsFromItem(item).state;
   return {
     preset: readStallPreset(item.item_preset) ?? "custom",
     facts: Object.fromEntries(readStallItemFacts(item.item_facts).map((f) => [f.label, f.value])),
-    variants: stallVariantsFromItem(item).state,
+    multi: variants.groups.length > 0,
+    variants,
     photos: item.image_urls?.length ? item.image_urls : item.image_url ? [item.image_url] : [],
     title: item.name,
     price: pounds(onSale ? old : price),
@@ -209,21 +216,33 @@ export function StallAddItemForm({
   );
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState<"active" | "draft" | null>(null);
+  const [askSingle, setAskSingle] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
   const digital = form.itemType === "digital";
   const preset = STALL_PRESET_CONFIG[form.preset];
   const saved = stallVariantsFromItem(item);
   // An old item keeps its plain size and colour lists until the seller gives them stock.
-  const untouchedOldLists = saved.legacy && JSON.stringify(saved.state) === JSON.stringify(form.variants);
-  const hasOptions = limits.allowOptions && form.variants.groups.length > 0;
-  const stockPerOption = hasOptions && !untouchedOldLists;
+  const untouchedOldLists = form.multi && saved.legacy && JSON.stringify(saved.state) === JSON.stringify(form.variants);
+  const multi = limits.allowOptions && form.multi;
+  const hasOptions = multi && form.variants.groups.length > 0;
+  const stockPerOption = multi && !untouchedOldLists;
   const lockedWithVariants = !limits.allowOptions && saved.state.rows.some((row) => row.id);
   const optionNames = new Set(hasOptions ? form.variants.groups.map((g) => g.name.trim().toLowerCase()) : []);
   // Fields the preset asks for, plus anything already filled in, so switching never hides what was typed.
   const factLabels = [
     ...new Set([...preset.facts, ...Object.keys(form.facts).filter((label) => form.facts[label]?.trim())]),
   ].filter((label) => !optionNames.has(label.toLowerCase()));
+  // With options on, colour and size are chosen in the options. What was typed before stays, as a line with Clear.
+  const askedBelow = new Set(multi ? preset.axes.map((a) => a.name.toLowerCase()) : []);
+  const factFields = factLabels.filter((label) => !askedBelow.has(label.toLowerCase()));
+  const sizeBelow = optionNames.has(preset.sizeLabel.toLowerCase());
+  const keptValues = !multi
+    ? []
+    : [
+        ...factLabels.filter((label) => !factFields.includes(label) && form.facts[label]?.trim()).map((label) => ({ label, value: form.facts[label] })),
+        ...(form.size.trim() && !sizeBelow ? [{ label: preset.sizeLabel, value: form.size }] : []),
+      ];
   const presetCategory = matchPresetCategory(form.preset, categoryTree.length > 0 ? categoryTree : categories.map((name) => ({ name })));
   const canCreatePreset = Boolean(preset.category) && !presetCategory;
   const sellingPrice = (limits.allowSalePrice && readPounds(form.now)) || readPounds(form.price);
@@ -241,7 +260,6 @@ export function StallAddItemForm({
       ? selectedMainNode.children.find((c) => c.id === form.subcategoryId) ?? null
       : null;
   const isLive = item?.status === "active";
-  const isSold = Boolean(item && item.stock <= 0);
 
   function choosePreset(next: StallItemPreset) {
     setValue((prev) => ({
@@ -255,8 +273,23 @@ export function StallAddItemForm({
     }));
   }
 
+  function chooseMulti(on: boolean) {
+    if (on) return update({ multi: true });
+    if (form.variants.groups.some((g) => g.values.length > 0)) return setAskSingle(true);
+    update({ multi: false });
+  }
+
+  function sellAsOne() {
+    const total = totalStallStock(form.variants);
+    update({ multi: false, ...(untouchedOldLists ? {} : { quantity: String(total), oneOfOne: form.oneOfOne && total === 1 }) });
+  }
+
   async function save(status: "active" | "draft") {
-    const problem = !digital && stockPerOption ? stallVariantsProblem(form.variants) : null;
+    const problem =
+      digital || !stockPerOption
+        ? null
+        : stallVariantsProblem(form.variants) ??
+          (form.variants.rows.length === 0 ? `Add the choices buyers can pick, or switch off "${preset.multiLabel}".` : null);
     if (problem) return setMessage({ ok: false, text: problem });
     const oldList = (name: string) =>
       untouchedOldLists ? form.variants.groups.find((g) => g.name === name)?.values.map((v) => v.value) ?? [] : [];
@@ -280,15 +313,15 @@ export function StallAddItemForm({
           condition: form.condition,
           preset: form.preset,
           facts: factLabels.map((label) => ({ label, value: form.facts[label] ?? "" })),
-          size: optionNames.has(preset.sizeLabel.toLowerCase()) && stockPerOption ? "" : form.size,
-          quantity: form.oneOfOne && !stockPerOption ? (isSold ? 0 : 1) : Number(form.quantity),
+          size: sizeBelow && stockPerOption ? "" : form.size,
+          quantity: Number(form.quantity),
           oneOfOne: form.oneOfOne && !stockPerOption,
           postagePrice: moneyOrNull(form.postage),
           postageService: form.postageService,
           sizeOptions: limits.allowOptions ? oldList("Size") : [],
           colourOptions: limits.allowOptions ? oldList("Colour") : [],
           // Not sent on a plan without options: what was saved stays.
-          ...(limits.allowOptions && !untouchedOldLists ? { variants: stallVariantsPayload(form.variants) } : {}),
+          ...(limits.allowOptions && !untouchedOldLists ? { variants: stallVariantsPayload(multi ? form.variants : EMPTY_VARIANTS) } : {}),
           acceptOffers: form.acceptOffers,
           pinned: limits.maxPinnedItems > 0 && form.pinned,
           status,
@@ -454,7 +487,7 @@ export function StallAddItemForm({
                     ))}
                   </select>
                 </label>
-                {factLabels.map((label) => (
+                {factFields.map((label) => (
                   <label key={label} className="pc-sd-field">
                     <span>{label}</span>
                     <input
@@ -468,7 +501,7 @@ export function StallAddItemForm({
                     />
                   </label>
                 ))}
-                {stockPerOption && optionNames.has(preset.sizeLabel.toLowerCase()) ? null : (
+                {multi ? null : (
                   <label className="pc-sd-field">
                     <span>{preset.sizeLabel}</span>
                     <input
@@ -480,59 +513,69 @@ export function StallAddItemForm({
                   </label>
                 )}
                 {stockPerOption || lockedWithVariants ? null : (
-                <label className="pc-sd-field">
-                  <span>Quantity</span>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    disabled={form.oneOfOne}
-                    value={form.oneOfOne ? "1" : form.quantity}
-                    onChange={(e) => update({ quantity: e.target.value.replace(/\D/g, "").slice(0, 4) })}
-                  />
-                </label>
+                  <label className="pc-sd-field">
+                    <span>Stock</span>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      value={form.quantity}
+                      onChange={(e) => {
+                        const quantity = e.target.value.replace(/\D/g, "").slice(0, 4);
+                        update({ quantity, ...(Number(quantity) > 1 ? { oneOfOne: false } : {}) });
+                      }}
+                    />
+                  </label>
                 )}
               </div>
-              {stockPerOption || lockedWithVariants ? null : (
-              <label className="pc-sd-toggle">
-                <span>
-                  One of one
-                  {form.oneOfOne ? <small>Quantity is locked at 1.</small> : null}
-                </span>
-                <input
-                  type="checkbox"
-                  role="switch"
-                  checked={form.oneOfOne}
-                  onChange={(e) =>
-                    update(e.target.checked ? { oneOfOne: true, quantity: "1" } : { oneOfOne: false })
-                  }
-                />
-              </label>
-              )}
-              {stockPerOption && form.variants.rows.length > 0 ? (
-                <p className="pc-sd-hint">You have {totalStallStock(form.variants)} in total, counted from the options below.</p>
-              ) : null}
+              {keptValues.map(({ label, value }) => (
+                <p key={label} className="pc-sd-hint pc-sd-kept">
+                  <span>
+                    {label} {value} shows on every choice.
+                  </span>
+                  <button
+                    type="button"
+                    className="pc-sd-btn is-text"
+                    aria-label={`Clear ${label.toLowerCase()}`}
+                    onClick={() =>
+                      setValue((prev) =>
+                        label === preset.sizeLabel ? { ...prev, size: "" } : { ...prev, facts: { ...prev.facts, [label]: "" } }
+                      )
+                    }
+                  >
+                    Clear
+                  </button>
+                </p>
+              ))}
 
-              <section className={`pc-sd-feature-group${lockedOptions ? " is-locked" : ""}`}>
-                <header className="pc-sd-feature-head">
-                  <h3>{preset.axes.length > 0 ? `${preset.axes.map((a, i) => (i === 0 ? `${a.name}s` : `${a.name.toLowerCase()}${a.name === "Storage" ? "" : "s"}`)).join(" and ")}` : "Options"}</h3>
-                  {lockedOptions ? <PlanBadge plan="Plus" /> : null}
-                </header>
+              <section className={`pc-sd-feature-group is-switch${lockedOptions ? " is-locked" : ""}`}>
+                {lockedOptions ? (
+                  <header className="pc-sd-feature-head">
+                    <h3>{preset.multiLabel}</h3>
+                    <PlanBadge plan="Plus" />
+                  </header>
+                ) : (
+                  <label className="pc-sd-toggle">
+                    <span>
+                      {preset.multiLabel}
+                      <small>
+                        {untouchedOldLists
+                          ? "These have no stock of their own yet. Fill in the stock below to track each one."
+                          : "Each one gets its own price, stock and photos."}
+                      </small>
+                    </span>
+                    <input type="checkbox" role="switch" checked={form.multi} onChange={(e) => chooseMulti(e.target.checked)} />
+                  </label>
+                )}
                 {lockedOptions ? (
                   <>
                     <p className="pc-sd-hint">
                       {lockedWithVariants
                         ? "The options you saved stay on this item. Changing them needs Plus."
-                        : "Sell one item in several colours or sizes, each with its own price, stock and photo."}
+                        : "Sell one item in several colours or sizes, each with its own price, stock and photos."}
                     </p>
                     <UpgradeLink plan="Plus" />
                   </>
-                ) : (
-                  <>
-                    <p className="pc-sd-hint">
-                      {untouchedOldLists
-                        ? "These have no stock of their own yet. Fill in the stock below to track each one."
-                        : "Only if this item comes in more than one. Each one gets its own price, stock and photo."}
-                    </p>
+                ) : multi ? (
                     <StallVariantEditor
                       value={form.variants}
                       axes={preset.axes}
@@ -541,8 +584,7 @@ export function StallAddItemForm({
                       currencyMark={currencySymbol(currency)}
                       onChange={(variants) => update({ variants })}
                     />
-                  </>
-                )}
+                ) : null}
               </section>
             </section>
           )}
@@ -614,7 +656,7 @@ export function StallAddItemForm({
           </section>
         </div>
 
-        <div className="pc-sd-column">
+        <div className="pc-sd-column has-savebar">
           <section className="pc-sd-card">
             <h2>Buyer preview</h2>
             {sellingPrice > 0 ? (
@@ -685,6 +727,22 @@ export function StallAddItemForm({
                 onChange={(e) => update({ acceptOffers: e.target.checked })}
               />
             </label>
+            {digital || stockPerOption || lockedWithVariants ? null : (
+              <label className="pc-sd-toggle">
+                <span>
+                  One of one
+                  <small>Marks it as the only one. Stock is set to 1.</small>
+                </span>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  checked={form.oneOfOne}
+                  onChange={(e) =>
+                    update(e.target.checked ? { oneOfOne: true, ...(Number(form.quantity) > 1 ? { quantity: "1" } : {}) } : { oneOfOne: false })
+                  }
+                />
+              </label>
+            )}
             <section className={`pc-sd-feature-group${lockedPins ? " is-locked" : ""}`}>
               <header className="pc-sd-feature-head">
                 <h3>Pin to top of stall</h3>
@@ -740,6 +798,16 @@ export function StallAddItemForm({
           </div>
         </div>
       </div>
+      <StallConfirm
+        open={askSingle}
+        title="Sell this as one item?"
+        body={`Buyers will no longer pick from your ${
+          form.variants.rows.length === 1 ? "1 choice" : `${form.variants.rows.length} choices`
+        }. Switch it back on before you save and everything you filled in is still here. After you save, the choices are removed.`}
+        confirmLabel="Sell as one item"
+        onConfirm={sellAsOne}
+        onClose={() => setAskSingle(false)}
+      />
     </form>
   );
 }

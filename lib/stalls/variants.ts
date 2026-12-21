@@ -45,6 +45,13 @@ export interface RawStallVariant {
   image: string;
 }
 
+/** The photos of each colour. `option` is the option that changes the photos, such as "Colour". */
+export interface StallPhotoSets {
+  option: string;
+  /** { Pink: ["https://...", ...] }, each list in the order of the item photos. */
+  photos: Record<string, string[]>;
+}
+
 type Row = Record<string, unknown>;
 const rows = (value: unknown): Row[] => (Array.isArray(value) ? (value.filter((v) => v && typeof v === "object") as Row[]) : []);
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
@@ -54,6 +61,34 @@ const amount = (value: unknown): number | null => {
   const n = Number(value);
   return Number.isFinite(n) && n >= 0 ? n : null;
 };
+
+/**
+ * Reads products.item_option_photos. Photos that left the item, options that are gone and empty sets are left
+ * out, so nothing points at a photo the seller removed. Null when no colour has photos of its own.
+ */
+export function readStallPhotoSets(raw: unknown, options: StallVariantOption[], itemPhotos: string[]): StallPhotoSets | null {
+  const body = (raw && typeof raw === "object" ? raw : {}) as Row;
+  const option = options.find((o) => o.name === text(body.option));
+  const sent = (body.photos && typeof body.photos === "object" ? body.photos : {}) as Row;
+  if (!option) return null;
+  const photos: Record<string, string[]> = {};
+  for (const value of option.values) {
+    const own = Object.hasOwn(sent, value) ? sent[value] : null;
+    const set = Array.isArray(own) ? itemPhotos.filter((src) => own.includes(src)) : [];
+    if (set.length > 0) photos[value] = set;
+  }
+  return Object.keys(photos).length > 0 ? { option: option.name, photos } : null;
+}
+
+/** The item has options, but every one is switched off: nothing can be sold, not even the plain item. */
+export function hasOnlySwitchedOffVariants(product: object): boolean {
+  const p = product as Row;
+  return (
+    rows(p.product_option_groups).length > 0 &&
+    rows(p.product_variants).length > 0 &&
+    readStallVariants(product).variants.length === 0
+  );
+}
 
 /** The active, complete variants of a products row. Empty when the item has none. */
 export function readStallVariants(product: object): { options: StallVariantOption[]; variants: RawStallVariant[] } {
@@ -265,8 +300,8 @@ export function resolveStallLineVariant(product: object, variantId: unknown): St
   const wanted = typeof variantId === "string" ? variantId.trim() : "";
   const { variants } = readStallVariants(product);
   if (variants.length === 0) {
-    // With every option switched off there is nothing to sell, not even the plain item.
-    if (wanted || rows(p.product_variants).length > 0) {
+    // An item whose options were all removed is a plain item again; its ordered variants stay, switched off.
+    if (wanted || hasOnlySwitchedOffVariants(product)) {
       return {
         ok: false,
         code: "VARIANT_UNAVAILABLE",

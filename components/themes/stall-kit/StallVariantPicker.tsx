@@ -21,7 +21,8 @@ import {
  *   if (choice.prompt) setNotice(choice.prompt); else cart.add(choice.cartLine());
  *   <StallContactSheet item={choice.contactItem} onResume={choice.selectVariant} ... />
  *
- * `onPhoto` runs with the photo of the picked colour. Items without options work the same way.
+ * `view.photos` changes with the colour when the seller gave each colour its own photos, so always build the
+ * main photo and the thumbnails from it. `onPhoto` runs with the photo to show first. Items without options work the same way.
  */
 export function useStallVariant(
   item: StallItemData,
@@ -43,8 +44,10 @@ export function useStallVariant(
 
   function select(next: ReturnType<typeof startStallChoice>) {
     setSelection(next);
-    const index = viewStallChoice(item, next, acceptedOffer).photoIndex;
-    if (index >= 0) onPhoto?.(index, false);
+    const { photoIndex, photos } = viewStallChoice(item, next, acceptedOffer);
+    // Another colour with its own photos starts at its first one, without sliding past the old ones.
+    const newPhotos = photos.join() !== view.photos.join();
+    if (photoIndex >= 0 && (newPhotos || !item.photoSets)) onPhoto?.(photoIndex, newPhotos);
   }
 
   return {

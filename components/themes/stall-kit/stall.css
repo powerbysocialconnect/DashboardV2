@@ -747,6 +747,7 @@
   text-decoration: line-through;
   opacity: 0.65;
   font-size: 12px;
+  letter-spacing: normal;
 }
 
 /* ─── Share Panel & QR ──────────────────────────────────────────────────────── */
@@ -940,6 +941,7 @@
   font-weight: 700;
   color: var(--stall-mute);
   margin-left: auto;
+  flex: none;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1938,13 +1940,9 @@
     border-radius: 0;
   }
 
-  .pc-stall-slides figure:first-child,
-  .pc-stall-slides figure:nth-child(2) {
+  /* One width for all, so the row is never taller than its photos. */
+  .pc-stall-slides figure:not(:only-child) {
     flex-basis: calc(100% - 24px);
-  }
-
-  .pc-stall-slides figure:last-child {
-    flex-basis: 100%;
   }
 
   .pc-stall-thumbs .pc-stall-thumb {

@@ -2,7 +2,15 @@
 import { htmlToPlainText } from "@/lib/products/sanitizeProductHtml";
 import { applyStallSaleToPrice, type PublicStallSale, type StallSaleMark } from "./saleDisplay";
 import { readStallItemFacts, stallSizeLabel } from "./itemPresets";
-import { toStallVariants, viewStallSelection, type StallItemVariant, type StallVariantOption } from "./variants";
+import {
+  hasOnlySwitchedOffVariants,
+  readStallPhotoSets,
+  toStallVariants,
+  viewStallSelection,
+  type StallItemVariant,
+  type StallPhotoSets,
+  type StallVariantOption,
+} from "./variants";
 
 export interface StallItemData {
   id: string;
@@ -28,6 +36,8 @@ export interface StallItemData {
   options?: StallVariantOption[];
   /** Each combination with its own price, stock and photo. Use useStallVariant() to pick one. */
   variants?: StallItemVariant[];
+  /** The photos of each colour, when the seller chose them. useStallVariant() shows the right ones. */
+  photoSets?: StallPhotoSets;
   /** Variants have different prices: show "From" before pricePounds. */
   priceFrom?: boolean;
   size: string;
@@ -96,8 +106,10 @@ export function toStallItem(
           ...(text(p.condition) ? [{ label: "Condition", value: text(p.condition) }] : []),
         ]
       : [];
-  const photos = list(p.image_urls);
-  const stock = hasVariants ? variantData.variants.reduce((sum, v) => sum + v.stock, 0) : Number(p.stock ?? 1);
+  const listed = list(p.image_urls);
+  const photos = listed.length > 0 ? listed : text(p.image_url) ? [text(p.image_url)] : [];
+  const photoSets = hasVariants ? readStallPhotoSets(p.item_option_photos, variantData.options, photos) : null;
+  const stock = hasVariants ? variantData.variants.reduce((sum, v) => sum + v.stock, 0) : hasOnlySwitchedOffVariants(row) ? 0 : Number(p.stock ?? 1);
   return {
     id: text(p.id),
     handle: text(p.handle) || text(p.id),
@@ -118,13 +130,14 @@ export function toStallItem(
     sizes: hasVariants ? [] : list(p.sizes),
     colours: hasVariants ? [] : list(p.colors),
     ...(hasVariants ? { options: variantData.options, variants: variantData.variants } : {}),
+    ...(photoSets ? { photoSets } : {}),
     ...(priceFrom ? { priceFrom } : {}),
     size,
     ...(sizeLabel !== "Size" ? { sizeLabel } : {}),
     condition: text(p.condition),
     facts,
     description: htmlToPlainText(text(p.description)),
-    photos: photos.length > 0 ? photos : text(p.image_url) ? [text(p.image_url)] : [],
+    photos,
     ...(text(p.created_at) ? { createdAt: text(p.created_at) } : {}),
   };
 }

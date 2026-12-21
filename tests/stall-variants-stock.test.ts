@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { StallItemData } from "../lib/stalls/item";
+import { toStallItem, type StallItemData } from "../lib/stalls/item";
 import { pickStallChoice, stallCartLine, stallChoicePrompt, startStallChoice, viewStallChoice } from "../lib/stalls/itemChoice";
 import { resolveStallLineVariant } from "../lib/stalls/variants";
 import { buildStallCheckoutBody } from "../components/themes/stall-kit/discountMode";
@@ -67,6 +67,15 @@ test("a database error is tried again later, never refunded as a sell-out", asyn
 test("an item with every option switched off cannot be bought as a plain item", () => {
   const res = resolveStallLineVariant({ name: "Dress", price: 5, stock: 9, product_option_groups: [{ id: "g", name: "Colour" }], product_variants: [{ id: "v", active: false }] }, undefined);
   assert.equal(res.ok, false);
+});
+
+test("an item whose options were removed after an order sells as a plain item again", () => {
+  const row = { id: "p", name: "Dress", price: 5, stock: 9, product_option_groups: [], product_variants: [{ id: "v", active: false }] };
+  const res = resolveStallLineVariant(row, undefined);
+  assert.deepEqual([res.ok, res.ok && res.stock, toStallItem(row).stock], [true, 9, 9]);
+  assert.equal(resolveStallLineVariant(row, "v").ok, false);
+  const allOff = { ...row, product_option_groups: [{ id: "g", name: "Colour" }] };
+  assert.deepEqual([resolveStallLineVariant(allOff, undefined).ok, toStallItem(allOff).stock], [false, 0]);
 });
 
 const variant = (Colour: string, Size: string, pricePounds: number, stock: number, image = "") => ({

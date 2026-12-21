@@ -1,7 +1,6 @@
 import type { Viewport } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { BuyIcon } from "@/components/stalls/buyer/BuyIcon";
 import { BuyingChat } from "@/components/stalls/buyer/BuyingChat";
 import { Inbox } from "@/components/stalls/buyer/Inbox";
 import { requireBuyer } from "@/lib/stalls/buyer";
@@ -21,11 +20,10 @@ export default async function BuyingChatPage({ params }: { params: Promise<{ thr
   return (
     <div className="pc-buy-messages is-chat">
       <Link href="/buying/messages" className="pc-buy-back">
-        <BuyIcon name="left" size={16} />
+        <span aria-hidden="true">‹</span>
         Inbox
       </Link>
       <h1>Messages</h1>
-      <p className="pc-buy-lede">Conversations with sellers across stalls.</p>
       <div className="pc-buy-split">
         <Inbox admin={admin} userId={buyer.userId} activeId={thread.id} />
         <BuyingChat key={thread.id} threadId={thread.id} token={chatToken(thread.id, thread.token_version)} />

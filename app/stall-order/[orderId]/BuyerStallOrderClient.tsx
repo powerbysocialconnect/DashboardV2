@@ -29,7 +29,7 @@ interface BuyerOrderData {
     shippingCost: number;
     taxMinor: number;
     buyerProtectionFeeMinor: number;
-    items: Array<{ product_id: string; name: string; quantity: number; price: number; digital?: boolean; meta?: string; image_url?: string | null }>;
+    items: Array<{ product_id: string; name: string; quantity: number; price: number; digital?: boolean; meta?: string; variant_label?: string; image_url?: string | null }>;
     fulfilledAt?: string | null;
     deliveredAt?: string | null;
     trackingNumber: string | null;
@@ -53,7 +53,7 @@ interface BuyerOrderData {
   } | null;
 }
 
-const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
 /** Paid, posted, delivered, completed. Dates come from the order; a step without one is still to come. */
 function progress(order: BuyerOrderData["order"]) {
@@ -321,6 +321,9 @@ export default function BuyerStallOrderPage({
     const posted = order.fulfillmentStatus === "shipped" || order.fulfillmentStatus === "delivered";
     const canAct = !released && !paused && (order.canConfirmAllGood || order.canWithdrawEu);
     const trackingUrl = buildTrackingUrl(order.shippingCarrier, order.trackingNumber);
+    const itemsMinor = order.items.reduce((sum, it) => sum + Math.round(it.price * 100) * it.quantity, 0);
+    const showConfirm = canAct && order.canConfirmAllGood;
+    const showReturn = canAct && order.canWithdrawEu;
     const message = contactHref ? (
       <Link href={contactHref} className="pc-buy-btn pc-buy-message">
         Message seller
@@ -331,41 +334,40 @@ export default function BuyerStallOrderPage({
       <>
         <h1>Order {shortOrderId(order.id)}</h1>
         {messages}
-        <div className="pc-buy-order">
-          <div>
-            <section className="pc-buy-card pc-buy-order-items">
-              {order.items.map((it, i) => (
-                <div key={`${it.product_id}-${i}`}>
-                  <ItemPhoto src={it.image_url} digital={it.digital} size={84} />
-                  <div>
-                    <h2>{it.name}</h2>
-                    <p>
-                      {[stallInfo?.name, it.meta, it.digital ? "Digital item" : "", it.quantity > 1 ? `Quantity ${it.quantity}` : ""]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </p>
-                    <span className={`pc-buy-status ${digital ? "is-accent" : status.tone}`}>
-                      {digital && status.label === "Paid" ? "Ready to download" : status.label}
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </section>
+        <div className="pc-buy-band pc-buy-od-band">
+          <strong className={`pc-buy-status ${status.tone}`}>
+            {digital && status.label === "Paid" ? "Ready to download" : status.label}
+          </strong>
+          <span>{day(order.createdAt)}</span>
+        </div>
+        <div className="pc-buy-od">
+          <div className="pc-buy-od-top">
+            {!digital ? (
+              <ol className="pc-buy-steps" aria-label="Delivery progress">
+                {progress(order).map((step) => (
+                  <li key={step.label} className={step.done ? "is-done" : undefined}>
+                    <span className="pc-buy-step" aria-hidden="true" />
+                    <span className="pc-buy-sr">{step.done ? "Done:" : "To come:"}</span>
+                    <strong>{step.label}</strong>
+                    <span>{step.note}</span>
+                  </li>
+                ))}
+              </ol>
+            ) : null}
 
             {digitalItems.length > 0 && order.paymentStatus === "paid" ? (
-              <section className="pc-buy-card">
+              <section className="pc-buy-sec">
                 <h2>Downloads</h2>
                 <p className="pc-buy-text">
                   {digitalItems.length === 1 ? "Your file is ready to download." : "Your files are ready to download."}
                 </p>
-                <div className="pc-buy-row">
-                  {digitalItems.map((it) => (
+                <div className="pc-buy-od-actions">
+                  {digitalItems.map((it, i) => (
                     <a
-                      key={it.product_id}
+                      key={`${it.product_id}-${i}`}
                       href={`/api/stalls/orders/${encodeURIComponent(order.id)}/download?token=${encodeURIComponent(token)}&productId=${encodeURIComponent(it.product_id)}`}
                       className="pc-buy-btn is-primary"
                     >
-                      <BuyIcon name="download" size={16} />
                       {digitalItems.length === 1 ? "Download file" : `Download ${it.name}`}
                     </a>
                   ))}
@@ -373,35 +375,7 @@ export default function BuyerStallOrderPage({
               </section>
             ) : null}
 
-            {!digital ? (
-              <section className="pc-buy-card">
-                <h2>Delivery progress</h2>
-                <ol className="pc-buy-steps">
-                  {progress(order).map((step) => (
-                    <li key={step.label}>
-                      <span className={step.done ? "pc-buy-step is-done" : "pc-buy-step"}>
-                        {step.done ? <BuyIcon name="check" size={16} /> : null}
-                        <span className="pc-buy-sr">{step.done ? "Done:" : "To come:"}</span>
-                      </span>
-                      <strong>{step.label}</strong>
-                      <span>{step.note}</span>
-                    </li>
-                  ))}
-                </ol>
-                {trackingUrl ? (
-                  <a className="pc-buy-link pc-buy-track" href={trackingUrl} target="_blank" rel="noreferrer">
-                    Track with {order.shippingCarrier}
-                    <BuyIcon name="arrow" size={16} />
-                  </a>
-                ) : order.trackingNumber ? (
-                  <p className="pc-buy-text pc-buy-track">
-                    {order.shippingCarrier || "Tracked delivery"}, tracking number {order.trackingNumber}
-                  </p>
-                ) : null}
-              </section>
-            ) : null}
-
-            <section className="pc-buy-card" id="arrived">
+            <section className="pc-buy-sec" id="arrived">
               <h2>
                 {paused
                   ? "Payment paused"
@@ -432,39 +406,63 @@ export default function BuyerStallOrderPage({
                             ? "Message the seller if something is not right."
                             : "The seller is getting your order ready."}
               </p>
-              <div className="pc-buy-row pc-buy-order-actions">
-                {canAct && order.canConfirmAllGood ? (
-                  <button type="button" className="pc-buy-btn is-primary" disabled={busy} onClick={() => void submitAction("confirm")}>
-                    {digital ? "Confirm it works" : "Confirm it arrived"}
-                  </button>
-                ) : null}
-                {message}
-                {canAct && order.canWithdrawEu ? (
-                  <button type="button" className="pc-buy-btn" disabled={busy} onClick={() => setWithdrawOpen(true)}>
-                    Request EU 14-day return
-                  </button>
-                ) : null}
-              </div>
+              {showConfirm || message || showReturn ? (
+                <div className="pc-buy-od-actions">
+                  {showConfirm ? (
+                    <button type="button" className="pc-buy-btn is-primary" disabled={busy} onClick={() => void submitAction("confirm")}>
+                      {digital ? "Confirm it works" : "Confirm it arrived"}
+                    </button>
+                  ) : null}
+                  {message}
+                  {showReturn ? (
+                    <button type="button" className="pc-buy-btn" disabled={busy} onClick={() => setWithdrawOpen(true)}>
+                      Request EU 14-day return
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
+              {!digital && (trackingUrl || order.trackingNumber) ? (
+                <div className="pc-buy-od-track">
+                  {trackingUrl ? (
+                    <a className="pc-buy-link" href={trackingUrl} target="_blank" rel="noreferrer">
+                      Track with {order.shippingCarrier}
+                    </a>
+                  ) : null}
+                  {order.trackingNumber ? (
+                    <p>
+                      {trackingUrl ? "" : `${order.shippingCarrier || "Tracked delivery"} · `}Tracking number {order.trackingNumber}
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
             </section>
-
-            {order.paymentStatus === "paid" || order.paymentStatus === "refunded" ? (
-              <BuyerIssues orderId={order.id} token={token || undefined} kind={data?.stall?.trader ? "business" : "private"} onChanged={() => void load()} />
-            ) : null}
           </div>
 
-          <div>
-            <section className="pc-buy-card">
-              <h2>Price breakdown</h2>
-              <dl className="pc-buy-price">
-                {order.items.map((it, i) => (
-                  <div key={`${it.product_id}-${i}`}>
-                    <dt>
-                      {order.items.length === 1 ? "Item price" : it.name}
-                      {it.quantity > 1 ? ` x ${it.quantity}` : ""}
-                    </dt>
-                    <dd>{formatStallMoney(Math.round(it.price * 100) * it.quantity, currency)}</dd>
+          <section className="pc-buy-sec pc-buy-od-items">
+            <h2>Items</h2>
+            <ul>
+              {order.items.map((it, i) => (
+                <li key={`${it.product_id}-${i}`}>
+                  <ItemPhoto src={it.image_url} digital={it.digital} />
+                  <div>
+                    <h3>{it.name}</h3>
+                    <p>{[it.variant_label || it.meta || (it.digital ? "Digital item" : ""), `Qty ${it.quantity}`].filter(Boolean).join(" · ")}</p>
+                    {stallInfo?.name ? <p className="pc-buy-od-seller">{stallInfo.name} · stall</p> : null}
                   </div>
-                ))}
+                  <strong>{formatStallMoney(Math.round(it.price * 100) * it.quantity, currency)}</strong>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <div className="pc-buy-od-side">
+            <section className="pc-buy-sec">
+              <h2>Order total</h2>
+              <dl className="pc-buy-price">
+                <div>
+                  <dt>Items</dt>
+                  <dd>{formatStallMoney(itemsMinor, currency)}</dd>
+                </div>
                 {hasBp ? (
                   <div>
                     <dt>Buyer Protection</dt>
@@ -473,7 +471,7 @@ export default function BuyerStallOrderPage({
                 ) : null}
                 {!digital || order.shippingCost > 0 ? (
                   <div>
-                    <dt>Postage{order.shippingServiceName ? ` (${order.shippingServiceName})` : ""}</dt>
+                    <dt>Postage{order.shippingServiceName ? ` · ${order.shippingServiceName}` : ""}</dt>
                     <dd>{formatStallMoney(Math.round(order.shippingCost * 100), currency)}</dd>
                   </div>
                 ) : null}
@@ -483,7 +481,7 @@ export default function BuyerStallOrderPage({
                     <dd>{formatStallMoney(order.taxMinor, currency)}</dd>
                   </div>
                 ) : null}
-                <div>
+                <div className="is-total">
                   <dt>Total</dt>
                   <dd>{formatStallMoney(Math.round(order.total * 100), currency)}</dd>
                 </div>
@@ -491,7 +489,7 @@ export default function BuyerStallOrderPage({
               {hasBp ? <p className="pc-buy-hint">{BUYER_PROTECTION_LEGAL_NOTE}</p> : null}
             </section>
             {address.length > 0 && !digital ? (
-              <section className="pc-buy-card">
+              <section className="pc-buy-sec">
                 <h2>Delivery address</h2>
                 <address>
                   {address.map((line, i) => (
@@ -502,6 +500,12 @@ export default function BuyerStallOrderPage({
             ) : null}
             {token ? <SaveOrderToAccount orderId={order.id} token={token} subdomain={stallInfo?.subdomain} /> : null}
           </div>
+
+          {order.paymentStatus === "paid" || order.paymentStatus === "refunded" ? (
+            <div className="pc-buy-od-issues">
+              <BuyerIssues orderId={order.id} token={token || undefined} kind={data?.stall?.trader ? "business" : "private"} onChanged={() => void load()} />
+            </div>
+          ) : null}
         </div>
       </>
     );
@@ -510,27 +514,33 @@ export default function BuyerStallOrderPage({
   const content = (
     <>
       {loading && !order ? (
-        <p className="pc-buy-hint" role="status">
-          Loading your order...
-        </p>
+        <>
+          <h1>Order {shortOrderId(orderId)}</h1>
+          <p className="pc-buy-od-state" role="status">
+            Loading your order...
+          </p>
+        </>
       ) : invalidLink && !order ? (
-        <section className="pc-buy-card pc-buy-empty" role="alert">
+        <section className="pc-buy-od-state" role="alert">
           <h1>Order link unavailable</h1>
           <p>{`This order link has expired or isn’t valid. Check your latest email from ${stallInfo?.name || "the stall"}.`}</p>
           {stallHref ? (
-            <Link href={stallHref} className="pc-buy-btn is-primary">
+            <Link href={stallHref} className="pc-buy-btn">
               Visit {stallInfo?.name}
             </Link>
           ) : null}
         </section>
       ) : !order ? (
-        <section className="pc-buy-card pc-buy-empty">
-          <h1>Could not load this order</h1>
-          {messages}
-          <button type="button" className="pc-buy-btn" onClick={() => void load()}>
-            Try again
-          </button>
-        </section>
+        <>
+          <h1>Order {shortOrderId(orderId)}</h1>
+          <section className="pc-buy-od-state">
+            <p>Could not load this order</p>
+            {messages}
+            <button type="button" className="pc-buy-btn" onClick={() => void load()}>
+              Try again
+            </button>
+          </section>
+        </>
       ) : !embedded && token && searchParams.get("paid") === "1" ? (
         thankYou(order)
       ) : (
@@ -539,7 +549,7 @@ export default function BuyerStallOrderPage({
 
       <StallSheet open={withdrawOpen} onClose={() => setWithdrawOpen(false)} title="EU 14-day withdrawal">
         <div className="pc-buy-stack">
-          <p>
+          <p className="pc-buy-text">
             As an EU consumer buying from a verified business seller, you have 14 days from delivery to cancel and
             return physical items.
           </p>
@@ -559,6 +569,9 @@ export default function BuyerStallOrderPage({
             onClick={() => void submitAction("withdrawal", withdrawReason)}
           >
             Submit 14-day withdrawal
+          </button>
+          <button type="button" className="pc-buy-btn is-wide" onClick={() => setWithdrawOpen(false)}>
+            Cancel
           </button>
         </div>
       </StallSheet>

@@ -8,7 +8,6 @@ export default async function BuyingMessagesPage() {
   return (
     <div className="pc-buy-messages">
       <h1>Messages</h1>
-      <p className="pc-buy-lede">Conversations with sellers across stalls.</p>
       <Inbox admin={admin} userId={buyer.userId} />
     </div>
   );

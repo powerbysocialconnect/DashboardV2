@@ -11,8 +11,6 @@ export default async function BuyingAccountLayout({ children }: { children: Reac
   const seller = buyer ? await ownsStall(admin, buyer.userId) : false;
 
   return (
-    <BuyerFrame name={buyer?.name ?? ""} seller={seller}>
-      {children}
-    </BuyerFrame>
+    <BuyerFrame seller={seller}>{children}</BuyerFrame>
   );
 }

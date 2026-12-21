@@ -2,19 +2,21 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { BuyIcon, ItemPhoto } from "./BuyIcon";
-import type { OrderGroup } from "./orderStatus";
+import { ItemPhoto } from "./BuyIcon";
+import type { OrderGroup, OrderTone } from "./orderStatus";
 
 export interface OrderRowView {
   id: string;
   title: string;
-  stall: string;
+  /** Size, colour or download, and how many when there is more than one. */
+  choice: string;
+  seller: string;
   date: string;
   total: string;
-  image: string | null;
-  digital: boolean;
+  /** One entry per photo shown: two at most, one on phones. */
+  photos: Array<{ src: string | null; digital: boolean }>;
   status: string;
-  tone: string;
+  tone: OrderTone;
   group: OrderGroup;
   canConfirm: boolean;
 }
@@ -40,7 +42,7 @@ export function OrdersList({ orders }: { orders: OrderRowView[] }) {
         ))}
       </div>
       {shown.length === 0 ? (
-        <section className="pc-buy-card pc-buy-empty" role="status">
+        <section className="pc-buy-none" role="status">
           <h2>No orders here</h2>
           <p>None of your orders match this filter.</p>
           <button type="button" className="pc-buy-btn" onClick={() => setFilter("all")}>
@@ -48,42 +50,39 @@ export function OrdersList({ orders }: { orders: OrderRowView[] }) {
           </button>
         </section>
       ) : (
-        <>
-          <div className="pc-buy-cols" aria-hidden="true">
-            <span>Item</span>
-            <span>Date</span>
-            <span>Total</span>
-            <span>Status</span>
-          </div>
-          <ul className="pc-buy-card pc-buy-orders">
-            {shown.map((order) => (
-              <li key={order.id}>
-                <ItemPhoto src={order.image} digital={order.digital} size={56} />
-                <div className="pc-buy-order-name">
-                  <Link href={`/buying/orders/${order.id}`} className="pc-buy-cover">
-                    {order.title}
-                  </Link>
-                  <span>
-                    {order.stall}
-                    <span className="pc-buy-order-phone-date"> · {order.date}</span>
-                  </span>
+        <ul className="pc-buy-orders">
+          {shown.map((order) => (
+            <li key={order.id}>
+              <div className="pc-buy-band">
+                <strong className={`pc-buy-status ${order.tone}`}>{order.status}</strong>
+                <span>{order.date}</span>
+              </div>
+              <div className="pc-buy-order-row">
+                <div className="pc-buy-order-photos">
+                  {order.photos.map((photo, i) => (
+                    <ItemPhoto key={i} src={photo.src} digital={photo.digital} />
+                  ))}
                 </div>
-                <span className="pc-buy-order-date">{order.date}</span>
-                <strong className="pc-buy-order-total">{order.total}</strong>
-                <span className={`pc-buy-status ${order.tone}`}>{order.status}</span>
+                <div className="pc-buy-order-name">
+                  <h2>{order.title}</h2>
+                  {order.choice ? <p>{order.choice}</p> : null}
+                  <p className="pc-buy-order-seller">{order.seller}</p>
+                </div>
+                <div className="pc-buy-order-money">
+                  <strong>{order.total}</strong>
+                  <Link href={`/buying/orders/${order.id}`} className="pc-buy-cover" aria-label={`View order: ${order.title}`}>
+                    View order
+                  </Link>
+                </div>
                 {order.canConfirm ? (
                   <Link href={`/buying/orders/${order.id}#arrived`} className="pc-buy-btn is-primary pc-buy-order-go">
                     Confirm it arrived
                   </Link>
-                ) : (
-                  <span className="pc-buy-order-chevron">
-                    <BuyIcon name="chevron" size={17} />
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
-        </>
+                ) : null}
+              </div>
+            </li>
+          ))}
+        </ul>
       )}
     </>
   );

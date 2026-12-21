@@ -88,6 +88,8 @@ export function BuyerSignIn({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [resent, setResent] = useState(false);
+  /** Set when the email field is left, so a half-typed address is only flagged after that. */
+  const [leftEmail, setLeftEmail] = useState(false);
 
   useEffect(() => setOwnHost(onStallOwnHost()), []);
 
@@ -160,6 +162,14 @@ export function BuyerSignIn({
     </p>
   ) : null;
 
+  const emailOk = /^\S+@\S+\.\S+$/.test(email.trim());
+  const emailHint =
+    !error && leftEmail && email.trim() && !emailOk ? (
+      <p className={css.error} role="alert">
+        Enter a valid email address.
+      </p>
+    ) : null;
+
   if (!codeSent) {
     return (
       <form className={css.form} onSubmit={submit} noValidate>
@@ -170,11 +180,13 @@ export function BuyerSignIn({
             autoComplete="email"
             placeholder="you@example.com"
             value={email}
+            aria-invalid={error || emailHint ? true : undefined}
             onChange={(e) => setEmail(e.target.value)}
+            onBlur={() => setLeftEmail(true)}
           />
         </label>
-        {problem}
-        <button type="submit" className={css.button} disabled={busy || !/^\S+@\S+\.\S+$/.test(email.trim())}>
+        {problem ?? emailHint}
+        <button type="submit" className={css.button} disabled={busy || !emailOk}>
           {busy ? "One moment..." : "Send code"}
         </button>
         <p className={css.or}>or</p>
@@ -188,18 +200,23 @@ export function BuyerSignIn({
 
   return (
     <form className={css.form} onSubmit={submit} noValidate>
-      <p className={css.text} role="status">
-        {resent ? "We sent a new code to" : look === "chat" ? "We emailed a code to" : "We sent a code to"} {email}.
-      </p>
+      {look === "chat" ? (
+        <p className={css.text} role="status">
+          {resent ? "We sent a new code to" : "We emailed a code to"} {email}.
+        </p>
+      ) : (
+        <p className={css.text}>We sent a code to {email}.</p>
+      )}
       {look === "chat" ? change : null}
       <label className={css.field}>
         <span>Code from the email</span>
         <input
           inputMode="numeric"
           autoComplete="one-time-code"
-          placeholder="Enter the code"
+          placeholder={look === "chat" ? "Enter the code" : undefined}
           autoFocus
           value={code}
+          aria-invalid={error ? true : undefined}
           onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 10))}
         />
       </label>
@@ -213,6 +230,11 @@ export function BuyerSignIn({
           Send a new code
         </button>
       </div>
+      {look === "dashboard" ? (
+        <p className="pc-buy-ok" role="status">
+          {resent ? `We sent a new code to ${email}.` : ""}
+        </p>
+      ) : null}
     </form>
   );
 }

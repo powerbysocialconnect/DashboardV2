@@ -10,7 +10,6 @@ export default async function BuyingDetailsPage() {
   return (
     <>
       <h1>Details</h1>
-      <p className="pc-buy-lede">Manage your buyer account.</p>
       <DetailsForm name={buyer.name} email={buyer.email} emails={!data} />
     </>
   );

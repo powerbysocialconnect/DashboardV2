@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Check, ChevronRight, Clock, Flag, Send, Tag, X } from "lucide-react";
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { Check, ChevronDown, ChevronRight, Clock, Flag, Send, Tag, X } from "lucide-react";
 import type { ChatOffer, ChatView } from "@/lib/stalls/messaging";
 import { MESSAGE_MAX_CHARS, REPORT_REASONS, offerProblem, parseOfferPence } from "@/lib/stalls/messageRules";
 import { calculateSingleItemTotals, poundsToPence, stallPostageLabel } from "@/lib/stalls/pricing";
@@ -42,6 +42,107 @@ function dayLabel(iso: string) {
 const fullDay = (iso: string) =>
   new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" }).format(new Date(iso));
 
+/** The report reasons as a themed list instead of the browser's own menu. Keyboard: arrows, Home, End, Enter, Escape. */
+function ReasonMenu({ label, value, onChange }: { label: string; value: string; onChange: (next: string) => void }) {
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const button = useRef<HTMLButtonElement>(null);
+  const list = useRef<HTMLUListElement>(null);
+  const chosen = REPORT_REASONS.find(([key]) => key === value);
+
+  useEffect(() => {
+    if (open) list.current?.focus();
+  }, [open]);
+
+  function show() {
+    setActive(Math.max(0, REPORT_REASONS.findIndex(([key]) => key === value)));
+    setOpen(true);
+  }
+
+  function pick(index: number) {
+    onChange(REPORT_REASONS[index][0]);
+    setOpen(false);
+    button.current?.focus();
+  }
+
+  function onListKey(event: KeyboardEvent<HTMLUListElement>) {
+    const last = REPORT_REASONS.length - 1;
+    const moves: Record<string, number> = {
+      ArrowDown: Math.min(last, active + 1),
+      ArrowUp: Math.max(0, active - 1),
+      Home: 0,
+      End: last,
+    };
+    if (event.key in moves) {
+      event.preventDefault();
+      setActive(moves[event.key]);
+    } else if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      pick(active);
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      setOpen(false);
+      button.current?.focus();
+    } else if (event.key === "Tab") {
+      setOpen(false);
+    }
+  }
+
+  return (
+    <div className="pc-chat-field pc-buy-menu">
+      <span id={`${id}-label`}>{label}</span>
+      <button
+        ref={button}
+        type="button"
+        className="pc-buy-menu-button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-labelledby={`${id}-label ${id}-value`}
+        onClick={() => (open ? setOpen(false) : show())}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault();
+            show();
+          }
+        }}
+      >
+        <span id={`${id}-value`} className={chosen ? "" : "is-placeholder"}>
+          {chosen ? chosen[1] : "Choose a reason"}
+        </span>
+        <ChevronDown aria-hidden="true" />
+      </button>
+      {open ? (
+        <ul
+          ref={list}
+          role="listbox"
+          tabIndex={-1}
+          aria-labelledby={`${id}-label`}
+          aria-activedescendant={`${id}-${active}`}
+          onKeyDown={onListKey}
+          onBlur={() => setOpen(false)}
+        >
+          {REPORT_REASONS.map(([key, text], index) => (
+            <li
+              key={key}
+              id={`${id}-${index}`}
+              role="option"
+              aria-selected={key === value}
+              className={index === active ? "is-active" : undefined}
+              onMouseEnter={() => setActive(index)}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => pick(index)}
+            >
+              {text}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
 /** The amount box of an offer, with what the buyer would pay shown as they type. */
 export function OfferFields({
   value,
@@ -52,6 +153,7 @@ export function OfferFields({
   label = "Your offer",
   currency = "GBP",
   buyerProtection = true,
+  look = "chat",
 }: {
   value: string;
   onChange: (next: string) => void;
@@ -64,6 +166,8 @@ export function OfferFields({
   currency?: StallCurrency;
   /** Admin switch for this stall. false: no fee in the sum. */
   buyerProtection?: boolean;
+  /** "buying": the buyer account's line-by-line sum. */
+  look?: "chat" | "buying";
 }) {
   const pence = parseOfferPence(value);
   const postagePounds = pence ? postageFor(pence) : 0;
@@ -85,7 +189,30 @@ export function OfferFields({
         </span>
       </label>
       <p className="pc-chat-hint">Item price now {money(itemPence)}</p>
-      {totals && pence < itemPence ? (
+      {totals && pence < itemPence && look === "buying" ? (
+        <dl className="pc-chat-sum is-lines" aria-live="polite">
+          <div>
+            <dt>Offer</dt>
+            <dd>{money(totals.itemSubtotalPence)}</dd>
+          </div>
+          {buyerProtection ? (
+            <div>
+              <dt>Buyer Protection</dt>
+              <dd>{money(totals.buyerProtectionPence)}</dd>
+            </div>
+          ) : null}
+          {digital ? null : (
+            <div>
+              <dt>Postage</dt>
+              <dd>{totals.postagePence > 0 ? money(totals.postagePence) : "Free"}</dd>
+            </div>
+          )}
+          <div className="is-total">
+            <dt>Total</dt>
+            <dd>{money(totals.totalPence)}</dd>
+          </div>
+        </dl>
+      ) : totals && pence < itemPence ? (
         <div className="pc-chat-sum" aria-live="polite">
           <strong>{money(totals.itemSubtotalPence + totals.buyerProtectionPence)}</strong>
           <span>
@@ -322,15 +449,12 @@ function BuyingOfferCard({
 
   return (
     <article className="pc-chat-offer">
-      <h3>
-        <Tag aria-hidden="true" />
-        {offer.state === "pending" && !mine ? `New price from ${chat.stallName}` : OFFER_TITLES[offer.state]}
-      </h3>
+      <h3>{offer.state === "pending" && !mine ? `New price from ${chat.stallName}` : OFFER_TITLES[offer.state]}</h3>
       <div className="pc-buy-offer-price">
         <strong>{money(offer.amountPence)}</strong>
         {showTotal ? <span>{money(offer.allInPence + postage)} total</span> : null}
       </div>
-      {showTotal ? <p>{extras.join(" + ")}</p> : null}
+      <p>Item price{showTotal ? ` · ${extras.join(" + ")}` : ""}</p>
       {note ? <p>{note}</p> : null}
       {offer.canAnswer ? (
         <div className="pc-chat-offer-actions">
@@ -362,12 +486,15 @@ export function ChatThreadView({
   act,
   buyHref = null,
   look = "chat",
+  head = null,
 }: {
   chat: ChatView;
   role: "buyer" | "seller";
   act: ChatAct;
   /** "buying" is the buyer account. */
   look?: "chat" | "buying";
+  /** Buyer account only: the item and stall above the chat, with Make an offer beside them. */
+  head?: ReactNode;
   /** Where the buyer pays an accepted price. */
   buyHref?: string | null;
 }) {
@@ -464,6 +591,16 @@ export function ChatThreadView({
 
   return (
     <div className="pc-chat">
+      {look === "buying" ? (
+        <header className="pc-buy-chat-head">
+          {head}
+          {canMakeOffer ? (
+            <button type="button" className="pc-buy-btn pc-buy-chat-offer" onClick={() => open("offer")}>
+              Make an offer
+            </button>
+          ) : null}
+        </header>
+      ) : null}
       <div className="pc-chat-flow">
         <ol className="pc-chat-list" aria-label={`Chat with ${other}`}>
           {rows.map((row) =>
@@ -516,7 +653,7 @@ export function ChatThreadView({
           )}
         </ol>
 
-        {canMakeOffer && chat.offers.length === 0 ? (
+        {canMakeOffer && chat.offers.length === 0 && look !== "buying" ? (
           <div className="pc-chat-offer pc-chat-prompt-offer">
             <div className="pc-chat-offer-heading">
               <Tag aria-hidden="true" />
@@ -580,9 +717,15 @@ export function ChatThreadView({
             value={text}
             onChange={(event) => setText(event.target.value)}
           />
-          <button type="submit" className="pc-chat-icon is-primary" aria-label="Send message" disabled={busy || !text.trim()}>
-            <Send aria-hidden="true" />
-          </button>
+          {look === "buying" ? (
+            <button type="submit" className="pc-buy-btn is-primary pc-buy-send" disabled={busy || !text.trim()}>
+              Send
+            </button>
+          ) : (
+            <button type="submit" className="pc-chat-icon is-primary" aria-label="Send message" disabled={busy || !text.trim()}>
+              <Send aria-hidden="true" />
+            </button>
+          )}
         </form>
       </div>
 
@@ -601,6 +744,7 @@ export function ChatThreadView({
             label={sheet === "counter" ? "Your price" : "Your offer"}
             currency={chat.currency}
             buyerProtection={chat.buyerProtection !== false}
+            look={look}
           />
           {error ? (
             <p className="pc-chat-error" role="alert">
@@ -618,17 +762,21 @@ export function ChatThreadView({
 
       <ChatSheet open={sheet === "report"} title="Report this chat" onClose={() => setSheet(null)}>
         <form onSubmit={sendReport} noValidate>
-          <label className="pc-chat-field">
-            <span>What went wrong?</span>
-            <select value={reason} onChange={(event) => setReason(event.target.value)}>
-              <option value="">Choose a reason</option>
-              {REPORT_REASONS.map(([key, label]) => (
-                <option key={key} value={key}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
+          {look === "buying" ? (
+            <ReasonMenu label="What went wrong?" value={reason} onChange={setReason} />
+          ) : (
+            <label className="pc-chat-field">
+              <span>What went wrong?</span>
+              <select value={reason} onChange={(event) => setReason(event.target.value)}>
+                <option value="">Choose a reason</option>
+                {REPORT_REASONS.map(([key, label]) => (
+                  <option key={key} value={key}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <label className="pc-chat-field">
             <span>Anything else (optional)</span>
             <textarea rows={3} maxLength={MESSAGE_MAX_CHARS} value={details} onChange={(e) => setDetails(e.target.value)} />

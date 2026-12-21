@@ -21,13 +21,11 @@ export async function Inbox({ admin, userId, activeId }: { admin: SupabaseClient
   const threads = (data ?? []) as Thread[];
   if (threads.length === 0) {
     return (
-      <section className="pc-buy-card pc-buy-empty">
-        <span className="pc-buy-empty-icon">
-          <BuyIcon name="chat" size={22} />
-        </span>
+      <section className="pc-buy-msg-empty">
+        <BuyIcon name="chat" size={44} />
         <h2>No messages yet</h2>
         <p>When you message a seller, you’ll find the conversation here.</p>
-        <Link href="/buying" className="pc-buy-btn">
+        <Link href="/buying" className="pc-buy-btn is-primary">
           Go to orders
         </Link>
       </section>
@@ -55,7 +53,7 @@ export async function Inbox({ admin, userId, activeId }: { admin: SupabaseClient
   const items = new Map<string, ChatItem>(itemMaps.flatMap((map) => [...map]));
 
   return (
-    <ul className="pc-buy-card pc-buy-inbox">
+    <ul className="pc-buy-inbox">
       {threads.map((thread) => {
         const own = ((notes.data ?? []) as Note[]).filter((n) => n.stall_thread_id === thread.id);
         const unread = thread.id !== activeId && own.some((n) => n.sender_role === "seller" && !n.is_read);
@@ -71,25 +69,27 @@ export async function Inbox({ admin, userId, activeId }: { admin: SupabaseClient
             key={thread.id}
             className={`${unread ? "is-unread" : ""}${thread.id === activeId ? " is-open" : ""}`}
           >
-            <ItemPhoto src={thread.product_id ? items.get(thread.product_id)?.image : null} size={48} />
+            <ItemPhoto src={thread.product_id ? items.get(thread.product_id)?.image : null} size={58} />
             <div className="pc-buy-inbox-text">
-              <Link
-                href={`/buying/messages/${thread.id}`}
-                className="pc-buy-cover"
-                aria-current={thread.id === activeId ? "page" : undefined}
-              >
-                {stalls.get(thread.store_id)?.name || "Stall"}
-              </Link>
+              <div className="pc-buy-inbox-top">
+                <Link
+                  href={`/buying/messages/${thread.id}`}
+                  className="pc-buy-cover"
+                  aria-current={thread.id === activeId ? "page" : undefined}
+                >
+                  {stalls.get(thread.store_id)?.name || "Stall"}
+                </Link>
+                <ShortTime iso={thread.last_message_at} />
+              </div>
               {thread.item_title ? <strong>{thread.item_title}</strong> : null}
-              <span>{last}</span>
-            </div>
-            <div className="pc-buy-inbox-side">
-              <ShortTime iso={thread.last_message_at} />
-              {unread ? (
-                <span className="pc-buy-dot">
-                  <span className="pc-buy-sr">Unread</span>
-                </span>
-              ) : null}
+              <div className="pc-buy-inbox-last">
+                <span>{last}</span>
+                {unread ? (
+                  <span className="pc-buy-dot">
+                    <span className="pc-buy-sr">Unread</span>
+                  </span>
+                ) : null}
+              </div>
             </div>
           </li>
         );

@@ -2,7 +2,6 @@
 
 import { useState, type FormEvent } from "react";
 import { StallSheet } from "@/components/stalls/StallSheet";
-import { BuyIcon } from "@/components/stalls/buyer/BuyIcon";
 
 async function post(url: string, body?: unknown) {
   const res = await fetch(url, {
@@ -44,7 +43,7 @@ export function DetailsForm({ name: first, email, emails: on }: { name: string; 
   return (
     <div className="pc-buy-details">
       <form
-        className="pc-buy-card"
+        className="pc-buy-set"
         onSubmit={(event: FormEvent) => {
           event.preventDefault();
           void run("profile", "/api/stalls/buyer/details", { name, emails }, () => {
@@ -54,23 +53,23 @@ export function DetailsForm({ name: first, email, emails: on }: { name: string; 
         }}
       >
         <h2>Profile</h2>
-        <div className="pc-buy-pair">
-          <label className="pc-buy-field">
-            <span>Name</span>
-            <input autoComplete="name" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
-          </label>
-          <label className="pc-buy-field">
-            <span>Email</span>
-            <input type="email" value={email} readOnly />
-          </label>
+        <label className="pc-buy-field">
+          <span>Name</span>
+          <input autoComplete="name" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
+        </label>
+        <label className="pc-buy-field">
+          <span>Email</span>
+          <input type="email" value={email} readOnly />
+        </label>
+        <div className="pc-buy-set-act">
+          <button type="submit" className="pc-buy-btn is-primary" disabled={busy}>
+            Save changes
+          </button>
+          {say("profile")}
         </div>
-        {say("profile")}
-        <button type="submit" className="pc-buy-btn is-primary" disabled={busy}>
-          Save changes
-        </button>
       </form>
 
-      <section className="pc-buy-card">
+      <section className="pc-buy-set">
         <h2>Email notifications</h2>
         <div className="pc-buy-toggle">
           <span id="buy-new-messages">
@@ -93,16 +92,15 @@ export function DetailsForm({ name: first, email, emails: on }: { name: string; 
               void run("emails", "/api/stalls/buyer/details", { name: saved, emails: next }, () => setEmails(next));
             }}
           >
-            {emails ? <BuyIcon name="check" size={14} /> : null}
             <i />
           </button>
         </div>
         {say("emails")}
       </section>
 
-      <section className="pc-buy-card">
+      <section className="pc-buy-set">
         <h2>Account</h2>
-        <div className="pc-buy-row">
+        <div className="pc-buy-set-col">
           <button
             type="button"
             className="pc-buy-btn"
@@ -130,7 +128,7 @@ export function DetailsForm({ name: first, email, emails: on }: { name: string; 
 
       <StallSheet open={deleting} title="Delete account" onClose={() => setDeleting(false)}>
         <form
-          className="pc-buy-stack"
+          className="pc-buy-delete"
           onSubmit={(event: FormEvent) => {
             event.preventDefault();
             void run("delete", "/api/stalls/buyer/delete", { confirm }, leave);
@@ -142,12 +140,12 @@ export function DetailsForm({ name: first, email, emails: on }: { name: string; 
             <input autoComplete="off" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
           </label>
           {say("delete")}
-          <div className="pc-buy-row">
-            <button type="button" className="pc-buy-btn" onClick={() => setDeleting(false)}>
-              Cancel
-            </button>
+          <div className="pc-buy-delete-act">
             <button type="submit" className="pc-buy-btn is-danger" disabled={busy || confirm !== "DELETE"}>
               Delete my account
+            </button>
+            <button type="button" className="pc-buy-btn" onClick={() => setDeleting(false)}>
+              Cancel
             </button>
           </div>
         </form>

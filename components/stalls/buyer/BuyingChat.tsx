@@ -18,16 +18,19 @@ export function BuyingChat({ threadId, token }: { threadId: string; token: strin
 
   if (!chat) {
     return (
-      <section className="pc-buy-card pc-buy-chat is-waiting">
+      <section className="pc-buy-chat is-waiting">
         {error ? (
           <div role="alert">
-            <p>{error}</p>
+            <p className="pc-buy-chat-state">Could not load this chat</p>
+            <p className="pc-buy-hint">{error}</p>
             <button type="button" className="pc-buy-btn" onClick={() => void load()}>
               Try again
             </button>
           </div>
         ) : (
-          <p role="status">Loading your chat...</p>
+          <p className="pc-buy-chat-state" role="status">
+            Loading your chat...
+          </p>
         )}
       </section>
     );
@@ -38,20 +41,22 @@ export function BuyingChat({ threadId, token }: { threadId: string; token: strin
   const title = chat.item?.title || chat.itemTitle;
 
   return (
-    <section className="pc-buy-card pc-buy-chat" aria-label={`Chat with ${chat.stallName}`}>
-      <header className="pc-buy-chat-head">
-        <ItemPhoto src={chat.item?.image} size={46} />
-        <div>
-          <a href={base}>{chat.stallName}</a>
-          {title ? itemHref ? <a href={itemHref}>{title}</a> : <span>{title}</span> : null}
-        </div>
-      </header>
+    <section className="pc-buy-chat" aria-label={`Chat with ${chat.stallName}`}>
       <ChatThreadView
         chat={chat}
         role="buyer"
         look="buying"
         act={act}
         buyHref={itemHref && !chat.item?.sold ? `${itemHref}?offer=${encodeURIComponent(token)}` : null}
+        head={
+          <>
+            <ItemPhoto src={chat.item?.image} size={56} />
+            <div>
+              <a href={base}>{chat.stallName}</a>
+              {title ? itemHref ? <a href={itemHref}>{title}</a> : <span>{title}</span> : null}
+            </div>
+          </>
+        }
       />
     </section>
   );

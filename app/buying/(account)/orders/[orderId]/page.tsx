@@ -4,7 +4,6 @@ import { BuyerIssues } from "@/components/issues/BuyerIssues";
 import { ItemPhoto } from "@/components/stalls/buyer/BuyIcon";
 import { formatStallMoney, type StallCurrency } from "@/lib/stalls/currencies";
 import BuyerStallOrderClient from "@/app/stall-order/[orderId]/BuyerStallOrderClient";
-import { BuyIcon } from "@/components/stalls/buyer/BuyIcon";
 import { isUuid } from "@/lib/products/handle";
 import { requireBuyer } from "@/lib/stalls/buyer";
 
@@ -53,10 +52,7 @@ export default async function BuyingOrderPage({ params }: { params: Promise<{ or
   // The order actions and downloads check the signed-in buyer on the server, so no token is needed.
   return (
     <>
-      <Link href="/buying" className="pc-buy-back">
-        <BuyIcon name="left" size={16} />
-        Orders
-      </Link>
+      <BackToOrders />
       <BuyerStallOrderClient
         embedded
         address={addressLines(data.address as Address | null)}
@@ -68,7 +64,8 @@ export default async function BuyingOrderPage({ params }: { params: Promise<{ or
 
 type StoreOrderRow = {
   id: string;
-  products: Array<{ name?: string; quantity?: number; price?: number; image?: string | null; image_url?: string | null }> | null;
+  address: unknown;
+  products: Array<{ name?: string; quantity?: number; price?: number; variant_label?: string; image?: string | null; image_url?: string | null }> | null;
   currency: string | null;
   total: number | string | null;
   subtotal: number | string | null;
@@ -94,40 +91,46 @@ function StoreOrder({ order, storeName }: { order: StoreOrderRow; storeName: str
         : order.fulfillment_status === "shipped"
           ? "Posted"
           : "Paid";
+  const tone = state === "Delivered" ? "is-delivered" : state === "Posted" ? "is-posted" : "";
+  const address = addressLines(order.address as Address | null);
   return (
     <>
-      <Link href="/buying" className="pc-buy-back">
-        <BuyIcon name="left" size={16} />
-        Orders
-      </Link>
+      <BackToOrders />
       <h1>Order {order.id.slice(0, 8).toUpperCase()}</h1>
-      <div className="pc-buy-order">
-        <div>
-          <section className="pc-buy-card pc-buy-order-items">
-            {(order.products ?? []).map((it, i) => (
-              <div key={i}>
-                <ItemPhoto src={it.image_url ?? it.image} size={84} />
-                <div>
-                  <h2>{it.name || "Item"}</h2>
-                  <p>{[storeName, Number(it.quantity) > 1 ? `Quantity ${it.quantity}` : ""].filter(Boolean).join(" · ")}</p>
-                  <span className="pc-buy-status">{state}</span>
-                </div>
-              </div>
-            ))}
-          </section>
-          {order.tracking_number ? (
-            <section className="pc-buy-card">
+      <div className="pc-buy-band pc-buy-od-band">
+        <strong className={`pc-buy-status ${tone}`}>{state}</strong>
+        <span>{new Date(order.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</span>
+      </div>
+      <div className="pc-buy-od">
+        {order.tracking_number ? (
+          <div className="pc-buy-od-top">
+            <section className="pc-buy-sec">
               <h2>Delivery</h2>
               <p className="pc-buy-text">
-                {order.shipping_carrier || "Tracked delivery"}, tracking number {order.tracking_number}
+                {order.shipping_carrier || "Tracked delivery"} · Tracking number {order.tracking_number}
               </p>
             </section>
-          ) : null}
-          <BuyerIssues orderId={order.id} kind="store" />
-        </div>
-        <div>
-          <section className="pc-buy-card">
-            <h2>Price breakdown</h2>
+          </div>
+        ) : null}
+        <section className="pc-buy-sec pc-buy-od-items">
+          <h2>Items</h2>
+          <ul>
+            {(order.products ?? []).map((it, i) => (
+              <li key={i}>
+                <ItemPhoto src={it.image_url ?? it.image} />
+                <div>
+                  <h3>{it.name || "Item"}</h3>
+                  <p>{[it.variant_label, `Qty ${Number(it.quantity) || 1}`].filter(Boolean).join(" · ")}</p>
+                  <p className="pc-buy-od-seller">{storeName} · store</p>
+                </div>
+                <strong>{money((Number(it.price) || 0) * (Number(it.quantity) || 1))}</strong>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <div className="pc-buy-od-side">
+          <section className="pc-buy-sec">
+            <h2>Order total</h2>
             <dl className="pc-buy-price">
               {order.subtotal != null ? (
                 <div>
@@ -145,7 +148,7 @@ function StoreOrder({ order, storeName }: { order: StoreOrderRow; storeName: str
                   <dd>-{money(order.discount_amount)}</dd>
                 </div>
               ) : null}
-              <div>
+              <div className="is-total">
                 <dt>Total</dt>
                 <dd>{money(order.total)}</dd>
               </div>
@@ -157,8 +160,30 @@ function StoreOrder({ order, storeName }: { order: StoreOrderRow; storeName: str
               ) : null}
             </dl>
           </section>
+          {address.length > 0 ? (
+            <section className="pc-buy-sec">
+              <h2>Delivery address</h2>
+              <address>
+                {address.map((line, i) => (
+                  <span key={i}>{line}</span>
+                ))}
+              </address>
+            </section>
+          ) : null}
+        </div>
+        <div className="pc-buy-od-issues">
+          <BuyerIssues orderId={order.id} kind="store" />
         </div>
       </div>
     </>
+  );
+}
+
+function BackToOrders() {
+  return (
+    <Link href="/buying" className="pc-buy-back">
+      <span aria-hidden="true">‹</span>
+      Orders
+    </Link>
   );
 }

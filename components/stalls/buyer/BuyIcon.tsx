@@ -39,14 +39,26 @@ export function GoogleIcon() {
   );
 }
 
-/** An item photo, or a plain tile when there is none. */
-export function ItemPhoto({ src, digital = false, size }: { src?: string | null; digital?: boolean; size: number }) {
-  return src ? (
+/** An item photo, or a plain tile when there is none. Without a size, the page's own styles set it. */
+export function ItemPhoto({ src, digital = false, size }: { src?: string | null; digital?: boolean; size?: number }) {
+  const style = size ? { width: size, height: size } : undefined;
+  return src && !digital ? (
     // eslint-disable-next-line @next/next/no-img-element
-    <img className="pc-buy-photo" src={src} alt="" width={size} height={size} style={{ width: size, height: size }} />
+    <img className="pc-buy-photo" src={src} alt="" width={size} height={size} style={style} />
   ) : (
-    <span className="pc-buy-photo is-tile" style={{ width: size, height: size }}>
-      <BuyIcon name={digital ? "download" : "box"} size={Math.round(size * 0.46)} />
+    <span className="pc-buy-photo is-tile" style={style}>
+      {digital ? <FileIcon /> : <BuyIcon name="box" size={30} />}
     </span>
+  );
+}
+
+function FileIcon() {
+  return (
+    <svg width="30" height="30" viewBox="0 0 256 256" aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="m213.66 82.34l-56-56A8 8 0 0 0 152 24H56a16 16 0 0 0-16 16v176a16 16 0 0 0 16 16h144a16 16 0 0 0 16-16V88a8 8 0 0 0-2.34-5.66M160 51.31L188.69 80H160ZM200 216H56V40h88v48a8 8 0 0 0 8 8h48zm-42.34-61.66a8 8 0 0 1 0 11.32l-24 24a8 8 0 0 1-11.32 0l-24-24a8 8 0 0 1 11.32-11.32L120 164.69V120a8 8 0 0 1 16 0v44.69l10.34-10.35a8 8 0 0 1 11.32 0"
+      />
+    </svg>
   );
 }

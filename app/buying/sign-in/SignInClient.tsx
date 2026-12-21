@@ -37,7 +37,7 @@ export function SignInClient({ next, handoff }: { next: string; handoff: Handoff
 
   return (
     <BuyerPlainFrame>
-      <section className="pc-buy-card pc-buy-sign-in">
+      <section className="pc-buy-sign-in">
         <h1>{step === "code" ? "Check your email" : "Sign in"}</h1>
         {step === "email" ? <p className="pc-buy-text">See your orders and messages from every stall.</p> : null}
         {error ? (

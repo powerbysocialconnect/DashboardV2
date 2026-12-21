@@ -185,9 +185,12 @@ async function loadStallBrandAndOwner(
   return { brand, ownerEmail, stallOrigin };
 }
 
-function isRetryableSendError(error: string | undefined): boolean {
-  if (!error) return false;
-  return /\b(429|5\d\d|timeout|timed out|network|econnreset|enotfound|fetch failed)\b/i.test(error);
+function isRetryableSendResult(result: ResendSendResult): boolean {
+  if (result.ok) return false;
+  if (typeof result.retryable === "boolean") return result.retryable;
+  if (typeof result.status === "number") return result.status === 429 || result.status >= 500;
+  if (!result.error) return false;
+  return /\b(timeout|timed out|abort|network|econnreset|enotfound|fetch failed)\b/i.test(result.error);
 }
 
 async function deliver(
@@ -210,10 +213,10 @@ async function deliver(
         idempotencyKey: opts.idempotencyKey,
       });
     } catch (err) {
-      lastResult = { ok: false, error: err instanceof Error ? err.message : "Network error" };
+      lastResult = { ok: false, error: err instanceof Error ? err.message : "Network error", retryable: true };
     }
     if (lastResult.ok) return lastResult;
-    if (attempt < delays.length && isRetryableSendError(lastResult.error)) {
+    if (attempt < delays.length && isRetryableSendResult(lastResult)) {
       const waitMs = delays[attempt];
       if (waitMs > 0) await new Promise((resolve) => setTimeout(resolve, waitMs));
       continue;

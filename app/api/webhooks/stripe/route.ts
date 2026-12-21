@@ -831,8 +831,9 @@ async function handleChargeRefunded(
     if (await revokeStallThemePurchase(supabase, stallIntent)) return;
     if (await revokeStallSetupServiceByPaymentIntent(supabase, stallIntent, "refunded")) return;
   }
-  // Must-Fix 3: Ensure stall orders transition payout_status to 'refunded'.
-  await handleStallChargeRefunded(supabase, charge);
+  // Must-Fix 3: Ensure stall orders transition payout_status to 'refunded', and never fall through
+  // to the general store sendOrderRefundedEmail path.
+  if (await handleStallChargeRefunded(supabase, charge, { stripeAccount: event.account })) return;
   const resolved = await resolveStoreFromStripeEvent(supabase, event);
 
   if (!resolved) {

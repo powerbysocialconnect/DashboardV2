@@ -19,6 +19,7 @@ import { stripe } from "@/lib/stripe";
 import { aggregateCheckoutQuantities, computeStallReleaseAt, refundStallOrder, unreversedAmount } from "./money";
 import { markOfferUsed, releaseReservedOffer } from "./offers";
 import { redeemStallDiscountSlot, releaseStallDiscountSlot } from "./discounts";
+import { isIssueRefund } from "@/lib/issues/refund";
 import { sendStallDisputeEmail } from "./emailTriggers";
 import {
   sendStallNewOrderEmails,
@@ -472,7 +473,11 @@ export async function handleStallCheckoutExpired(
 export async function handleStallChargeRefunded(
   supabase: SupabaseClient,
   charge: Stripe.Charge,
-  options?: { emailDeps?: StallOrderEmailDeps }
+  options?: {
+    emailDeps?: StallOrderEmailDeps;
+    stripeAccount?: string | null;
+    checkIsIssueRefund?: (charge: Stripe.Charge, stripeAccount?: string | null) => Promise<boolean>;
+  }
 ): Promise<boolean> {
   const paymentIntentId =
     typeof charge.payment_intent === "string"
@@ -511,15 +516,27 @@ export async function handleStallChargeRefunded(
       })
       .eq("id", order.id);
 
-    await sendStallOrderRefundedEmail(
-      supabase,
-      {
-        orderId: order.id,
-        refundAmount: refundedMajor,
-        refundId: charge.refunds?.data?.[0]?.id ?? null,
-      },
-      options?.emailDeps
-    );
+    // A full refund made through a buyer's refund request already sent sendIssueEmail(..., "refunded").
+    let fromIssueRefund = false;
+    if (Number(order.issue_refunded_minor || 0) > 0) {
+      try {
+        fromIssueRefund = await (options?.checkIsIssueRefund ?? isIssueRefund)(charge, options?.stripeAccount);
+      } catch (err) {
+        console.warn("[stall-webhook] isIssueRefund check failed for order", order.id, err instanceof Error ? err.message : "unknown");
+      }
+    }
+
+    if (!fromIssueRefund) {
+      await sendStallOrderRefundedEmail(
+        supabase,
+        {
+          orderId: order.id,
+          refundAmount: refundedMajor,
+          refundId: charge.refunds?.data?.[0]?.id ?? null,
+        },
+        options?.emailDeps
+      );
+    }
   } else if (amountRefundedMinor > 0 && amountRefundedMinor <= Number(order.issue_refunded_minor || 0)) {
     // Our own part refund from a refund request: that code already took it off the payout and records it.
     return true;

@@ -2,6 +2,10 @@ export interface ResendSendResult {
   ok: boolean;
   id?: string;
   error?: string;
+  /** HTTP status code when Resend returned a non-2xx response. */
+  status?: number;
+  /** True for transient failures (network errors, timeouts, 429, 5xx). */
+  retryable?: boolean;
 }
 
 export async function sendResendEmail(opts: {
@@ -61,7 +65,12 @@ export async function sendResendEmail(opts: {
         subject: opts.subject,
         error: errorMsg,
       });
-      return { ok: false, error: errorMsg };
+      return {
+        ok: false,
+        error: errorMsg,
+        status: response.status,
+        retryable: response.status === 429 || response.status >= 500,
+      };
     }
 
     return { ok: true, id: parsed?.id };
@@ -71,6 +80,6 @@ export async function sendResendEmail(opts: {
       subject: opts.subject,
       error: errorMsg,
     });
-    return { ok: false, error: errorMsg };
+    return { ok: false, error: errorMsg, retryable: true };
   }
 }

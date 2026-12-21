@@ -18,6 +18,7 @@ import {
   sendStallOrderShippedEmail,
   type StallEmailSender,
 } from "../lib/stalls/orderEmails";
+import { sendResendEmail } from "../lib/email/resend";
 
 type SentMail = Parameters<StallEmailSender>[0];
 
@@ -350,7 +351,7 @@ test("sendStallOrderShippedEmail retries transient 503 with the same idempotency
     retryDelaysMs: [0, 0],
     sendEmail: async (mail: SentMail) => {
       attempts.push(mail.idempotencyKey);
-      if (attempts.length === 1) return { ok: false, error: "Resend 503 unavailable" };
+      if (attempts.length === 1) return { ok: false, error: "Temporary outage", status: 503, retryable: true };
       return { ok: true, id: "msg-retry-ok" };
     },
   });
@@ -358,4 +359,58 @@ test("sendStallOrderShippedEmail retries transient 503 with the same idempotency
   assert.equal(ok, true);
   assert.equal(attempts.length, 2);
   assert.equal(attempts[0], attempts[1]);
+});
+
+test("real sendResendEmail retries 429 without a number in message and does not retry 422", async () => {
+  const origFetch = globalThis.fetch;
+  const origKey = process.env.RESEND_API_KEY;
+  process.env.RESEND_API_KEY = "re_test_dummy_key";
+
+  try {
+    // 429 whose JSON message contains NO digits -> must retry with same Idempotency-Key.
+    const keys429: string[] = [];
+    globalThis.fetch = (async (_url: unknown, init?: RequestInit) => {
+      const headers = new Headers(init?.headers);
+      keys429.push(headers.get("Idempotency-Key") || "");
+      if (keys429.length === 1) {
+        return new Response(JSON.stringify({ message: "Too many requests" }), { status: 429 });
+      }
+      return new Response(JSON.stringify({ id: "msg-after-429" }), { status: 200 });
+    }) as typeof fetch;
+
+    const admin = makeFakeAdmin({
+      orders: samplePaidOrder,
+      stores: sampleStore,
+      profiles: { email: "owner@example.com" },
+    });
+    const ok429 = await sendStallOrderShippedEmail(admin, samplePaidOrder.id, {
+      getBuyerToken: async () => "tok_429",
+      getStallOrigin: async () => "https://lafamous.pixeocommerce.com",
+      retryDelaysMs: [0, 0],
+      sendEmail: sendResendEmail,
+    });
+    assert.equal(ok429, true);
+    assert.equal(keys429.length, 2);
+    assert.equal(keys429[0], keys429[1]);
+
+    // 422 validation error -> must NOT retry.
+    let calls422 = 0;
+    globalThis.fetch = (async () => {
+      calls422 += 1;
+      return new Response(JSON.stringify({ message: "Invalid recipient address" }), { status: 422 });
+    }) as typeof fetch;
+
+    const ok422 = await sendStallOrderShippedEmail(admin, samplePaidOrder.id, {
+      getBuyerToken: async () => "tok_422",
+      getStallOrigin: async () => "https://lafamous.pixeocommerce.com",
+      retryDelaysMs: [0, 0],
+      sendEmail: sendResendEmail,
+    });
+    assert.equal(ok422, false);
+    assert.equal(calls422, 1);
+  } finally {
+    globalThis.fetch = origFetch;
+    if (origKey === undefined) delete process.env.RESEND_API_KEY;
+    else process.env.RESEND_API_KEY = origKey;
+  }
 });

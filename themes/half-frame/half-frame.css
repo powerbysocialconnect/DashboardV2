@@ -771,7 +771,7 @@
 
 /* ─── Focus Visible ─────────────────────────────────────────────────────────── */
 
-.pc-stall-root[data-stall-theme="half-frame"] :is(a, button, input, select):focus-visible {
+.pc-stall-root[data-stall-theme="half-frame"] :is(a, button):focus-visible {
   outline: 2px solid var(--hf-brown);
   outline-offset: 2px;
 }

@@ -779,7 +779,7 @@
 
 /* ─── Focus Visible ─────────────────────────────────────────────────────────── */
 
-.pc-stall-root[data-stall-theme="still-kiln"] :is(a, button, input, select):focus-visible {
+.pc-stall-root[data-stall-theme="still-kiln"] :is(a, button):focus-visible {
   outline: 2px solid var(--sk-forest);
   outline-offset: 2px;
 }

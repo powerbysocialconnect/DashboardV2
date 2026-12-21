@@ -255,7 +255,7 @@
 [data-pc-theme="groundwork"] .pf .form select{color:var(--pc-muted)}
 [data-pc-theme="groundwork"] .pf .sel{position:relative;display:block}[data-pc-theme="groundwork"] .pf .sel .ic{position:absolute;right:15px;top:19px;pointer-events:none}
 [data-pc-theme="groundwork"] .pf .form .pill{margin-top:7px}
-[data-pc-theme="groundwork"] .pf .form input:focus,[data-pc-theme="groundwork"] .pf .form select:focus,[data-pc-theme="groundwork"] .pf .form textarea:focus{outline:2px solid var(--label);outline-offset:1px}
+[data-pc-theme="groundwork"] .pf .form input:focus,[data-pc-theme="groundwork"] .pf .form select:focus,[data-pc-theme="groundwork"] .pf .form textarea:focus{border-color:var(--pc-text)}
 
 [data-pc-theme="groundwork"] .pf .work-more{display:none}
 

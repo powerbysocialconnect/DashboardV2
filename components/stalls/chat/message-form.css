@@ -87,7 +87,7 @@
   opacity: 1;
 }
 
-.pc-msg :is(button, a, input, textarea):focus-visible {
+.pc-msg :is(button, a):focus-visible {
   outline: 2px solid var(--stall-accent, currentColor);
   outline-offset: 2px;
 }

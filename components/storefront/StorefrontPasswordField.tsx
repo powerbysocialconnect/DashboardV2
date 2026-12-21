@@ -19,13 +19,14 @@ export default function StorefrontPasswordField({ invalid, label = "Store passwo
           name="password"
           type={visible ? "text" : "password"}
           autoComplete="current-password"
+          data-gate-field
           autoCapitalize="none"
           spellCheck={false}
           autoFocus
           required
           aria-invalid={invalid}
           aria-describedby={invalid ? "storefront-password-error" : undefined}
-          className="h-12 w-full rounded-lg border border-[var(--gate-input-border)] bg-[var(--gate-paper)] pl-3 pr-20 text-base focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gate-ink)] aria-[invalid=true]:border-[var(--gate-error)]"
+          className="h-12 w-full rounded-lg border border-[var(--gate-input-border)] bg-[var(--gate-paper)] pl-3 pr-20 text-base focus:outline-none focus-visible:outline-none focus:border-[var(--gate-ink)] focus:shadow-[inset_0_0_0_1px_var(--gate-ink)] aria-[invalid=true]:border-[var(--gate-error)]"
         />
         {enhanced && (
           <button

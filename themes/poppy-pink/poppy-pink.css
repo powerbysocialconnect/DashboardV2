@@ -561,7 +561,7 @@
 }
 
 /* Visible keyboard focus ring separate from hover */
-.pc-stall-root[data-stall-theme="poppy-pink"] :is(a, button, input, select):focus-visible {
+.pc-stall-root[data-stall-theme="poppy-pink"] :is(a, button):focus-visible {
   outline: 2px solid var(--pp-accent);
   outline-offset: 2px;
 }

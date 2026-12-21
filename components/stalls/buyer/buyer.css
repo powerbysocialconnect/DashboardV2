@@ -80,7 +80,7 @@
   cursor: pointer;
 }
 
-.pc-buy :is(a, button, input, textarea, select):focus-visible {
+.pc-buy :is(a, button):focus-visible {
   outline: 2px solid var(--buy-accent);
   outline-offset: 2px;
 }

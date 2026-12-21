@@ -10,7 +10,7 @@ import { DEMO_STALL_NOTE, useStall } from "@/components/themes/stall-kit/StallCo
 import { StallContactSheet } from "@/components/themes/stall-kit/StallContactSheet";
 import { StallEmbed } from "@/components/themes/stall-kit/StallEmbed";
 import { StallSaleBadge } from "@/components/themes/stall-kit/StallParts";
-import type { SectionRecord } from "@/components/themes/stall-kit/StallHome";
+import { StallHeroTitle, type SectionRecord } from "@/components/themes/stall-kit/StallHome";
 import {
   LFB_SAMPLE_COLLECTIONS,
   LFB_SAMPLE_LOOKS,
@@ -72,7 +72,7 @@ interface CardView {
 }
 
 export function LaFamousHome({ items, categories, sec, itemHref, sampleHref, cartHref }: LaFamousHomeProps) {
-  const { stall, name, postage, isSample, isPreview, isDemo, homeHref } = useStall();
+  const { stall, name, look, postage, isSample, isPreview, isDemo, homeHref } = useStall();
   const currency = normalizeStallCurrency(stall?.currency);
   const [wishlist, setWishlist] = useState<Set<string>>(() => new Set());
   const [quickItem, setQuickItem] = useState<LfbQuickShopItem | null>(null);
@@ -361,7 +361,12 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref, car
             </picture>
             <div className="lfb-hero-in">
               {heroEyebrow ? <p className="lfb-hero-e">{heroEyebrow}</p> : null}
-              <h1>{heroTitle}</h1>
+              <StallHeroTitle
+                as="h1"
+                heroSelector=".lfb-hero"
+                text={heroTitle}
+                fitKey={`${look.headingFont}|${JSON.stringify(look.vars)}`}
+              />
               {heroSubtitle ? <p className="lfb-hero-s">{heroSubtitle}</p> : null}
               <a
                 href={str(profSec.heroCtaLink) || "#lfb-arrivals"}

@@ -76,6 +76,17 @@ function sampleItemToStall(id?: string | null): { item: StallItemData; soldOutSi
   };
 }
 
+export function buildLaFamousSampleHref(opts: {
+  id: string;
+  isPreview: boolean;
+  homeHref: string;
+  previewHref: (view: string, id?: string) => string;
+}): string {
+  if (opts.isPreview) return opts.previewHref("product", opts.id);
+  const base = opts.homeHref || "/";
+  return `${base}${base.includes("?") ? "&" : "?"}sample=${encodeURIComponent(opts.id)}`;
+}
+
 function LaFamousInner({ look, props }: { look: StallLook; props: ThemeLayoutProps }) {
   const pathname = usePathname();
   const search = useSearchParams();
@@ -131,13 +142,21 @@ function LaFamousInner({ look, props }: { look: StallLook; props: ThemeLayoutPro
     return `/theme-preview/${LA_FAMOUS_PRESET.code}${query ? `?${query}` : ""}`;
   };
 
+  const homeBase = buildLink("/");
   const itemHref = (item: StallItemData) =>
     isPreview ? previewHref("product", item.id) : buildLink(productPath({ id: item.id, handle: item.handle }));
-  const sampleHref = (id: string) => previewHref("product", id);
+  const sampleHref = (id: string) =>
+    buildLaFamousSampleHref({
+      id,
+      isPreview,
+      homeHref: homeBase,
+      previewHref,
+    });
 
   const [cartMessaging, setCartMessaging] = useState(false);
 
   const view = isPreview ? search?.get("pf") || search?.get("page") || "" : "";
+  const sampleSlug = !isPreview && isLiveEmpty ? search?.get("sample")?.trim() || "" : "";
   const isShopRoute = Boolean(pathname?.match(/\/shop\/?$/i));
   const showShopPage = view === "shop" || (!isPreview && isShopRoute);
   const isCartRoute = Boolean(pathname?.match(/\/cart\/?$/i));
@@ -228,8 +247,8 @@ function LaFamousInner({ look, props }: { look: StallLook; props: ThemeLayoutPro
         );
         break;
     }
-  } else if (view === "product") {
-    const picked = sampleItemToStall(search?.get("item"));
+  } else if (view === "product" || sampleSlug) {
+    const picked = sampleItemToStall(view === "product" ? search?.get("item") : sampleSlug);
     const similar = LFB_SAMPLE_PRODUCTS.filter((p) => p.id !== picked.item.id)
       .slice(0, 3)
       .map((p) => ({
@@ -250,6 +269,7 @@ function LaFamousInner({ look, props }: { look: StallLook; props: ThemeLayoutPro
         itemHref={itemHref}
         cartHref={cartHref}
         isNew={Boolean(LFB_SAMPLE_PRODUCTS.find((p) => p.id === picked.item.id)?.isNew)}
+        isSampleView={!isPreview && isLiveEmpty}
       />
     );
   } else if (liveProduct) {

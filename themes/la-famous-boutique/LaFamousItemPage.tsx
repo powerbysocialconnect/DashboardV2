@@ -44,6 +44,7 @@ export interface LaFamousItemPageProps {
   itemHref: (item: StallItemData) => string;
   cartHref: string;
   isNew?: boolean;
+  isSampleView?: boolean;
   acceptedOffer?: StallAcceptedOffer | null;
   reviews?: StallItemReview[];
 }
@@ -57,6 +58,7 @@ export function LaFamousItemPage({
   sec,
   cartHref,
   isNew = false,
+  isSampleView = false,
   acceptedOffer = null,
   reviews,
 }: LaFamousItemPageProps) {
@@ -108,6 +110,7 @@ export function LaFamousItemPage({
   }
 
   const sold = hasVariants ? choice.view.sold : item.stock <= 0;
+  const buyDisabled = sold || isSampleView;
   const heldOffer = hasVariants ? choice.view.offer : acceptedOffer;
   const effectivePricePounds = hasVariants
     ? choice.view.pricePounds
@@ -128,7 +131,7 @@ export function LaFamousItemPage({
   const makeOfferLabel = str(catSec.makeOfferLabel) || "Make an offer";
 
   function addToBag() {
-    if (sold) return;
+    if (buyDisabled) return;
     if (hasVariants) {
       if (choice.prompt) {
         revealChoicesError(choice.prompt);
@@ -384,8 +387,12 @@ export function LaFamousItemPage({
             )}
 
             <div className="lfb-buy-a">
-              <button type="button" className="lfb-btn" disabled={sold} onClick={addToBag}>
-                {sold ? (hasVariants ? choice.view.stockLabel.toUpperCase() : "SOLD") : "ADD TO BAG"}
+              <button type="button" className="lfb-btn" disabled={buyDisabled} onClick={addToBag}>
+                {isSampleView
+                  ? "SAMPLE ITEM"
+                  : sold
+                    ? (hasVariants ? choice.view.stockLabel.toUpperCase() : "SOLD")
+                    : "ADD TO BAG"}
               </button>
               <button
                 type="button"
@@ -397,7 +404,12 @@ export function LaFamousItemPage({
                 <LfbIcon name={wished ? "heart-full" : "heart"} />
               </button>
             </div>
-            {(hasVariants ? choice.contactItem.acceptOffers : item.acceptOffers) && !sold && !heldOffer ? (
+            {isSampleView ? (
+              <p className="lfb-item-note" role="status">
+                Sample item — buying is not available on this stall yet.
+              </p>
+            ) : null}
+            {!isSampleView && (hasVariants ? choice.contactItem.acceptOffers : item.acceptOffers) && !sold && !heldOffer ? (
               <button
                 type="button"
                 className="lfb-btn lfb-btn-line lfb-offer-btn"
@@ -470,7 +482,7 @@ export function LaFamousItemPage({
           </div>
         </div>
 
-        <LaFamousItemReviews productId={item.id} initialReviews={reviews} />
+        {!isSampleView ? <LaFamousItemReviews productId={item.id} initialReviews={reviews} /> : null}
 
         {similarItems.length > 0 ? (
           <section
@@ -508,8 +520,12 @@ export function LaFamousItemPage({
       </main>
 
       <div className="lfb-pin">
-        <button type="button" className="lfb-btn" disabled={sold} onClick={addToBag}>
-          {sold ? (hasVariants ? choice.view.stockLabel.toUpperCase() : "SOLD") : `ADD TO BAG · ${hasVariants && choice.view.from ? `From ${priceLabel}` : priceLabel}`}
+        <button type="button" className="lfb-btn" disabled={buyDisabled} onClick={addToBag}>
+          {isSampleView
+            ? "SAMPLE ITEM"
+            : sold
+              ? (hasVariants ? choice.view.stockLabel.toUpperCase() : "SOLD")
+              : `ADD TO BAG · ${hasVariants && choice.view.from ? `From ${priceLabel}` : priceLabel}`}
         </button>
         <button
           type="button"

@@ -62,12 +62,22 @@ const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayout
  * After layout this shrinks the title until its longest line fits inside its
  * text box and the banner, in every theme, at every width.
  */
-function StallHeroTitle({ text, fitKey }: { text: string; fitKey: string }) {
+export function StallHeroTitle({
+  text,
+  fitKey,
+  as = "strong",
+  heroSelector = ".pc-stall-hero",
+}: {
+  text: string;
+  fitKey: string;
+  as?: "strong" | "h1";
+  heroSelector?: string;
+}) {
   const ref = useRef<HTMLElement>(null);
   useIsoLayoutEffect(() => {
     const el = ref.current;
     const box = el?.parentElement;
-    const hero = el?.closest(".pc-stall-hero") as HTMLElement | null;
+    const hero = el?.closest(heroSelector) as HTMLElement | null;
     if (!el || !box || !hero) return;
     const fit = () => {
       el.style.fontSize = "";
@@ -114,8 +124,9 @@ function StallHeroTitle({ text, fitKey }: { text: string; fitKey: string }) {
       observer?.disconnect();
     };
     // fitKey: a new font or title size from the editor (theme, look) fits again without a resize.
-  }, [text, fitKey]);
-  return <strong ref={ref}>{text}</strong>;
+  }, [text, fitKey, heroSelector]);
+  const Tag = as;
+  return <Tag ref={ref as React.RefObject<never>}>{text}</Tag>;
 }
 
 export interface StallHomeProps {

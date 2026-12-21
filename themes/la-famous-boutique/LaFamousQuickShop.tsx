@@ -36,7 +36,8 @@ function QuickShopVariantBody({
   stallItem: StallItemData;
   onClose: () => void;
 }) {
-  const { stall, cart } = useStall();
+  const { stall, cart, isLiveEmpty } = useStall();
+  const isLiveSample = isLiveEmpty && !item?.stallItem;
   const currency = normalizeStallCurrency(stall?.currency);
   const choice = useStallVariant(stallItem);
   const [error, setError] = useState("");
@@ -103,7 +104,8 @@ export function LaFamousQuickShop({
   sizeGuideText?: string;
   onClose: () => void;
 }) {
-  const { stall, cart } = useStall();
+  const { stall, cart, isLiveEmpty } = useStall();
+  const isLiveSample = isLiveEmpty && !item?.stallItem;
   const currency = normalizeStallCurrency(stall?.currency);
   const [size, setSize] = useState("");
   const [error, setError] = useState("");
@@ -132,7 +134,7 @@ export function LaFamousQuickShop({
   );
 
   function handleAdd() {
-    if (!item) return;
+    if (!item || isLiveSample) return;
     if (item.sizes.length > 0 && !size) {
       setError(`Pick a ${sizeHeading.toLowerCase()} first.`);
       return;
@@ -216,9 +218,14 @@ export function LaFamousQuickShop({
                 </>
               ) : null}
 
-              <button type="button" className="lfb-btn lfb-qs-add" onClick={handleAdd}>
-                ADD TO BAG
+              <button type="button" className="lfb-btn lfb-qs-add" disabled={isLiveSample} onClick={handleAdd}>
+                {isLiveSample ? "SAMPLE ITEM" : "ADD TO BAG"}
               </button>
+              {isLiveSample ? (
+                <p className="lfb-item-note" role="status">
+                  Sample item — buying is not available on this stall yet.
+                </p>
+              ) : null}
               <p className="lfb-qs-more">
                 <a href={item.href}>View full product details</a>
               </p>

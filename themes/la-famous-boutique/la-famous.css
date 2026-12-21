@@ -625,56 +625,54 @@
 
 .lfb-hero {
   position: relative;
-  background: var(--lfb-ink);
-  color: #ffffff;
+  background: #dcdddf;
+  color: var(--lfb-ink);
+  overflow: hidden;
 }
 
 .lfb-hero img {
+  width: 100%;
   height: auto;
-  aspect-ratio: 390 / 528;
-  max-height: 660px;
-}
-
-.lfb-hero::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: rgb(14 14 14 / 0.23);
+  aspect-ratio: 900 / 1200;
+  object-fit: cover;
+  object-position: 50% 0;
 }
 
 .lfb-hero-in {
-  position: absolute;
+  position: relative;
   z-index: 1;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  padding: 0 24px 54px;
+  padding: 6px 24px 24px;
+  margin-top: -158px;
+  text-align: center;
 }
 
 .lfb-hero-e {
+  color: var(--lfb-ink);
   font: 700 10px/14px var(--lfb-sans);
-  letter-spacing: 2.1px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
 }
 
 .lfb-root .lfb-hero h1 {
-  margin: 4px 0 0 -2px;
-  color: #ffffff;
-  font: 400 53px/58px var(--lfb-serif);
+  margin: 4px 0 0;
+  color: var(--lfb-ink);
+  font: 400 40px/42px var(--lfb-serif);
 }
 
 .lfb-hero-s {
-  margin-top: 8px;
+  margin-top: 6px;
+  color: var(--lfb-text2);
   font: 400 13px/18px var(--lfb-sans);
 }
 
 .lfb-hero .lfb-hero-c {
-  margin-top: 24px;
+  margin-top: 16px;
 }
 
 .lfb-hero-note {
   margin-top: 10px;
   font: 400 12px/16px var(--lfb-sans);
-  color: #ffffff;
+  color: var(--lfb-text2);
 }
 
 .lfb-item-note {
@@ -2380,41 +2378,45 @@
   }
 
   .lfb-hero img {
-    aspect-ratio: 1440 / 565;
-    min-height: 500px;
-    max-height: 760px;
-  }
-
-  .lfb-hero::after {
-    display: none;
+    aspect-ratio: 2400 / 880;
+    min-height: 0;
+    max-height: 620px;
+    object-fit: cover;
+    object-position: left center;
   }
 
   .lfb-hero-in {
-    max-width: var(--lfb-max);
-    margin: 0 auto;
-    padding: 0 88px 185px;
+    position: absolute;
+    left: 52%;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    margin-top: 0;
+    padding: 0 64px 0 24px;
+    max-width: 680px;
+    text-align: left;
   }
 
   .lfb-hero-e {
-    font-size: 12px;
-    line-height: 16px;
-    letter-spacing: 3px;
+    font-size: 11px;
+    line-height: 15px;
+    letter-spacing: 2.6px;
   }
 
   .lfb-root .lfb-hero h1 {
-    margin: 8px 0 0 -7px;
-    font-size: 104px;
-    line-height: 112px;
+    margin: 8px 0 0;
+    font-size: clamp(54px, 6.2vw, 92px);
+    line-height: 1.02;
   }
 
   .lfb-hero-s {
     margin-top: 12px;
-    font-size: 17px;
-    line-height: 24px;
+    font-size: 16px;
+    line-height: 22px;
   }
 
   .lfb-hero .lfb-hero-c {
-    margin-top: 32px;
+    margin-top: 24px;
   }
 
   .lfb-strip > div {

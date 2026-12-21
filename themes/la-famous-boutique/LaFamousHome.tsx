@@ -192,8 +192,12 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref, car
       }));
   };
 
-  const heroDesktop = str(profSec.bannerImage) || `${BASE}/img/homepage/hero-desktop.jpg`;
-  const heroPhone = str(profSec.heroPhoneImage) || `${BASE}/img/homepage/hero-mobile.jpg`;
+  const heroDesktop = str(profSec.bannerImage) || `${BASE}/img/hero/hero-desktop.jpg`;
+  const heroPhone = str(profSec.heroPhoneImage) || `${BASE}/img/hero/hero-phone.jpg`;
+  const heroEyebrow = str(profSec.heroEyebrow) || (isSample ? "NEW IN THIS WEEK" : "");
+  const heroTitle = str(profSec.heroTitle) || (isSample ? "Night out ready" : name);
+  const heroSubtitle = str(profSec.heroSubtitle) || (isSample ? "Bodycon minis, co-ords and going-out looks." : "");
+  const heroCta = str(profSec.heroCta) || (isSample ? "Shop new in" : "Shop collection");
   const promoDesktop = str(promoSec.image) || `${BASE}/img/promo-banner/make-an-entrance-1440.webp`;
   const promoPhone = str(promoSec.phoneImage) || `${BASE}/img/promo-banner/make-an-entrance-390.webp`;
   const instaUrl = str(looksSec.instagramUrl);
@@ -286,15 +290,15 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref, car
               <img src={heroPhone} alt={str(profSec.heroAlt) || name} />
             </picture>
             <div className="lfb-hero-in">
-              <p className="lfb-hero-e">{str(profSec.heroEyebrow) || "THE EVENING COLLECTION"}</p>
-              <h1>{str(profSec.heroTitle) || "After hours"}</h1>
-              <p className="lfb-hero-s">{str(profSec.heroSubtitle) || "Satin, draping and late-night plans."}</p>
+              {heroEyebrow ? <p className="lfb-hero-e">{heroEyebrow}</p> : null}
+              <h1>{heroTitle}</h1>
+              {heroSubtitle ? <p className="lfb-hero-s">{heroSubtitle}</p> : null}
               <a
                 href={str(profSec.heroCtaLink) || "#lfb-arrivals"}
-                className="lfb-btn lfb-btn-line lfb-btn-arrow lfb-hero-c"
+                className="lfb-btn lfb-btn-arrow lfb-hero-c"
               >
                 <LfbIcon name="arrow-right" />
-                <span>{str(profSec.heroCta) || "Shop the Evening Edit"}</span>
+                <span>{heroCta}</span>
               </a>
               {demoNotice ? <p className="lfb-hero-note" role="status">{demoNotice}</p> : null}
             </div>

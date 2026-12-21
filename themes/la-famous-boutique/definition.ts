@@ -256,10 +256,10 @@ export const LA_FAMOUS_PRESET: StallThemePresetOptions = {
   ],
   sample: {
     stallName: "La Famous Boutique",
-    heroTitle: "After hours",
-    heroSubtitle: "Satin, draping and late-night plans.",
-    bannerImage: `${BASE}/img/homepage/hero-desktop.jpg`,
-    bannerFocus: "center",
+    heroTitle: "Night out ready",
+    heroSubtitle: "Bodycon minis, co-ords and going-out looks.",
+    bannerImage: `${BASE}/img/hero/hero-desktop.jpg`,
+    bannerFocus: "left",
     avatarImage: `${BASE}/logo/lafamous-editorial-serif-light.svg`,
     location: "London, UK",
     bio: "Dresses, sets and evening looks.",
@@ -376,11 +376,11 @@ const profileSec = laFamousTheme.editableSections?.find((s) => s.id === "profile
 if (profileSec) {
   profileSec.label = "Hero & strip";
   profileSec.fields.push(
-    { key: "heroPhoneImage", label: "Hero phone image (390)", type: "image", defaultValue: `${BASE}/img/homepage/hero-mobile.jpg` },
-    { key: "heroAlt", label: "Hero image description", type: "text", defaultValue: "Model in an off-the-shoulder burgundy dress beside a stone arch", isSample: true },
-    { key: "heroEyebrow", label: "Hero eyebrow", type: "text", defaultValue: "THE EVENING COLLECTION", isSample: true },
-    { key: "heroCta", label: "Hero button label", type: "text", defaultValue: "Shop the Evening Edit", isSample: true },
-    { key: "heroCtaLink", label: "Hero button link", type: "url", defaultValue: "/#lfb-arrivals" },
+    { key: "heroPhoneImage", label: "Hero phone image (390)", type: "image", defaultValue: `${BASE}/img/hero/hero-phone.jpg` },
+    { key: "heroAlt", label: "Hero image description", type: "text", defaultValue: "Three models wearing a black cut-out mini dress, black co-ord set, and pink ribbed mini dress", isSample: true },
+    { key: "heroEyebrow", label: "Hero eyebrow", type: "text", defaultValue: "NEW IN THIS WEEK", isSample: true },
+    { key: "heroCta", label: "Hero button label", type: "text", defaultValue: "Shop new in", isSample: true },
+    { key: "heroCtaLink", label: "Hero button link", type: "url", defaultValue: "#lfb-arrivals" },
     { key: "stripEnabled", label: "Show strip under hero", type: "boolean", defaultValue: true },
     { key: "stripText", label: "Strip text", type: "text", defaultValue: "DRESS FOR THE OCCASION", isSample: true },
     { key: "stripCta", label: "Strip link label", type: "text", defaultValue: "EXPLORE DRESSES", isSample: true },

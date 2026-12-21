@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { useStall } from "@/components/themes/stall-kit/StallContext";
+import { StallReportSheet } from "@/components/themes/stall-kit/StallReportSheet";
 import { SAMPLE_SOCIAL_SVGS } from "@/components/themes/stall-kit/sampleSocials";
 import type { StallCategoryNode } from "@/lib/stalls/categories";
 import { LA_FAMOUS_PRESET } from "./definition";
@@ -33,6 +34,7 @@ export interface LfbHeaderProps {
   promoAlt: string;
   searchHits: (query: string) => LfbSearchHit[];
   homeHref: string;
+  cartHref: string;
   stallName: string;
   onMessageSeller?: () => void;
   messageLabel?: string;
@@ -56,9 +58,10 @@ export function LaFamousHeader({
   promoAlt,
   searchHits,
   homeHref,
+  cartHref,
   stallName,
   onMessageSeller,
-  messageLabel = "Message seller",
+  messageLabel = "Message us",
 }: LfbHeaderProps) {
   const { cart, isPreview, isSample, stall } = useStall();
   const [openMegaId, setOpenMegaId] = useState<string | null>(null);
@@ -216,15 +219,14 @@ export function LaFamousHeader({
                 <span className="lfb-hd-msg-lbl">{messageLabel}</span>
               </button>
             ) : null}
-            <button
-              type="button"
+            <a
+              href={cartHref}
               className="lfb-ib"
-              aria-label={`Open bag (${bagCount} ${bagCount === 1 ? "item" : "items"})`}
-              onClick={() => cart.setOpen(true)}
+              aria-label={`View bag (${bagCount} ${bagCount === 1 ? "item" : "items"})`}
             >
               <LfbIcon name="bag" />
               {bagCount > 0 ? <span className="lfb-badge">{bagCount}</span> : null}
-            </button>
+            </a>
           </div>
         </div>
       </div>
@@ -524,11 +526,17 @@ function LaFamousSocials({
 export function LaFamousFooter({
   logoDark,
   stallName,
+  reportLabel,
+  productId,
 }: {
   logoDark: string;
   stallName: string;
+  reportLabel?: string;
+  productId?: string;
 }) {
-  const { isPreview, isSample, stall } = useStall();
+  const { isPreview, hideBranding, reportLabel: ctxReportLabel } = useStall();
+  const [reportOpen, setReportOpen] = useState(false);
+  const label = reportLabel || ctxReportLabel || "Report stall";
   return (
     <footer
       className="lfb-ft"
@@ -539,10 +547,35 @@ export function LaFamousFooter({
         <a href="#top" className="lfb-logo lfb-ft-logo" aria-label={stallName}>
           <img src={logoDark} alt={stallName} />
         </a>
-        <div className="lfb-ft-legal">
-          <p>&copy; {new Date().getFullYear()} {stallName}</p>
+        <div className="lfb-ft-legal lfb-ft-bottom">
+          <p>
+            &copy; {new Date().getFullYear()} {stallName}
+            <button
+              type="button"
+              className="lfb-ft-report"
+              onClick={() => setReportOpen(true)}
+            >
+              {label}
+            </button>
+          </p>
+          {!hideBranding ? (
+            <a
+              href="https://www.pixeocommerce.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="lfb-ft-brand"
+            >
+              Made with <strong>PixeoCommerce</strong>
+            </a>
+          ) : null}
         </div>
       </div>
+      <StallReportSheet
+        open={reportOpen}
+        onClose={() => setReportOpen(false)}
+        productId={productId}
+        title={label}
+      />
     </footer>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { isLiveEmptyStall, showsExampleContent } from "@/components/themes/stall-kit/liveEmpty";
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { ThemeFrame, useStoreLink, useStorefront, type ThemeLayoutProps } from "@/components/themes/shared/ThemeFrame";
 import { getThemeByCode } from "@/lib/themes/registry";
@@ -16,12 +16,14 @@ import { resolveStallLook, stallSectionBackground, STALL_MAIN_COLOUR_KEYS, type 
 import type { PublicStallInfo } from "@/lib/stalls/publicStall";
 import { type StallCartItem } from "@/components/themes/stall-kit/StallCartDrawer";
 import { StallProvider, useStallCart, useStallPostageChoice, type StallContextValue } from "@/components/themes/stall-kit/StallContext";
+import { StallContactSheet } from "@/components/themes/stall-kit/StallContactSheet";
 import type { SectionRecord } from "@/components/themes/stall-kit/StallHome";
 import "@/components/themes/stall-kit/stall.css";
 import { LA_FAMOUS_PRESET, LFB_SAMPLE_PRODUCTS } from "./definition";
-import { LaFamousBagDrawer } from "./LaFamousBagDrawer";
+import { LaFamousCartPage } from "./LaFamousCartPage";
 import { LaFamousHome } from "./LaFamousHome";
 import { LaFamousItemPage } from "./LaFamousItemPage";
+import { LfbIcon } from "./icons";
 import "./la-famous.css";
 
 const NO_SECTION: SectionRecord = {};
@@ -56,7 +58,7 @@ function sampleItemToStall(id?: string | null): { item: StallItemData; soldOutSi
       postageService: "UK Standard",
       stock: 10,
       oneOfOne: false,
-      acceptOffers: false,
+      acceptOffers: true,
       digital: false,
       pinned: true,
       sizes: found.sizes,
@@ -129,13 +131,18 @@ function LaFamousInner({ look, props }: { look: StallLook; props: ThemeLayoutPro
     isPreview ? previewHref("product", item.id) : buildLink(productPath({ id: item.id, handle: item.handle }));
   const sampleHref = (id: string) => previewHref("product", id);
 
+  const [cartMessaging, setCartMessaging] = useState(false);
+
   const view = isPreview ? search?.get("pf") || search?.get("page") || "" : "";
+  const isCartRoute = Boolean(pathname?.match(/\/cart\/?$/i));
   const cartView = view === "cart" || view === "cart-empty";
+  const showCartPage = cartView || (!isPreview && isCartRoute);
+  const cartHref = isPreview ? previewHref("cart") : buildLink("/cart");
   const startItems = useMemo(
     () => (isPreview && view !== "cart-empty" ? sampleCartItems() : []),
     [isPreview, view]
   );
-  const cart = useStallCart(isPreview ? null : `pixeo-stall-cart-${subdomain}`, startItems, cartView);
+  const cart = useStallCart(isPreview ? null : `pixeo-stall-cart-${subdomain}`, startItems, false);
   const postageChoice = useStallPostageChoice(isPreview ? null : `pixeo-stall-postage-${subdomain}`);
 
   const context: StallContextValue = {
@@ -150,8 +157,8 @@ function LaFamousInner({ look, props }: { look: StallLook; props: ThemeLayoutPro
     isSample,
     isLiveEmpty,
     isDemo: false,
-    hideBranding: true,
-    reportLabel: "Report stall",
+    hideBranding: sec("footer").hideBranding === true && (stall ? stall.canHideBranding : true),
+    reportLabel: str(sec("footer").reportLabel) || "Report stall",
     lookbook: false,
     postage: {
       services: stall ? stall.shipping?.services ?? [] : LA_FAMOUS_PRESET.sample.shippingServices ?? [],
@@ -179,7 +186,21 @@ function LaFamousInner({ look, props }: { look: StallLook; props: ThemeLayoutPro
   }, [isPreview, productSlug, items]);
 
   let page: React.ReactNode;
-  if (view === "product" || cartView) {
+  if (showCartPage) {
+    const cartSectionType = "lfb_cart_page" as const;
+    switch (cartSectionType) {
+      case "lfb_cart_page":
+        page = (
+          <LaFamousCartPage
+            categories={categoryTree}
+            sec={sec}
+            cartHref={cartHref}
+            onMessageSeller={() => setCartMessaging(true)}
+          />
+        );
+        break;
+    }
+  } else if (view === "product") {
     const picked = sampleItemToStall(search?.get("item"));
     const similar = LFB_SAMPLE_PRODUCTS.filter((p) => p.id !== picked.item.id)
       .slice(0, 3)
@@ -199,9 +220,13 @@ function LaFamousInner({ look, props }: { look: StallLook; props: ThemeLayoutPro
         categories={categoryTree}
         sec={sec}
         itemHref={itemHref}
+        cartHref={cartHref}
       />
     );
   } else if (liveProduct) {
+    const childProps = React.isValidElement(props.children)
+      ? (props.children.props as { acceptedOffer?: { pricePence: number; expiresAt: string; token: string } | null })
+      : null;
     const similar = items
       .filter((i) => i.id !== liveProduct.id)
       .slice(0, 3)
@@ -219,6 +244,8 @@ function LaFamousInner({ look, props }: { look: StallLook; props: ThemeLayoutPro
         categories={categoryTree}
         sec={sec}
         itemHref={itemHref}
+        cartHref={cartHref}
+        acceptedOffer={childProps?.acceptedOffer ?? null}
       />
     );
   } else if (props.children) {
@@ -231,6 +258,7 @@ function LaFamousInner({ look, props }: { look: StallLook; props: ThemeLayoutPro
         sec={sec}
         itemHref={itemHref}
         sampleHref={sampleHref}
+        cartHref={cartHref}
       />
     );
   }
@@ -252,7 +280,25 @@ function LaFamousInner({ look, props }: { look: StallLook; props: ThemeLayoutPro
     <StallProvider value={context}>
       <div className="pc-stall-root lfb-root" data-stall-theme="la-famous-boutique" style={extraVars} {...look.attrs}>
         {page}
-        <LaFamousBagDrawer />
+        {!showCartPage && cart.open ? (
+          <div className="lfb-added-toast" role="status" aria-live="polite">
+            <span>Added to bag</span>
+            <a href={cartHref} className="lfb-added-view">
+              View bag
+            </a>
+            <button
+              type="button"
+              className="lfb-added-x"
+              aria-label="Dismiss"
+              onClick={() => cart.setOpen(false)}
+            >
+              <LfbIcon name="close-x" />
+            </button>
+          </div>
+        ) : null}
+        {showCartPage ? (
+          <StallContactSheet mode={cartMessaging ? "message" : null} onClose={() => setCartMessaging(false)} />
+        ) : null}
       </div>
     </StallProvider>
   );

@@ -1134,6 +1134,345 @@
   border: 1px solid var(--lfb-line);
 }
 
+/* ---------- dedicated /cart page (MY BAG) ---------- */
+.lfb-cart-page {
+  padding: 28px 16px 64px;
+}
+
+.lfb-cart-in {
+  max-width: var(--lfb-max);
+  margin: 0 auto;
+}
+
+.lfb-cart-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--lfb-line);
+}
+
+.lfb-cart-head h1 {
+  font: 400 26px/32px var(--lfb-serif);
+  letter-spacing: 0.4px;
+}
+
+.lfb-cart-head h1 small {
+  margin-left: 8px;
+  font: 400 13px/18px var(--lfb-sans);
+  color: var(--lfb-text2);
+}
+
+.lfb-cart-empty {
+  max-width: 480px;
+  margin: 48px auto;
+  text-align: center;
+}
+
+.lfb-cart-empty h2 {
+  margin-top: 16px;
+  font: 400 22px/28px var(--lfb-serif);
+}
+
+.lfb-cart-empty .lfb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-width: 220px;
+  margin-top: 20px;
+}
+
+.lfb-cart-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 32px;
+  margin-top: 24px;
+}
+
+.lfb-cart-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.lfb-cart-lines .lfb-ln-b h2 {
+  font: 400 20px/26px var(--lfb-serif);
+  padding-right: 0;
+}
+
+.lfb-cart-lines .lfb-ln-p {
+  position: static;
+  margin-top: 8px;
+  font: 600 14px/18px var(--lfb-sans);
+}
+
+@media (min-width: 600px) {
+  .lfb-cart-lines .lfb-ln-b h2 {
+    padding-right: 76px;
+  }
+
+  .lfb-cart-lines .lfb-ln-p {
+    position: absolute;
+    top: 0;
+    right: 0;
+    margin-top: 0;
+  }
+}
+
+.lfb-cart-sum {
+  padding: 20px;
+  background: var(--lfb-surface);
+  border: 1px solid var(--lfb-line);
+}
+
+.lfb-cart-sum h2 {
+  margin-bottom: 16px;
+  font: 700 14px/20px var(--lfb-sans);
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+}
+
+.lfb-ship-opts {
+  margin: 0 0 18px;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lfb-ship-opts legend {
+  margin-bottom: 6px;
+  font: 700 11px/16px var(--lfb-sans);
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--lfb-text2);
+}
+
+.lfb-ship-opt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--lfb-page);
+  border: 1px solid var(--lfb-line);
+  cursor: pointer;
+}
+
+.lfb-ship-opt.is-on {
+  border-color: var(--lfb-ink);
+}
+
+.lfb-ship-opt input[type="radio"] {
+  accent-color: var(--lfb-ink);
+  margin: 0;
+}
+
+.lfb-ship-opt-t {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.lfb-ship-opt-t strong {
+  font: 600 12px/16px var(--lfb-sans);
+}
+
+.lfb-ship-opt-t small {
+  font: 400 11px/14px var(--lfb-sans);
+  color: var(--lfb-text2);
+}
+
+.lfb-ship-opt-p {
+  font: 600 12px/16px var(--lfb-sans);
+  white-space: nowrap;
+}
+
+@media (min-width: 900px) {
+  .lfb-cart-page {
+    padding: 40px 40px 80px;
+  }
+
+  .lfb-cart-grid {
+    grid-template-columns: minmax(0, 1.85fr) minmax(320px, 1fr);
+    gap: 48px;
+    align-items: start;
+  }
+
+  .lfb-cart-sum {
+    position: sticky;
+    top: 24px;
+  }
+}
+
+/* ---------- added-to-bag toast ---------- */
+.lfb-added-toast {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  background: var(--lfb-ink);
+  color: #ffffff;
+  border-radius: 0;
+  font: 600 12px/16px var(--lfb-sans);
+  letter-spacing: 0.4px;
+}
+
+.lfb-added-view {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+
+.lfb-added-x {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  color: #ffffff;
+}
+
+.lfb-added-x .lfb-i {
+  width: 14px;
+  height: 14px;
+}
+
+/* ---------- parity: offer, sale, flags, share/QR, footer report/branding ---------- */
+.lfb-offer-held {
+  display: block;
+  margin-bottom: 6px;
+  padding: 6px 10px;
+  background: var(--lfb-surface);
+  border: 1px solid var(--lfb-line);
+  font: 600 12px/16px var(--lfb-sans);
+  color: var(--lfb-ink);
+}
+
+.lfb-was-p {
+  margin-left: 8px;
+  color: var(--lfb-text2);
+  font-weight: 400;
+}
+
+.lfb-item-flags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: 8px;
+  font: 700 10px/14px var(--lfb-sans);
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--lfb-text2);
+}
+
+.lfb-root .lfb-offer-btn {
+  width: 100%;
+  margin-top: 10px;
+  border-color: var(--lfb-ink);
+  color: var(--lfb-ink);
+}
+
+.lfb-root .lfb-offer-btn:focus-visible {
+  outline: 0;
+  box-shadow: none;
+}
+
+.lfb-card-tag {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 2;
+  padding: 3px 8px;
+  background: var(--lfb-ink);
+  color: #ffffff;
+  font: 700 10px/14px var(--lfb-sans);
+  letter-spacing: 0.6px;
+  border-radius: 0;
+}
+
+.lfb-share-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 24px;
+  padding: 24px;
+  background: var(--lfb-surface);
+  border: 1px solid var(--lfb-line);
+}
+
+.lfb-share-qr {
+  flex: none;
+  background: #ffffff;
+  padding: 8px;
+  border: 1px solid var(--lfb-line);
+}
+
+.lfb-share-copy h2 {
+  font: 400 20px/26px var(--lfb-serif);
+}
+
+.lfb-share-copy p {
+  margin-top: 4px;
+  color: var(--lfb-text2);
+  font: 400 13px/18px var(--lfb-sans);
+}
+
+.lfb-share-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.lfb-share-btns .lfb-btn {
+  width: auto;
+  padding: 0 18px;
+  border-color: var(--lfb-ink);
+  color: var(--lfb-ink);
+}
+
+.lfb-ft-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.lfb-ft-bottom p {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.lfb-ft-report {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  color: inherit;
+  opacity: 0.85;
+}
+
+.lfb-ft-report:hover,
+.lfb-ft-brand:hover {
+  opacity: 1;
+}
+
+.lfb-ft-brand {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  color: inherit;
+}
+
 .lfb-sl {
   white-space: pre;
 }

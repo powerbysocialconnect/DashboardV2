@@ -7,6 +7,9 @@ import { normalizeStallCurrency } from "@/lib/stalls/currencies";
 import { formatStallMoney, poundsToPence } from "@/lib/stalls/pricing";
 import { DEMO_STALL_NOTE, useStall } from "@/components/themes/stall-kit/StallContext";
 import { StallContactSheet } from "@/components/themes/stall-kit/StallContactSheet";
+import { StallEmbed } from "@/components/themes/stall-kit/StallEmbed";
+import { StallSaleBadge } from "@/components/themes/stall-kit/StallParts";
+import { StallQRCode, downloadStallQR } from "@/components/themes/stall-kit/StallQRCode";
 import type { SectionRecord } from "@/components/themes/stall-kit/StallHome";
 import {
   LFB_SAMPLE_COLLECTIONS,
@@ -27,6 +30,7 @@ export interface LaFamousHomeProps {
   sec: (id: string) => SectionRecord;
   itemHref: (item: StallItemData) => string;
   sampleHref: (id: string) => string;
+  cartHref: string;
 }
 
 interface CardView {
@@ -35,15 +39,21 @@ interface CardView {
   category: string;
   categoryId?: string | null;
   pricePounds: number;
+  wasPounds?: number | null;
   postagePounds: number;
   image: string;
   colour: string;
   sizes: string[];
   soldOutSizes?: string[];
+  sold?: boolean;
+  oneOfOne?: boolean;
+  digital?: boolean;
+  sale?: StallItemData["sale"];
+  pinned?: boolean;
   href: string;
 }
 
-export function LaFamousHome({ items, categories, sec, itemHref, sampleHref }: LaFamousHomeProps) {
+export function LaFamousHome({ items, categories, sec, itemHref, sampleHref, cartHref }: LaFamousHomeProps) {
   const { stall, name, isSample, isPreview, isDemo, homeHref } = useStall();
   const currency = normalizeStallCurrency(stall?.currency);
   const [activeCategory, setActiveCategory] = useState(() => {
@@ -63,6 +73,10 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref }: L
   const hypeSec = sec("hype_row");
   const collSec = sec("collections_edit");
   const looksSec = sec("irl_looks");
+  const pinnedSec = sec("pinned_item");
+  const embedSec = sec("media_embed");
+  const shareSec = sec("share_stall");
+  const [copiedLink, setCopiedLink] = useState(false);
 
   const logoLight = str(hdrSec.logo) || `${BASE}/logo/lafamous-editorial-serif-light.svg`;
   const logoDark = str(hdrSec.logoDark) || `${BASE}/logo/lafamous-editorial-serif-dark.svg`;
@@ -88,11 +102,17 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref }: L
       category: it.category,
       categoryId: it.categoryId ?? null,
       pricePounds: it.pricePounds,
+      wasPounds: it.wasPounds,
       postagePounds: it.postagePounds,
       image: it.photos[0] ?? "",
       colour: it.colours[0] ?? "",
       sizes: it.sizes.length > 0 ? it.sizes : it.size ? [it.size] : [],
       soldOutSizes: it.stock <= 0 ? it.sizes : [],
+      sold: it.stock <= 0,
+      oneOfOne: it.oneOfOne,
+      digital: it.digital,
+      sale: it.sale,
+      pinned: it.pinned,
       href: itemHref(it),
     }));
   }, [isSample, items, itemHref, sampleHref]);
@@ -187,6 +207,13 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref }: L
           <a href={card.href}>
             <img src={card.image} alt={card.title} />
           </a>
+          {card.sold ? (
+            <span className="lfb-card-tag">SOLD</span>
+          ) : card.oneOfOne ? (
+            <span className="lfb-card-tag">1 OF 1</span>
+          ) : card.digital ? (
+            <span className="lfb-card-tag">DIGITAL</span>
+          ) : null}
           <button
             type="button"
             className="lfb-card-w"
@@ -196,18 +223,26 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref }: L
           >
             <LfbIcon name={wished ? "heart-full" : "heart"} />
           </button>
-          <button
-            type="button"
-            className="lfb-card-q"
-            onClick={() => setQuickItem(card)}
-          >
-            SELECT A SIZE
-          </button>
+          {!card.sold ? (
+            <button
+              type="button"
+              className="lfb-card-q"
+              onClick={() => setQuickItem(card)}
+            >
+              SELECT A SIZE
+            </button>
+          ) : null}
         </div>
         <a href={card.href} className="lfb-card-t">
           {card.title}
         </a>
-        <p className="lfb-card-p">{formatPrice(card.pricePounds)}</p>
+        <p className="lfb-card-p">
+          <StallSaleBadge sale={card.sale} />
+          <span>{formatPrice(card.pricePounds)}</span>
+          {card.wasPounds && card.wasPounds > card.pricePounds ? (
+            <s className="lfb-was-p">{formatPrice(card.wasPounds)}</s>
+          ) : null}
+        </p>
       </article>
     );
   };
@@ -232,8 +267,9 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref }: L
         promoAlt={str(hdrSec.promoAlt) || "Champagne satin dress on a rose backdrop"}
         searchHits={searchHits}
         homeHref={homeHref}
+        cartHref={cartHref}
         stallName={name}
-        messageLabel={str(profSec.messageButtonLabel) || "Message seller"}
+        messageLabel={str(hdrSec.messageLabel) || "Message us"}
         onMessageSeller={() => (isDemo ? setDemoNotice(DEMO_STALL_NOTE) : setMessaging(true))}
       />
 
@@ -462,6 +498,95 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref }: L
               );
           }
         })}
+
+        {/* Pinned items (Plus 3 / Pro 10 pins on live stalls) */}
+        {(() => {
+          const pinnedCards = allCards.filter((c) => c.pinned).slice(0, Math.max(1, stall?.maxPinned ?? 1));
+          if (pinnedSec.enabled === false || pinnedCards.length === 0) return null;
+          return (
+            <section
+              className="lfb-sec lfb-pinned"
+              data-pc-section="pinned_item"
+              data-editor-section={isPreview ? "pinned_item" : undefined}
+            >
+              <div className="lfb-sec-h">
+                <h2>{str(pinnedSec.kicker) || "Pinned"}</h2>
+              </div>
+              <div className="lfb-cards lfb-rail">
+                {pinnedCards.map(renderCard)}
+              </div>
+            </section>
+          );
+        })()}
+
+        {/* Embed section (when enabled with a URL) */}
+        {embedSec.enabled !== false && str(embedSec.embedUrl) ? (
+          <section
+            className="lfb-sec lfb-embed"
+            data-pc-section="media_embed"
+            data-editor-section={isPreview ? "media_embed" : undefined}
+          >
+            <StallEmbed
+              embedUrl={str(embedSec.embedUrl)}
+              accent="var(--lfb-ink)"
+              sample={
+                isSample
+                  ? {
+                      cover: str(embedSec.cover),
+                      label: str(embedSec.providerLabel),
+                      title: str(embedSec.title),
+                      artist: str(embedSec.artist),
+                    }
+                  : null
+              }
+            />
+          </section>
+        ) : null}
+
+        {/* Share stall section with QR code */}
+        {shareSec.enabled !== false ? (() => {
+          const shareLink = stall?.subdomain
+            ? `https://${stall.subdomain}.pixeocommerce.com`
+            : "https://lafamousboutique.pixeocommerce.com";
+          const shareTitle = (str(shareSec.heading) || "Share {name}").replace("{name}", name);
+          return (
+            <section
+              className="lfb-sec lfb-share"
+              data-pc-section="share_stall"
+              data-editor-section={isPreview ? "share_stall" : undefined}
+            >
+              <div className="lfb-share-box">
+                <div className="lfb-share-qr">
+                  <StallQRCode url={shareLink} alt={`QR code for ${name}`} />
+                </div>
+                <div className="lfb-share-copy">
+                  <h2>{shareTitle}</h2>
+                  <p>{str(shareSec.caption) || "Scan to open this stall."}</p>
+                  <div className="lfb-share-btns">
+                    <button
+                      type="button"
+                      className="lfb-btn lfb-btn-line"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(shareLink).catch(() => {});
+                        setCopiedLink(true);
+                        window.setTimeout(() => setCopiedLink(false), 2000);
+                      }}
+                    >
+                      {copiedLink ? "COPIED" : str(shareSec.copyLabel) || "COPY LINK"}
+                    </button>
+                    <button
+                      type="button"
+                      className="lfb-btn lfb-btn-line"
+                      onClick={() => downloadStallQR(shareLink, `${stall?.subdomain || "stall"}-qr.png`)}
+                    >
+                      {str(shareSec.downloadLabel) || "DOWNLOAD QR"}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </section>
+          );
+        })() : null}
       </main>
 
       <LaFamousFooter logoDark={logoDark} stallName={name} />

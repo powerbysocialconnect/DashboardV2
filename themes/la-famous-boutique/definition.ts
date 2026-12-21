@@ -367,7 +367,8 @@ if (headerSec) {
     { key: "promoHeading", label: "Menu promo heading", type: "text", defaultValue: "The Occasion Edit", isSample: true },
     { key: "promoLabel", label: "Menu promo link label", type: "text", defaultValue: "Shop Dresses", isSample: true },
     { key: "promoLink", label: "Menu promo link", type: "url", defaultValue: "/#lfb-arrivals" },
-    { key: "promoAlt", label: "Menu promo image description", type: "text", defaultValue: "Champagne satin dress on a rose backdrop", isSample: true }
+    { key: "promoAlt", label: "Menu promo image description", type: "text", defaultValue: "Champagne satin dress on a rose backdrop", isSample: true },
+    { key: "messageLabel", label: "Message button label", type: "text", defaultValue: "Message us" }
   );
 }
 
@@ -401,7 +402,8 @@ if (catalogSec) {
     { key: "linkLabel", label: "View all label", type: "text", defaultValue: "VIEW ALL" },
     { key: "linkUrl", label: "View all link", type: "url", defaultValue: "/#lfb-arrivals" },
     { key: "newTagLabel", label: "Product NEW tag label", type: "text", defaultValue: "NEW" },
-    { key: "sizeGuideText", label: "Size guide text (leave blank to hide link)", type: "text", defaultValue: "" }
+    { key: "sizeGuideText", label: "Size guide text (leave blank to hide link)", type: "text", defaultValue: "" },
+    { key: "makeOfferLabel", label: "Make an offer button label", type: "text", defaultValue: "Make an offer" }
   );
 }
 
@@ -496,6 +498,25 @@ if (laFamousTheme.editableSections) {
         { key: "look4Image", label: "Look 4 image", type: "image" as const, defaultValue: `${BASE}/img/shop-the-look/look-4.jpg` },
         { key: "look4Alt", label: "Look 4 description", type: "text" as const, defaultValue: "Beaded champagne mini dress on a balcony at night", isSample: true },
         { key: "look4ProductId", label: "Look 4 item ID", type: "text" as const, defaultValue: "gala", isSample: true },
+      ],
+    },
+    {
+      id: "cart_page",
+      type: "lfb_cart_page",
+      zone: "page" as const,
+      pages: ["cart" as const],
+      label: "Bag page (/cart)",
+      helpTip: { text: "Labels shown on the dedicated MY BAG page." },
+      supportsToggle: false,
+      defaultEnabled: true,
+      reorderable: false,
+      fields: [
+        { key: "heading", label: "Page heading", type: "text" as const, defaultValue: "MY BAG" },
+        { key: "emptyHeading", label: "Empty bag heading", type: "text" as const, defaultValue: "Your Bag Is Empty." },
+        { key: "emptyBody", label: "Empty bag message", type: "text" as const, defaultValue: "Explore the latest arrivals and find your next look." },
+        { key: "continueLabel", label: "Continue shopping label", type: "text" as const, defaultValue: "CONTINUE SHOPPING" },
+        { key: "summaryHeading", label: "Summary heading", type: "text" as const, defaultValue: "Order Summary" },
+        { key: "checkoutLabel", label: "Checkout button label", type: "text" as const, defaultValue: "PROCEED TO CHECKOUT" },
       ],
     },
   ];

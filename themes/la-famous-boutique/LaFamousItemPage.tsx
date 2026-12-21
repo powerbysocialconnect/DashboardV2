@@ -6,7 +6,8 @@ import type { StallCategoryNode } from "@/lib/stalls/categories";
 import { normalizeStallCurrency } from "@/lib/stalls/currencies";
 import { formatStallMoney, poundsToPence } from "@/lib/stalls/pricing";
 import { DEMO_STALL_NOTE, useStall } from "@/components/themes/stall-kit/StallContext";
-import { StallContactSheet } from "@/components/themes/stall-kit/StallContactSheet";
+import { StallContactSheet, type ContactMode } from "@/components/themes/stall-kit/StallContactSheet";
+import { StallSaleBadge } from "@/components/themes/stall-kit/StallParts";
 import type { SectionRecord } from "@/components/themes/stall-kit/StallHome";
 import { LFB_SAMPLE_PRODUCTS } from "./definition";
 import { LaFamousFooter, LaFamousHeader } from "./LaFamousChrome";
@@ -29,6 +30,8 @@ export interface LaFamousItemPageProps {
   categories: StallCategoryNode[];
   sec: (id: string) => SectionRecord;
   itemHref: (item: StallItemData) => string;
+  cartHref: string;
+  acceptedOffer?: { pricePence: number; expiresAt: string; token: string } | null;
 }
 
 export function LaFamousItemPage({
@@ -38,6 +41,8 @@ export function LaFamousItemPage({
   similarItems,
   categories,
   sec,
+  cartHref,
+  acceptedOffer = null,
 }: LaFamousItemPageProps) {
   const { stall, name, cart, homeHref, isPreview, isDemo } = useStall();
   const currency = normalizeStallCurrency(stall?.currency);
@@ -45,7 +50,6 @@ export function LaFamousItemPage({
 
   const annSec = sec("announcement_bar");
   const hdrSec = sec("header");
-  const profSec = sec("profile");
   const catSec = sec("catalog");
 
   const photos = item.photos.length > 0 ? item.photos : [`${BASE}/img/product-page/sienna-front.jpg`];
@@ -56,16 +60,21 @@ export function LaFamousItemPage({
   const [wished, setWished] = useState(false);
   const [sizeError, setSizeError] = useState("");
   const [openAcc, setOpenAcc] = useState<"details" | "delivery" | "care" | null>("details");
-  const [messaging, setMessaging] = useState(false);
+  const [contactMode, setContactMode] = useState<ContactMode | null>(null);
   const [demoNotice, setDemoNotice] = useState("");
   const soldOut = new Set(soldOutSizes);
 
-  const priceLabel = formatStallMoney(poundsToPence(item.pricePounds), currency);
+  const sold = item.stock <= 0;
+  const effectivePricePounds = acceptedOffer ? acceptedOffer.pricePence / 100 : item.pricePounds;
+  const wasPounds = acceptedOffer ? item.pricePounds : item.wasPounds;
+  const priceLabel = formatStallMoney(poundsToPence(effectivePricePounds), currency);
   const logoLight = str(hdrSec.logo) || `${BASE}/logo/lafamous-editorial-serif-light.svg`;
   const logoDark = str(hdrSec.logoDark) || `${BASE}/logo/lafamous-editorial-serif-dark.svg`;
   const sizeGuideText = str(catSec.sizeGuideText);
+  const makeOfferLabel = str(catSec.makeOfferLabel) || "Make an offer";
 
   function addToBag() {
+    if (sold) return;
     if (sizes.length > 0 && !selectedSize) {
       setSizeError("Select a size");
       return;
@@ -73,11 +82,15 @@ export function LaFamousItemPage({
     cart.add({
       id: item.id,
       name: item.title,
-      pricePounds: item.pricePounds,
+      pricePounds: effectivePricePounds,
       postagePounds: item.postagePounds,
       image: photos[0] ?? "",
       meta: [selectedColour, selectedSize ? `Size ${selectedSize}` : ""].filter(Boolean).join(" / "),
       quantity: 1,
+      oneOfOne: item.oneOfOne,
+      digital: item.digital,
+      stock: acceptedOffer ? 1 : item.stock,
+      ...(acceptedOffer ? { offerToken: acceptedOffer.token, offerExpiresAt: acceptedOffer.expiresAt } : {}),
     });
     cart.setOpen(true);
   }
@@ -113,9 +126,10 @@ export function LaFamousItemPage({
           }))
         }
         homeHref={homeHref}
+        cartHref={cartHref}
         stallName={name}
-        messageLabel={str(profSec.messageButtonLabel) || "Message seller"}
-        onMessageSeller={() => (isDemo ? setDemoNotice(DEMO_STALL_NOTE) : setMessaging(true))}
+        messageLabel={str(hdrSec.messageLabel) || "Message us"}
+        onMessageSeller={() => (isDemo ? setDemoNotice(DEMO_STALL_NOTE) : setContactMode("message"))}
       />
 
       <main className="lfb-main" style={{ paddingBottom: 80 }}>
@@ -193,7 +207,31 @@ export function LaFamousItemPage({
               </button>
             </div>
             <p className="lfb-buy-p">
-              {priceLabel}
+              {acceptedOffer && !sold ? (
+                <span className="lfb-offer-held" role="status">
+                  Your accepted price, held until{" "}
+                  <time dateTime={acceptedOffer.expiresAt} suppressHydrationWarning>
+                    {new Intl.DateTimeFormat("en-GB", {
+                      day: "numeric",
+                      month: "short",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    }).format(new Date(acceptedOffer.expiresAt))}
+                  </time>
+                </span>
+              ) : null}
+              {!acceptedOffer ? <StallSaleBadge sale={item.sale} /> : null}
+              <span>{priceLabel}</span>
+              {wasPounds && wasPounds > effectivePricePounds ? (
+                <s className="lfb-was-p">{formatStallMoney(poundsToPence(wasPounds), currency)}</s>
+              ) : null}
+              {item.oneOfOne || item.digital || sold ? (
+                <span className="lfb-item-flags">
+                  {sold ? <span>Sold</span> : null}
+                  {item.oneOfOne ? <span>One of one</span> : null}
+                  {item.digital ? <span>Digital download</span> : null}
+                </span>
+              ) : null}
               {bpEnabled ? (
                 <span style={{ display: "block", marginTop: 4, font: "400 12px/16px Arial, sans-serif", color: "var(--lfb-text2)" }}>
                   Buyer Protection available at checkout
@@ -253,8 +291,8 @@ export function LaFamousItemPage({
             ) : null}
 
             <div className="lfb-buy-a">
-              <button type="button" className="lfb-btn" onClick={addToBag}>
-                ADD TO BAG
+              <button type="button" className="lfb-btn" disabled={sold} onClick={addToBag}>
+                {sold ? "SOLD" : "ADD TO BAG"}
               </button>
               <button
                 type="button"
@@ -266,6 +304,15 @@ export function LaFamousItemPage({
                 <LfbIcon name={wished ? "heart-full" : "heart"} />
               </button>
             </div>
+            {item.acceptOffers && !sold && !acceptedOffer ? (
+              <button
+                type="button"
+                className="lfb-btn lfb-btn-line lfb-offer-btn"
+                onClick={() => (isDemo ? setDemoNotice(DEMO_STALL_NOTE) : setContactMode("offer"))}
+              >
+                {makeOfferLabel}
+              </button>
+            ) : null}
 
             <div className="lfb-infs">
               <p>
@@ -369,8 +416,8 @@ export function LaFamousItemPage({
         </button>
       </div>
 
-      <LaFamousFooter logoDark={logoDark} stallName={name} />
-      <StallContactSheet mode={messaging ? "message" : null} onClose={() => setMessaging(false)} item={item} />
+      <LaFamousFooter logoDark={logoDark} stallName={name} reportLabel="Report item" productId={item.id} />
+      <StallContactSheet mode={contactMode} onClose={() => setContactMode(null)} item={item} />
     </div>
   );
 }

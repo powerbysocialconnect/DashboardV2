@@ -31,6 +31,7 @@ export function ThemeShell({
   isSiteMode = false,
   projects,
   posts,
+  acceptedOffer,
   children,
 }: any) {
   const Layout = resolveLayout(themeCode);
@@ -56,6 +57,7 @@ export function ThemeShell({
       isSiteMode={isSiteMode}
       projects={projects}
       posts={posts}
+      {...(acceptedOffer !== undefined ? { acceptedOffer } : {})}
     >
       {children}
     </Layout>

@@ -187,6 +187,10 @@ export default async function ProductPage(props: PageProps) {
       typeof offer === "string"
         ? await getAcceptedOfferByToken(createAdminClient(), { storeId: store.id, itemId: product.id, token: offer })
         : null;
+    const acceptedOffer =
+      accepted && typeof offer === "string"
+        ? { pricePence: accepted.pricePence, expiresAt: accepted.expiresAt, token: offer, variantId: accepted.variantId }
+        : null;
 
     return (
       <ThemeShell
@@ -199,15 +203,12 @@ export default async function ProductPage(props: PageProps) {
         headerPages={headerPages}
         footerPages={footerPages}
         posts={[]}
+        acceptedOffer={acceptedOffer}
       >
         <StallItemPage
           item={toStallItem(product, names, saleContext)}
           moreItems={otherProducts}
-          acceptedOffer={
-            accepted && typeof offer === "string"
-              ? { pricePence: accepted.pricePence, expiresAt: accepted.expiresAt, token: offer, variantId: accepted.variantId }
-              : null
-          }
+          acceptedOffer={acceptedOffer}
         />
       </ThemeShell>
     );

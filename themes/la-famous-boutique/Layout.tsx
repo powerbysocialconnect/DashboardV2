@@ -253,9 +253,10 @@ function LaFamousInner({ look, props }: { look: StallLook; props: ThemeLayoutPro
       />
     );
   } else if (liveProduct) {
+    const directOffer = (props as { acceptedOffer?: import("@/lib/stalls/itemChoice").StallAcceptedOffer | null }).acceptedOffer;
     const childProps = React.isValidElement(props.children)
       ? (props.children.props as {
-          acceptedOffer?: { pricePence: number; expiresAt: string; token: string } | null;
+          acceptedOffer?: import("@/lib/stalls/itemChoice").StallAcceptedOffer | null;
           reviews?: import("@/components/themes/stall-kit/StallItemPage").StallItemReview[];
         })
       : null;
@@ -279,7 +280,7 @@ function LaFamousInner({ look, props }: { look: StallLook; props: ThemeLayoutPro
         itemHref={itemHref}
         cartHref={cartHref}
         isNew={newArrivalIds.has(liveProduct.id)}
-        acceptedOffer={childProps?.acceptedOffer ?? null}
+        acceptedOffer={directOffer !== undefined ? directOffer : (childProps?.acceptedOffer ?? null)}
         reviews={childProps?.reviews}
       />
     );

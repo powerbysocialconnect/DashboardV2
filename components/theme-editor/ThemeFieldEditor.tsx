@@ -916,8 +916,27 @@ function FieldInput({
     }
 
     case "product_multi": {
-      const selectedIds = Array.isArray(value) ? (value as string[]) : [];
+      const isStall = liveSiteNoun(themeCode) === "stall";
+      const sampleHypeSet = new Set(["mila", "vera", "lola", "valentina"]);
+      const rawSelected = Array.isArray(value)
+        ? (value as string[])
+        : typeof value === "string"
+          ? value
+              .split(",")
+              .map((s) => s.trim())
+              .filter(Boolean)
+          : [];
+      const selectedIds = isStall
+        ? rawSelected.filter((id) => !sampleHypeSet.has(id.toLowerCase()))
+        : rawSelected;
       const selectedCategoryId = (contextValues.categoryId as string | undefined) || undefined;
+      const maxLimit = typeof field.max === "number" && field.max > 0 ? field.max : pickerLimit;
+      const overrideKey = field.photoOverrideKey;
+      const rawOverrides = overrideKey ? contextValues[overrideKey] : undefined;
+      const photoOverrides =
+        overrideKey && rawOverrides && typeof rawOverrides === "object" && !Array.isArray(rawOverrides)
+          ? (rawOverrides as Record<string, string>)
+          : undefined;
       return (
         <ProductPicker
           liveWord={liveSiteNoun(themeCode)}
@@ -927,7 +946,19 @@ function FieldInput({
           onChange={(ids) => onChange(ids)}
           categoryId={selectedCategoryId}
           categories={categories}
-          limit={pickerLimit}
+          limit={maxLimit}
+          enforceLimit={typeof field.max === "number" && field.max > 0}
+          photoOverrides={photoOverrides}
+          onPhotoOverrideChange={
+            overrideKey && onSiblingChange
+              ? (productId, url) => {
+                  const next = { ...(photoOverrides ?? {}) };
+                  if (url) next[productId] = url;
+                  else delete next[productId];
+                  onSiblingChange(overrideKey, next);
+                }
+              : undefined
+          }
           currency={currency}
           productsEndpoint={productsEndpoint}
           uploadEndpoint={uploadEndpoint}

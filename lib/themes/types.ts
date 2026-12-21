@@ -91,6 +91,8 @@ export interface ThemeFieldDefinition {
   liveValue?: string;
   /** When true on a url field, render a plain web address input instead of the internal LinkPicker. */
   plainUrl?: boolean;
+  /** Optional sibling key storing per-product photo override URLs (`Record<productId, url>`) for `product_multi`. */
+  photoOverrideKey?: string;
   /** Optional one-click replacement action for sample content */
   sampleAction?: "use_my_products" | "use_my_categories";
 

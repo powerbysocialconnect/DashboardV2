@@ -1,0 +1,193 @@
+/**
+ * Pure helpers for La Famous Boutique's "Shop the Hype" product picker + photo overrides
+ * and "Spotted: IRL Looks" link resolution.
+ *
+ * Kept free of React/browser imports so unit tests can import it directly.
+ */
+
+export const LFB_SAMPLE_HYPE_IDS = ["mila", "vera", "lola", "valentina"] as const;
+export const LFB_SAMPLE_LOOK_IDS = ["noir", "ruby", "maren", "gala"] as const;
+
+const SAMPLE_HYPE_SET = new Set<string>(LFB_SAMPLE_HYPE_IDS);
+const SAMPLE_LOOK_SET = new Set<string>(LFB_SAMPLE_LOOK_IDS);
+
+export const LFB_HYPE_MAX = 4;
+
+/**
+ * Normalizes a `hype_row.productIds` value (either modern `string[]` or legacy
+ * comma-separated string). On a real stall (`!isSample`), untouched sample IDs
+ * never count as an owner's choice.
+ */
+export function parseHypeProductIds(
+  raw: unknown,
+  opts?: { isSample?: boolean; max?: number }
+): string[] {
+  const max = opts?.max ?? LFB_HYPE_MAX;
+  const isSample = Boolean(opts?.isSample);
+  const rawList: string[] = Array.isArray(raw)
+    ? raw.filter((v): v is string => typeof v === "string")
+    : typeof raw === "string"
+      ? raw.split(",")
+      : [];
+
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const entry of rawList) {
+    const trimmed = entry.trim();
+    if (!trimmed) continue;
+    const lower = trimmed.toLowerCase();
+    if (!isSample && SAMPLE_HYPE_SET.has(lower)) continue;
+    if (seen.has(lower)) continue;
+    seen.add(lower);
+    out.push(trimmed);
+    if (out.length >= max) break;
+  }
+  return out;
+}
+
+/**
+ * Reads a validated per-product photo override map (`{ [productId]: url }`).
+ */
+export function parsePhotoOverrides(raw: unknown): Record<string, string> {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    const key = k.trim();
+    if (!key || typeof v !== "string") continue;
+    const url = v.trim();
+    if (url && (/^https?:\/\//i.test(url) || url.startsWith("/"))) {
+      out[key] = url;
+    }
+  }
+  return out;
+}
+
+function lookupOverride(overrides: Record<string, string>, cardId: string): string {
+  if (overrides[cardId]) return overrides[cardId];
+  const lower = cardId.toLowerCase();
+  for (const [k, v] of Object.entries(overrides)) {
+    if (k.toLowerCase() === lower && v) return v;
+  }
+  return "";
+}
+
+/**
+ * Resolves the cards shown in "Shop the Hype".
+ * - When the owner picked nothing (or only legacy sample IDs on a real stall):
+ *   returns the newest products up to `max` (including when there are 4 or fewer),
+ *   with `isAutomatic: true`.
+ * - When the owner picked products: returns only matching live cards in their chosen
+ *   order, dropping hidden/deleted ones without a gap or crash, and applying any
+ *   per-product photo override for this section only.
+ */
+export function resolveHypeCards<T extends { id: string; image: string }>(
+  allCards: T[],
+  rawIds: unknown,
+  rawPhotoOverrides: unknown,
+  opts?: { isSample?: boolean; max?: number }
+): { cards: T[]; isAutomatic: boolean } {
+  const max = opts?.max ?? LFB_HYPE_MAX;
+  const isSample = Boolean(opts?.isSample);
+  const overrides = parsePhotoOverrides(rawPhotoOverrides);
+  const ids = parseHypeProductIds(rawIds, { isSample, max });
+
+  const applyOverride = (card: T): T => {
+    const overrideUrl = lookupOverride(overrides, card.id);
+    if (!overrideUrl || overrideUrl === card.image) return card;
+    return { ...card, image: overrideUrl };
+  };
+
+  if (ids.length === 0) {
+    if (isSample) {
+      const sampleMap = new Map(allCards.map((c) => [c.id.toLowerCase(), c]));
+      const samplePicked = LFB_SAMPLE_HYPE_IDS.map((id) => sampleMap.get(id)).filter(
+        (c): c is T => Boolean(c)
+      );
+      if (samplePicked.length > 0) {
+        return { cards: samplePicked.slice(0, max).map(applyOverride), isAutomatic: true };
+      }
+    }
+    return { cards: allCards.slice(0, max).map(applyOverride), isAutomatic: true };
+  }
+
+  const byId = new Map(allCards.map((c) => [c.id.toLowerCase(), c]));
+  const picked: T[] = [];
+  for (const id of ids) {
+    const match = byId.get(id.toLowerCase());
+    if (match) picked.push(applyOverride(match));
+  }
+  return { cards: picked.slice(0, max), isAutomatic: false };
+}
+
+export type LookAction<T> =
+  | { kind: "quick_shop"; card: T }
+  | { kind: "href"; href: string }
+  | { kind: "none" };
+
+function matchCardByHref<T extends { id: string; href: string }>(
+  href: string,
+  allCards: T[]
+): T | null {
+  const normalized = href.trim().toLowerCase();
+  if (!normalized) return null;
+
+  const exactHref = allCards.find((c) => c.href.trim().toLowerCase() === normalized);
+  if (exactHref) return exactHref;
+
+  const prodMatch = normalized.match(/^\/(?:product|products)\/([^/?#]+)/);
+  if (prodMatch) {
+    const key = decodeURIComponent(prodMatch[1]).toLowerCase();
+    return (
+      allCards.find((c) => {
+        if (c.id.toLowerCase() === key) return true;
+        const cardMatch = c.href.trim().toLowerCase().match(/^\/(?:product|products)\/([^/?#]+)/);
+        return cardMatch ? decodeURIComponent(cardMatch[1]).toLowerCase() === key : false;
+      }) ?? null
+    );
+  }
+  return null;
+}
+
+/**
+ * Resolves the action for a "Spotted: IRL Looks" button.
+ * - No `allCards[0]` fallback!
+ * - Product link (live): opens quick shop for THAT product; sold product goes to its item page.
+ * - Category (`/shop?cat=...`) or All products (`/shop`): navigates to that href.
+ * - Empty, sample ID on a real stall, or removed product: returns `{ kind: "none" }`.
+ */
+export function resolveLookAction<T extends { id: string; href: string; sold?: boolean }>(
+  rawLink: unknown,
+  legacyProductId: unknown,
+  allCards: T[],
+  opts?: { isSample?: boolean }
+): LookAction<T> {
+  const isSample = Boolean(opts?.isSample);
+  const link = typeof rawLink === "string" ? rawLink.trim() : "";
+  const legacyId = typeof legacyProductId === "string" ? legacyProductId.trim() : "";
+
+  if (link) {
+    if (/^\/(?:product|products)\//i.test(link)) {
+      const card = matchCardByHref(link, allCards);
+      if (!card) return { kind: "none" };
+      if (card.sold) return { kind: "href", href: card.href };
+      return { kind: "quick_shop", card };
+    }
+    if (link.startsWith("/") || /^https?:\/\//i.test(link)) {
+      return { kind: "href", href: link };
+    }
+    // Plain ID stored in link by mistake: handle safely without fallback.
+    if (!isSample && SAMPLE_LOOK_SET.has(link.toLowerCase())) return { kind: "none" };
+    const cardById = allCards.find((c) => c.id.toLowerCase() === link.toLowerCase());
+    if (!cardById) return { kind: "none" };
+    return cardById.sold ? { kind: "href", href: cardById.href } : { kind: "quick_shop", card: cardById };
+  }
+
+  if (legacyId) {
+    if (!isSample && SAMPLE_LOOK_SET.has(legacyId.toLowerCase())) return { kind: "none" };
+    const card = allCards.find((c) => c.id.toLowerCase() === legacyId.toLowerCase());
+    if (!card) return { kind: "none" };
+    return card.sold ? { kind: "href", href: card.href } : { kind: "quick_shop", card: card };
+  }
+
+  return { kind: "none" };
+}

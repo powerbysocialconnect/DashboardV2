@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useId, useMemo, useState } from "react";
+import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -146,6 +146,9 @@ export function ProductPicker({
   categoryId,
   categories = [],
   limit,
+  enforceLimit = false,
+  photoOverrides,
+  onPhotoOverrideChange,
   currency,
   productsEndpoint,
   uploadEndpoint,
@@ -167,6 +170,12 @@ export function ProductPicker({
   categories?: PickerCategory[];
   /** The section's "Number of products"; hand-picked items beyond it are not shown. */
   limit?: number | null;
+  /** When true, disables adding beyond `limit` and caps bulk add to `limit`. */
+  enforceLimit?: boolean;
+  /** Optional per-product photo override map for this section only (`{ [productId]: url }`). */
+  photoOverrides?: Record<string, string>;
+  /** Called when an owner uploads, swaps, or clears a per-product section photo override. */
+  onPhotoOverrideChange?: (productId: string, url: string) => void;
   currency: string;
   /** Owner product search, id lookup, and POST create endpoint, e.g. `.../theme-config/products`. */
   productsEndpoint?: string;
@@ -175,6 +184,9 @@ export function ProductPicker({
   addProductHref?: string;
 }) {
   const [query, setQuery] = useState("");
+  const [uploadingOverrideId, setUploadingOverrideId] = useState<string | null>(null);
+  const [overrideError, setOverrideError] = useState<string | null>(null);
+  const overrideFileRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const [filterCategoryId, setFilterCategoryId] = useState<string>("__all__");
   const [singleOpen, setSingleOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
@@ -557,41 +569,70 @@ export function ProductPicker({
     );
   }
 
-  const canBulkAdd = available.length > 1;
+  const canBulkAdd = available.length > 1 && !(enforceLimit && limit && selectedIds.length >= limit);
+  const atLimit = Boolean(enforceLimit && limit && selectedIds.length >= limit);
+  const itemNoun = liveWord === "stall" ? "item" : "product";
+
+  const handleOverrideUpload = async (productId: string, file: File | undefined) => {
+    if (!file || !uploadEndpoint || !onPhotoOverrideChange) return;
+    setUploadingOverrideId(productId);
+    setOverrideError(null);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await fetch(uploadEndpoint, { method: "POST", body: formData });
+      const data = (await res.json()) as { url?: string; error?: string };
+      if (!res.ok || !data.url) {
+        throw new Error(data.error || "Upload failed");
+      }
+      onPhotoOverrideChange(productId, data.url);
+    } catch (err) {
+      setOverrideError(err instanceof Error ? err.message : "Upload failed");
+    } finally {
+      setUploadingOverrideId(null);
+    }
+  };
 
   return (
     <div className="space-y-3" data-testid="product-picker-multi">
       {/* Selected, in shelf order (drag-to-reorder + Up/Down) */}
       <div className="space-y-1.5">
         <p className="text-[11px] font-medium text-muted-foreground">
-          Shown in this order ({selectedIds.length} chosen)
+          {limit
+            ? `Shown in this order (${selectedIds.length} of ${limit} chosen)`
+            : `Shown in this order (${selectedIds.length} chosen)`}
         </p>
         {selectedProducts.length === 0 ? (
           <p className="text-xs text-muted-foreground rounded-md border border-dashed px-3 py-2">
-            No products chosen yet. Search below and press Add.
+            {liveWord === "stall"
+              ? "Nothing picked yet — your newest items show automatically. Search below and press Add to choose your own."
+              : "No products chosen yet. Search below and press Add."}
           </p>
         ) : (
-          <ul className="space-y-1">
+          <ul className="space-y-1.5">
             {selectedProducts.map(({ id, product }, index) => {
               const loading = !product && Boolean(productsEndpoint && !settledIds.has(id));
               const missing = !product && !loading;
+              const overrideUrl = photoOverrides?.[id] ?? "";
+              const isUploading = uploadingOverrideId === id;
               return (
                 <li
                   key={id}
                   data-drag-group={dragGroup}
-                  className={`flex items-center gap-1.5 rounded-md border p-1.5 ${
+                  className={`rounded-md border p-1.5 ${
                     missing
                       ? "border-amber-300 bg-amber-50/70"
                       : dragIndex === index
-                        ? "bg-background shadow-md ring-1 ring-ring"
+                        ? "bg-background shadow-md"
                         : "bg-muted/30"
                   }`}
                 >
+                  <div className="flex items-center gap-1.5">
                   <button
                     type="button"
                     onPointerDown={startDrag(index)}
                     className="flex h-8 w-6 shrink-0 cursor-grab items-center justify-center rounded text-muted-foreground hover:text-foreground active:cursor-grabbing touch-none"
-                    aria-label={`Drag to reorder ${product?.name ?? "product"}`}
+                    aria-label={`Drag to reorder ${product?.name ?? itemNoun}`}
                   >
                     <GripVertical className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
@@ -599,7 +640,7 @@ export function ProductPicker({
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5 min-w-0">
                       <p className={`truncate text-xs font-medium ${missing ? "text-amber-900" : ""}`}>
-                        {product?.name ?? (loading ? "Loading product…" : PRODUCT_REMOVED_WARNING)}
+                        {product?.name ?? (loading ? `Loading ${itemNoun}…` : PRODUCT_REMOVED_WARNING)}
                       </p>
                       <ProductStatusBadge product={product} />
                     </div>
@@ -624,7 +665,7 @@ export function ProductPicker({
                     className="h-7 w-7 shrink-0"
                     disabled={index === 0}
                     onClick={() => onChange?.(moveProductId(selectedIds, index, -1))}
-                    aria-label={`Move ${product?.name ?? "product"} up`}
+                    aria-label={`Move ${product?.name ?? itemNoun} up`}
                   >
                     <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
                   </Button>
@@ -635,7 +676,7 @@ export function ProductPicker({
                     className="h-7 w-7 shrink-0"
                     disabled={index === selectedProducts.length - 1}
                     onClick={() => onChange?.(moveProductId(selectedIds, index, 1))}
-                    aria-label={`Move ${product?.name ?? "product"} down`}
+                    aria-label={`Move ${product?.name ?? itemNoun} down`}
                   >
                     <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
                   </Button>
@@ -645,18 +686,75 @@ export function ProductPicker({
                     size="icon"
                     className="h-7 w-7 shrink-0"
                     onClick={() => onChange?.(removeProductId(selectedIds, id))}
-                    aria-label={`Remove ${product?.name ?? "product"}`}
+                    aria-label={`Remove ${product?.name ?? itemNoun}`}
                   >
                     <X className="h-3.5 w-3.5" aria-hidden="true" />
                   </Button>
+                  </div>
+                  {onPhotoOverrideChange && uploadEndpoint && !missing && (
+                    <div className="mt-1.5 flex items-center gap-2 border-t border-border/60 pt-1.5 pl-7">
+                      {overrideUrl ? (
+                        <img
+                          src={overrideUrl}
+                          alt={`Section photo for ${product?.name ?? itemNoun}`}
+                          className="h-7 w-7 shrink-0 rounded-sm border object-cover"
+                        />
+                      ) : null}
+                      <span className="truncate text-[11px] text-muted-foreground flex-1">
+                        {overrideUrl ? "Custom photo for this section" : "Photo for this section (optional)"}
+                      </span>
+                      <input
+                        ref={(el) => {
+                          overrideFileRefs.current[id] = el;
+                        }}
+                        type="file"
+                        accept="image/*"
+                        className="sr-only"
+                        aria-label={`Upload section photo for ${product?.name ?? itemNoun}`}
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          e.target.value = "";
+                          void handleOverrideUpload(id, file);
+                        }}
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-6 px-2 text-[11px]"
+                        disabled={isUploading}
+                        onClick={() => overrideFileRefs.current[id]?.click()}
+                      >
+                        {isUploading ? "Uploading…" : overrideUrl ? "Swap photo" : "Upload photo"}
+                      </Button>
+                      {overrideUrl ? (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="h-6 px-1.5 text-[11px]"
+                          onClick={() => onPhotoOverrideChange(id, "")}
+                        >
+                          Use item photo
+                        </Button>
+                      ) : null}
+                    </div>
+                  )}
                 </li>
               );
             })}
           </ul>
         )}
+        {overrideError ? (
+          <p className="text-[11px] text-destructive" role="alert">
+            {overrideError}
+          </p>
+        ) : null}
         {pickedCountExceedsLimit(selectedIds.length, limit) && (
           <p className="text-[11px] text-amber-700 dark:text-amber-400">
-            Only the first {limit} selected products will show. Raise Number of products to show all {selectedIds.length}.
+            {enforceLimit
+              ? `Only the first ${limit} selected ${itemNoun}s will show.`
+              : `Only the first ${limit} selected products will show. Raise Number of products to show all ${selectedIds.length}.`}
           </p>
         )}
       </div>
@@ -737,11 +835,15 @@ export function ProductPicker({
                   variant="outline"
                   size="sm"
                   className="h-7 px-2 text-xs shrink-0"
-                  onClick={() => onChange?.(addProductId(selectedIds, p.id))}
+                  disabled={atLimit}
+                  onClick={() => {
+                    if (atLimit) return;
+                    onChange?.(addProductId(selectedIds, p.id));
+                  }}
                   aria-label={`Add ${p.name}`}
                 >
                   <Plus className="mr-1 h-3 w-3" aria-hidden="true" />
-                  Add
+                  {atLimit ? "Max" : "Add"}
                 </Button>
               </li>
             ))}

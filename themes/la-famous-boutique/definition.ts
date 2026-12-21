@@ -416,7 +416,17 @@ if (catalogSec) {
     }
   }
   catalogSec.fields.push(
-    { key: "count", label: "Items shown (4, 8 or 12)", type: "text", defaultValue: "4" },
+    {
+      key: "count",
+      label: "Items shown",
+      type: "select",
+      defaultValue: "4",
+      options: [
+        { label: "4 items", value: "4" },
+        { label: "8 items", value: "8" },
+        { label: "12 items", value: "12" },
+      ],
+    },
     { key: "linkLabel", label: "View all label", type: "text", defaultValue: "VIEW ALL" },
     { key: "linkUrl", label: "View all link", type: "url", defaultValue: "/#lfb-arrivals" },
     { key: "newTagLabel", label: "Product NEW tag label", type: "text", defaultValue: "NEW" },
@@ -461,7 +471,15 @@ if (laFamousTheme.editableSections) {
       reorderable: false,
       fields: [
         { key: "heading", label: "Heading", type: "text" as const, defaultValue: "Shop the Hype", isSample: true },
-        { key: "productIds", label: "Item IDs (comma separated, up to 4)", type: "text" as const, defaultValue: "mila,vera,lola,valentina", isSample: true },
+        {
+          key: "productIds",
+          label: "Featured items (up to 4)",
+          type: "product_multi" as const,
+          max: 4,
+          photoOverrideKey: "photoOverrides",
+          defaultValue: [],
+          hint: "Pick up to 4 items and optionally set a photo for this section only. Leave empty to show your newest items automatically.",
+        },
       ],
     },
     {
@@ -506,16 +524,16 @@ if (laFamousTheme.editableSections) {
         { key: "instagramUrl", label: "Instagram URL (blank hides link)", type: "url" as const, plainUrl: true, defaultValue: "" },
         { key: "look1Image", label: "Look 1 image", type: "image" as const, defaultValue: `${BASE}/img/shop-the-look/look-1.jpg` },
         { key: "look1Alt", label: "Look 1 description", type: "text" as const, defaultValue: "Black one-shoulder draped mini dress on a city street", isSample: true },
-        { key: "look1ProductId", label: "Look 1 item ID", type: "text" as const, defaultValue: "noir", isSample: true },
+        { key: "look1Link", label: "Shop the Look link", type: "url" as const, defaultValue: "" },
         { key: "look2Image", label: "Look 2 image", type: "image" as const, defaultValue: `${BASE}/img/shop-the-look/look-2.jpg` },
         { key: "look2Alt", label: "Look 2 description", type: "text" as const, defaultValue: "Red satin slip dress in a velvet booth", isSample: true },
-        { key: "look2ProductId", label: "Look 2 item ID", type: "text" as const, defaultValue: "ruby", isSample: true },
+        { key: "look2Link", label: "Shop the Look link", type: "url" as const, defaultValue: "" },
         { key: "look3Image", label: "Look 3 image", type: "image" as const, defaultValue: `${BASE}/img/shop-the-look/look-3.jpg` },
         { key: "look3Alt", label: "Look 3 description", type: "text" as const, defaultValue: "Brown high-neck maxi dress outside a restaurant", isSample: true },
-        { key: "look3ProductId", label: "Look 3 item ID", type: "text" as const, defaultValue: "maren", isSample: true },
+        { key: "look3Link", label: "Shop the Look link", type: "url" as const, defaultValue: "" },
         { key: "look4Image", label: "Look 4 image", type: "image" as const, defaultValue: `${BASE}/img/shop-the-look/look-4.jpg` },
         { key: "look4Alt", label: "Look 4 description", type: "text" as const, defaultValue: "Beaded champagne mini dress on a balcony at night", isSample: true },
-        { key: "look4ProductId", label: "Look 4 item ID", type: "text" as const, defaultValue: "gala", isSample: true },
+        { key: "look4Link", label: "Shop the Look link", type: "url" as const, defaultValue: "" },
       ],
     },
     {

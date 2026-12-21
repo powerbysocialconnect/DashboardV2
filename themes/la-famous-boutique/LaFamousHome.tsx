@@ -15,6 +15,7 @@ import {
   LFB_SAMPLE_LOOKS,
   LFB_SAMPLE_PRODUCTS,
 } from "./definition";
+import { resolveHypeCards, resolveLookAction } from "./hypeAndLooks";
 import { LaFamousFooter, LaFamousHeader, resolveLaFamousInstagramUrl } from "./LaFamousChrome";
 import { LaFamousQuickShop, type LfbQuickShopItem } from "./LaFamousQuickShop";
 import { LfbIcon } from "./icons";
@@ -143,15 +144,15 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref, car
     return filtered.slice(0, activeCategory.trim() ? filtered.length : arrivalsCount);
   }, [allCards, activeCategory, categories, arrivalsCount]);
 
-  const hypeCards = useMemo(() => {
-    const hypeIds = (str(hypeSec.productIds) || "mila,vera,lola,valentina")
-      .split(",")
-      .map((s) => s.trim().toLowerCase())
-      .filter(Boolean);
-    const map = new Map(allCards.map((c) => [c.id.toLowerCase(), c]));
-    const picked = hypeIds.map((id) => map.get(id)).filter((c): c is CardView => Boolean(c));
-    return picked.length > 0 ? picked.slice(0, 4) : allCards.slice(4, 8);
-  }, [allCards, hypeSec]);
+  const hypeState = useMemo(
+    () =>
+      resolveHypeCards(allCards, hypeSec.productIds, hypeSec.photoOverrides, {
+        isSample,
+        max: 4,
+      }),
+    [allCards, hypeSec.productIds, hypeSec.photoOverrides, isSample]
+  );
+  const hypeCards = hypeState.cards;
 
   const collections = useMemo(() => [
     { label: str(collSec.tile1Label) || LFB_SAMPLE_COLLECTIONS[0].label, image: str(collSec.tile1Image) || LFB_SAMPLE_COLLECTIONS[0].image, link: str(collSec.tile1Link) || LFB_SAMPLE_COLLECTIONS[0].link },
@@ -161,11 +162,31 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref, car
   ], [collSec]);
 
   const looks = useMemo(() => [
-    { image: str(looksSec.look1Image) || LFB_SAMPLE_LOOKS[0].image, alt: str(looksSec.look1Alt) || LFB_SAMPLE_LOOKS[0].alt, productId: str(looksSec.look1ProductId) || LFB_SAMPLE_LOOKS[0].productId },
-    { image: str(looksSec.look2Image) || LFB_SAMPLE_LOOKS[1].image, alt: str(looksSec.look2Alt) || LFB_SAMPLE_LOOKS[1].alt, productId: str(looksSec.look2ProductId) || LFB_SAMPLE_LOOKS[1].productId },
-    { image: str(looksSec.look3Image) || LFB_SAMPLE_LOOKS[2].image, alt: str(looksSec.look3Alt) || LFB_SAMPLE_LOOKS[2].alt, productId: str(looksSec.look3ProductId) || LFB_SAMPLE_LOOKS[2].productId },
-    { image: str(looksSec.look4Image) || LFB_SAMPLE_LOOKS[3].image, alt: str(looksSec.look4Alt) || LFB_SAMPLE_LOOKS[3].alt, productId: str(looksSec.look4ProductId) || LFB_SAMPLE_LOOKS[3].productId },
-  ], [looksSec]);
+    {
+      image: str(looksSec.look1Image) || LFB_SAMPLE_LOOKS[0].image,
+      alt: str(looksSec.look1Alt) || LFB_SAMPLE_LOOKS[0].alt,
+      link: str(looksSec.look1Link),
+      legacyProductId: str(looksSec.look1ProductId) || (isSample ? LFB_SAMPLE_LOOKS[0].productId : ""),
+    },
+    {
+      image: str(looksSec.look2Image) || LFB_SAMPLE_LOOKS[1].image,
+      alt: str(looksSec.look2Alt) || LFB_SAMPLE_LOOKS[1].alt,
+      link: str(looksSec.look2Link),
+      legacyProductId: str(looksSec.look2ProductId) || (isSample ? LFB_SAMPLE_LOOKS[1].productId : ""),
+    },
+    {
+      image: str(looksSec.look3Image) || LFB_SAMPLE_LOOKS[2].image,
+      alt: str(looksSec.look3Alt) || LFB_SAMPLE_LOOKS[2].alt,
+      link: str(looksSec.look3Link),
+      legacyProductId: str(looksSec.look3ProductId) || (isSample ? LFB_SAMPLE_LOOKS[2].productId : ""),
+    },
+    {
+      image: str(looksSec.look4Image) || LFB_SAMPLE_LOOKS[3].image,
+      alt: str(looksSec.look4Alt) || LFB_SAMPLE_LOOKS[3].alt,
+      link: str(looksSec.look4Link),
+      legacyProductId: str(looksSec.look4ProductId) || (isSample ? LFB_SAMPLE_LOOKS[3].productId : ""),
+    },
+  ], [looksSec, isSample]);
 
   const toggleWish = (id: string) => {
     setWishlist((prev) => {
@@ -511,17 +532,27 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref, car
                     <h2>{str(looksSec.heading) || "Spotted: IRL Looks You Love"}</h2>
                   </div>
                   <ul className="lfb-look-r">
-                    {looks.map((look) => {
-                      const target =
-                        allCards.find((c) => c.id.toLowerCase() === look.productId.toLowerCase()) ?? allCards[0];
+                    {looks.map((look, idx) => {
+                      const action = resolveLookAction(look.link, look.legacyProductId, allCards, {
+                        isSample,
+                      });
                       return (
-                        <li key={look.image}>
+                        <li key={`${look.image}-${idx}`}>
                           <img src={look.image} alt={look.alt} />
-                          {target ? (
-                            <button type="button" className="lfb-chip" onClick={() => setQuickItem(target)}>
+                          {action.kind === "quick_shop" ? (
+                            <button type="button" className="lfb-chip" onClick={() => setQuickItem(action.card)}>
                               <span className="lfb-plus" aria-hidden="true" />
                               <span>Shop the Look</span>
                             </button>
+                          ) : action.kind === "href" ? (
+                            <a href={action.href} className="lfb-chip">
+                              <span className="lfb-plus" aria-hidden="true" />
+                              <span>Shop the Look</span>
+                            </a>
+                          ) : isPreview ? (
+                            <span className="lfb-chip" aria-hidden="true" style={{ opacity: 0.78, cursor: "default" }}>
+                              <span>Choose a link</span>
+                            </span>
                           ) : null}
                         </li>
                       );

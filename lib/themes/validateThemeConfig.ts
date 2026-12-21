@@ -199,17 +199,28 @@ function validateScalarField(
     }
 
     case "product_multi": {
-      if (!Array.isArray(value)) {
+      const rawList = Array.isArray(value)
+        ? value
+        : typeof value === "string"
+          ? value.split(",").map((s) => s.trim()).filter(Boolean)
+          : null;
+      if (!rawList) {
         errors.push({ path, message: `\"${field.label}\" must be an array of product ids` });
         return [];
       }
-      const validIds = value
-        .filter((v) => typeof v === "string" && v.trim().length > 0)
-        .map((v) => String(v));
-      if (validIds.length !== value.length) {
+      const validIds = Array.from(
+        new Set(
+          rawList
+            .filter((v) => typeof v === "string" && v.trim().length > 0)
+            .map((v) => String(v).trim())
+        )
+      );
+      if (Array.isArray(value) && validIds.length > value.length) {
         errors.push({ path, message: `\"${field.label}\" contains invalid product ids` });
       }
-      return validIds;
+      return typeof field.max === "number" && field.max > 0
+        ? validIds.slice(0, field.max)
+        : validIds;
     }
 
     case "post_multi": {
@@ -334,6 +345,11 @@ function validateSections(
     const sectionDef = sectionDefs.find((s) => s.id === sectionId)!;
     const sectionData = sections[sectionId];
     const fieldKeySet = new Set(sectionDef.fields.map((f) => f.key));
+    const photoOverrideKeySet = new Set(
+      sectionDef.fields
+        .map((f) => f.photoOverrideKey)
+        .filter((k): k is string => typeof k === "string" && k.length > 0)
+    );
     fieldKeySet.add("enabled");
 
     const sanitizedSection: ThemeSectionConfigData = {};
@@ -369,6 +385,22 @@ function validateSections(
         if (cleanStyle) {
           sanitizedSection.sectionStyle = cleanStyle;
         }
+        continue;
+      }
+
+      if (photoOverrideKeySet.has(key)) {
+        const cleanMap: Record<string, string> = {};
+        if (val && typeof val === "object" && !Array.isArray(val)) {
+          for (const [id, url] of Object.entries(val as Record<string, unknown>)) {
+            const cleanId = id.trim();
+            if (!cleanId || typeof url !== "string") continue;
+            const cleanUrl = url.trim();
+            if (cleanUrl && (cleanUrl.startsWith("/") || /^https?:\/\//i.test(cleanUrl))) {
+              cleanMap[cleanId] = cleanUrl;
+            }
+          }
+        }
+        sanitizedSection[key] = cleanMap;
         continue;
       }
 

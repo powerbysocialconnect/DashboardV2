@@ -427,13 +427,27 @@ interface StallOrderStockLine {
   [key: string]: unknown;
 }
 
+const UNPOSTED_FULFILLMENT_STATUSES = new Set(["", "unfulfilled", "pending"]);
+
+export function isStallOrderPosted(order: {
+  fulfillment_status?: string | null;
+  fulfilled_at?: string | null;
+  delivered_at?: string | null;
+}): boolean {
+  if (order.fulfilled_at || order.delivered_at) return true;
+  const fs = (order.fulfillment_status ?? "").trim().toLowerCase();
+  return !UNPOSTED_FULFILLMENT_STATUSES.has(fs);
+}
+
 /**
- * Atomically restores product/variant stock for a fully refunded stall order.
+ * Atomically restores product/variant stock for a fully refunded stall order
+ * ONLY when the order has not been posted/shipped or delivered yet.
+ * Posted/delivered orders are skipped so sellers add returned items back by hand.
  * Only lines with `stock_decremented === true` are restored, flipped to
- * `stock_decremented: false` (+ `stock_restored_at`) via an optimistic CAS on
- * `orders.updated_at` before calling the increment RPCs. This guarantees a
- * seller refund followed by (or racing with) the `charge.refunded` webhook can
- * never restock twice. Partial refunds must NOT call this.
+ * `stock_decremented: false` (+ `stock_restored_at` inside `orders.products` JSONB)
+ * via an optimistic CAS on `orders.updated_at` before calling the increment RPCs.
+ * This guarantees a seller refund followed by (or racing with) the `charge.refunded`
+ * webhook can never restock twice. Partial refunds must NOT call this.
  */
 export async function restoreStallOrderStock(
   admin: SupabaseClient,
@@ -445,7 +459,7 @@ export async function restoreStallOrderStock(
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     const { data: order, error: loadErr } = await admin
       .from("orders")
-      .select("id, products, updated_at")
+      .select("id, products, updated_at, fulfillment_status, fulfilled_at, delivered_at")
       .eq("id", orderId)
       .eq("is_stall_order", true)
       .maybeSingle();
@@ -453,6 +467,18 @@ export async function restoreStallOrderStock(
     if (loadErr || !order) {
       if (loadErr) console.error(`[stall-restock] Failed to load order ${orderId}:`, loadErr.message);
       return { ok: false, restocked: 0 };
+    }
+
+    if (
+      isStallOrderPosted(
+        order as {
+          fulfillment_status?: string | null;
+          fulfilled_at?: string | null;
+          delivered_at?: string | null;
+        }
+      )
+    ) {
+      return { ok: true, restocked: 0, skipped: true };
     }
 
     const items = Array.isArray(order.products) ? (order.products as StallOrderStockLine[]) : [];

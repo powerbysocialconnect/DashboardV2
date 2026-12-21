@@ -13,6 +13,9 @@ interface OrderState {
   store_id: string;
   is_stall_order: boolean;
   stripe_payment_intent_id?: string;
+  fulfillment_status?: string | null;
+  fulfilled_at?: string | null;
+  delivered_at?: string | null;
   total: number;
   payout_status: string;
   issue_refunded_minor: number;
@@ -309,4 +312,84 @@ test("handleStallChargeRefunded throws when restoreStallOrderStock fails so Stri
       }),
     /Failed to restore stock for refunded order ord-wh-fail/
   );
+});
+
+test("posted/shipped order does NOT restock automatically on full refund", async () => {
+  const { client, rpcCalls, getOrder } = makeStatefulAdmin({
+    id: "ord-shipped",
+    store_id: "store-1",
+    is_stall_order: true,
+    fulfillment_status: "shipped",
+    fulfilled_at: "2026-12-21T22:10:00.000Z",
+    total: 30,
+    payout_status: "refunded",
+    issue_refunded_minor: 0,
+    updated_at: "2026-12-21T22:15:00.000Z",
+    products: [{ product_id: "prod-ssd", quantity: 1, stock_decremented: true }],
+  });
+
+  const res = await restoreStallOrderStock(client, "ord-shipped");
+  assert.deepEqual(res, { ok: true, restocked: 0, skipped: true });
+  assert.equal(rpcCalls.length, 0);
+  assert.equal(getOrder().products[0].stock_decremented, true);
+});
+
+test("delivered order does NOT restock automatically on full refund", async () => {
+  const { client, rpcCalls, getOrder } = makeStatefulAdmin({
+    id: "ord-delivered",
+    store_id: "store-1",
+    is_stall_order: true,
+    fulfillment_status: "delivered",
+    delivered_at: "2026-12-21T22:20:00.000Z",
+    total: 30,
+    payout_status: "refunded",
+    issue_refunded_minor: 0,
+    updated_at: "2026-12-21T22:25:00.000Z",
+    products: [{ product_id: "prod-ssd", quantity: 1, stock_decremented: true }],
+  });
+
+  const res = await restoreStallOrderStock(client, "ord-delivered");
+  assert.deepEqual(res, { ok: true, restocked: 0, skipped: true });
+  assert.equal(rpcCalls.length, 0);
+  assert.equal(getOrder().products[0].stock_decremented, true);
+});
+
+test("unfulfilled order with fulfilled_at set does NOT restock automatically", async () => {
+  const { client, rpcCalls } = makeStatefulAdmin({
+    id: "ord-fulfilled-at",
+    store_id: "store-1",
+    is_stall_order: true,
+    fulfillment_status: "unfulfilled",
+    fulfilled_at: "2026-12-21T22:10:00.000Z",
+    total: 30,
+    payout_status: "refunded",
+    issue_refunded_minor: 0,
+    updated_at: "2026-12-21T22:15:00.000Z",
+    products: [{ product_id: "prod-ssd", quantity: 1, stock_decremented: true }],
+  });
+
+  const res = await restoreStallOrderStock(client, "ord-fulfilled-at");
+  assert.deepEqual(res, { ok: true, restocked: 0, skipped: true });
+  assert.equal(rpcCalls.length, 0);
+});
+
+test("unposted (unfulfilled, no fulfilled_at/delivered_at) order DOES restock", async () => {
+  const { client, rpcCalls, getOrder } = makeStatefulAdmin({
+    id: "ord-unposted",
+    store_id: "store-1",
+    is_stall_order: true,
+    fulfillment_status: "unfulfilled",
+    fulfilled_at: null,
+    delivered_at: null,
+    total: 30,
+    payout_status: "refunded",
+    issue_refunded_minor: 0,
+    updated_at: "2026-12-21T22:00:00.000Z",
+    products: [{ product_id: "prod-ssd", quantity: 1, stock_decremented: true }],
+  });
+
+  const res = await restoreStallOrderStock(client, "ord-unposted");
+  assert.deepEqual(res, { ok: true, restocked: 1 });
+  assert.equal(rpcCalls.length, 1);
+  assert.equal(getOrder().products[0].stock_decremented, false);
 });

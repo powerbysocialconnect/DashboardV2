@@ -136,6 +136,11 @@ const prelude = `
     SELECT salt || md5(password || salt);
   $$;
 
+  CREATE OR REPLACE FUNCTION extensions.digest(data text, type text) RETURNS bytea
+  LANGUAGE sql IMMUTABLE AS $$
+    SELECT CASE WHEN type = 'sha256' THEN sha256(convert_to(data, 'UTF8')) END;
+  $$;
+
   GRANT USAGE ON SCHEMA public, auth, storage, extensions TO anon, authenticated, service_role;
   GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA auth, storage, extensions TO anon, authenticated, service_role;
 `;

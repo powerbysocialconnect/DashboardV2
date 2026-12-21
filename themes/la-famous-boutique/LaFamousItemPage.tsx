@@ -8,7 +8,9 @@ import { formatStallMoney, poundsToPence } from "@/lib/stalls/pricing";
 import { DEMO_STALL_NOTE, useStall } from "@/components/themes/stall-kit/StallContext";
 import { StallContactSheet, type ContactMode } from "@/components/themes/stall-kit/StallContactSheet";
 import { StallSaleBadge } from "@/components/themes/stall-kit/StallParts";
+import { StallVariantPicker, useStallVariant } from "@/components/themes/stall-kit/StallVariantPicker";
 import type { StallItemReview } from "@/components/themes/stall-kit/StallItemPage";
+import type { StallAcceptedOffer } from "@/lib/stalls/itemChoice";
 import type { SectionRecord } from "@/components/themes/stall-kit/StallHome";
 import { LFB_SAMPLE_PRODUCTS } from "./definition";
 import { buildStallCategoryHref } from "./hypeAndLooks";
@@ -35,7 +37,7 @@ export interface LaFamousItemPageProps {
   itemHref: (item: StallItemData) => string;
   cartHref: string;
   isNew?: boolean;
-  acceptedOffer?: { pricePence: number; expiresAt: string; token: string } | null;
+  acceptedOffer?: StallAcceptedOffer | null;
   reviews?: StallItemReview[];
 }
 
@@ -60,8 +62,19 @@ export function LaFamousItemPage({
   const profSec = sec("profile");
   const catSec = sec("catalog");
 
-  const photos = item.photos.length > 0 ? item.photos : [`${BASE}/img/product-page/sienna-front.jpg`];
+  const hasVariants = Boolean(item.variants?.length && item.options?.length);
   const [photoIdx, setPhotoIdx] = useState(0);
+  const choice = useStallVariant(item, {
+    acceptedOffer,
+    onPhoto: (idx) => setPhotoIdx(idx),
+  });
+  const photos =
+    hasVariants && choice.view.photos.length > 0
+      ? choice.view.photos
+      : item.photos.length > 0
+        ? item.photos
+        : [`${BASE}/img/product-page/sienna-front.jpg`];
+  const safePhotoIdx = photoIdx >= 0 && photoIdx < photos.length ? photoIdx : 0;
   const sizes = item.sizes.length > 0 ? item.sizes : ["XS", "S", "M", "L", "XL"];
   const [selectedSize, setSelectedSize] = useState(sizes.includes("S") ? "S" : sizes[0] ?? "");
   const [selectedColour, setSelectedColour] = useState(colours[0]?.name ?? "");
@@ -72,9 +85,19 @@ export function LaFamousItemPage({
   const [demoNotice, setDemoNotice] = useState("");
   const soldOut = new Set(soldOutSizes);
 
-  const sold = item.stock <= 0;
-  const effectivePricePounds = acceptedOffer ? acceptedOffer.pricePence / 100 : item.pricePounds;
-  const wasPounds = acceptedOffer ? item.pricePounds : item.wasPounds;
+  const sold = hasVariants ? choice.view.sold : item.stock <= 0;
+  const heldOffer = hasVariants ? choice.view.offer : acceptedOffer;
+  const effectivePricePounds = hasVariants
+    ? choice.view.pricePounds
+    : acceptedOffer
+      ? acceptedOffer.pricePence / 100
+      : item.pricePounds;
+  const wasPounds = hasVariants
+    ? choice.view.wasPounds
+    : acceptedOffer
+      ? item.pricePounds
+      : item.wasPounds;
+  const activeSale = hasVariants ? choice.view.sale : item.sale;
   const priceLabel = formatStallMoney(poundsToPence(effectivePricePounds), currency);
   const logoLight = str(hdrSec.logo) || `${BASE}/logo/lafamous-editorial-serif-light.svg`;
   const logoDark = str(hdrSec.logoDark) || `${BASE}/logo/lafamous-editorial-serif-dark.svg`;
@@ -83,6 +106,16 @@ export function LaFamousItemPage({
 
   function addToBag() {
     if (sold) return;
+    if (hasVariants) {
+      if (choice.prompt) {
+        setSizeError(choice.prompt);
+        return;
+      }
+      setSizeError("");
+      cart.add(choice.cartLine());
+      cart.setOpen(true);
+      return;
+    }
     if (sizes.length > 0 && !selectedSize) {
       setSizeError("Select a size");
       return;
@@ -164,7 +197,7 @@ export function LaFamousItemPage({
                     key={`${src}-${i}`}
                     type="button"
                     className="lfb-thumb"
-                    aria-current={i === photoIdx ? "true" : undefined}
+                    aria-current={i === safePhotoIdx ? "true" : undefined}
                     onClick={() => setPhotoIdx(i)}
                   >
                     <img src={src} alt={`${item.title} view ${i + 1}`} />
@@ -175,7 +208,7 @@ export function LaFamousItemPage({
 
             <div className="lfb-stage">
               <div className="lfb-track">
-                <img src={photos[photoIdx] ?? photos[0]} alt={item.title} />
+                <img src={photos[safePhotoIdx] ?? photos[0]} alt={item.title} />
               </div>
               {isNew ? <span className="lfb-tag">{str(catSec.newTagLabel) || "NEW"}</span> : null}
               {photos.length > 1 ? (
@@ -184,7 +217,7 @@ export function LaFamousItemPage({
                     type="button"
                     className="lfb-arr lfb-arr-l"
                     aria-label="Previous photo"
-                    onClick={() => setPhotoIdx((v) => (v - 1 + photos.length) % photos.length)}
+                    onClick={() => setPhotoIdx((safePhotoIdx - 1 + photos.length) % photos.length)}
                   >
                     <LfbIcon name="arrow-left" />
                   </button>
@@ -192,14 +225,14 @@ export function LaFamousItemPage({
                     type="button"
                     className="lfb-arr lfb-arr-r"
                     aria-label="Next photo"
-                    onClick={() => setPhotoIdx((v) => (v + 1) % photos.length)}
+                    onClick={() => setPhotoIdx((safePhotoIdx + 1) % photos.length)}
                   >
                     <LfbIcon name="arrow-right" />
                   </button>
                 </>
               ) : null}
               <span className="lfb-pg">
-                {photoIdx + 1} / {photos.length}
+                {safePhotoIdx + 1} / {photos.length}
               </span>
             </div>
           </div>
@@ -217,27 +250,27 @@ export function LaFamousItemPage({
               </button>
             </div>
             <p className="lfb-buy-p">
-              {acceptedOffer && !sold ? (
+              {heldOffer && !sold ? (
                 <span className="lfb-offer-held" role="status">
                   Your accepted price, held until{" "}
-                  <time dateTime={acceptedOffer.expiresAt} suppressHydrationWarning>
+                  <time dateTime={heldOffer.expiresAt} suppressHydrationWarning>
                     {new Intl.DateTimeFormat("en-GB", {
                       day: "numeric",
                       month: "short",
                       hour: "2-digit",
                       minute: "2-digit",
-                    }).format(new Date(acceptedOffer.expiresAt))}
+                    }).format(new Date(heldOffer.expiresAt))}
                   </time>
                 </span>
               ) : null}
-              {!acceptedOffer ? <StallSaleBadge sale={item.sale} /> : null}
-              <span>{priceLabel}</span>
+              {!heldOffer ? <StallSaleBadge sale={activeSale} /> : null}
+              <span>{hasVariants && choice.view.from ? `From ${priceLabel}` : priceLabel}</span>
               {wasPounds && wasPounds > effectivePricePounds ? (
                 <s className="lfb-was-p">{formatStallMoney(poundsToPence(wasPounds), currency)}</s>
               ) : null}
-              {item.oneOfOne || item.digital || sold ? (
+              {item.oneOfOne || item.digital || sold || hasVariants ? (
                 <span className="lfb-item-flags">
-                  {sold ? <span>Sold</span> : null}
+                  {hasVariants ? <span>{choice.view.stockLabel}</span> : sold ? <span>Sold</span> : null}
                   {item.oneOfOne ? <span>One of one</span> : null}
                   {item.digital ? <span>Digital download</span> : null}
                 </span>
@@ -249,60 +282,79 @@ export function LaFamousItemPage({
               ) : null}
             </p>
 
-            {colours.length > 0 ? (
-              <div className="lfb-buy-c">
-                <p>Colour: {selectedColour}</p>
-                <div className="lfb-sws">
-                  {colours.map((c) => (
-                    <button
-                      key={c.name}
-                      type="button"
-                      className={`lfb-sw${selectedColour === c.name ? " is-on" : ""}`}
-                      aria-label={c.name}
-                      aria-pressed={selectedColour === c.name}
-                      onClick={() => setSelectedColour(c.name)}
-                    >
-                      <span style={{ background: c.hex }} />
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ) : null}
+            {hasVariants ? (
+              <>
+                <StallVariantPicker
+                  options={choice.view.options}
+                  onPick={(opt, val) => {
+                    setSizeError("");
+                    choice.pick(opt, val);
+                  }}
+                />
+                {sizeError ? (
+                  <p className="lfb-size-e" role="alert">
+                    {sizeError}
+                  </p>
+                ) : null}
+              </>
+            ) : (
+              <>
+                {colours.length > 0 ? (
+                  <div className="lfb-buy-c">
+                    <p>Colour: {selectedColour}</p>
+                    <div className="lfb-sws">
+                      {colours.map((c) => (
+                        <button
+                          key={c.name}
+                          type="button"
+                          className={`lfb-sw${selectedColour === c.name ? " is-on" : ""}`}
+                          aria-label={c.name}
+                          aria-pressed={selectedColour === c.name}
+                          onClick={() => setSelectedColour(c.name)}
+                        >
+                          <span style={{ background: c.hex }} />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
 
-            <div className="lfb-size-h">
-              <p>Size{selectedSize ? `: ${selectedSize}` : ""}</p>
-              {sizeGuideText ? <span className="lfb-lk">{sizeGuideText}</span> : null}
-            </div>
-            <div className="lfb-sizes" style={{ "--n": Math.min(sizes.length, 8) } as React.CSSProperties}>
-              {sizes.map((s) => {
-                const isOut = soldOut.has(s);
-                const isOn = selectedSize === s;
-                return (
-                  <button
-                    key={s}
-                    type="button"
-                    disabled={isOut}
-                    aria-pressed={isOn}
-                    className={`lfb-size${isOn ? " is-on" : ""}${isOut ? " is-out" : ""}`}
-                    onClick={() => {
-                      setSelectedSize(s);
-                      setSizeError("");
-                    }}
-                  >
-                    {s}
-                  </button>
-                );
-              })}
-            </div>
-            {sizeError ? (
-              <p className="lfb-size-e" role="alert">
-                {sizeError}
-              </p>
-            ) : null}
+                <div className="lfb-size-h">
+                  <p>Size{selectedSize ? `: ${selectedSize}` : ""}</p>
+                  {sizeGuideText ? <span className="lfb-lk">{sizeGuideText}</span> : null}
+                </div>
+                <div className="lfb-sizes" style={{ "--n": Math.min(sizes.length, 8) } as React.CSSProperties}>
+                  {sizes.map((s) => {
+                    const isOut = soldOut.has(s);
+                    const isOn = selectedSize === s;
+                    return (
+                      <button
+                        key={s}
+                        type="button"
+                        disabled={isOut}
+                        aria-pressed={isOn}
+                        className={`lfb-size${isOn ? " is-on" : ""}${isOut ? " is-out" : ""}`}
+                        onClick={() => {
+                          setSelectedSize(s);
+                          setSizeError("");
+                        }}
+                      >
+                        {s}
+                      </button>
+                    );
+                  })}
+                </div>
+                {sizeError ? (
+                  <p className="lfb-size-e" role="alert">
+                    {sizeError}
+                  </p>
+                ) : null}
+              </>
+            )}
 
             <div className="lfb-buy-a">
               <button type="button" className="lfb-btn" disabled={sold} onClick={addToBag}>
-                {sold ? "SOLD" : "ADD TO BAG"}
+                {sold ? (hasVariants ? choice.view.stockLabel.toUpperCase() : "SOLD") : "ADD TO BAG"}
               </button>
               <button
                 type="button"
@@ -314,11 +366,18 @@ export function LaFamousItemPage({
                 <LfbIcon name={wished ? "heart-full" : "heart"} />
               </button>
             </div>
-            {item.acceptOffers && !sold && !acceptedOffer ? (
+            {(hasVariants ? choice.contactItem.acceptOffers : item.acceptOffers) && !sold && !heldOffer ? (
               <button
                 type="button"
                 className="lfb-btn lfb-btn-line lfb-offer-btn"
-                onClick={() => (isDemo ? setDemoNotice(DEMO_STALL_NOTE) : setContactMode("offer"))}
+                onClick={() => {
+                  if (isDemo) return setDemoNotice(DEMO_STALL_NOTE);
+                  if (hasVariants && choice.prompt) {
+                    setSizeError(choice.prompt);
+                    return;
+                  }
+                  setContactMode("offer");
+                }}
               >
                 {makeOfferLabel}
               </button>
@@ -414,8 +473,8 @@ export function LaFamousItemPage({
       </main>
 
       <div className="lfb-pin">
-        <button type="button" className="lfb-btn" onClick={addToBag}>
-          ADD TO BAG &middot; {priceLabel}
+        <button type="button" className="lfb-btn" disabled={sold} onClick={addToBag}>
+          {sold ? (hasVariants ? choice.view.stockLabel.toUpperCase() : "SOLD") : `ADD TO BAG · ${hasVariants && choice.view.from ? `From ${priceLabel}` : priceLabel}`}
         </button>
         <button
           type="button"
@@ -439,7 +498,12 @@ export function LaFamousItemPage({
         shareCopyLabel={str(sec("footer").shareCopyLabel) || str(sec("share_stall").copyLabel) || "Copy link"}
         shareDownloadLabel={str(sec("footer").shareDownloadLabel) || str(sec("share_stall").downloadLabel) || "Download QR"}
       />
-      <StallContactSheet mode={contactMode} onClose={() => setContactMode(null)} item={item} />
+      <StallContactSheet
+        mode={contactMode}
+        onClose={() => setContactMode(null)}
+        item={hasVariants ? choice.contactItem : item}
+        onResume={hasVariants ? choice.selectVariant : undefined}
+      />
     </div>
   );
 }

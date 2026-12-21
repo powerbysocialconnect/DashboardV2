@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import type { StallItemData } from "@/lib/stalls/item";
 import { useStall } from "@/components/themes/stall-kit/StallContext";
+import { StallVariantPicker, useStallVariant } from "@/components/themes/stall-kit/StallVariantPicker";
 import { normalizeStallCurrency } from "@/lib/stalls/currencies";
 import { formatStallMoney, poundsToPence } from "@/lib/stalls/pricing";
 import { LfbIcon } from "./icons";
@@ -16,6 +18,75 @@ export interface LfbQuickShopItem {
   sizes: string[];
   soldOutSizes?: string[];
   href: string;
+  /** Full item data when the item has colour/size variants. */
+  stallItem?: StallItemData;
+}
+
+function QuickShopVariantBody({
+  item,
+  stallItem,
+  onClose,
+}: {
+  item: LfbQuickShopItem;
+  stallItem: StallItemData;
+  onClose: () => void;
+}) {
+  const { stall, cart } = useStall();
+  const currency = normalizeStallCurrency(stall?.currency);
+  const choice = useStallVariant(stallItem);
+  const [error, setError] = useState("");
+  const img = choice.view.photos[choice.view.photoIndex >= 0 ? choice.view.photoIndex : 0] ?? item.image;
+  const priceLabel = formatStallMoney(poundsToPence(choice.view.pricePounds), currency);
+
+  function handleAdd() {
+    if (choice.view.sold) return;
+    if (choice.prompt) {
+      setError(choice.prompt);
+      return;
+    }
+    cart.add(choice.cartLine());
+    onClose();
+    cart.setOpen(true);
+  }
+
+  return (
+    <>
+      <img className="lfb-qs-img" src={img} alt={item.title} />
+      <div className="lfb-qs-id">
+        <h3>{item.title}</h3>
+        <p>
+          {choice.view.from ? `From ${priceLabel}` : priceLabel}
+          {choice.view.wasPounds && choice.view.wasPounds > choice.view.pricePounds ? (
+            <>
+              {" "}
+              <s className="lfb-was-p">{formatStallMoney(poundsToPence(choice.view.wasPounds), currency)}</s>
+            </>
+          ) : null}
+        </p>
+        <p style={{ marginTop: 4, fontSize: 12, color: "var(--lfb-text2)" }}>{choice.view.stockLabel}</p>
+      </div>
+      <div className="lfb-qs-buy">
+        <StallVariantPicker
+          options={choice.view.options}
+          onPick={(opt, val) => {
+            setError("");
+            choice.pick(opt, val);
+          }}
+        />
+        {error ? (
+          <p className="lfb-size-e" role="alert">
+            {error}
+          </p>
+        ) : null}
+        <button type="button" className="lfb-btn lfb-qs-add" disabled={choice.view.sold} onClick={handleAdd}>
+          {choice.view.sold ? choice.view.stockLabel.toUpperCase() : "ADD TO BAG"}
+        </button>
+        <p className="lfb-qs-more">
+          <a href={item.href}>View full product details</a>
+        </p>
+      </div>
+    </>
+  );
 }
 
 export function LaFamousQuickShop({
@@ -48,6 +119,7 @@ export function LaFamousQuickShop({
 
   if (!item) return null;
 
+  const hasVariants = Boolean(item.stallItem?.variants?.length && item.stallItem?.options?.length);
   const soldOut = new Set(item.soldOutSizes ?? []);
   const priceLabel = formatStallMoney(poundsToPence(item.pricePounds), currency);
 
@@ -87,56 +159,62 @@ export function LaFamousQuickShop({
           <LfbIcon name="close-x" />
         </button>
 
-        <img className="lfb-qs-img" src={item.image} alt={item.title} />
+        {hasVariants && item.stallItem ? (
+          <QuickShopVariantBody key={item.stallItem.id} item={item} stallItem={item.stallItem} onClose={onClose} />
+        ) : (
+          <>
+            <img className="lfb-qs-img" src={item.image} alt={item.title} />
 
-        <div className="lfb-qs-id">
-          <h3>{item.title}</h3>
-          <p>{priceLabel}</p>
-        </div>
+            <div className="lfb-qs-id">
+              <h3>{item.title}</h3>
+              <p>{priceLabel}</p>
+            </div>
 
-        <div className="lfb-qs-buy">
-          {item.sizes.length > 0 ? (
-            <>
-              <div className="lfb-size-h">
-                <p>Size{size ? `: ${size}` : ""}</p>
-                {sizeGuideText ? <span className="lfb-lk">Size Guide</span> : null}
-              </div>
-              <div className="lfb-sizes" style={{ "--n": Math.min(item.sizes.length, 6) } as React.CSSProperties}>
-                {item.sizes.map((s) => {
-                  const isOut = soldOut.has(s);
-                  const isOn = size === s;
-                  return (
-                    <button
-                      key={s}
-                      type="button"
-                      disabled={isOut}
-                      aria-pressed={isOn}
-                      className={`lfb-size${isOn ? " is-on" : ""}${isOut ? " is-out" : ""}`}
-                      onClick={() => {
-                        setSize(s);
-                        setError("");
-                      }}
-                    >
-                      {s}
-                    </button>
-                  );
-                })}
-              </div>
-              {error ? (
-                <p className="lfb-size-e" role="alert">
-                  {error}
-                </p>
+            <div className="lfb-qs-buy">
+              {item.sizes.length > 0 ? (
+                <>
+                  <div className="lfb-size-h">
+                    <p>Size{size ? `: ${size}` : ""}</p>
+                    {sizeGuideText ? <span className="lfb-lk">Size Guide</span> : null}
+                  </div>
+                  <div className="lfb-sizes" style={{ "--n": Math.min(item.sizes.length, 6) } as React.CSSProperties}>
+                    {item.sizes.map((s) => {
+                      const isOut = soldOut.has(s);
+                      const isOn = size === s;
+                      return (
+                        <button
+                          key={s}
+                          type="button"
+                          disabled={isOut}
+                          aria-pressed={isOn}
+                          className={`lfb-size${isOn ? " is-on" : ""}${isOut ? " is-out" : ""}`}
+                          onClick={() => {
+                            setSize(s);
+                            setError("");
+                          }}
+                        >
+                          {s}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {error ? (
+                    <p className="lfb-size-e" role="alert">
+                      {error}
+                    </p>
+                  ) : null}
+                </>
               ) : null}
-            </>
-          ) : null}
 
-          <button type="button" className="lfb-btn lfb-qs-add" onClick={handleAdd}>
-            ADD TO BAG
-          </button>
-          <p className="lfb-qs-more">
-            <a href={item.href}>View full product details</a>
-          </p>
-        </div>
+              <button type="button" className="lfb-btn lfb-qs-add" onClick={handleAdd}>
+                ADD TO BAG
+              </button>
+              <p className="lfb-qs-more">
+                <a href={item.href}>View full product details</a>
+              </p>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

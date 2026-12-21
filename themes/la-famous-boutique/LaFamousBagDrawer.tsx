@@ -114,7 +114,7 @@ export function LaFamousBagDrawer() {
                         <button
                           type="button"
                           aria-label="Increase quantity"
-                          disabled={item.oneOfOne || qty >= 10}
+                          disabled={item.oneOfOne || qty >= (typeof item.stock === "number" ? Math.min(10, item.stock) : 10)}
                           onClick={() => cart.setQuantity(item.id, qty + 1)}
                         >
                           +
@@ -227,6 +227,7 @@ export function LaFamousBagDrawer() {
                         items: cart.items.map((i) => ({
                           productId: i.id.split("|")[0],
                           quantity: i.quantity || 1,
+                          ...(i.variantId ? { variantId: i.variantId } : {}),
                           ...(i.offerToken ? { offerToken: i.offerToken } : {}),
                         })),
                         ...(activeService ? { shippingServiceId: activeService.id } : {}),

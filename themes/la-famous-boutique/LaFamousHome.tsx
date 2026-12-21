@@ -58,6 +58,7 @@ interface CardView {
   oneOfOne?: boolean;
   digital?: boolean;
   sale?: StallItemData["sale"];
+  stallItem?: StallItemData;
   pinned?: boolean;
   createdAt?: string;
   href: string;
@@ -130,6 +131,7 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref, car
       pinned: it.pinned,
       createdAt: it.createdAt,
       href: itemHref(it),
+      stallItem: it,
     }));
   }, [isSample, items, itemHref, sampleHref]);
 
@@ -284,7 +286,7 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref, car
               className="lfb-card-q"
               onClick={() => setQuickItem(card)}
             >
-              SELECT A SIZE
+              {card.stallItem?.variants?.length ? "SELECT OPTIONS" : "SELECT A SIZE"}
             </button>
           ) : null}
         </div>

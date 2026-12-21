@@ -319,6 +319,7 @@ export function LaFamousCartPage({
                           items: cart.items.map((i) => ({
                             productId: i.id.split("|")[0],
                             quantity: i.quantity || 1,
+                            ...(i.variantId ? { variantId: i.variantId } : {}),
                             ...(i.offerToken ? { offerToken: i.offerToken } : {}),
                           })),
                           ...(activeService ? { shippingServiceId: activeService.id } : {}),

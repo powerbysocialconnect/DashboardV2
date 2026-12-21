@@ -9,6 +9,7 @@ import { DEMO_STALL_NOTE, useStall } from "@/components/themes/stall-kit/StallCo
 import { StallContactSheet, type ContactMode } from "@/components/themes/stall-kit/StallContactSheet";
 import { StallPhoto } from "@/components/themes/stall-kit/StallParts";
 import { StallReportSheet } from "@/components/themes/stall-kit/StallReportSheet";
+import { StallVariantPicker, useStallVariant } from "@/components/themes/stall-kit/StallVariantPicker";
 import { FoilFooter, FoilHeader, type FoilHeaderText } from "./FoilHeader";
 import { FoilAvatar, FoilIcon, FoilPrice, useShareLink } from "./FoilParts";
 
@@ -74,8 +75,10 @@ export function FoilItemPage({
   text: FoilItemText;
 }) {
   const { name, location, avatar, homeHref, stall, cart, postage, isDemo } = useStall();
-  const photos = item.photos.filter(Boolean);
+  const hasVariants = Boolean(item.variants?.length && item.options?.length);
   const [photo, setPhoto] = useState(0);
+  const choice = useStallVariant(item, { onPhoto: (idx) => setPhoto(idx) });
+  const photos = (hasVariants ? choice.view.photos : item.photos).filter(Boolean);
   // "One size" is not a choice.
   const sizes = item.sizes.filter((v) => !(item.sizes.length === 1 && /^one[ -]?size$/i.test(v.trim())));
   const colours = item.colours;
@@ -87,9 +90,11 @@ export function FoilItemPage({
 
   const services = item.digital ? [] : postage?.services ?? [];
   const service = services.find((s) => s.id === postage?.selectedId) ?? services[0] ?? null;
-  const sold = item.stock <= 0;
+  const sold = hasVariants ? choice.view.sold : item.stock <= 0;
+  const effectivePricePounds = hasVariants ? choice.view.pricePounds : item.pricePounds;
+  const effectiveWasPounds = hasVariants ? choice.view.wasPounds : item.wasPounds;
   // Same free-over-amount rule as the cart.
-  const itemMinor = poundsToPence(item.pricePounds);
+  const itemMinor = poundsToPence(effectivePricePounds);
   const postagePounds = service ? computeCartPostageMinor(service, itemMinor, postage?.freeOverMinor ?? null) / 100 : item.postagePounds;
   const inCart = item.oneOfOne && cart.items.some((i) => i.id.split("|")[0] === item.id);
   const at = Math.min(photo, Math.max(0, photos.length - 1));
@@ -102,6 +107,13 @@ export function FoilItemPage({
 
   const add = () => {
     if (inCart) return cart.setOpen(true);
+    if (hasVariants) {
+      if (choice.prompt) return setNotice(choice.prompt);
+      setNotice("");
+      cart.add(choice.cartLine());
+      cart.setOpen(true);
+      return;
+    }
     cart.add({
       id: chosen.length ? `${item.id}|${chosen.join("|")}` : item.id,
       name: item.title,
@@ -165,21 +177,31 @@ export function FoilItemPage({
             {text.eyebrow || item.category ? <p className="fp-kicker">{text.eyebrow || item.category}</p> : null}
             <h1>{item.title}</h1>
             {subtitle ? <p className="fp-subtitle">{subtitle}</p> : null}
-            <FoilPrice large price={item.pricePounds} postage={postagePounds} was={item.wasPounds} digital={item.digital} />
+            <FoilPrice large price={effectivePricePounds} postage={postagePounds} was={effectiveWasPounds} digital={item.digital} />
 
-            {item.description || choices.length || item.facts.length ? (
+            {item.description || hasVariants || choices.length || item.facts.length ? (
               <section className="fp-details">
                 <h2>{text.detailsHeading || <span className="fp-sr">Item details</span>}</h2>
                 <div className="fp-details-row">
-                  {choices.map((c) => (
-                    <div key={c.label} className="fp-chips" role="group" aria-label={c.label}>
-                      {c.values.map((v) => (
-                        <button key={v} type="button" className="fp-pill" aria-pressed={v === c.value} onClick={() => c.pick(v)}>
-                          {v}
-                        </button>
-                      ))}
-                    </div>
-                  ))}
+                  {hasVariants ? (
+                    <StallVariantPicker
+                      options={choice.view.options}
+                      onPick={(opt, val) => {
+                        setNotice("");
+                        choice.pick(opt, val);
+                      }}
+                    />
+                  ) : (
+                    choices.map((c) => (
+                      <div key={c.label} className="fp-chips" role="group" aria-label={c.label}>
+                        {c.values.map((v) => (
+                          <button key={v} type="button" className="fp-pill" aria-pressed={v === c.value} onClick={() => c.pick(v)}>
+                            {v}
+                          </button>
+                        ))}
+                      </div>
+                    ))
+                  )}
                   {item.description ? <p>{item.description}</p> : null}
                 </div>
                 {item.facts.length ? (
@@ -199,7 +221,7 @@ export function FoilItemPage({
 
             <button type="button" className="fp-btn fp-btn-main fp-btn-wide" onClick={add} disabled={sold} aria-label={!sold && !inCart && !text.addLabel ? "Add to cart" : undefined}>
               <FoilIcon name="bag" />
-              <span>{sold ? "Sold" : inCart ? "View cart" : text.addLabel}</span>
+              <span>{sold ? (hasVariants ? choice.view.stockLabel : "Sold") : inCart ? "View cart" : text.addLabel}</span>
             </button>
             {stall && item.acceptOffers && !sold ? (
               <button type="button" className="fp-btn fp-btn-wide" onClick={() => (isDemo ? setNotice(DEMO_STALL_NOTE) : setContact("offer"))}>
@@ -264,7 +286,8 @@ export function FoilItemPage({
       <StallContactSheet
         mode={contact}
         onClose={() => setContact(null)}
-        item={{ ...item, postagePounds }}
+        item={hasVariants ? { ...choice.contactItem, postagePounds } : { ...item, postagePounds }}
+        onResume={hasVariants ? choice.selectVariant : undefined}
       />
       <StallReportSheet open={reporting} onClose={() => setReporting(false)} productId={item.id} title={text.reportItemLabel || "Report item"} />
     </div>

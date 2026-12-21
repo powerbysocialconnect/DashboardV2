@@ -14,6 +14,7 @@ import { DEMO_STALL_NOTE, useStall } from "@/components/themes/stall-kit/StallCo
 import { StallContactSheet, type ContactMode } from "@/components/themes/stall-kit/StallContactSheet";
 import { StallPhoto } from "@/components/themes/stall-kit/StallParts";
 import { StallReportSheet } from "@/components/themes/stall-kit/StallReportSheet";
+import { StallVariantPicker, useStallVariant } from "@/components/themes/stall-kit/StallVariantPicker";
 import { NoirEditorialHeader } from "./NoirEditorialHeader";
 
 function truncateAtWord(text: string, maxLen: number): string {
@@ -55,8 +56,16 @@ export function NoirEditorialItemPage({
   const currency = normalizeStallCurrency(stall?.currency);
   const bpEnabled = stall?.buyerProtection !== false;
 
-  const photos = item.photos.length > 0 ? item.photos : [""];
+  const hasVariants = Boolean(item.variants?.length && item.options?.length);
   const [photoIdx, setPhotoIdx] = useState(0);
+  const choice = useStallVariant(item, { onPhoto: (idx) => setPhotoIdx(idx) });
+  const photos =
+    hasVariants && choice.view.photos.length > 0
+      ? choice.view.photos
+      : item.photos.length > 0
+        ? item.photos
+        : [""];
+  const safePhotoIdx = photoIdx >= 0 && photoIdx < photos.length ? photoIdx : 0;
 
   const sizes = item.sizes.length > 0 ? item.sizes : item.size ? [item.size] : isSample ? ["XS", "S", "M", "L"] : [];
   const showSizePicker =
@@ -64,7 +73,8 @@ export function NoirEditorialItemPage({
   const colours = item.colours.length > 0 ? item.colours : isSample ? ["Black"] : [];
   const [selectedSize, setSelectedSize] = useState(sizes[0] ?? "");
   const [selectedColour, setSelectedColour] = useState(colours[0] ?? "");
-  const isSold = !isSample && item.stock <= 0;
+  const isSold = hasVariants ? choice.view.sold : !isSample && item.stock <= 0;
+  const effectivePricePounds = hasVariants ? choice.view.pricePounds : item.pricePounds;
 
   const serviceOptions =
     postage?.services && postage.services.length > 0
@@ -116,8 +126,8 @@ export function NoirEditorialItemPage({
   const [reportOpen, setReportOpen] = useState(false);
   const [shareNote, setShareNote] = useState("");
 
-  const headline = stallHeadlinePrice(item.pricePounds, currency, bpEnabled);
-  const itemSubtotalMinor = poundsToPence(item.pricePounds);
+  const headline = stallHeadlinePrice(effectivePricePounds, currency, bpEnabled);
+  const itemSubtotalMinor = poundsToPence(effectivePricePounds);
   const freeOverMinor = postage?.freeOverMinor ?? null;
   const activePostageMinor = computeCartPostageMinor(activeService, itemSubtotalMinor, freeOverMinor);
   const totals = calculateStallOrderTotals(
@@ -129,6 +139,16 @@ export function NoirEditorialItemPage({
 
   function handleAddToCart() {
     if (isSold) return;
+    if (hasVariants) {
+      if (choice.prompt) {
+        setShareNote(choice.prompt);
+        return;
+      }
+      setShareNote("");
+      cart.add(choice.cartLine());
+      cart.setOpen(true);
+      return;
+    }
     cart.add({
       id: item.id,
       name: item.title,
@@ -206,8 +226,8 @@ export function NoirEditorialItemPage({
                     key={`${src}-${i}`}
                     type="button"
                     role="tab"
-                    aria-selected={i === photoIdx}
-                    className={`ne-thumb${i === photoIdx ? " is-active" : ""}`}
+                    aria-selected={i === safePhotoIdx}
+                    className={`ne-thumb${i === safePhotoIdx ? " is-active" : ""}`}
                     onClick={() => setPhotoIdx(i)}
                   >
                     <StallPhoto src={src} alt={`${item.title} ${thumbLabel(i)}`} />
@@ -218,16 +238,16 @@ export function NoirEditorialItemPage({
             ) : null}
 
             <div className="ne-gallery-stage">
-              <StallPhoto src={photos[photoIdx] ?? ""} alt={item.title} />
+              <StallPhoto src={photos[safePhotoIdx] ?? ""} alt={item.title} />
               <span className="ne-gallery-counter">
-                {photoIdx + 1} / {photos.length}
+                {safePhotoIdx + 1} / {photos.length}
               </span>
               {photos.length > 1 ? (
                 <button
                   type="button"
                   className="ne-gallery-next"
                   aria-label="Next photo"
-                  onClick={() => setPhotoIdx((v) => (v + 1) % photos.length)}
+                  onClick={() => setPhotoIdx((safePhotoIdx + 1) % photos.length)}
                 >
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M5 12h14M13 6l6 6-6 6" />
@@ -243,7 +263,9 @@ export function NoirEditorialItemPage({
             {item.description ? <p className="ne-item-lead">{truncateAtWord(item.description, 140)}</p> : null}
 
             <div className="ne-price-block">
-              <strong className="ne-item-price-main">{headline.formattedAllIn}</strong>
+              <strong className="ne-item-price-main">
+                {hasVariants && choice.view.from ? `From ${headline.formattedAllIn}` : headline.formattedAllIn}
+              </strong>
               {bpEnabled ? <span className="ne-price-note">incl. Buyer Protection</span> : null}
               <span className="ne-price-note">
                 {activePostageMinor === 0
@@ -255,48 +277,60 @@ export function NoirEditorialItemPage({
 
             <hr className="ne-divider" />
 
-            {colours.length > 1 ? (
-              <div className="ne-size-group">
-                <span className="ne-field-label">Colour</span>
-                <div className="ne-size-grid">
-                  {colours.map((col) => (
-                    <button
-                      key={col}
-                      type="button"
-                      className={`ne-size-btn${col === selectedColour ? " is-active" : ""}`}
-                      aria-pressed={col === selectedColour}
-                      onClick={() => setSelectedColour(col)}
-                    >
-                      {col}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ) : selectedColour ? (
-              <div className="ne-colour-row">
-                <span className="ne-colour-dot" aria-hidden="true" />
-                <span>{selectedColour}</span>
-              </div>
-            ) : null}
+            {hasVariants ? (
+              <StallVariantPicker
+                options={choice.view.options}
+                onPick={(opt, val) => {
+                  setShareNote("");
+                  choice.pick(opt, val);
+                }}
+              />
+            ) : (
+              <>
+                {colours.length > 1 ? (
+                  <div className="ne-size-group">
+                    <span className="ne-field-label">Colour</span>
+                    <div className="ne-size-grid">
+                      {colours.map((col) => (
+                        <button
+                          key={col}
+                          type="button"
+                          className={`ne-size-btn${col === selectedColour ? " is-active" : ""}`}
+                          aria-pressed={col === selectedColour}
+                          onClick={() => setSelectedColour(col)}
+                        >
+                          {col}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : selectedColour ? (
+                  <div className="ne-colour-row">
+                    <span className="ne-colour-dot" aria-hidden="true" />
+                    <span>{selectedColour}</span>
+                  </div>
+                ) : null}
 
-            {showSizePicker ? (
-              <div className="ne-size-group">
-                <span className="ne-field-label">Select size</span>
-                <div className="ne-size-grid">
-                  {sizes.map((s) => (
-                    <button
-                      key={s}
-                      type="button"
-                      className={`ne-size-btn${s === selectedSize ? " is-active" : ""}`}
-                      aria-pressed={s === selectedSize}
-                      onClick={() => setSelectedSize(s)}
-                    >
-                      {s}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ) : null}
+                {showSizePicker ? (
+                  <div className="ne-size-group">
+                    <span className="ne-field-label">Select size</span>
+                    <div className="ne-size-grid">
+                      {sizes.map((s) => (
+                        <button
+                          key={s}
+                          type="button"
+                          className={`ne-size-btn${s === selectedSize ? " is-active" : ""}`}
+                          aria-pressed={s === selectedSize}
+                          onClick={() => setSelectedSize(s)}
+                        >
+                          {s}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+              </>
+            )}
 
             <fieldset className="ne-postage-group">
               <legend className="ne-field-label">Postage</legend>
@@ -343,7 +377,7 @@ export function NoirEditorialItemPage({
               onClick={handleAddToCart}
             >
               {isSold ? (
-                <span>Sold</span>
+                <span>{hasVariants ? choice.view.stockLabel : "Sold"}</span>
               ) : (
                 <>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -463,7 +497,12 @@ export function NoirEditorialItemPage({
       <StallContactSheet
         mode={contactMode}
         onClose={() => setContactMode(null)}
-        item={{ ...item, postagePounds: activeService.priceMinor / 100 }}
+        item={
+          hasVariants
+            ? { ...choice.contactItem, postagePounds: activeService.priceMinor / 100 }
+            : { ...item, postagePounds: activeService.priceMinor / 100 }
+        }
+        onResume={hasVariants ? choice.selectVariant : undefined}
       />
       <StallReportSheet
         open={reportOpen}

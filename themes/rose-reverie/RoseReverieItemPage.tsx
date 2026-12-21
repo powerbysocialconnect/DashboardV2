@@ -13,6 +13,7 @@ import { DEMO_STALL_NOTE, useStall } from "@/components/themes/stall-kit/StallCo
 import { StallContactSheet, type ContactMode } from "@/components/themes/stall-kit/StallContactSheet";
 import { StallPhoto } from "@/components/themes/stall-kit/StallParts";
 import { StallReportSheet } from "@/components/themes/stall-kit/StallReportSheet";
+import { StallVariantSelects, useStallVariant } from "@/components/themes/stall-kit/StallVariantPicker";
 import { RoseReverieHeader } from "./RoseReverieHeader";
 
 export interface RoseMoreItem {
@@ -45,8 +46,16 @@ export function RoseReverieItemPage({
   const currency = normalizeStallCurrency(stall?.currency);
   const bpEnabled = stall?.buyerProtection !== false;
 
-  const photos = item.photos.length > 0 ? item.photos : [""];
+  const hasVariants = Boolean(item.variants?.length && item.options?.length);
   const [photoIdx, setPhotoIdx] = useState(0);
+  const choice = useStallVariant(item, { onPhoto: (idx) => setPhotoIdx(idx) });
+  const photos =
+    hasVariants && choice.view.photos.length > 0
+      ? choice.view.photos
+      : item.photos.length > 0
+        ? item.photos
+        : [""];
+  const safePhotoIdx = photoIdx >= 0 && photoIdx < photos.length ? photoIdx : 0;
   const [zoomOpen, setZoomOpen] = useState(false);
   const zoomButtonRef = useRef<HTMLButtonElement | null>(null);
   const zoomCloseRef = useRef<HTMLButtonElement | null>(null);
@@ -76,7 +85,8 @@ export function RoseReverieItemPage({
   const colours = item.colours.length > 0 ? item.colours : isSample ? ["Rose pink"] : [];
   const [selectedSize, setSelectedSize] = useState(sizes[0] ?? "");
   const [selectedColour, setSelectedColour] = useState(colours[0] ?? "");
-  const isSold = !isSample && item.stock <= 0;
+  const isSold = hasVariants ? choice.view.sold : !isSample && item.stock <= 0;
+  const effectivePricePounds = hasVariants ? choice.view.pricePounds : item.pricePounds;
 
   const serviceOptions =
     postage?.services && postage.services.length > 0
@@ -129,9 +139,9 @@ export function RoseReverieItemPage({
   const [demoNote, setDemoNote] = useState("");
   const [moreOffset, setMoreOffset] = useState(0);
 
-  const headline = stallHeadlinePrice(item.pricePounds, currency, bpEnabled);
+  const headline = stallHeadlinePrice(effectivePricePounds, currency, bpEnabled);
   const totals = calculateStallOrderTotals(
-    [{ pricePence: poundsToPence(item.pricePounds), quantity: 1 }],
+    [{ pricePence: poundsToPence(effectivePricePounds), quantity: 1 }],
     activeService.priceMinor,
     currency,
     bpEnabled
@@ -146,6 +156,16 @@ export function RoseReverieItemPage({
 
   function handleAddToCart() {
     if (isSold) return;
+    if (hasVariants) {
+      if (choice.prompt) {
+        setDemoNote(choice.prompt);
+        return;
+      }
+      setDemoNote("");
+      cart.add(choice.cartLine());
+      cart.setOpen(true);
+      return;
+    }
     cart.add({
       id: item.id,
       name: item.title,
@@ -191,8 +211,8 @@ export function RoseReverieItemPage({
                   key={`${src}-${i}`}
                   type="button"
                   role="tab"
-                  aria-selected={i === photoIdx}
-                  className={`rr-thumb${i === photoIdx ? " is-active" : ""}`}
+                  aria-selected={i === safePhotoIdx}
+                  className={`rr-thumb${i === safePhotoIdx ? " is-active" : ""}`}
                   onClick={() => setPhotoIdx(i)}
                 >
                   <StallPhoto src={src} alt={`${item.title} view ${i + 1}`} />
@@ -201,9 +221,9 @@ export function RoseReverieItemPage({
             </div>
 
             <div className="rr-gallery-stage">
-              <StallPhoto src={photos[photoIdx] ?? ""} alt={item.title} />
+              <StallPhoto src={photos[safePhotoIdx] ?? ""} alt={item.title} />
               <span className="rr-gallery-counter">
-                {photoIdx + 1} / {photos.length}
+                {safePhotoIdx + 1} / {photos.length}
               </span>
               <button
                 type="button"
@@ -226,7 +246,9 @@ export function RoseReverieItemPage({
             <h1 className="rr-item-title">{item.title}</h1>
 
             <div className="rr-price-block rr-item-price-block">
-              <strong className="rr-item-price-main">{headline.formattedAllIn}</strong>
+              <strong className="rr-item-price-main">
+                {hasVariants && choice.view.from ? `From ${headline.formattedAllIn}` : headline.formattedAllIn}
+              </strong>
               {bpEnabled ? <span className="rr-price-note">incl. Buyer Protection</span> : null}
               <span className="rr-price-note">
                 Postage from {formatStallMoney(minPostageMinor, currency)}
@@ -236,46 +258,56 @@ export function RoseReverieItemPage({
 
             <hr className="rr-divider" />
 
-            <div className="rr-select-row">
-              {sizes.length > 0 ? (
-                <label className="rr-field">
-                  <span className="rr-field-label">Size</span>
-                  <div className="rr-select-wrap">
-                    <select
-                      value={selectedSize}
-                      onChange={(e) => setSelectedSize(e.target.value)}
-                      aria-label="Size"
-                    >
-                      {sizes.map((s) => (
-                        <option key={s} value={s}>
-                          {s}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </label>
-              ) : null}
+            {hasVariants ? (
+              <StallVariantSelects
+                options={choice.view.options}
+                onPick={(opt, val) => {
+                  setDemoNote("");
+                  choice.pick(opt, val);
+                }}
+              />
+            ) : (
+              <div className="rr-select-row">
+                {sizes.length > 0 ? (
+                  <label className="rr-field">
+                    <span className="rr-field-label">Size</span>
+                    <div className="rr-select-wrap">
+                      <select
+                        value={selectedSize}
+                        onChange={(e) => setSelectedSize(e.target.value)}
+                        aria-label="Size"
+                      >
+                        {sizes.map((s) => (
+                          <option key={s} value={s}>
+                            {s}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </label>
+                ) : null}
 
-              {colours.length > 0 ? (
-                <label className="rr-field">
-                  <span className="rr-field-label">Colour</span>
-                  <div className="rr-select-wrap rr-select-colour">
-                    <span className="rr-colour-dot" aria-hidden="true" />
-                    <select
-                      value={selectedColour}
-                      onChange={(e) => setSelectedColour(e.target.value)}
-                      aria-label="Colour"
-                    >
-                      {colours.map((c) => (
-                        <option key={c} value={c}>
-                          {c}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </label>
-              ) : null}
-            </div>
+                {colours.length > 0 ? (
+                  <label className="rr-field">
+                    <span className="rr-field-label">Colour</span>
+                    <div className="rr-select-wrap rr-select-colour">
+                      <span className="rr-colour-dot" aria-hidden="true" />
+                      <select
+                        value={selectedColour}
+                        onChange={(e) => setSelectedColour(e.target.value)}
+                        aria-label="Colour"
+                      >
+                        {colours.map((c) => (
+                          <option key={c} value={c}>
+                            {c}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </label>
+                ) : null}
+              </div>
+            )}
 
             <fieldset className="rr-postage-group">
               <legend className="rr-field-label">Postage</legend>
@@ -319,7 +351,7 @@ export function RoseReverieItemPage({
               aria-disabled={isSold || undefined}
               onClick={handleAddToCart}
             >
-              {isSold ? "Sold" : "Add to cart"}
+              {isSold ? (hasVariants ? choice.view.stockLabel : "Sold") : "Add to cart"}
             </button>
 
             <div className="rr-secondary-actions">
@@ -487,7 +519,7 @@ export function RoseReverieItemPage({
                 <path d="M6 6l12 12M18 6L6 18" />
               </svg>
             </button>
-            <img src={photos[photoIdx] ?? ""} alt={item.title} />
+            <img src={photos[safePhotoIdx] ?? ""} alt={item.title} />
           </div>
         </div>
       ) : null}
@@ -495,7 +527,12 @@ export function RoseReverieItemPage({
       <StallContactSheet
         mode={contactMode}
         onClose={() => setContactMode(null)}
-        item={{ ...item, postagePounds: activeService.priceMinor / 100 }}
+        item={
+          hasVariants
+            ? { ...choice.contactItem, postagePounds: activeService.priceMinor / 100 }
+            : { ...item, postagePounds: activeService.priceMinor / 100 }
+        }
+        onResume={hasVariants ? choice.selectVariant : undefined}
       />
       <StallReportSheet
         open={reportOpen}

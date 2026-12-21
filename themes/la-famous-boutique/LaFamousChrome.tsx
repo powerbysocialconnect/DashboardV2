@@ -346,6 +346,19 @@ export function LaFamousHeader({
               </button>
             </div>
             <p className="lfb-dr-tab">{tabLabel}</p>
+            {categories.length === 0 ? (
+              <a
+                href="#lfb-arrivals"
+                className="lfb-dr-cat"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onSelectCategory("");
+                }}
+              >
+                <span>Shop all</span>
+                <LfbIcon name="chevron-right" />
+              </a>
+            ) : null}
             {categories.map((node, idx) => {
               const hasKids = node.children.length > 0;
               const isFirstWithKids = hasKids && categories.findIndex((c) => c.children.length > 0) === idx;

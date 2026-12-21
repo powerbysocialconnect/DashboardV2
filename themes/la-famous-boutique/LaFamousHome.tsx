@@ -260,7 +260,11 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref }: L
           <div className="lfb-strip">
             <div>
               <p>{str(profSec.stripText) || "DRESS FOR THE OCCASION"}</p>
-              <a href={str(profSec.stripCtaLink) || "#lfb-arrivals"} className="lfb-lk">
+              <a
+                href={str(profSec.stripCtaLink) || "#lfb-arrivals"}
+                className="lfb-lk"
+                onClick={!isSample && categories.length === 0 ? () => setActiveCategory("") : undefined}
+              >
                 {str(profSec.stripCta) || "EXPLORE DRESSES"}
               </a>
             </div>
@@ -347,15 +351,23 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref }: L
                     <h2>{str(collSec.heading) || "The collection edit"}</h2>
                   </div>
                   <div className="lfb-tiles">
-                    {collections.map((tile) => (
-                      <a key={tile.label} href={tile.link} className="lfb-tile">
-                        <img src={tile.image} alt={tile.label} />
-                        <span className="lfb-tile-l">
-                          <span>{tile.label}</span>
-                          <LfbIcon name="arrow-right" />
-                        </span>
-                      </a>
-                    ))}
+                    {collections.map((tile) => {
+                      const tileHref = !isSample && categories.length === 0 ? "#lfb-arrivals" : tile.link;
+                      return (
+                        <a
+                          key={tile.label}
+                          href={tileHref}
+                          className="lfb-tile"
+                          onClick={!isSample && categories.length === 0 ? () => setActiveCategory("") : undefined}
+                        >
+                          <img src={tile.image} alt={tile.label} />
+                          <span className="lfb-tile-l">
+                            <span>{tile.label}</span>
+                            <LfbIcon name="arrow-right" />
+                          </span>
+                        </a>
+                      );
+                    })}
                   </div>
                 </section>
               );

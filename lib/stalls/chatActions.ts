@@ -6,7 +6,7 @@ import {
   addMessage,
   answerOffer,
   createBuyerOffer,
-  loadChatItem,
+  loadThreadItem,
   offerFacts,
   type ChatRole,
   type ChatStall,
@@ -25,7 +25,7 @@ export async function runChatAction(
   if (stall.blocked && (body.action === "message" || body.action === "offer" || body.action === "accept" || body.action === "counter")) {
     throw new ChatError("This stall is not taking messages or offers right now.", 409);
   }
-  const item = thread.product_id ? await loadChatItem(admin, stall.id, thread.product_id) : null;
+  const item = await loadThreadItem(admin, thread);
 
   switch (body.action) {
     case "message": {

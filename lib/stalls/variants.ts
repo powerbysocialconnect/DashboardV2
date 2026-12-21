@@ -233,7 +233,8 @@ export function viewStallSelection(data: StallVariantData, selection: StallSelec
     ...(cheapest?.sale ? { sale: cheapest.sale } : {}),
     from: pool.some((v) => v.pricePounds !== cheapest.pricePounds),
     stock: possible.reduce((sum, v) => sum + v.stock, 0),
-    image: variant?.image || pool.find((v) => v.image)?.image || "",
+    // Only when everything still possible shares one photo: a size alone does not choose a colour.
+    image: possible.length > 0 && possible.every((v) => v.image === possible[0].image) ? possible[0].image : "",
   };
 }
 
@@ -264,11 +265,14 @@ export function resolveStallLineVariant(product: object, variantId: unknown): St
   const wanted = typeof variantId === "string" ? variantId.trim() : "";
   const { variants } = readStallVariants(product);
   if (variants.length === 0) {
-    if (wanted) {
+    // With every option switched off there is nothing to sell, not even the plain item.
+    if (wanted || rows(p.product_variants).length > 0) {
       return {
         ok: false,
         code: "VARIANT_UNAVAILABLE",
-        error: `The option you picked for "${name}" is no longer available. Remove it from your cart and add it again.`,
+        error: wanted
+          ? `The option you picked for "${name}" is no longer available. Remove it from your cart and add it again.`
+          : `"${name}" is not available right now. Remove it from your cart to check out.`,
       };
     }
     const price = amount(p.price) ?? 0;

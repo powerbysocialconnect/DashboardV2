@@ -128,4 +128,11 @@ REVOKE ALL ON FUNCTION public.increment_variant_stock_atomic(uuid, uuid, integer
 GRANT EXECUTE ON FUNCTION public.decrement_variant_stock_atomic(uuid, uuid, integer) TO service_role;
 GRANT EXECUTE ON FUNCTION public.increment_variant_stock_atomic(uuid, uuid, integer) TO service_role;
 
+-- Item pages read variants by item. Without these, Postgres scans every variant of every store and runs the
+-- row-level access rules on each one: an item page took over 10 seconds on the test database.
+CREATE INDEX IF NOT EXISTS idx_product_option_groups_product_id ON public.product_option_groups (product_id);
+CREATE INDEX IF NOT EXISTS idx_product_option_values_option_group_id ON public.product_option_values (option_group_id);
+CREATE INDEX IF NOT EXISTS idx_product_variants_product_id ON public.product_variants (product_id);
+CREATE INDEX IF NOT EXISTS idx_product_variant_options_option_value_id ON public.product_variant_options (option_value_id);
+
 COMMIT;

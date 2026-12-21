@@ -9,6 +9,7 @@ import { resolveStallLook, type StallLook } from "./look";
 import { isStallBlocked } from "./moderation";
 import { isStallStore } from "./plans";
 import { calculateSingleItemTotals, poundsToPence } from "./pricing";
+import { readStallVariants, resolveStallLineVariant, STALL_VARIANT_SELECT } from "./variants";
 import { formatStallMoney, stallCurrencyOf, type StallCurrency } from "./currencies";
 import {
   containsLink,
@@ -64,13 +65,21 @@ export interface ChatItem {
   stock: number;
   oneOfOne: boolean;
   acceptOffers: boolean;
+  /** The Colour / Size this chat is about: the title, price, photo and stock are that variant's. */
+  variantId: string | null;
+  variantLabel: string;
+  /** The item comes in options and none was chosen, so there is no single price to make an offer on. */
+  needsVariant: boolean;
 }
 
 export interface ThreadRow {
   id: string;
   store_id: string;
   product_id: string | null;
+  /** With the variant in it, such as "Linen dress (Clay / S)". */
   item_title: string | null;
+  variant_id?: string | null;
+  variant_label?: string | null;
   buyer_name: string;
   buyer_email: string;
   buyer_user_id?: string | null;
@@ -152,16 +161,35 @@ export async function loadStallLook(admin: SupabaseClient, storeId: string): Pro
   return resolveStallLook(theme, mergeThemeConfigWithDefaults(theme, sanitized).tokens as Record<string, unknown>);
 }
 
-const ITEM_COLUMNS =
-  "id, name, handle, price, postage_price, image_url, image_urls, size_label, condition, stock, active, one_of_one, accept_offers";
+const ITEM_COLUMNS = `id, name, handle, price, compare_at_price, postage_price, image_url, image_urls, size_label, condition, stock, active, one_of_one, accept_offers, ${STALL_VARIANT_SELECT}`;
+
+/** "Linen dress (Clay / S)", used in chats, offers and their emails. */
+export const chatItemTitle = (title: string, variantLabel?: string | null) =>
+  variantLabel ? `${title} (${variantLabel})` : title;
+
+interface ItemRow {
+  id: string;
+  name: string;
+  handle: string | null;
+  price: number;
+  postage_price: number | null;
+  image_url: string | null;
+  image_urls: string[] | null;
+  size_label: string | null;
+  condition: string | null;
+  stock: number | null;
+  active: boolean | null;
+  one_of_one: boolean | null;
+  accept_offers: boolean | null;
+}
 
 export async function loadChatItems(admin: SupabaseClient, storeId: string, ids: string[]) {
   const wanted = [...new Set(ids.filter((id) => isUuid(id)))];
-  const found = new Map<string, ChatItem>();
+  const found = new Map<string, ChatItem & { row: ItemRow }>();
   if (wanted.length === 0) return found;
   const { data, error } = await admin.from("products").select(ITEM_COLUMNS).eq("store_id", storeId).in("id", wanted);
   if (error) throw error;
-  for (const row of data ?? []) {
+  for (const row of (data ?? []) as unknown as ItemRow[]) {
     const stock = Number(row.stock ?? 1);
     found.set(row.id, {
       id: row.id,
@@ -176,16 +204,63 @@ export async function loadChatItems(admin: SupabaseClient, storeId: string, ids:
       stock,
       oneOfOne: row.one_of_one === true,
       acceptOffers: row.accept_offers === true,
+      variantId: null,
+      variantLabel: "",
+      needsVariant: readStallVariants(row).variants.length > 0,
+      row,
     });
   }
   return found;
 }
 
-export const loadChatItem = async (admin: SupabaseClient, storeId: string, itemId: string) =>
-  (await loadChatItems(admin, storeId, [itemId])).get(itemId) ?? null;
+
+/**
+ * One item, and the variant when the buyer chose one. A variant of another item is refused here; one the seller
+ * has since removed (`label` is all that is left of it) reads as sold.
+ */
+export async function loadChatItem(
+  admin: SupabaseClient,
+  storeId: string,
+  itemId: string,
+  chosen?: { variantId?: unknown; label?: string | null }
+): Promise<ChatItem | null> {
+  const found = (await loadChatItems(admin, storeId, [itemId])).get(itemId);
+  if (!found) return null;
+  const { row, ...item } = found;
+  if (!chosen?.variantId) {
+    return chosen?.label
+      ? { ...item, title: chatItemTitle(item.title, chosen.label), variantLabel: chosen.label, needsVariant: false, sold: true, stock: 0 }
+      : item;
+  }
+  const variant = resolveStallLineVariant(row, chosen.variantId);
+  if (!variant.ok) throw new ChatError("That option is no longer available. Pick another one and try again.", 409);
+  return {
+    ...item,
+    title: chatItemTitle(item.title, variant.label),
+    pricePounds: variant.priceMinor / 100,
+    image: variant.image || item.image,
+    sold: row.active === false || variant.stock <= 0,
+    stock: variant.stock,
+    variantId: variant.variantId,
+    variantLabel: variant.label,
+    needsVariant: false,
+  };
+}
+
+/** The item of a chat, with the variant it is about. A removed variant reads as sold instead of failing. */
+export async function loadThreadItem(admin: SupabaseClient, thread: ThreadRow): Promise<ChatItem | null> {
+  if (!thread.product_id) return null;
+  const chosen = { variantId: thread.variant_id, label: thread.variant_label };
+  try {
+    return await loadChatItem(admin, thread.store_id, thread.product_id, chosen);
+  } catch (err) {
+    if (!(err instanceof ChatError)) throw err;
+    return loadChatItem(admin, thread.store_id, thread.product_id, { label: thread.variant_label || "no longer available" });
+  }
+}
 
 /** Every plan has offers, so only the item decides. */
-export const offersOpen = (item: ChatItem | null) => Boolean(item && !item.sold && item.acceptOffers);
+export const offersOpen = (item: ChatItem | null) => Boolean(item && !item.sold && item.acceptOffers && !item.needsVariant);
 
 export async function loadThread(admin: SupabaseClient, threadId: unknown, storeId?: string): Promise<ThreadRow | null> {
   if (typeof threadId !== "string" || !isUuid(threadId)) return null;
@@ -252,6 +327,7 @@ export async function createThread(
       store_id: input.stall.id,
       product_id: input.item?.id ?? null,
       item_title: input.item?.title ?? null,
+      ...(input.item?.variantId ? { variant_id: input.item.variantId, variant_label: input.item.variantLabel } : {}),
       buyer_name: input.name,
       buyer_email: input.email,
       ...(input.buyerUserId ? { buyer_user_id: input.buyerUserId } : {}),
@@ -309,6 +385,9 @@ export async function assertCanOffer(
   amountPence: number
 ) {
   if (stall.blocked) throw new ChatError("This stall is not taking messages or offers right now.", 409);
+  if (item?.needsVariant && !item.sold && item.acceptOffers) {
+    throw new ChatError("This item comes in options. Pick the one you want on the item page, then make your offer.", 409);
+  }
   if (!item || !offersOpen(item)) throw new ChatError("This item is not taking offers.", 409);
   const problem = offerProblem(amountPence, poundsToPence(item.pricePounds));
   if (problem) throw new ChatError(problem);
@@ -331,7 +410,7 @@ export async function assertCanOffer(
 async function insertOffer(
   admin: SupabaseClient,
   thread: ThreadRow,
-  itemId: string,
+  item: { id: string; variantId: string | null },
   amountPence: number,
   madeBy: ChatRole
 ) {
@@ -346,7 +425,8 @@ async function insertOffer(
     .from("stall_offers")
     .insert({
       thread_id: thread.id,
-      product_id: itemId,
+      product_id: item.id,
+      ...(item.variantId ? { variant_id: item.variantId } : {}),
       amount_pence: amountPence,
       made_by: madeBy,
       expires_at: hoursFrom(PENDING_OFFER_HOURS),
@@ -367,7 +447,7 @@ export async function createBuyerOffer(
   amountPence: number
 ) {
   await assertCanOffer(admin, stall, item, { email: thread.buyer_email, thread }, amountPence);
-  return insertOffer(admin, thread, item!.id, amountPence, "buyer");
+  return insertOffer(admin, thread, item!, amountPence, "buyer");
 }
 
 export type OfferAnswer = "accept" | "decline" | "counter";
@@ -381,6 +461,9 @@ export async function answerOffer(
   if (!offer || !canAnswerOffer(offer, input.role)) throw new ChatError("This offer can no longer be answered.", 409);
   const item = input.item;
   if (input.answer !== "decline" && (!item || item.sold)) throw new ChatError("This item has been sold.", 409);
+  if (input.answer !== "decline" && item?.needsVariant) {
+    throw new ChatError("This item now comes in options, so this offer no longer fits. Decline it and ask for a new one.", 409);
+  }
   if (input.answer === "counter") {
     if (input.role !== "seller") throw new ChatError("Only the seller can suggest another price.", 403);
     const problem = offerProblem(input.counterPence ?? 0, poundsToPence(item!.pricePounds));
@@ -404,7 +487,13 @@ export async function answerOffer(
   await touch(admin, input.thread.id);
 
   if (input.answer === "counter") {
-    const id = await insertOffer(admin, input.thread, offer.product_id, input.counterPence!, "seller");
+    const id = await insertOffer(
+      admin,
+      input.thread,
+      { id: offer.product_id, variantId: offer.variant_id ?? null },
+      input.counterPence!,
+      "seller"
+    );
     return { offerId: id, amountPence: input.counterPence! };
   }
   return { offerId: offer.id, amountPence: offer.amount_pence };
@@ -441,7 +530,7 @@ export async function chatView(
       .eq("stall_thread_id", thread.id)
       .order("created_at", { ascending: true }),
     latestOffers(admin, thread.id),
-    thread.product_id ? loadChatItem(admin, stall.id, thread.product_id) : Promise.resolve(null),
+    loadThreadItem(admin, thread),
   ]);
   if (notes.error) throw notes.error;
 
@@ -525,7 +614,9 @@ export async function sellerThreads(admin: SupabaseClient, storeId: string): Pro
     return {
       id: t.id,
       buyerName: t.buyer_name,
-      itemTitle: (t.product_id ? items.get(t.product_id)?.title : null) ?? t.item_title,
+      itemTitle: t.product_id && items.has(t.product_id)
+        ? chatItemTitle(items.get(t.product_id)!.title, t.variant_label)
+        : t.item_title,
       image: (t.product_id ? items.get(t.product_id)?.image : "") ?? "",
       lastText: own[0]?.message ?? "",
       at: t.last_message_at,

@@ -19,6 +19,8 @@ import { StallDiscountBox, useStallDiscount, useStallDiscountMode } from "./Stal
 
 export interface StallCartItem {
   id: string;
+  /** The Colour / Size combination. Checkout reads its price and stock again on the server. */
+  variantId?: string;
   name: string;
   pricePounds: number;
   postagePounds: number;
@@ -120,7 +122,7 @@ function OpenCartDrawer() {
   const discountMode = useStallDiscountMode();
   const discount = useStallDiscount({
     subdomain: stall?.subdomain,
-    items: items.map((it) => ({ id: it.id, quantity: it.quantity, offerToken: it.offerToken })),
+    items: items.map((it) => ({ id: it.id, variantId: it.variantId, quantity: it.quantity, offerToken: it.offerToken })),
     postageMinor: baseTotals.postagePence,
     enabled: discountMode.show,
     live: discountMode.live,

@@ -29,6 +29,7 @@ import {
 export {
   addDays,
   aggregateCheckoutQuantities,
+  stockKey,
   computeStallReleaseAt,
   DIGITAL_HOLD_DAYS,
   EU_WITHDRAWAL_WINDOW_DAYS,

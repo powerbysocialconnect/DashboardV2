@@ -15,7 +15,7 @@ import { useStall } from "./StallContext";
 import "@/components/stalls/chat/message-form.css";
 
 export type ContactMode = "offer" | "message";
-type Draft = { mode: ContactMode; name: string; message: string; amount: string; website: string };
+type Draft = { mode: ContactMode; name: string; message: string; amount: string; website: string; variantId?: string | null };
 
 /** The account lives on the main site, and a stall can be on its own address. Only runs in the browser. */
 function buyingUrl() {
@@ -34,6 +34,7 @@ export function StallContactSheet({
   mode,
   onClose,
   item,
+  onResume,
 }: {
   mode: ContactMode | null;
   onClose: () => void;
@@ -45,7 +46,11 @@ export function StallContactSheet({
     postagePounds: number;
     acceptOffers: boolean;
     stock: number;
+    /** The Colour / Size picked on the page: the message or offer is about that one. */
+    variantId?: string | null;
   };
+  /** Back from signing in: show the variant the saved message was about. */
+  onResume?: (variantId: string | null | undefined) => void;
 }) {
   const { isPreview, isSample, name: stallName, stall } = useStall();
   const { subdomain } = useStorefront();
@@ -98,6 +103,7 @@ export function StallContactSheet({
       body: JSON.stringify({
         subdomain,
         itemId: item?.id,
+        variantId: draft.variantId || undefined,
         name: draft.name || signedIn?.name || "",
         message: draft.message,
         offer: draft.mode === "offer" ? draft.amount : undefined,
@@ -152,6 +158,7 @@ export function StallContactSheet({
       setName(draft.name);
       setMessage(draft.message);
       setAmount(draft.amount);
+      onResume?.(draft.variantId);
       setResumed(draft.mode);
       if (!found) return startSignIn();
       setBuyer(found);
@@ -182,14 +189,14 @@ export function StallContactSheet({
       setError("");
       return setNaming(true);
     }
-    void send({ mode: active, name: name.trim(), message, amount, website }, buyer);
+    void send({ mode: active, name: name.trim(), message, amount, website, variantId: item?.variantId }, buyer);
   }
 
   function submitName(event: FormEvent) {
     event.preventDefault();
     if (!active) return;
     if (!name.trim()) return setError("Add your name.");
-    void send({ mode: active, name: name.trim(), message, amount, website }, buyer);
+    void send({ mode: active, name: name.trim(), message, amount, website, variantId: item?.variantId }, buyer);
   }
 
   async function notYou() {

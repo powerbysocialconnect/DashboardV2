@@ -8,6 +8,7 @@ import { discountBoxMode } from "./discountMode";
 
 export interface DiscountCartItem {
   id: string;
+  variantId?: string;
   quantity: number;
   offerToken?: string;
 }
@@ -84,6 +85,7 @@ export function useStallDiscount({
             code: candidate,
             items: items.map((it) => ({
               productId: it.id.split("|")[0],
+              ...(it.variantId ? { variantId: it.variantId } : {}),
               quantity: it.quantity,
               ...(it.offerToken ? { offerToken: it.offerToken } : {}),
             })),

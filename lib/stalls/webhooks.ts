@@ -16,7 +16,7 @@
 import type Stripe from "stripe";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { stripe } from "@/lib/stripe";
-import { computeStallReleaseAt, refundStallOrder, unreversedAmount } from "./money";
+import { aggregateCheckoutQuantities, computeStallReleaseAt, refundStallOrder, unreversedAmount } from "./money";
 import { markOfferUsed, releaseReservedOffer } from "./offers";
 import { redeemStallDiscountSlot, releaseStallDiscountSlot } from "./discounts";
 import { sendStallDisputeEmail } from "./emailTriggers";
@@ -25,6 +25,8 @@ export const AUTO_REFUND_FAILED_PREFIX = "auto-refund failed";
 
 interface StallOrderProductLine {
   product_id?: string;
+  /** Set when the buyer picked a Colour / Size: that variant's stock is taken. */
+  variant_id?: string;
   quantity?: number;
   stock_decremented?: boolean;
   [key: string]: unknown;
@@ -55,17 +57,40 @@ export async function reconcileStallOrderStock(
     return { ok: true, alreadyDone: true };
   }
 
-  const qtyByProduct = new Map<string, number>();
-  for (const item of pendingItems) {
-    if (!item.product_id) continue;
-    const qty = Math.max(1, Math.floor(Number(item.quantity || 1)));
-    qtyByProduct.set(item.product_id, (qtyByProduct.get(item.product_id) ?? 0) + qty);
-  }
+  const quantities = aggregateCheckoutQuantities(
+    pendingItems.map((item) => ({
+      productId: item.product_id!,
+      variantId: item.variant_id,
+      quantity: Number(item.quantity || 1),
+    }))
+  );
 
-  const decremented: Array<{ productId: string; qty: number }> = [];
+  const decremented: Array<{ productId: string; variantId?: string; qty: number }> = [];
   let oversold = false;
+  let failed = false;
 
-  for (const [productId, qty] of qtyByProduct.entries()) {
+  for (const [key, qty] of quantities.entries()) {
+    const [productId, variantId] = key.split("|");
+    if (variantId) {
+      // Takes the variant's stock and keeps the item total in step, in one statement.
+      const { data: ok, error } = await supabase.rpc("decrement_variant_stock_atomic", {
+        p_product_id: productId,
+        p_variant_id: variantId,
+        p_qty: qty,
+      });
+      if (error) {
+        // Not a sell-out: put everything back and leave the order unmarked, so the reconcile job tries again.
+        console.error(`[stall-webhook] decrement_variant_stock_atomic failed for ${variantId} (-${qty}):`, error.message);
+        failed = true;
+        break;
+      }
+      if (ok !== true) {
+        oversold = true;
+        break;
+      }
+      decremented.push({ productId, variantId, qty });
+      continue;
+    }
     const { data: ok, error: rpcErr } = await supabase.rpc("decrement_product_stock_atomic", {
       p_product_id: productId,
       p_qty: qty,
@@ -102,19 +127,19 @@ export async function reconcileStallOrderStock(
     }
   }
 
-  if (oversold) {
+  if (oversold || failed) {
     for (const d of decremented) {
-      const { error: incErr } = await supabase.rpc("increment_product_stock_atomic", {
+      const fn = d.variantId ? "increment_variant_stock_atomic" : "increment_product_stock_atomic";
+      const { error: incErr } = await supabase.rpc(fn, {
         p_product_id: d.productId,
+        ...(d.variantId ? { p_variant_id: d.variantId } : {}),
         p_qty: d.qty,
       });
       if (incErr) {
-        console.error(
-          `[stall-webhook] increment_product_stock_atomic failed for ${d.productId} (+${d.qty}):`,
-          incErr.message
-        );
+        console.error(`[stall-webhook] ${fn} failed for ${d.variantId ?? d.productId} (+${d.qty}):`, incErr.message);
       }
     }
+    if (failed) return { ok: false };
     await attemptAutoRefundOrFreeze(
       supabase,
       order.id,

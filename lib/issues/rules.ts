@@ -99,6 +99,7 @@ interface RawLine {
   quantity?: unknown;
   price?: unknown;
   unit_price?: unknown;
+  variant_label?: unknown;
 }
 
 /** Order lines with what each really cost. Stall lines keep the unit price; Store lines keep the line total after discount. */
@@ -109,7 +110,7 @@ export function orderLines(order: IssueOrder): OrderLine[] {
     const price = Math.max(0, minor(Number(line?.price) || 0));
     return {
       index,
-      name: String(line?.name ?? "Item").slice(0, 200),
+      name: `${String(line?.name ?? "Item")}${line?.variant_label ? ` (${line.variant_label})` : ""}`.slice(0, 200),
       quantity,
       valueMinor: !order.is_stall_order && line?.unit_price != null ? price : price * quantity,
     };

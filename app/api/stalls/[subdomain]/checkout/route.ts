@@ -7,6 +7,7 @@ import {
   aggregateCheckoutQuantities,
   generateBuyerAccessToken,
   isStallBlocked,
+  stockKey,
   storeOrderBuyerToken,
 } from "@/lib/stalls/money";
 import {
@@ -44,9 +45,12 @@ import {
   type ShippingCapOverride,
 } from "@/lib/stalls/shipping";
 import { getStallBuyer } from "@/lib/stalls/buyer";
+import { resolveStallLineVariant, STALL_VARIANT_SELECT, type StallLineVariant } from "@/lib/stalls/variants";
 
 interface CheckoutItemInput {
   productId: string;
+  /** The Colour / Size combination, for an item that has them. */
+  variantId?: string;
   quantity: number;
   size?: string;
   colour?: string;
@@ -141,7 +145,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
     admin
       .from("products")
       .select(
-        "id, name, price, compare_at_price, category_id, stock, status, item_type, one_of_one, postage_price, postage_service, image_url, digital_file_path"
+        `id, name, price, compare_at_price, category_id, stock, status, item_type, one_of_one, postage_price, postage_service, image_url, digital_file_path, ${STALL_VARIANT_SELECT}`
       )
       .eq("store_id", store.id)
       .in("id", productIds),
@@ -172,25 +176,51 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
     digital_file_path: string | null;
   }
   const byId = new Map<string, CheckoutProductRow>(
-    ((products ?? []) as CheckoutProductRow[]).map((p) => [p.id, p])
+    ((products ?? []) as unknown as CheckoutProductRow[]).map((p) => [p.id, p])
   );
   const activeSales = (activeSaleRows ?? []) as StallSaleRow[];
 
-  // Must-Fix 6: Aggregate duplicate productId lines before stock validation.
-  const aggregatedQty = aggregateCheckoutQuantities(
-    rawItems.map((i) => ({
-      productId: i.productId,
-      quantity: i.offerToken ? 1 : Math.max(1, Math.floor(Number(i.quantity || 1))),
-    }))
-  );
-  for (const [pid, totalQty] of aggregatedQty.entries()) {
-    const product = byId.get(pid);
+  // Each line names the exact variant. Its price and stock come from the database, and a variant of another item
+  // (or one the seller removed) is refused.
+  type CheckoutLine = {
+    item: CheckoutItemInput;
+    product: CheckoutProductRow;
+    variant: Extract<StallLineVariant, { ok: true }>;
+    /** An offer line is always one item, also when the offer turns out to be used or expired. */
+    quantity: number;
+  };
+  const lines: CheckoutLine[] = [];
+  for (const item of rawItems) {
+    const product = byId.get(item.productId);
     if (!product || product.status !== "active") {
       return NextResponse.json({ error: "One of the items in your cart is no longer available." }, { status: 400 });
     }
-    const maxStock = product.one_of_one ? Math.min(1, Number(product.stock ?? 0)) : Number(product.stock ?? 0);
-    if (totalQty > maxStock) {
-      return NextResponse.json({ error: `Only ${maxStock} left of "${product.name}".` }, { status: 400 });
+    const variant = resolveStallLineVariant(product, item.variantId);
+    if (!variant.ok) {
+      return NextResponse.json({ error: variant.error, code: variant.code }, { status: 400 });
+    }
+    lines.push({
+      item,
+      product,
+      variant,
+      quantity: item.offerToken ? 1 : Math.max(1, Math.floor(Number(item.quantity || 1))),
+    });
+  }
+
+  // Must-Fix 6: Aggregate duplicate lines of the same item and variant before stock validation.
+  const aggregatedQty = aggregateCheckoutQuantities(
+    lines.map((l) => ({ productId: l.product.id, variantId: l.variant.variantId, quantity: l.quantity }))
+  );
+  for (const { product, variant } of lines) {
+    // An item without variants and without a stock number has none to sell here, as before.
+    const stock = variant.variantId ? variant.stock : Number(product.stock ?? 0);
+    const maxStock = product.one_of_one ? Math.min(1, stock) : stock;
+    if ((aggregatedQty.get(stockKey(product.id, variant.variantId)) ?? 0) > maxStock) {
+      const name = variant.label ? `${product.name} (${variant.label})` : product.name;
+      return NextResponse.json(
+        { error: maxStock > 0 ? `Only ${maxStock} left of "${name}".` : `"${name}" is sold out.` },
+        { status: 400 }
+      );
     }
   }
 
@@ -201,6 +231,8 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
   const offerWarnings: string[] = [];
   const resolvedLines: Array<{
     productId: string;
+    variantId: string | null;
+    variantLabel: string;
     name: string;
     quantity: number;
     unitMinor: number;
@@ -210,9 +242,8 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
     meta: string;
   }> = [];
 
-  for (const item of rawItems) {
-    const product = byId.get(item.productId)!;
-    let qty = Math.max(1, Math.floor(Number(item.quantity || 1)));
+  for (const { item, product, variant, quantity } of lines) {
+    let qty = quantity;
     const isDigital = product.item_type === "digital";
     if (isDigital) {
       if (!limits.allowDigitalDownloads) {
@@ -227,8 +258,8 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
       planName: store.current_plan_name,
       productId: product.id,
       categoryId: product.category_id,
-      priceMinor: poundsToPence(Number(product.price)),
-      compareAtMinor: product.compare_at_price ? poundsToPence(Number(product.compare_at_price)) : null,
+      priceMinor: variant.priceMinor,
+      compareAtMinor: variant.compareAtMinor,
       sales: activeSales,
     });
     let unitMinor = saleResolved.unitMinor;
@@ -241,10 +272,21 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
         itemId: product.id,
         token: item.offerToken.trim(),
       });
+      // The seller agreed a price for one variant. It never carries over to another one.
       const matchesScope =
-        offer !== null && offer.storeId === store.id && offer.itemId === product.id;
+        offer !== null &&
+        offer.storeId === store.id &&
+        offer.itemId === product.id &&
+        offer.variantId === variant.variantId;
       const notExpired = offer !== null && new Date(offer.expiresAt).getTime() > Date.now();
       if (offer && matchesScope && notExpired && offer.pricePence > 0) {
+        // An order holds and uses up one offer, so a second offer line would be sold cheap without being counted.
+        if (acceptedOffer) {
+          return NextResponse.json(
+            { error: "You can use one accepted offer per order. Remove one of them and check out again.", code: "ONE_OFFER_PER_ORDER" },
+            { status: 400 }
+          );
+        }
         const applied = resolveOfferLinePricing(unitMinor, offer.pricePence);
         unitMinor = applied.unitMinor;
         qty = applied.quantity; // Accepted offer price applies to quantity 1 at min(offer, current item price).
@@ -258,13 +300,15 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
 
     resolvedLines.push({
       productId: product.id,
+      variantId: variant.variantId,
+      variantLabel: variant.label,
       name: product.name,
       quantity: qty,
       unitMinor,
       postageMinor: isDigital ? 0 : poundsToPence(Number(product.postage_price ?? 0)),
       digital: isDigital,
-      imageUrl: product.image_url ?? null,
-      meta: [item.size ? `Size ${item.size}` : "", item.colour || ""].filter(Boolean).join(" · "),
+      imageUrl: variant.image ?? product.image_url ?? null,
+      meta: variant.label || [item.size ? `Size ${item.size}` : "", item.colour || ""].filter(Boolean).join(" · "),
     });
   }
 
@@ -441,6 +485,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
       currency,
       products: resolvedLines.map((l) => ({
         product_id: l.productId,
+        ...(l.variantId ? { variant_id: l.variantId, variant_label: l.variantLabel } : {}),
         name: l.name,
         quantity: l.quantity,
         price: l.unitMinor / 100,

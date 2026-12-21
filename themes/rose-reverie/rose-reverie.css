@@ -1164,6 +1164,44 @@
   outline: none;
 }
 
+/* Colour and size choices of a live item: same field look as the postage rows above and below. */
+.rr-buy .pc-stall-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 14px;
+  margin: 0;
+}
+
+.rr-buy .pc-stall-options label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.rr-buy .pc-stall-options .pc-stall-option-label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--rr-muted);
+  margin: 0;
+}
+
+.rr-buy .pc-stall-options select {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 12px;
+  border: 1px solid var(--rr-line);
+  border-radius: 0;
+  background: var(--rr-paper);
+  font-family: var(--rr-body);
+  font-size: 16px;
+  color: var(--rr-ink);
+  cursor: pointer;
+  outline: none;
+}
+
 .rr-postage-group {
   border: 0;
   padding: 0;

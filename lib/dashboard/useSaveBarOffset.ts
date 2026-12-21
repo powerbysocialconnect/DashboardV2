@@ -20,8 +20,8 @@ export function measureSaveBarOffset(
     if (el.hidden || el.closest("[hidden]")) return;
     const rect = el.getBoundingClientRect();
     if (rect.height <= 0) return;
-    // only a bar that reaches the bottom edge (fixed or stuck) can sit under the button
-    if (rect.bottom < viewportHeight - 4 || rect.top >= viewportHeight) return;
+    // Lift above any fixed or sticky bottom save bar that overlaps the floating Messages button zone.
+    if (rect.bottom < viewportHeight - 80 || rect.top >= viewportHeight) return;
     // a narrow bar on the left (editor side panel) never reaches the button on the right
     if (rect.right < viewportWidth - 120) return;
     offset = Math.max(offset, Math.ceil(viewportHeight - rect.top));

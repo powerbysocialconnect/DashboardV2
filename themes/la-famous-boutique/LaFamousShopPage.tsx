@@ -8,7 +8,7 @@ import { formatStallMoney, poundsToPence } from "@/lib/stalls/pricing";
 import { stallItemFreePostage } from "@/lib/stalls/shipping";
 import { DEMO_STALL_NOTE, useStall } from "@/components/themes/stall-kit/StallContext";
 import { StallContactSheet } from "@/components/themes/stall-kit/StallContactSheet";
-import { StallSaleBadge } from "@/components/themes/stall-kit/StallParts";
+import { StallPhoto, StallSaleBadge } from "@/components/themes/stall-kit/StallParts";
 import { StallShopPage } from "@/components/themes/stall-kit/StallShopPage";
 import type { SectionRecord } from "@/components/themes/stall-kit/StallHome";
 import { LFB_SAMPLE_PRODUCTS } from "./definition";
@@ -140,7 +140,7 @@ export function LaFamousShopPage({
             <article className="lfb-card">
               <div className="lfb-card-m">
                 <a href={href}>
-                  {item.photos[0] ? <img src={item.photos[0]} alt={item.title} /> : null}
+                  <StallPhoto src={item.photos[0] ?? ""} alt={item.title} />
                 </a>
                 {sold ? (
                   <span className="lfb-card-tag">SOLD</span>

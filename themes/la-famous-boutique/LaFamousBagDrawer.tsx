@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { useStall } from "@/components/themes/stall-kit/StallContext";
 import { useStallDiscount, useStallDiscountMode } from "@/components/themes/stall-kit/StallDiscount";
+import { StallPhoto } from "@/components/themes/stall-kit/StallParts";
 import { normalizeStallCurrency } from "@/lib/stalls/currencies";
 import { calculateStallOrderTotals, formatStallMoney, poundsToPence } from "@/lib/stalls/pricing";
 import { stallBagPostage } from "@/lib/stalls/shipping";
@@ -89,7 +90,7 @@ export function LaFamousBagDrawer() {
                 return (
                   <div key={`${item.id}-${item.meta ?? ""}`} className="lfb-ln">
                     <div className="lfb-ln-i">
-                      <img src={item.image} alt={item.name} />
+                      <StallPhoto src={item.image} alt={item.name} />
                     </div>
                     <div className="lfb-ln-b">
                       <h3>{item.name}</h3>

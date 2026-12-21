@@ -566,7 +566,7 @@ export default function StallShippingPage() {
         </>
       )}
 
-      <div className="pc-sd-savebar is-row">
+      <div className="pc-sd-savebar is-row" data-save-bar>
         <span className="pc-sd-hint" style={{ margin: 0, color: invalidCount > 0 ? "#b91c1c" : undefined }}>
           {invalidCount > 0
             ? `${invalidCount} ${invalidCount === 1 ? "price" : "prices"} over cap`

@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { useStall } from "@/components/themes/stall-kit/StallContext";
 import { useStallDiscount, useStallDiscountMode } from "@/components/themes/stall-kit/StallDiscount";
+import { StallPhoto } from "@/components/themes/stall-kit/StallParts";
 import type { StallCategoryNode } from "@/lib/stalls/categories";
 import { normalizeStallCurrency } from "@/lib/stalls/currencies";
 import { calculateStallOrderTotals, formatStallMoney, poundsToPence } from "@/lib/stalls/pricing";
@@ -153,7 +154,7 @@ export function LaFamousCartPage({
                   return (
                     <div key={`${item.id}-${item.meta ?? ""}`} className="lfb-ln">
                       <div className="lfb-ln-i">
-                        <img src={item.image} alt={item.name} />
+                        <StallPhoto src={item.image} alt={item.name} />
                       </div>
                       <div className="lfb-ln-b">
                         <h2>{item.name}</h2>

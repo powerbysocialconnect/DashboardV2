@@ -142,17 +142,18 @@ export function LaFamousItemPage({
       cart.setOpen(true);
       return;
     }
-    if (sizes.length > 0 && !selectedSize) {
+    if (sizes.length > 1 && !selectedSize) {
       revealChoicesError(`Pick a ${sizeHeading.toLowerCase()} first.`);
       return;
     }
+    const effectiveSize = sizes.length === 1 ? sizes[0] : selectedSize;
     cart.add({
       id: item.id,
       name: item.title,
       pricePounds: effectivePricePounds,
       postagePounds: item.postagePounds,
       image: photos[0] ?? "",
-      meta: [selectedColour, formatLfbSizeMeta(selectedSize, sizeHeading)].filter(Boolean).join(" / "),
+      meta: [selectedColour, formatLfbSizeMeta(effectiveSize, sizeHeading)].filter(Boolean).join(" / "),
       quantity: 1,
       oneOfOne: item.oneOfOne,
       digital: item.digital,
@@ -172,7 +173,7 @@ export function LaFamousItemPage({
         announcementLink={str(annSec.link) || str(annSec.linkUrl)}
         announcementBg={str(annSec.backgroundColor) || undefined}
         announcementTextColor={str(annSec.textColor) || undefined}
-        tabLabel={str(hdrSec.tabLabel) || "WOMEN"}
+        tabLabel={str(hdrSec.tabLabel) || (isSample ? "WOMEN" : "")}
         searchPlaceholder={str(hdrSec.searchPlaceholder) || "Search dresses, sets and more"}
         categories={categories}
         activeCategory={item.categoryId || item.category || ""}
@@ -204,10 +205,19 @@ export function LaFamousItemPage({
 
       <main className="lfb-main" style={{ paddingBottom: 80 }}>
         <nav className="lfb-crumb" aria-label="Breadcrumb">
-          <a href={homeHref}>Women</a>
-          <span> / </span>
-          <span>{item.category || "Dresses"}</span>
-          <span> / </span>
+          {item.category ? (
+            <>
+              <a href={buildStallCategoryHref(homeHref, isPreview, item.categoryId || item.category)}>
+                {item.category}
+              </a>
+              <span> / </span>
+            </>
+          ) : isSample ? (
+            <>
+              <span>Dresses</span>
+              <span> / </span>
+            </>
+          ) : null}
           <span aria-current="page">{item.title}</span>
         </nav>
 
@@ -349,7 +359,7 @@ export function LaFamousItemPage({
                   </div>
                 ) : null}
 
-                {sizes.length > 0 ? (
+                {sizes.length > 1 ? (
                   <div ref={choicesRef} className="lfb-choices-wrap">
                     <div className="lfb-size-h">
                       <p>{sizeHeading}{selectedSize ? `: ${selectedSize}` : ""}</p>
@@ -382,6 +392,8 @@ export function LaFamousItemPage({
                       </p>
                     ) : null}
                   </div>
+                ) : sizes.length === 1 ? (
+                  <p className="lfb-size-meta">{formatLfbSizeMeta(sizes[0], sizeHeading)}</p>
                 ) : null}
               </>
             )}

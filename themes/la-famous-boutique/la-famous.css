@@ -791,6 +791,13 @@
   font: 400 12px/16px var(--lfb-sans);
 }
 
+.lfb-root .lfb-size-meta {
+  display: block;
+  margin-top: 3px;
+  color: var(--lfb-text2);
+  font: 400 12px/16px var(--lfb-sans);
+}
+
 .lfb-root .lfb-buy-p .lfb-free-post {
   margin-top: 6px;
   font-size: 14px;

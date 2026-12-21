@@ -32,7 +32,7 @@ export function LaFamousCartPage({
   onMessageSeller,
   demoNotice,
 }: LaFamousCartPageProps) {
-  const { stall, name, cart, postage, isDemo, isPreview, homeHref } = useStall();
+  const { stall, name, cart, postage, isDemo, isPreview, isSample, homeHref } = useStall();
   const currency = normalizeStallCurrency(stall?.currency);
   const bpEnabled = stall?.buyerProtection !== false;
   const [checkoutMsg, setCheckoutMsg] = useState("");
@@ -89,7 +89,7 @@ export function LaFamousCartPage({
         announcementLink={str(annSec.link) || str(annSec.linkUrl)}
         announcementBg={str(annSec.backgroundColor) || undefined}
         announcementTextColor={str(annSec.textColor) || undefined}
-        tabLabel={str(hdrSec.tabLabel) || "WOMEN"}
+        tabLabel={str(hdrSec.tabLabel) || (isSample ? "WOMEN" : "")}
         searchPlaceholder={str(hdrSec.searchPlaceholder) || "Search dresses, sets and more"}
         categories={categories}
         activeCategory=""

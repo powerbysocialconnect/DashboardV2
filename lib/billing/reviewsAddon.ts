@@ -30,13 +30,119 @@ export function isReviewsAddonPriceId(priceId?: string | null): boolean {
   return Boolean((monthly && priceId === monthly) || (yearly && priceId === yearly));
 }
 
-function isStandaloneReviewsSubscription(sub: Stripe.Subscription): boolean {
+export function isStandaloneReviewsSubscription(sub: Stripe.Subscription): boolean {
   const addonsMeta = (sub.metadata?.addons ?? "").trim().toLowerCase();
   const isReviewsMeta = addonsMeta === REVIEWS_ADDON_SLUG || addonsMeta === "reviews-yearly";
   if (!isReviewsMeta) return false;
   if (sub.metadata?.planSlug || sub.metadata?.planName) return false;
   const items = sub.items?.data ?? [];
   return items.length === 1;
+}
+
+export interface ReviewsAddonSubscriptionUpdate {
+  storeId: string;
+  update: {
+    reviews_addon_active: boolean;
+    reviews_addon_subscription_id: string | null;
+    reviews_addon_subscription_item_id: string | null;
+  };
+}
+
+/**
+ * Pure resolver for `customer.subscription.updated` / `.deleted` so bundled plan
+ * upgrades never briefly write `reviews_addon_active: true` on an intermediate event.
+ */
+export function resolveReviewsAddonSubscriptionUpdate(input: {
+  eventType: string;
+  subscription: Stripe.Subscription;
+  matchingStore: { id: string; reviews_addon_subscription_item_id?: string | null } | null;
+  reviewPriceIds: Set<string>;
+}): ReviewsAddonSubscriptionUpdate | null {
+  const { eventType, subscription, matchingStore, reviewPriceIds } = input;
+  const subActive =
+    eventType !== "customer.subscription.deleted" &&
+    (subscription.status === "active" ||
+      subscription.status === "trialing" ||
+      subscription.status === "past_due");
+
+  const items = subscription.items?.data ?? [];
+  const matchingReviewItem = items.find((it) => {
+    const pid = typeof it.price === "string" ? it.price : it.price?.id;
+    return pid ? reviewPriceIds.has(pid) : false;
+  });
+
+  const planFromMeta = (subscription.metadata?.planName || subscription.metadata?.planSlug || "").trim();
+  const planAlreadyIncludesReviews = Boolean(planFromMeta) && planIncludesReviews(planFromMeta);
+  const isBundled =
+    Boolean(subscription.metadata?.planSlug || subscription.metadata?.planName) ||
+    items.length > 1;
+  const standalone = isStandaloneReviewsSubscription(subscription);
+
+  if (matchingStore) {
+    const savedItemId = matchingStore.reviews_addon_subscription_item_id ?? null;
+    if (savedItemId) {
+      const stillHasItem =
+        items.some((it) => it.id === savedItemId) || Boolean(matchingReviewItem);
+      const nextItemId =
+        matchingReviewItem?.id ?? (items.some((it) => it.id === savedItemId) ? savedItemId : null);
+      const active = subActive && stillHasItem && !planAlreadyIncludesReviews;
+      return {
+        storeId: matchingStore.id,
+        update: {
+          reviews_addon_active: active,
+          reviews_addon_subscription_id: active ? subscription.id : null,
+          reviews_addon_subscription_item_id: active ? nextItemId : null,
+        },
+      };
+    }
+
+    if (standalone) {
+      const active = subActive && !planAlreadyIncludesReviews;
+      return {
+        storeId: matchingStore.id,
+        update: {
+          reviews_addon_active: active,
+          reviews_addon_subscription_id: active ? subscription.id : null,
+          reviews_addon_subscription_item_id: null,
+        },
+      };
+    }
+
+    if (isBundled || reviewPriceIds.size > 0) {
+      const active = subActive && Boolean(matchingReviewItem) && !planAlreadyIncludesReviews;
+      return {
+        storeId: matchingStore.id,
+        update: {
+          reviews_addon_active: active,
+          reviews_addon_subscription_id: active ? subscription.id : null,
+          reviews_addon_subscription_item_id: active ? (matchingReviewItem?.id ?? null) : null,
+        },
+      };
+    }
+
+    return {
+      storeId: matchingStore.id,
+      update: {
+        reviews_addon_active: subActive,
+        reviews_addon_subscription_id: subActive ? subscription.id : null,
+        reviews_addon_subscription_item_id: null,
+      },
+    };
+  }
+
+  const storeIdFromMeta = subscription.metadata?.storeId;
+  if (standalone && storeIdFromMeta) {
+    return {
+      storeId: storeIdFromMeta,
+      update: {
+        reviews_addon_active: subActive,
+        reviews_addon_subscription_id: subActive ? subscription.id : null,
+        reviews_addon_subscription_item_id: null,
+      },
+    };
+  }
+
+  return null;
 }
 
 export interface ReviewsAddonDeps {

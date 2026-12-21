@@ -7,9 +7,11 @@ import { StallItemMeter } from "@/components/stalls/StallItemMeter";
 import { StallSetupServiceCard } from "@/components/stalls/StallSetupServiceCard";
 import { StallLoadState, StallPageHead } from "@/components/stalls/StallDashboardShell";
 import { useActiveStall, useStallData } from "@/components/stalls/useActiveStall";
+import { summarizeStallOrders, type StallOrderSummaryInput } from "@/lib/stalls/orderSummary";
 import { getStallPlanLimits } from "@/lib/stalls/plans";
 
 type ItemsData = { items: Array<{ status: string; stock: number }>; itemCount: number };
+type OrdersData = { orders: StallOrderSummaryInput[] };
 type SettingsData = {
   store: {
     subdomain: string;
@@ -23,17 +25,19 @@ export default function StallOverviewPage() {
   const stall = useActiveStall();
   const items = useStallData<ItemsData>(stall.id, "stall-items");
   const settings = useStallData<SettingsData>(stall.id, "stall-settings");
+  const orders = useStallData<OrdersData>(stall.id, "stall-orders");
   const [copied, setCopied] = useState<string | null>(null);
   const limits = getStallPlanLimits(stall.planName);
 
   const ready = items.data && settings.data;
   const live = items.data?.items.filter((i) => i.status === "active" && i.stock > 0).length ?? 0;
   const drafts = items.data?.items.filter((i) => i.status !== "active").length ?? 0;
-  const sold = items.data?.items.filter((i) => i.status === "active" && i.stock <= 0).length ?? 0;
+  const orderSummary = summarizeStallOrders(orders.data?.orders);
+  const itemsSold = orderSummary.itemsSold;
   const store = settings.data?.store;
 
   const steps = [
-    { done: live + sold > 0, label: "Publish your first item", href: "/dashboard/stall/items/new" },
+    { done: live + itemsSold > 0, label: "Publish your first item", href: "/dashboard/stall/items/new" },
     { done: Boolean(store?.stall_bio), label: "Write a short bio", href: "/dashboard/stall/settings" },
     {
       done: Boolean(store?.stall_social_config?.items?.length),
@@ -128,8 +132,8 @@ export default function StallOverviewPage() {
                   <dd>{drafts}</dd>
                 </div>
                 <div>
-                  <dt>Sold</dt>
-                  <dd>{sold}</dd>
+                  <dt>Items sold</dt>
+                  <dd>{itemsSold}</dd>
                 </div>
               </dl>
               <StallItemMeter planName={stall.planName} count={items.data?.itemCount ?? 0} unlimited={stall.unlimitedItems === true} />
@@ -141,10 +145,27 @@ export default function StallOverviewPage() {
             </section>
             <section className="pc-sd-card">
               <h2>Sales</h2>
-              <p className="pc-sd-hint">
-                Buyers cannot pay yet. Stall checkout is being finished, and your orders and payouts will show here
-                once it opens.
-              </p>
+              {orders.data && orderSummary.paidOrderCount > 0 ? (
+                <dl className="pc-sd-stats">
+                  <div>
+                    <dt>Paid orders</dt>
+                    <dd>{orderSummary.paidOrderCount}</dd>
+                  </div>
+                  <div>
+                    <dt>Items sold</dt>
+                    <dd>{orderSummary.itemsSold}</dd>
+                  </div>
+                  <div>
+                    <dt>To ship</dt>
+                    <dd>{orderSummary.toShipCount}</dd>
+                  </div>
+                </dl>
+              ) : (
+                <p className="pc-sd-hint">Your orders and payouts show here.</p>
+              )}
+              <Link href="/dashboard/stall/orders" className="pc-sd-btn is-text">
+                View orders
+              </Link>
             </section>
             {stall.coOwner ? null : <StallSetupServiceCard />}
           </div>

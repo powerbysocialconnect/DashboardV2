@@ -20,6 +20,7 @@ import {
   buildStallCategoryHref,
   buildStallShopHref,
   formatLfbCardPrice,
+  formatLfbSizeMeta,
   parseArrivalsCount,
   resolveArrivalsViewAllHref,
   resolveHypeCards,
@@ -311,6 +312,9 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref, car
             <s className="lfb-was-p">{formatPrice(card.wasPounds)}</s>
           ) : null}
         </p>
+        {card.sizes.length === 1 && !card.stallItem?.variants?.length ? (
+          <p className="lfb-size-meta">{formatLfbSizeMeta(card.sizes[0], card.sizeLabel)}</p>
+        ) : null}
         {!card.sold && stallItemFreePostage(card, postage) ? <p className="lfb-free-post">Free postage</p> : null}
       </article>
     );
@@ -325,7 +329,7 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref, car
         announcementLink={str(annSec.link) || str(annSec.linkUrl)}
         announcementBg={str(annSec.backgroundColor) || undefined}
         announcementTextColor={str(annSec.textColor) || undefined}
-        tabLabel={str(hdrSec.tabLabel) || "WOMEN"}
+        tabLabel={str(hdrSec.tabLabel) || (isSample ? "WOMEN" : "")}
         searchPlaceholder={str(hdrSec.searchPlaceholder) || "Search dresses, sets and more"}
         categories={categories}
         activeCategory=""

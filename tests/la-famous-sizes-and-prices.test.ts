@@ -30,9 +30,10 @@ test("formatLfbSizeMeta uses item.sizeLabel when set, else Size, and returns emp
   assert.equal(formatLfbSizeMeta("UK 7", "Shoe size"), "Shoe size UK 7");
 });
 
-test("home card action label shows SELECT OPTIONS, SELECT A SIZE, or QUICK SHOP", () => {
+test("home card action label shows SELECT OPTIONS, SELECT A SIZE (2+ only), or QUICK SHOP", () => {
   assert.equal(resolveLfbCardActionLabel({ sizes: ["S"], stallItem: { variants: [{}] } }), "SELECT OPTIONS");
   assert.equal(resolveLfbCardActionLabel({ sizes: ["S", "M"], stallItem: { variants: [] } }), "SELECT A SIZE");
+  assert.equal(resolveLfbCardActionLabel({ sizes: ["500GB"], stallItem: { variants: [] } }), "QUICK SHOP");
   assert.equal(resolveLfbCardActionLabel({ sizes: [], stallItem: { variants: [] } }), "QUICK SHOP");
   assert.equal(resolveLfbCardActionLabel({ sizes: [] }), "QUICK SHOP");
 });

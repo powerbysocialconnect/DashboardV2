@@ -21,8 +21,10 @@ import { decodeModifiersMetadata } from "@/lib/commerce/modifiers";
 import { handleRefundEvent } from "@/lib/commerce/refund";
 import { isIssueRefund } from "@/lib/issues/refund";
 import { sendNewOrderEmails, sendOrderRefundedEmail } from "@/lib/email/send";
-import { setStorefrontReviewsEnabled } from "@/lib/billing/reviewsAddon";
-import { isReviewsAddonSubscriptionActive } from "@/lib/reviews/plan";
+import {
+  resolveReviewsAddonSubscriptionUpdate,
+  setStorefrontReviewsEnabled,
+} from "@/lib/billing/reviewsAddon";
 import { stripe as stallStripe } from "@/lib/stripe";
 import {
   handleStallBillingCheckout,
@@ -907,18 +909,12 @@ async function handleReviewsAddonSubscriptionChange(
   event: Stripe.Event
 ) {
   const subscription = event.data.object as Stripe.Subscription;
-  const subActive = isReviewsAddonSubscriptionActive(event.type, subscription.status);
   const reviewPriceIds = new Set(
     [
       process.env.STRIPE_ADDON_REVIEWS_MONTHLY,
       process.env.STRIPE_ADDON_REVIEWS_YEARLY,
     ].filter((v): v is string => Boolean(v))
   );
-  const items = subscription.items?.data ?? [];
-  const matchingReviewItem = items.find((it) => {
-    const pid = typeof it.price === "string" ? it.price : it.price?.id;
-    return pid ? reviewPriceIds.has(pid) : false;
-  });
 
   // Fallback / bundled lookup by subscription ID first so bundled item IDs are preserved accurately
   const { data: matchingStore } = await supabase
@@ -927,48 +923,20 @@ async function handleReviewsAddonSubscriptionChange(
     .eq("reviews_addon_subscription_id", subscription.id)
     .maybeSingle();
 
-  if (matchingStore) {
-    const savedItemId = matchingStore.reviews_addon_subscription_item_id as string | null;
-    if (savedItemId) {
-      // Bundled add-on inside a plan subscription: active only while both subscription AND item exist
-      const stillHasItem =
-        items.some((it) => it.id === savedItemId) || Boolean(matchingReviewItem);
-      const nextItemId =
-        matchingReviewItem?.id ?? (items.some((it) => it.id === savedItemId) ? savedItemId : null);
-      const active = subActive && stillHasItem;
-      await supabase
-        .from("stores")
-        .update({
-          reviews_addon_active: active,
-          reviews_addon_subscription_id: active ? subscription.id : null,
-          reviews_addon_subscription_item_id: active ? nextItemId : null,
-        })
-        .eq("id", matchingStore.id);
-      return;
-    }
+  const resolved = resolveReviewsAddonSubscriptionUpdate({
+    eventType: event.type,
+    subscription,
+    matchingStore: matchingStore
+      ? {
+          id: matchingStore.id as string,
+          reviews_addon_subscription_item_id:
+            (matchingStore.reviews_addon_subscription_item_id as string | null) ?? null,
+        }
+      : null,
+    reviewPriceIds,
+  });
 
-    await supabase
-      .from("stores")
-      .update({
-        reviews_addon_active: subActive,
-        reviews_addon_subscription_id: subActive ? subscription.id : null,
-        reviews_addon_subscription_item_id: null,
-      })
-      .eq("id", matchingStore.id);
-    return;
-  }
+  if (!resolved) return;
 
-  const isReviewsSub = subscription.metadata?.addons === "reviews-monthly";
-  const storeIdFromMeta = subscription.metadata?.storeId;
-  if (isReviewsSub && storeIdFromMeta) {
-    // Standalone add-on subscription bought from /dashboard/reviews
-    await supabase
-      .from("stores")
-      .update({
-        reviews_addon_active: subActive,
-        reviews_addon_subscription_id: subActive ? subscription.id : null,
-        reviews_addon_subscription_item_id: null,
-      })
-      .eq("id", storeIdFromMeta);
-  }
+  await supabase.from("stores").update(resolved.update).eq("id", resolved.storeId);
 }

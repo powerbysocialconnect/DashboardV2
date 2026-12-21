@@ -197,9 +197,11 @@ export function LaFamousHeader({
             <img src={logoLight} alt={stallName} />
           </a>
 
-          <span className="lfb-hd-tab" aria-current="page">
-            {tabLabel}
-          </span>
+          {tabLabel.trim() ? (
+            <span className="lfb-hd-tab" aria-current="page">
+              {tabLabel.trim()}
+            </span>
+          ) : null}
 
           <div className="lfb-search" role="search">
             <LfbIcon name="search" />

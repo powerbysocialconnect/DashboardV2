@@ -416,7 +416,7 @@ export default function ProductView({ product, store, storeCustomContent, storeT
         </section>
       ) : null}
 
-      {ctx.reviewsEnabled && real ? (
+      {ctx.reviewsEnabled ? (
         <section className="sec" id="reviews">
           <div className="sec__h">
             <h2>{str(w.reviewsHeading, "Reviews")}</h2>

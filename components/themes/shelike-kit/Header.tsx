@@ -12,6 +12,8 @@ import { MenuLink } from "@/components/themes/shop-kit/Header";
 import type { NavPage } from "@/components/themes/shared/NavSidebar";
 import { editable, str, useKitDefault, useKitSection } from "@/components/themes/shop-kit/shared";
 import { usePageHref } from "./links";
+import { isUnpublishedPageLink } from "@/lib/themes/pageLinks";
+import { searchCategoryLinks } from "@/lib/storefront/searchItems";
 import { Icon } from "./icons";
 
 const childrenOf = (page: NavPage): NavPage[] => (Array.isArray(page.children) ? page.children : []);
@@ -26,7 +28,7 @@ function subPages(page: NavPage): NavPage[] {
 
 export default function SheLikeHeader() {
   const h = useKitSection("header");
-  const { store, headerPages = [], isPreview, isSiteMode, wishlistEnabled } = useStorefront();
+  const { store, headerPages: savedPages = [], categories, products, settings, isPreview, isSiteMode, wishlistEnabled } = useStorefront();
   const getStoreLink = useStoreLink();
   const pathname = usePathname();
   const { openSearch } = useUI();
@@ -50,6 +52,21 @@ export default function SheLikeHeader() {
   const searchHint = str(h.searchPlaceholder) || searchLabel;
   const bagLabel = str(h.bagLabel) || "Bag";
   const wishlistLabel = str(h.wishlistLabel) || "Wishlist";
+  // Until the owner builds a menu in Dashboard > Menus, a default one: only links that lead somewhere.
+  const published = settings?.publishedPageSlugs;
+  const fallbackPages: NavPage[] = (() => {
+    const label = (key: string, fallback: string) => str(h[key]).trim() || fallback;
+    const cats = searchCategoryLinks(categories, products, (path) => path, 8);
+    const pageIfPublished = (title: string, slug: string): NavPage[] => (!isPreview && isUnpublishedPageLink(`/${slug}`, published) ? [] : [{ title, slug, href: `/${slug}` }]);
+    return [
+      { title: label("navHomeLabel", "Home"), slug: "", href: "/" },
+      { title: label("navShopLabel", "Shop all"), slug: "collections/all", href: "/collections/all" },
+      ...(cats.length > 0 ? [{ title: label("navCollectionsLabel", "Collections"), slug: "", href: "", children: cats.map((c) => ({ title: c.name, slug: "", href: c.href })) } as NavPage] : []),
+      ...pageIfPublished(label("navFaqLabel", "FAQ"), "faq"),
+      ...pageIfPublished(label("navContactLabel", "Contact"), "contact"),
+    ];
+  })();
+  const headerPages = savedPages.length > 0 ? savedPages : fallbackPages;
   const cartHref = getStoreLink("/cart");
   const wishlistHref = getStoreLink("/wishlist");
 

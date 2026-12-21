@@ -727,3 +727,6 @@
   [data-pc-theme="she-like"] .sq__box{padding:12px 16px 48px}
   [data-pc-theme="she-like"] .sq__head h2{font-size:22px}
 }
+
+/* long store names wrap inside the brand column */
+.ft__top>.wm{white-space:normal;overflow-wrap:anywhere;line-height:1.05;padding-right:24px;box-sizing:border-box}

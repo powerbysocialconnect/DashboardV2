@@ -155,13 +155,13 @@ export const showcase: ThemeShowcase = {
       ],
       col2Links: [
         { label: "FAQ", link: "/faq" },
-        { label: "Delivery & returns", link: "/delivery" },
+        { label: "Delivery & returns", link: "/shipping-and-returns" },
         { label: "Contact", link: "/contact" },
       ],
       col3Links: [
         { label: "About She Like", link: "/about" },
         { label: "Terms", link: "/terms" },
-        { label: "Privacy Policy", link: "/privacy" },
+        { label: "Privacy Policy", link: "/privacy-policy" },
       ],
     },
   },

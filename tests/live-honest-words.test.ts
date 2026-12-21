@@ -641,3 +641,24 @@ test("Announcement bar: Lucintric's own message fields stay on a live shop", () 
   const empty = applyLiveHonestWords({ themeCode: "sableacre", sections: [bar({ text: "" })] }).sections[0];
   assert.equal(empty.enabled, false);
 });
+
+test("She Like: a fresh live store keeps the styling words and photos, and drops the facts", () => {
+  const theme = getThemeByCode("she-like");
+  assert.ok(theme);
+  const fresh = mergeThemeConfigWithDefaults(theme, { tokens: {}, sections: {} });
+  const live = applyLiveHonestWords({
+    themeCode: "she-like",
+    sections: sectionsFromMap(fresh.sections, theme),
+    settings: {},
+    isPreview: false,
+  });
+  const text = collectEnabledText(live.sections);
+  // styling copy stays visible
+  for (const kept of ["DOUBLE", "MATCHING FITS. BIG ENERGY.", "DRESS UP.", "SHOP BY CATEGORY"]) {
+    assert.ok(text.includes(kept), `kept on a live store: ${kept}`);
+  }
+  // facts and made-up numbers stay out
+  for (const gone of ["DEMO5", "Demo code applied", "£3.95", "2 sample reviews", "United Kingdom · GBP", "© 2026 She Like"]) {
+    assert.equal(text.includes(gone), false, `hidden on a live store: ${gone}`);
+  }
+});

@@ -144,6 +144,18 @@ function Ticker({ s }: { s: KitSection }) {
   );
 }
 
+function autoCategoryTiles(categories: any[], products: any[]): { title: string; image: string; link: string }[] {
+  return categories
+    .filter((c) => c?.slug && c?.name && c.is_active !== false)
+    .map((c) => {
+      const mine = products.filter((p) => String(p?.category_id) === String(c.id) || (p?.product_categories || []).some((pc: any) => String(pc?.category_id) === String(c.id)));
+      if (mine.length === 0) return null;
+      return { title: String(c.name), image: String(c.image_url || mine[0]?.image_url || ""), link: `/collections/${c.slug}` };
+    })
+    .filter((t): t is { title: string; image: string; link: string } => t !== null)
+    .slice(0, 8);
+}
+
 function Categories({ s }: { s: KitSection }) {
   const { categories = [], products, isPreview } = useStorefront();
   const tiles = resolveCategoryTiles(
@@ -152,7 +164,10 @@ function Categories({ s }: { s: KitSection }) {
     { isPreview: Boolean(isPreview), requireProducts: false, products: products as any }
   );
   const pageHref = usePageHref();
-  if (tiles.length === 0) return null;
+  // No tiles picked: the store's own categories that have products, each with its category photo or its first product's photo.
+  const auto = tiles.length === 0 ? autoCategoryTiles(categories as any[], (products || []) as any[]) : [];
+  const shownTiles = tiles.length > 0 ? tiles : auto;
+  if (shownTiles.length === 0) return null;
   return (
     <section className="cats" aria-labelledby="sl-cats">
       {str(s.title) ? (
@@ -161,7 +176,7 @@ function Categories({ s }: { s: KitSection }) {
         </h2>
       ) : null}
       <div className="cats__g">
-        {tiles.map((tile, i) => (
+        {shownTiles.map((tile, i) => (
           <Link key={i} className="cat" href={pageHref(tile.link) || "/collections/all"}>
             <div className="cat__img">{tile.image ? <img src={tile.image} alt="" loading="lazy" /> : null}</div>
             <div className="cat__l">

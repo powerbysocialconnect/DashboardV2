@@ -13,6 +13,13 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), [tabi
 
 export type { SearchPanelItem };
 
+/** The same fields the server search reads: name, brand, category, tags and description. */
+function productMatches(p: any, needle: string, categories: any[] | undefined): boolean {
+  const categoryNames = [p?.category, ...(categories || []).filter((c: any) => String(c?.id) === String(p?.category_id)).map((c: any) => c?.name)];
+  const tags = Array.isArray(p?.tags) ? p.tags : [];
+  return [p?.name, p?.brand, p?.description, ...categoryNames, ...tags].some((v) => String(v || "").toLowerCase().includes(needle));
+}
+
 /**
  * Behaviour shared by theme-owned search panels: what to search, the states, and the dialog
  * rules (Esc, focus in, focus kept inside, focus back on the search button, page scroll locked).
@@ -36,8 +43,8 @@ export function useSearchPanel() {
 
   const needle = query.trim().toLowerCase();
   const localHits = useMemo(
-    () => (needle.length > 1 ? (products || []).filter((p: any) => String(p.name || "").toLowerCase().includes(needle)).slice(0, PANEL_FIRST_PAGE) : []),
-    [products, needle]
+    () => (needle.length > 1 ? (products || []).filter((p: any) => productMatches(p, needle, categories)).slice(0, PANEL_FIRST_PAGE) : []),
+    [products, categories, needle]
   );
   const source: any[] = live ? search.items : localHits;
   const total = live ? search.total : localHits.length;

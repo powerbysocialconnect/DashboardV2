@@ -386,7 +386,7 @@ if (profileSec) {
     { key: "heroAlt", label: "Hero image description", type: "text", defaultValue: "Three models wearing a black cut-out mini dress, black co-ord set, and pink ribbed mini dress", isSample: true },
     { key: "heroEyebrow", label: "Hero eyebrow", type: "text", defaultValue: "NEW IN THIS WEEK", isSample: true },
     { key: "heroCta", label: "Hero button label", type: "text", defaultValue: "Shop new in", isSample: true },
-    { key: "heroCtaLink", label: "Hero button link", type: "url", defaultValue: "#lfb-arrivals" },
+    { key: "heroCtaLink", label: "Hero button link", type: "url", defaultValue: "" },
     { key: "stripEnabled", label: "Show strip under hero", type: "boolean", defaultValue: true },
     { key: "stripText", label: "Strip text", type: "text", defaultValue: "DRESS FOR THE OCCASION", isSample: true },
     { key: "stripCta", label: "Strip link label", type: "text", defaultValue: "EXPLORE DRESSES", isSample: true },

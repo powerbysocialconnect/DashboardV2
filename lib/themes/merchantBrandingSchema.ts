@@ -190,6 +190,11 @@ function sanitizeScalarInput(
         return { ok: false, error: `"${field.label}" in ${sectionLabel} must be a URL` };
       }
       const trimmed = typeof raw === "string" ? raw.trim() : "";
+      // Legacy La Famous default "#lfb-arrivals" was saved on older stalls before the default became "".
+      // Normalise it back to "" so those stalls can save again without loosening URL safety elsewhere.
+      if (field.type === "url" && field.key === "heroCtaLink" && trimmed === "#lfb-arrivals") {
+        return { ok: true, value: "" };
+      }
       if (trimmed && !isSafeAssetUrl(trimmed)) {
         return {
           ok: false,

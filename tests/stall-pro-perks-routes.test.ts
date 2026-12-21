@@ -32,7 +32,52 @@ const state = {
   downgradeUpdates: [] as Array<{ table: string; patch: Record<string, unknown> }>,
 };
 
+function evalOrClause(row: Record<string, unknown>, raw: string): boolean {
+  const clause = raw.trim();
+  if (clause.startsWith("and(") && clause.endsWith(")")) {
+    return clause
+      .slice(4, -1)
+      .split(",")
+      .every((part) => evalOrClause(row, part));
+  }
+  const [col, op, ...rest] = clause.split(".");
+  const val = rest.join(".");
+  if (op === "eq") return String(row[col]) === val;
+  if (op === "neq") return String(row[col]) !== val;
+  if (op === "is" && val === "null") return row[col] === null || row[col] === undefined;
+  throw new Error(`Unsupported .or() clause in mock: ${clause}`);
+}
+
+function splitTopLevelOr(expr: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < expr.length; i += 1) {
+    if (expr[i] === "(") depth += 1;
+    else if (expr[i] === ")") depth -= 1;
+    else if (expr[i] === "," && depth === 0) {
+      parts.push(expr.slice(start, i));
+      start = i + 1;
+    }
+  }
+  parts.push(expr.slice(start));
+  return parts;
+}
+
 function makeAdminMock() {
+  let orderRow: Record<string, unknown> = {
+    id: ORDER_ID,
+    store_id: STALL_ID,
+    status: "pending",
+    payment_status: "pending",
+    payout_status: "pending",
+    problem_reason: null,
+    products: [{ product_id: PRODUCT_ID, quantity: 1 }],
+    buyer_country: "GB",
+    buyer_state: null,
+    offer_id: null,
+    stall_discount_id: DISCOUNT_ID,
+  };
   return {
     async rpc(fn: string, args: Record<string, unknown>) {
       state.rpcCalls.push({ fn, args });
@@ -45,6 +90,7 @@ function makeAdminMock() {
     },
     from(table: string) {
       let lastUpdate: Record<string, unknown> | null = null;
+      const filters: Array<(row: Record<string, unknown>) => boolean> = [];
       const q: any = {
         select(_cols?: string, opts?: { count?: string; head?: boolean }) {
           if (table === "stall_discount_redemptions" && opts?.head) {
@@ -59,10 +105,17 @@ function makeAdminMock() {
           }
           return q;
         },
-        eq() {
+        eq(col?: string, val?: unknown) {
+          if (col !== undefined) filters.push((row) => row[col] === val);
           return q;
         },
-        neq() {
+        neq(col?: string, val?: unknown) {
+          if (col !== undefined) filters.push((row) => row[col] !== val);
+          return q;
+        },
+        or(expr: string) {
+          const branches = splitTopLevelOr(expr);
+          filters.push((row) => branches.some((b) => evalOrClause(row, b)));
           return q;
         },
         in() {
@@ -162,22 +215,12 @@ function makeAdminMock() {
             return { data: state.discountRow, error: null };
           }
           if (table === "orders") {
-            return {
-              data: {
-                id: ORDER_ID,
-                store_id: STALL_ID,
-                status: "pending",
-                payment_status: "pending",
-                payout_status: "pending",
-                problem_reason: null,
-                products: [{ product_id: PRODUCT_ID, quantity: 1 }],
-                buyer_country: "GB",
-                buyer_state: null,
-                offer_id: null,
-                stall_discount_id: DISCOUNT_ID,
-              },
-              error: null,
-            };
+            const matches = filters.every((fn) => fn(orderRow));
+            if (!matches) return { data: null, error: null };
+            if (lastUpdate) {
+              orderRow = { ...orderRow, ...lastUpdate };
+            }
+            return { data: { ...orderRow }, error: null };
           }
           return { data: null, error: null };
         },

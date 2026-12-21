@@ -35,6 +35,8 @@ export type ThemeEditorHelpKey =
   | "section.media_embed"
   | "section.catalog"
   | "section.share_stall"
+  | "section.shop_page"
+  | "section.cart_page"
   | "section.item_page"
   | "section.promo_banner"
   | "section.ticker_strip"
@@ -416,6 +418,14 @@ export const THEME_EDITOR_HELP: Record<ThemeEditorHelpKey, ThemeEditorHelpConten
   "section.share_stall": {
     title: "Share this stall",
     text: "A QR code and link to your stall. Buyers can scan it, copy it or download it.",
+  },
+  "section.shop_page": {
+    title: "Shop page",
+    text: "The wording and layout for your full item catalogue page.",
+  },
+  "section.cart_page": {
+    title: "Bag page",
+    text: "The wording shown on your bag page, including when it is empty.",
   },
   "section.latest_posts": {
     title: "Latest posts",

@@ -25,7 +25,7 @@ for (const [name, page, client] of [["cart", cartPage, cartClient]] as const) {
   });
 
   test(`${name} client takes the shell as a prop and does not query the theme table`, () => {
-    assert.match(client, /shell = \{\}\s*\}: \{ shell\?: Record<string, unknown> \}/);
+    assert.match(client, /shell = \{\}(?:, stall = null)?\s*\}: \{ shell\?: Record<string, unknown>(?:; stall\?: Record<string, unknown> \| null)? \}/);
     assert.match(client, /<ThemeShell \{\.\.\.shell\}/);
     assert.doesNotMatch(client, /store_theme_configs/);
     assert.doesNotMatch(client, /setThemeCode/);

@@ -493,9 +493,41 @@ test("Must-Fix 1 & Should-Fix (c): oversell restores stock atomically, freezes o
     ],
   };
 
+  const evalClause = (row: Record<string, unknown>, raw: string): boolean => {
+    const clause = raw.trim();
+    if (clause.startsWith("and(") && clause.endsWith(")")) {
+      return clause
+        .slice(4, -1)
+        .split(",")
+        .every((part) => evalClause(row, part));
+    }
+    const [col, op, ...rest] = clause.split(".");
+    const val = rest.join(".");
+    if (op === "eq") return String(row[col]) === val;
+    if (op === "neq") return String(row[col]) !== val;
+    if (op === "is" && val === "null") return row[col] === null || row[col] === undefined;
+    throw new Error(`Unsupported .or() clause in mock: ${clause}`);
+  };
+
+  const splitTopLevelOr = (expr: string): string[] => {
+    const parts: string[] = [];
+    let depth = 0;
+    let start = 0;
+    for (let i = 0; i < expr.length; i += 1) {
+      if (expr[i] === "(") depth += 1;
+      else if (expr[i] === ")") depth -= 1;
+      else if (expr[i] === "," && depth === 0) {
+        parts.push(expr.slice(start, i));
+        start = i + 1;
+      }
+    }
+    parts.push(expr.slice(start));
+    return parts;
+  };
+
   const makeQuery = () => {
     let pendingPatch: Record<string, unknown> | null = null;
-    const filters: Array<{ col: string; val: unknown; op: "eq" | "neq" }> = [];
+    const filters: Array<(row: Record<string, unknown>) => boolean> = [];
     const chain = {
       select: () => chain,
       update: (patch: Record<string, unknown>) => {
@@ -503,17 +535,20 @@ test("Must-Fix 1 & Should-Fix (c): oversell restores stock atomically, freezes o
         return chain;
       },
       eq: (col: string, val: unknown) => {
-        filters.push({ col, val, op: "eq" });
+        filters.push((row) => row[col] === val);
         return chain;
       },
       neq: (col: string, val: unknown) => {
-        filters.push({ col, val, op: "neq" });
+        filters.push((row) => row[col] !== val);
+        return chain;
+      },
+      or: (expr: string) => {
+        const branches = splitTopLevelOr(expr);
+        filters.push((row) => branches.some((b) => evalClause(row, b)));
         return chain;
       },
       maybeSingle: async () => {
-        const matches = filters.every((f) =>
-          f.op === "eq" ? orderState[f.col] === f.val : orderState[f.col] !== f.val
-        );
+        const matches = filters.every((fn) => fn(orderState));
         if (!matches) return { data: null, error: null };
         if (pendingPatch) {
           orderState = { ...orderState, ...pendingPatch };
@@ -521,9 +556,7 @@ test("Must-Fix 1 & Should-Fix (c): oversell restores stock atomically, freezes o
         return { data: { ...orderState }, error: null };
       },
       then: (resolve: (val: { data: null; error: null }) => void) => {
-        const matches = filters.every((f) =>
-          f.op === "eq" ? orderState[f.col] === f.val : orderState[f.col] !== f.val
-        );
+        const matches = filters.every((fn) => fn(orderState));
         if (matches && pendingPatch) {
           orderState = { ...orderState, ...pendingPatch };
         }

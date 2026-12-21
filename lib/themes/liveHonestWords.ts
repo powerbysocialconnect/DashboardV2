@@ -808,6 +808,13 @@ export const SAFE_NEUTRAL_DEFAULTS: ReadonlySet<string> = new Set([
   "browse everything we have in one place.",
   "new",
   "view the entire catalog",
+  // La Famous stall UI labels
+  "message us",
+  "make an offer",
+  "explore the latest arrivals and find your next look.",
+  "share this stall",
+  "copy link",
+  "download qr",
 
   // Header / search / bag / product chrome
   "search",

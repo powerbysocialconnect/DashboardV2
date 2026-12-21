@@ -3101,8 +3101,8 @@
 }
 
 .lfb-stage .pc-stall-photo-empty {
-  aspect-ratio: 4 / 5;
-  min-height: 360px;
+  aspect-ratio: 390 / 458;
+  min-height: 0;
 }
 
 .lfb-stage .pc-stall-photo-empty svg {
@@ -3125,7 +3125,7 @@
 }
 
 .lfb-card-m .pc-stall-photo-empty {
-  aspect-ratio: 318 / 345;
+  aspect-ratio: 3 / 4;
   height: auto;
 }
 

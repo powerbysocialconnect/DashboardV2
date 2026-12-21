@@ -2482,6 +2482,13 @@
   padding: 28px 24px 64px;
 }
 
+/* Inside the framed page the wrapper already sets the side space. */
+.pc-stall-main .pc-stall-shop {
+  max-width: none;
+  padding-left: 0;
+  padding-right: 0;
+}
+
 .pc-stall-shop-head {
   display: flex;
   flex-direction: column;

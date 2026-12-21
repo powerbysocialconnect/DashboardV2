@@ -250,13 +250,13 @@ function FoilPopInner({ look, props }: { look: StallLook; props: ThemeLayoutProp
     switch (sectionType) {
       case "stall_shop":
         page = (
-          <>
+          <div className="pc-stall-main">
             <StallMasthead back />
             <main>
               <StallShopPage items={shopItems} categories={context.categories ?? []} itemHref={itemHref} heading={str(shopSec.heading) || "Shop all"} initialCategory={search?.get("cat")?.trim() ?? ""} showSort={shopSec.showSort !== false} pageSize={typeof shopSec.pageSize === "number" && shopSec.pageSize > 0 ? shopSec.pageSize : 24} />
             </main>
             <StallFooter reportLabel={str(sec("footer").reportLabel) || "Report stall"} />
-          </>
+          </div>
         );
         break;
     }

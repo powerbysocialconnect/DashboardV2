@@ -245,7 +245,7 @@ function StallInner({ preset, look, props }: StallInnerProps) {
     switch (sectionType) {
       case "stall_shop":
         page = (
-          <>
+          <div className="pc-stall-main">
             <StallMasthead back />
             <main>
               <StallShopPage
@@ -259,7 +259,7 @@ function StallInner({ preset, look, props }: StallInnerProps) {
               />
             </main>
             <StallFooter reportLabel={str(sec("footer").reportLabel) || "Report stall"} />
-          </>
+          </div>
         );
         break;
     }

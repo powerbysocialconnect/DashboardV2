@@ -159,7 +159,9 @@ export async function PUT(request: NextRequest) {
       existingConfig.theme_code !== themeDef.code ||
       !existingConfig.theme_settings;
 
-    const defaults = shouldInitDefaults ? buildDefaultThemeConfig(themeDef) : null;
+    const defaults = shouldInitDefaults
+      ? buildDefaultThemeConfig(themeDef, { live: isStallStore(store) })
+      : null;
     const existingSiteContent = shouldInitDefaults
       ? extractRawSiteContent(existingConfig?.theme_settings)
       : null;

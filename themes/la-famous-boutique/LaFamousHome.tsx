@@ -20,7 +20,6 @@ import {
   buildStallCategoryHref,
   buildStallShopHref,
   formatLfbCardPrice,
-  formatLfbSizeMeta,
   parseArrivalsCount,
   resolveArrivalsViewAllHref,
   resolveHypeCards,
@@ -312,9 +311,6 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref, car
             <s className="lfb-was-p">{formatPrice(card.wasPounds)}</s>
           ) : null}
         </p>
-        {card.sizes.length === 1 && !card.stallItem?.variants?.length ? (
-          <p className="lfb-size-meta">{formatLfbSizeMeta(card.sizes[0], card.sizeLabel)}</p>
-        ) : null}
         {!card.sold && stallItemFreePostage(card, postage) ? <p className="lfb-free-post">Free postage</p> : null}
       </article>
     );

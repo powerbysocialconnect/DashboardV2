@@ -15,6 +15,12 @@ function safeHref(raw: unknown, getStoreLink: (p: string) => string): string {
   return getStoreLink(s);
 }
 
+function clampTilt(value: unknown): number {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return 0;
+  return Math.max(-4, Math.min(4, n));
+}
+
 function PolaroidTile({
   image,
   alt,
@@ -23,6 +29,7 @@ function PolaroidTile({
   rotate = 0,
   caption = true,
   extraClass = "",
+  eager = false,
   getStoreLink,
 }: {
   image: string;
@@ -32,12 +39,13 @@ function PolaroidTile({
   rotate?: number;
   caption?: boolean;
   extraClass?: string;
+  eager?: boolean;
   getStoreLink: (p: string) => string;
 }) {
   const inner = (
     <>
       <span className="ig-polaroid-photo">
-        <img src={image} alt={alt || label || ""} loading="eager" />
+        <img src={image} alt={alt || label || ""} loading={eager ? "eager" : "lazy"} />
       </span>
       {caption && label ? (
         <span className="ig-polaroid-caption">
@@ -48,7 +56,7 @@ function PolaroidTile({
   );
 
   const cls = ["ig-polaroid", caption ? "" : "ig-no-caption", extraClass].filter(Boolean).join(" ");
-  const style: React.CSSProperties = { transform: `rotate(${Number(rotate) || 0}deg)` };
+  const style: React.CSSProperties = { transform: `rotate(${clampTilt(rotate)}deg)` };
 
   if (href) {
     return (
@@ -74,14 +82,16 @@ export function ItGirlHeroSection({ section }: { section: any }) {
   const subline = section.subline ?? "Dresses, heels and bags for getting dressed up.";
   const ctaLabel = section.ctaLabel ?? "SHOP NEW ARRIVALS";
   const ctaHref = section.ctaHref || "/collections/all";
-  const prints = Array.isArray(section.prints) && section.prints.length > 0
+  const prints = Array.isArray(section.prints)
     ? section.prints
-    : [
+    : isPreview
+    ? [
         { image: `${IMG}/hero/print-1.jpg`, alt: "Blush satin mini dress", slot: "tl", rotate: -4 },
         { image: `${IMG}/hero/print-2.jpg`, alt: "Satin blush heels", slot: "bl", rotate: 4 },
         { image: `${IMG}/hero/print-3.jpg`, alt: "Deep burgundy structured handbag", slot: "tr", rotate: 4 },
         { image: `${IMG}/hero/print-4.jpg`, alt: "Ruffled blush mini dress profile", slot: "br", rotate: -4 },
-      ];
+      ]
+    : [];
 
   return (
     <section className="ig-hero" aria-label={headline || "Featured edit"}>
@@ -103,6 +113,7 @@ export function ItGirlHeroSection({ section }: { section: any }) {
               alt={p.alt || ""}
               rotate={Number(p.rotate) || 0}
               caption={false}
+              eager
               extraClass={`ig-hero-print ig-slot-${p.slot || "tl"}`}
               getStoreLink={getStoreLink}
             />
@@ -144,14 +155,18 @@ export function ItGirlCategoriesSection({ section }: { section: any }) {
   const getStoreLink = useStoreLink();
   const script = section.script ?? "Shop";
   const headline = section.headline ?? "OUR CATEGORIES";
-  const items = Array.isArray(section.items) && section.items.length > 0
+  const items = Array.isArray(section.items)
     ? section.items
-    : [
+    : isPreview
+    ? [
         { label: "Dresses", image: `${IMG}/categories/dresses.jpg`, alt: "Rose satin corset midi dress", href: "/collections/dresses", rotate: -2 },
         { label: "Heels", image: `${IMG}/categories/heels.jpg`, alt: "Metallic pink strappy stiletto heels", href: "/collections/heels", rotate: 2 },
         { label: "Bags", image: `${IMG}/categories/bags.jpg`, alt: "Blush structured shoulder bag", href: "/collections/bags", rotate: -2 },
         { label: "Occasionwear", image: `${IMG}/categories/occasionwear.jpg`, alt: "Black satin cowl-neck evening dress", href: "/collections/occasionwear", rotate: 2 },
-      ];
+      ]
+    : [];
+
+  if (!isPreview && items.length === 0) return null;
 
   return (
     <section className="ig-categories-section">
@@ -226,12 +241,12 @@ export function ItGirlProductRowSection({
             const href = p.slug ? getStoreLink(`/products/${p.slug}`) : getStoreLink("/collections/all");
             const img = p.image || p.images?.[0] || `${IMG}/products/rosie-satin-mini.jpg`;
             const priceVal = typeof p.price === "number" ? p.price : Number(p.price || 0);
-            const swatchHex = p.swatchHex || p.color || "#C47A83";
+            const swatchHex = p.swatchHex || p.color || "";
             return (
               <article key={p.id || idx} className="ig-product-card">
                 <div className="ig-product-media">
                   <Link href={href} className="ig-product-link" aria-label={`View ${p.name}`}>
-                    <img src={img} alt={p.name || ""} loading="eager" />
+                    <img src={img} alt={p.name || ""} loading="lazy" />
                   </Link>
                   {showWishlist && p.id && (
                     <span className="ig-card-wish">
@@ -268,11 +283,13 @@ export function ItGirlFeatureBannerSection({ section }: { section: any }) {
   const getStoreLink = useStoreLink();
   const image = section.image || `${IMG}/feature/party.jpg`;
   const alt = section.alt || "Two friends wearing burgundy and blush satin dresses";
-  const script = section.script ?? "made for plans";
-  const headline = section.headline ?? "AFTER FIVE";
-  const subline = section.subline ?? "A little satin for wherever the night takes you.";
-  const ctaLabel = section.ctaLabel ?? "SHOP OCCASIONWEAR";
-  const ctaHref = section.ctaHref || "/collections/occasionwear";
+  const script = section.script ?? "";
+  const headline = section.headline ?? "";
+  const subline = section.subline ?? "";
+  const ctaLabel = section.ctaLabel ?? "";
+  const ctaHref = section.ctaHref || "/collections/all";
+
+  if (!isPreview && !script && !headline && !subline && !ctaLabel) return null;
 
   return (
     <section className="ig-feature-banner">
@@ -317,15 +334,19 @@ export function ItGirlShopTheLookSection({ section }: { section: any }) {
   const { isPreview } = useStorefront();
   const getStoreLink = useStoreLink();
   const headline = section.headline ?? "SHOP THE LOOK";
-  const items = Array.isArray(section.items) && section.items.length > 0
+  const items = Array.isArray(section.items)
     ? section.items
-    : [
+    : isPreview
+    ? [
         { label: "Satin details", image: `${IMG}/shop-the-look/satin.jpg`, alt: "Rolled burgundy satin fabric", href: "/collections/all", rotate: -3 },
         { label: "Ribbon heels", image: `${IMG}/shop-the-look/ribbons.jpg`, alt: "Rose satin ribbon tie heels", href: "/collections/heels", rotate: 2 },
         { label: "Ivory bags", image: `${IMG}/shop-the-look/ivory.jpg`, alt: "Ivory top-handle bag", href: "/collections/bags", rotate: -2 },
         { label: "Black satin", image: `${IMG}/shop-the-look/noir.jpg`, alt: "Black satin evening dress", href: "/collections/dresses", rotate: 3 },
         { label: "Gold hoops", image: `${IMG}/shop-the-look/gold.jpg`, alt: "Gold hoop earrings", href: "/collections/all", rotate: -3 },
-      ];
+      ]
+    : [];
+
+  if (!isPreview && items.length === 0) return null;
 
   return (
     <section className="ig-look-section">
@@ -355,15 +376,15 @@ export function ItGirlShopTheLookSection({ section }: { section: any }) {
 export function ItGirlStorySection({ section }: { section: any }) {
   const { isPreview } = useStorefront();
   const getStoreLink = useStoreLink();
-  const headline = section.headline ?? "OUR STORY";
-  const body =
-    section.body ??
-    "We love an excuse to get dressed up. It Girl brings together the dress, the shoes and the bag that finishes the look.";
-  const ctaLabel = section.ctaLabel ?? "ABOUT IT GIRL";
-  const ctaHref = section.ctaHref || "/pages/about";
+  const headline = section.headline ?? "";
+  const body = section.body ?? "";
+  const ctaLabel = section.ctaLabel ?? "";
+  const ctaHref = section.ctaHref || "/";
   const image = section.image || `${IMG}/story/dressing-room.jpg`;
   const alt = section.alt || "Two friends laughing while browsing satin dresses in a dressing room";
-  const rotate = Number(section.rotate) || 3;
+  const rotate = clampTilt(section.rotate ?? 3);
+
+  if (!isPreview && !headline && !body && !ctaLabel) return null;
 
   return (
     <section className="ig-story-section">

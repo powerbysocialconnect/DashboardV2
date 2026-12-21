@@ -8,7 +8,7 @@ import { formatStallMoney, poundsToPence } from "@/lib/stalls/pricing";
 import { stallItemFreePostage } from "@/lib/stalls/shipping";
 import { DEMO_STALL_NOTE, useStall } from "@/components/themes/stall-kit/StallContext";
 import { StallContactSheet, type ContactMode } from "@/components/themes/stall-kit/StallContactSheet";
-import { StallSaleBadge } from "@/components/themes/stall-kit/StallParts";
+import { StallPhoto, StallSaleBadge } from "@/components/themes/stall-kit/StallParts";
 import { StallVariantPicker, useStallVariant } from "@/components/themes/stall-kit/StallVariantPicker";
 import type { StallItemReview } from "@/components/themes/stall-kit/StallItemPage";
 import type { StallAcceptedOffer } from "@/lib/stalls/itemChoice";
@@ -80,7 +80,7 @@ export function LaFamousItemPage({
       ? choice.view.photos
       : item.photos.length > 0
         ? item.photos
-        : [`${BASE}/img/product-page/sienna-front.jpg`];
+        : [];
   const safePhotoIdx = photoIdx >= 0 && photoIdx < photos.length ? photoIdx : 0;
   const sizes = resolveLfbItemSizes(item, isSample);
   const sizeHeading = item.sizeLabel?.trim() || "Size";
@@ -232,7 +232,7 @@ export function LaFamousItemPage({
 
             <div className="lfb-stage">
               <div className="lfb-track">
-                <img src={photos[safePhotoIdx] ?? photos[0]} alt={item.title} />
+                <StallPhoto src={photos[safePhotoIdx] ?? photos[0] ?? ""} alt={item.title} />
               </div>
               {isNew ? <span className="lfb-tag">{str(catSec.newTagLabel) || "NEW"}</span> : null}
               {photos.length > 1 ? (
@@ -255,9 +255,11 @@ export function LaFamousItemPage({
                   </button>
                 </>
               ) : null}
-              <span className="lfb-pg">
-                {safePhotoIdx + 1} / {photos.length}
-              </span>
+              {photos.length > 0 ? (
+                <span className="lfb-pg">
+                  {safePhotoIdx + 1} / {photos.length}
+                </span>
+              ) : null}
             </div>
           </div>
 

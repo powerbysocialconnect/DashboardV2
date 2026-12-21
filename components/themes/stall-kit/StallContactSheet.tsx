@@ -63,6 +63,7 @@ export function StallContactSheet({
   const [error, setError] = useState("");
   const [sent, setSent] = useState<ContactMode | null>(null);
   const [buyer, setBuyer] = useState<SignedInBuyer | null>(null);
+  const [buyerChecked, setBuyerChecked] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [resumed, setResumed] = useState<ContactMode | null>(null);
   const [picked, setPicked] = useState<ContactMode | null>(null);
@@ -75,7 +76,18 @@ export function StallContactSheet({
   const opened = mode ?? resumed;
   const active = opened ? picked ?? opened : null;
   const offer = active === "offer";
-  const step = sent ? "sent" : naming ? "name" : confirming ? signStep : "write";
+  const needsAuthGate = !isPreview && !isSample && !buyer;
+  const step = sent
+    ? "sent"
+    : naming
+      ? "name"
+      : confirming
+        ? signStep
+        : needsAuthGate
+          ? buyerChecked
+            ? "gate"
+            : "checking"
+          : "write";
   // Kept across the trip to Google and back.
   const draftKey = `pc-stall-draft:${subdomain}:${item?.id || "stall"}`;
 
@@ -93,6 +105,17 @@ export function StallContactSheet({
   function startSignIn() {
     setSignStep("email");
     setConfirming(true);
+  }
+
+  function openAuthFlow() {
+    const returnTo = `${window.location.pathname}${window.location.search}`;
+    if (onStallOwnHost() && subdomain) {
+      window.location.assign(
+        `/api/stalls/buyer/handoff?${new URLSearchParams({ start: subdomain, next: returnTo })}`
+      );
+      return;
+    }
+    startSignIn();
   }
 
   async function send(draft: Draft, signedIn: SignedInBuyer | null) {
@@ -137,7 +160,12 @@ export function StallContactSheet({
   useEffect(() => {
     if (!active) return;
     let live = true;
-    void fetchBuyer(subdomain).then((found) => live && setBuyer(found));
+    setBuyerChecked(false);
+    void fetchBuyer(subdomain).then((found) => {
+      if (!live) return;
+      setBuyer(found);
+      setBuyerChecked(true);
+    });
     return () => {
       live = false;
     };
@@ -175,7 +203,13 @@ export function StallContactSheet({
   // Each step starts at its own field. The dialog opens first, then this runs.
   useEffect(() => {
     if (!active) return;
-    body.current?.querySelector<HTMLElement>(".pc-chat-field input, .pc-chat-field textarea, a.pc-chat-btn")?.focus();
+    body.current
+      ?.querySelector<HTMLElement>(
+        step === "gate"
+          ? "button.pc-chat-btn.is-primary"
+          : ".pc-chat-field input, .pc-chat-field textarea, a.pc-chat-btn"
+      )
+      ?.focus();
   }, [active, step]);
 
   function submit(event: FormEvent) {
@@ -258,13 +292,45 @@ export function StallContactSheet({
           name: "What’s your name?",
           email: "Sign in or sign up to send",
           code: "Check your email",
+          checking: offer ? "Make an offer" : "Message seller",
+          gate: offer ? "Sign in to make an offer" : "Sign in to message seller",
           write: offer ? "Make an offer" : "Message seller",
         }[step]
       }
       onClose={close}
     >
       <div ref={body}>
-        {step === "sent" ? (
+        {step === "checking" ? (
+          <p className="pc-msg-text" role="status">
+            One moment...
+          </p>
+        ) : step === "gate" ? (
+          <div className="pc-msg-form">
+            {item && totals ? (
+              <div className="pc-msg-item">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {photo ? <img src={photo} alt="" width={48} height={48} /> : null}
+                <div>
+                  <h3>{item.title}</h3>
+                  <p>
+                    <strong>{formatStallMoney(totals.itemSubtotalPence + totals.buyerProtectionPence, currency)}</strong>
+                    {protection ? <small>incl. Buyer Protection</small> : null}
+                  </p>
+                </div>
+              </div>
+            ) : null}
+            <p className="pc-msg-text">
+              Sign up or log in with a free account to {offer ? "make an offer to" : "message"} {stallName}. You’ll come right back to this page.
+            </p>
+            <button type="button" className="pc-chat-btn is-primary is-wide" onClick={openAuthFlow}>
+              Sign up
+            </button>
+            <button type="button" className="pc-chat-btn is-wide" onClick={openAuthFlow}>
+              Log in
+            </button>
+            <p className="pc-msg-legal">One account works on every stall.</p>
+          </div>
+        ) : step === "sent" ? (
           <>
             {draft}
             <div role="status">
@@ -366,11 +432,17 @@ export function StallContactSheet({
             ) : (
               <BuyerSignIn
                 subdomain={subdomain}
-                submitLabel="Verify and send"
+                submitLabel={message.trim() || amount.trim() ? "Verify and send" : "Verify and continue"}
                 onStep={setSignStep}
                 onSignedIn={(found) => {
                   setBuyer(found);
+                  setBuyerChecked(true);
                   if (!active) return;
+                  if (!message.trim() && !amount.trim()) {
+                    setConfirming(false);
+                    setError("");
+                    return;
+                  }
                   const known = name.trim() || found.name;
                   if (!known) {
                     // Saved so a reload on the name step keeps what was written; cleared once it sends.

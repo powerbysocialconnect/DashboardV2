@@ -17,6 +17,7 @@ import {
   sha,
 } from "@/lib/stalls/buyerTokens";
 import { getVerifiedStoreDomains } from "@/lib/stores/origin";
+import { getBuyerPagesOrigin } from "@/lib/stores/routing";
 import { sanitizeCallbackNextPath } from "@/lib/auth/callbackNext";
 
 /*
@@ -40,7 +41,10 @@ export async function GET(request: NextRequest) {
     const start = params.get("start");
     if (start) {
       const state = randomBytes(24).toString("base64url");
-      const platform = secure() ? `https://www.${rootDomain()}` : `http://localhost:${host.split(":")[1] || "3000"}`;
+      const platform = getBuyerPagesOrigin(host, {
+        protocol,
+        rootDomain: rootDomain(),
+      });
       const back = `${protocol}://${host}${sanitizeCallbackNextPath(params.get("next")) ?? "/"}`;
       const url = new URL("/buying/sign-in", platform);
       url.search = new URLSearchParams({ handoff: start, return: back, state: sha(state) }).toString();

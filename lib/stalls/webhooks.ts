@@ -20,6 +20,11 @@ import { aggregateCheckoutQuantities, computeStallReleaseAt, refundStallOrder, u
 import { markOfferUsed, releaseReservedOffer } from "./offers";
 import { redeemStallDiscountSlot, releaseStallDiscountSlot } from "./discounts";
 import { sendStallDisputeEmail } from "./emailTriggers";
+import {
+  sendStallNewOrderEmails,
+  sendStallOrderRefundedEmail,
+  type StallOrderEmailDeps,
+} from "./orderEmails";
 
 export const AUTO_REFUND_FAILED_PREFIX = "auto-refund failed";
 
@@ -199,7 +204,8 @@ async function attemptAutoRefundOrFreeze(
 
 export async function handleStallCheckoutCompleted(
   supabase: SupabaseClient,
-  session: Stripe.Checkout.Session
+  session: Stripe.Checkout.Session,
+  options?: { emailDeps?: StallOrderEmailDeps }
 ): Promise<boolean> {
   if (session.metadata?.is_stall_order !== "true" || !session.metadata?.order_id) {
     return false;
@@ -318,12 +324,24 @@ export async function handleStallCheckoutCompleted(
     }
 
     // Reconcile stock decrement if a previous webhook run crashed between claiming paid and marking stock_decremented.
-    if (
-      order.payment_status === "paid" &&
-      order.payout_status === "held" &&
-      hasPendingStockDecrement(order.products)
-    ) {
-      await reconcileStallOrderStock(supabase, order, offerId);
+    if (order.payment_status === "paid" && order.payout_status === "held") {
+      if (hasPendingStockDecrement(order.products)) {
+        const retryStock = await reconcileStallOrderStock(supabase, order, offerId);
+        if (!retryStock.ok) return true;
+      }
+      // Safe on retry: deterministic idempotency keys deliver a lost email once without duplicating a sent one.
+      await sendStallNewOrderEmails(
+        supabase,
+        {
+          orderId,
+          buyerEmail: session.customer_details?.email ?? null,
+          buyerName:
+            session.collected_information?.shipping_details?.name ||
+            session.customer_details?.name ||
+            null,
+        },
+        options?.emailDeps
+      );
     }
     return true;
   }
@@ -379,6 +397,20 @@ export async function handleStallCheckoutCompleted(
       console.warn("[stall-webhook] markOfferUsed failed:", err);
     }
   }
+
+  // Send buyer receipt + seller alert ONLY after payment is claimed and stock succeeded.
+  await sendStallNewOrderEmails(
+    supabase,
+    {
+      orderId,
+      buyerEmail: session.customer_details?.email ?? null,
+      buyerName:
+        session.collected_information?.shipping_details?.name ||
+        session.customer_details?.name ||
+        null,
+    },
+    options?.emailDeps
+  );
 
   return true;
 }
@@ -439,7 +471,8 @@ export async function handleStallCheckoutExpired(
  */
 export async function handleStallChargeRefunded(
   supabase: SupabaseClient,
-  charge: Stripe.Charge
+  charge: Stripe.Charge,
+  options?: { emailDeps?: StallOrderEmailDeps }
 ): Promise<boolean> {
   const paymentIntentId =
     typeof charge.payment_intent === "string"
@@ -477,6 +510,16 @@ export async function handleStallChargeRefunded(
         updated_at: now,
       })
       .eq("id", order.id);
+
+    await sendStallOrderRefundedEmail(
+      supabase,
+      {
+        orderId: order.id,
+        refundAmount: refundedMajor,
+        refundId: charge.refunds?.data?.[0]?.id ?? null,
+      },
+      options?.emailDeps
+    );
   } else if (amountRefundedMinor > 0 && amountRefundedMinor <= Number(order.issue_refunded_minor || 0)) {
     // Our own part refund from a refund request: that code already took it off the payout and records it.
     return true;

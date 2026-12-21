@@ -10,20 +10,18 @@ import { OfferFields } from "@/components/stalls/chat/ChatThreadView";
 import { MESSAGE_MAX_CHARS, offerProblem, parseOfferPence } from "@/lib/stalls/messageRules";
 import { calculateSingleItemTotals, poundsToPence } from "@/lib/stalls/pricing";
 import { formatStallMoney, normalizeStallCurrency } from "@/lib/stalls/currencies";
-import { isLocalDevHost } from "@/lib/stores/routing";
+import { buildBuyerPagesUrl } from "@/lib/stores/routing";
 import { useStall } from "./StallContext";
 import "@/components/stalls/chat/message-form.css";
 
 export type ContactMode = "offer" | "message";
 type Draft = { mode: ContactMode; name: string; message: string; amount: string; website: string; variantId?: string | null };
 
-/** The account lives on the main site, and a stall can be on its own address. Only runs in the browser. */
+/** The buyer account lives on dashboard.<root>, while a stall can be on its own address. Only runs in the browser. */
 function buyingUrl() {
-  const { protocol, hostname, port } = window.location;
-  if (isLocalDevHost(hostname) || hostname.endsWith(".vercel.app")) {
-    return hostname.endsWith(".localhost") ? `${protocol}//localhost${port ? `:${port}` : ""}/buying/messages` : "/buying/messages";
-  }
-  return `https://${process.env.NEXT_PUBLIC_ROOT_DOMAIN || "pixeocommerce.com"}/buying/messages`;
+  return buildBuyerPagesUrl("/buying/messages", window.location.host, {
+    protocol: window.location.protocol,
+  });
 }
 
 /**

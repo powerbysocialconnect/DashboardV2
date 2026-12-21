@@ -37,6 +37,76 @@ export function stripStorePrefix(pathname: string, subdomain: string): string | 
   return null;
 }
 
+export const PLATFORM_RESERVED_SUBDOMAINS = new Set([
+  "www",
+  "admin",
+  "dashboard",
+  "api",
+  "app",
+  // Public demo stall host (serves app/stalls, not a store lookup).
+  "demos",
+]);
+
+/**
+ * True for platform control-plane hosts (root domain, www, dashboard, admin, api, demos,
+ * localhost, 127.0.0.1, IPv4, and preview *.vercel.app). False for stall subdomains and
+ * custom domains.
+ */
+export function isPlatformControlPlaneHost(host: string, rootDomain?: string): boolean {
+  const clean = (host || "").split(":")[0].toLowerCase();
+  const root = (rootDomain ?? DEFAULT_ROOT_DOMAIN).toLowerCase();
+  if (!clean || clean === root || clean === "localhost" || clean === "127.0.0.1" || /^\d+\.\d+\.\d+\.\d+$/.test(clean)) {
+    return true;
+  }
+  if (isPlatformDomainHost(clean, root)) {
+    const label = clean.split(".")[0];
+    return PLATFORM_RESERVED_SUBDOMAINS.has(label);
+  }
+  if (clean.endsWith(".vercel.app") && clean.split(".").length <= 3) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Origin where /buying/* buyer account pages live.
+ * On Vercel, www.<root> and <root> serve the marketing site (no /buying); buyer pages live
+ * on dashboard.<root>. Locally and on preview *.vercel.app deployments, stay on the local
+ * or preview host so tests work without pointing at production.
+ */
+export function getBuyerPagesOrigin(
+  currentHost?: string | null,
+  options?: { rootDomain?: string; appUrl?: string; protocol?: string }
+): string {
+  const rawHost = String(currentHost ?? "").trim().replace(/^https?:\/\//i, "").replace(/\/.*$/, "");
+  const cleanHost = rawHost.split(":")[0].toLowerCase();
+  const port = rawHost.split(":")[1];
+  const root = (options?.rootDomain ?? DEFAULT_ROOT_DOMAIN).replace(/^https?:\/\//i, "").replace(/\/+$/, "").toLowerCase();
+
+  if (cleanHost && isLocalDevHost(cleanHost)) {
+    const proto = options?.protocol ? `${options.protocol.replace(/:$/, "")}:` : "http:";
+    return `${proto}//localhost${port ? `:${port}` : ""}`;
+  }
+
+  if (cleanHost && cleanHost.endsWith(".vercel.app") && cleanHost.split(".").length <= 3) {
+    return `https://${cleanHost}`;
+  }
+
+  const configured = (options?.appUrl ?? process.env.NEXT_PUBLIC_APP_URL ?? "").trim().replace(/\/+$/, "");
+  if (configured) return configured;
+  return `https://dashboard.${root}`;
+}
+
+export function buildBuyerPagesUrl(
+  path: string,
+  currentHost?: string | null,
+  options?: { rootDomain?: string; appUrl?: string; protocol?: string }
+): string {
+  const origin = getBuyerPagesOrigin(currentHost, options);
+  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  return `${origin}${normalizedPath}`;
+}
+
 export function isPlatformDomainHost(host: string, rootDomain: string): boolean {
   const cleanHost = host.split(":")[0].toLowerCase();
   const cleanRoot = rootDomain.toLowerCase();

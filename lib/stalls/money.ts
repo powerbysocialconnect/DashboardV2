@@ -22,6 +22,7 @@ import { blockingIssue } from "@/lib/issues/data";
 import { hasOpenDispute } from "@/lib/issues/disputes";
 import { NOT_RECOVERED } from "@/lib/issues/rules";
 import {
+  deriveOrderBuyerToken,
   hashBuyerAccessToken,
   isStorePayoutsFrozen,
   verifyBuyerAccessTokenHash,
@@ -31,6 +32,7 @@ export {
   aggregateCheckoutQuantities,
   stockKey,
   computeStallReleaseAt,
+  deriveOrderBuyerToken,
   DIGITAL_HOLD_DAYS,
   EU_WITHDRAWAL_WINDOW_DAYS,
   generateBuyerAccessToken,
@@ -78,6 +80,20 @@ export async function verifyOrderBuyerToken(
     return verifyBuyerAccessTokenHash(rawToken, data.token_hash);
   }
   return false;
+}
+
+/**
+ * Re-derives the private buyer order token for an order and verifies its SHA-256 hash against
+ * `stall_order_tokens`. Returns null for legacy random tokens or when no secret is configured.
+ */
+export async function getVerifiedDerivedOrderBuyerToken(
+  admin: SupabaseClient,
+  orderId: string
+): Promise<string | null> {
+  const candidate = deriveOrderBuyerToken(orderId);
+  if (!candidate) return null;
+  const ok = await verifyOrderBuyerToken(admin, orderId, candidate);
+  return ok ? candidate : null;
 }
 
 export interface PayoutReleaseResult {

@@ -5,6 +5,7 @@ import { resolveStorefrontHostGate, type StorefrontHostGate } from "@/lib/storef
 import {
   isLocalDevHost,
   isPlatformAdminPath,
+  isPlatformControlPlaneHost,
   isPlatformDomainHost,
   loopbackRewriteHost,
   resolveHostRouting,
@@ -16,31 +17,6 @@ import { isStorePubliclyAccessible, type EffectiveStoreState } from "@/lib/store
 import { ACCESS_COOKIE, verifyAccessToken } from "@/lib/storefront/access";
 import { getStorefrontSessionRole } from "@/lib/storefront/storefrontSession";
 import { createServerClient } from "@supabase/ssr";
-
-const PLATFORM_RESERVED_SUBDOMAINS = new Set([
-  "www",
-  "admin",
-  "dashboard",
-  "api",
-  "app",
-  // Public demo stall host (serves app/stalls, not a store lookup).
-  "demos",
-]);
-
-function isPlatformControlPlaneHost(host: string, rootDomain: string): boolean {
-  const clean = host.split(":")[0].toLowerCase();
-  if (clean === rootDomain.toLowerCase() || clean === "localhost" || /^\d+\.\d+\.\d+\.\d+$/.test(clean)) {
-    return true;
-  }
-  if (isPlatformDomainHost(clean, rootDomain)) {
-    const label = clean.split(".")[0];
-    return PLATFORM_RESERVED_SUBDOMAINS.has(label);
-  }
-  if (clean.endsWith("vercel.app") && clean.split(".").length <= 3) {
-    return true;
-  }
-  return false;
-}
 
 function rewriteToGate(
   request: NextRequest,

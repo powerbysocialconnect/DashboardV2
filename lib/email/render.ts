@@ -416,6 +416,7 @@ export interface ConfirmationInput {
   subtotal?: number | null;
   shippingCost?: number | null;
   discountAmount?: number | null;
+  buyerProtectionFee?: number | null;
   tax?: number | null;
   total: number;
   shippingAddress?: string[] | null;
@@ -423,6 +424,7 @@ export interface ConfirmationInput {
   payment?: string | null;
   estimate?: string | null;
   statusUrl?: string | null;
+  digitalNotice?: string | null;
 }
 
 export function moneyRows(input: ConfirmationInput): [string, string][] {
@@ -430,15 +432,17 @@ export function moneyRows(input: ConfirmationInput): [string, string][] {
   const rows: [string, string][] = [];
   const shipping = input.shippingCost ?? 0;
   const discount = input.discountAmount ?? 0;
+  const bp = input.buyerProtectionFee ?? 0;
   const tax = input.tax ?? 0;
   if (input.subtotal != null) rows.push(["Subtotal", money(input.subtotal)]);
+  if (discount > 0) rows.push(["Discount", `−${money(discount)}`]);
   if (input.shippingCost != null && (shipping > 0 || input.shippingAddress)) {
     rows.push(["Delivery", shipping > 0 ? money(shipping) : "Free"]);
   }
-  if (discount > 0) rows.push(["Discount", `−${money(discount)}`]);
+  if (bp > 0) rows.push(["Buyer Protection", money(bp)]);
   if (tax > 0) {
     const included =
-      input.subtotal != null && Math.abs(input.subtotal + shipping - discount - input.total) < 0.005;
+      input.subtotal != null && Math.abs(input.subtotal + shipping + bp - discount - input.total) < 0.005;
     rows.push([included ? "VAT included" : "VAT", money(tax)]);
   }
   return rows;
@@ -501,6 +505,9 @@ export function renderOrderConfirmation(input: ConfirmationInput): RenderedEmail
         heading("Order details") +
           orderMeta(orderNumber, formatDate(input.orderedAt)) +
           itemRows(input.items, input.currency, palette) +
+          (input.digitalNotice
+            ? `<div style="margin:14px 0 0;padding:12px 14px;border-radius:8px;background-color:${palette.tint};font-size:13px;line-height:19px;"><strong>Digital downloads:</strong> ${e(input.digitalNotice)}</div>`
+            : "") +
           (addresses || money ? columns(addresses, money) : `<div style="height:14px;"></div>`) +
           totalBlock(palette, total)
       ) + shopCard(brand, palette),
@@ -515,6 +522,7 @@ export function renderOrderConfirmation(input: ConfirmationInput): RenderedEmail
     estimate,
     "",
     ...itemText(input.items, input.currency),
+    input.digitalNotice && `\nDigital downloads: ${input.digitalNotice}`,
     "",
     ...rows.map(([label, value]) => `${label}: ${value}`),
     `Total: ${total}`,

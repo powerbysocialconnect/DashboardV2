@@ -11,6 +11,7 @@ import { readStallShippingConfig } from "@/lib/stalls/shipping";
 import { STALL_SETUP_NOT_BOOKED_ERROR } from "@/lib/stalls/setupService";
 import { hasActiveStallSetupAccess } from "@/lib/stalls/setupServiceServer";
 import { isActiveStallCoOwner, recordStallAudit, type StallActorRole } from "@/lib/stalls/members";
+import { sendStallOrderRefundedEmail, sendStallOrderShippedEmail } from "@/lib/stalls/orderEmails";
 
 async function verifyOwnerOrAdmin(storeId: string, sellerAction = false) {
   const userClient = await createServerSupabaseClient();
@@ -128,7 +129,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
   const { data: order } = await admin
     .from("orders")
     .select(
-      "id, store_id, is_stall_order, status, payment_status, fulfillment_status, shipping_service_name, shipping_speed, shipping_tracked, payout_status, problem_reported_at, withdrawal_requested_at, withdrawal_status"
+      "id, store_id, is_stall_order, status, payment_status, fulfillment_status, total, shipping_service_name, shipping_speed, shipping_tracked, payout_status, problem_reported_at, withdrawal_requested_at, withdrawal_status"
     )
     .eq("id", body.orderId)
     .eq("store_id", store.id)
@@ -193,6 +194,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
       .eq("fulfillment_status", "unfulfilled");
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    await sendStallOrderShippedEmail(admin, order.id);
     await audit(`Marked order ${order.id.slice(0, 8)} shipped`);
     return NextResponse.json({ ok: true, releaseAt: releaseAt?.toISOString() ?? null });
   }
@@ -210,6 +212,11 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
       body.reason?.trim() || "Cancelled by seller (100% refund including Buyer Protection)"
     );
     if (!res.ok) return NextResponse.json({ error: res.error }, { status: 400 });
+    await sendStallOrderRefundedEmail(admin, {
+      orderId: order.id,
+      refundAmount: Number(order.total || 0),
+      refundId: res.refundId ?? null,
+    });
     await audit(`Cancelled and refunded order ${order.id.slice(0, 8)}`);
     return NextResponse.json({ ok: true, refundId: res.refundId });
   }
@@ -244,6 +251,11 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
       .from("orders")
       .update({ withdrawal_status: "refunded", updated_at: nowIso })
       .eq("id", order.id);
+    await sendStallOrderRefundedEmail(admin, {
+      orderId: order.id,
+      refundAmount: Number(order.total || 0),
+      refundId: res.refundId ?? null,
+    });
     await audit(`Refunded EU return on order ${order.id.slice(0, 8)}`);
     return NextResponse.json({ ok: true, refundId: res.refundId });
   }

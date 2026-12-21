@@ -16,6 +16,21 @@ export function generateBuyerAccessToken(): string {
   return crypto.randomBytes(24).toString("base64url");
 }
 
+/**
+ * Deterministic HMAC-based buyer order token derived from orderId and a server secret.
+ * Allows transactional emails (receipt, posted, refunded) to link to `/stall-order/<id>?token=...`
+ * without ever storing the raw token in the DB, Stripe metadata, or logs. Only its SHA-256 hash
+ * is stored in `stall_order_tokens`, and email callers verify the derived token against that hash.
+ */
+export function deriveOrderBuyerToken(orderId: string, secret?: string): string | null {
+  const key = (secret ?? process.env.STALL_ORDER_TOKEN_SECRET ?? process.env.STALL_CHAT_SECRET ?? "").trim();
+  if (!orderId || key.length < 16) return null;
+  return crypto
+    .createHmac("sha256", key)
+    .update(`stall-order-token:${orderId}`, "utf8")
+    .digest("base64url");
+}
+
 export function hashBuyerAccessToken(rawToken: string): string {
   return crypto.createHash("sha256").update(rawToken, "utf8").digest("hex");
 }

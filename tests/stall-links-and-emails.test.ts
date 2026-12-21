@@ -1,0 +1,298 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import {
+  buildBuyerPagesUrl,
+  getBuyerPagesOrigin,
+  isPlatformControlPlaneHost,
+} from "../lib/stores/routing";
+import {
+  deriveOrderBuyerToken,
+  hashBuyerAccessToken,
+  verifyBuyerAccessTokenHash,
+} from "../lib/stalls/moneyRules";
+import {
+  buildStallOrderStatusUrl,
+  sendStallNewOrderEmails,
+  sendStallOrderRefundedEmail,
+  sendStallOrderShippedEmail,
+  type StallEmailSender,
+} from "../lib/stalls/orderEmails";
+
+type SentMail = Parameters<StallEmailSender>[0];
+
+function makeFakeAdmin(tables: Record<string, Record<string, unknown> | null>): SupabaseClient {
+  return {
+    from(table: string) {
+      const row = tables[table] ?? null;
+      const chain = {
+        select: () => chain,
+        eq: () => chain,
+        maybeSingle: async () => ({ data: row, error: null }),
+        single: async () => ({ data: row, error: null }),
+      };
+      return chain;
+    },
+    auth: {
+      admin: {
+        getUserById: async () => ({ data: { user: null }, error: null }),
+      },
+    },
+  } as unknown as SupabaseClient;
+}
+
+test("isPlatformControlPlaneHost distinguishes platform hosts from stalls and custom domains", () => {
+  const root = "pixeocommerce.com";
+  assert.equal(isPlatformControlPlaneHost("dashboard.pixeocommerce.com", root), true);
+  assert.equal(isPlatformControlPlaneHost("www.pixeocommerce.com", root), true);
+  assert.equal(isPlatformControlPlaneHost("pixeocommerce.com", root), true);
+  assert.equal(isPlatformControlPlaneHost("admin.pixeocommerce.com", root), true);
+  assert.equal(isPlatformControlPlaneHost("demos.pixeocommerce.com", root), true);
+  assert.equal(isPlatformControlPlaneHost("preview-123.vercel.app", root), true);
+  assert.equal(isPlatformControlPlaneHost("localhost:3000", root), true);
+  assert.equal(isPlatformControlPlaneHost("127.0.0.1:3000", root), true);
+
+  // Stall subdomains and custom domains are NOT control-plane hosts.
+  assert.equal(isPlatformControlPlaneHost("lafamous.pixeocommerce.com", root), false);
+  assert.equal(isPlatformControlPlaneHost("popparcel.pixeocommerce.com", root), false);
+  assert.equal(isPlatformControlPlaneHost("lafamous.co.uk", root), false);
+  assert.equal(isPlatformControlPlaneHost("lafamous.localhost:3000", root), false);
+});
+
+test("getBuyerPagesOrigin and buildBuyerPagesUrl always point to dashboard.<root> in production", () => {
+  const opts = { rootDomain: "pixeocommerce.com", appUrl: "" };
+  for (const host of [
+    "dashboard.pixeocommerce.com",
+    "www.pixeocommerce.com",
+    "pixeocommerce.com",
+    "lafamous.pixeocommerce.com",
+    "lafamous.co.uk",
+  ]) {
+    assert.equal(getBuyerPagesOrigin(host, opts), "https://dashboard.pixeocommerce.com", host);
+    assert.equal(
+      buildBuyerPagesUrl("/buying/orders/ord-1", host, opts),
+      "https://dashboard.pixeocommerce.com/buying/orders/ord-1",
+      host
+    );
+  }
+  assert.equal(
+    getBuyerPagesOrigin("preview-xyz.vercel.app", opts),
+    "https://preview-xyz.vercel.app"
+  );
+  assert.equal(
+    getBuyerPagesOrigin("lafamous.localhost:3017", { ...opts, protocol: "http:" }),
+    "http://localhost:3017"
+  );
+  assert.equal(
+    getBuyerPagesOrigin("localhost:3000", { ...opts, protocol: "http:" }),
+    "http://localhost:3000"
+  );
+});
+
+test("deriveOrderBuyerToken is deterministic, secret-gated, and hash-verifiable", () => {
+  const secret = "test-secret-with-at-least-16-chars";
+  const t1 = deriveOrderBuyerToken("ord-1", secret);
+  const t1Again = deriveOrderBuyerToken("ord-1", secret);
+  const t2 = deriveOrderBuyerToken("ord-2", secret);
+  assert.ok(t1 && t2);
+  assert.equal(t1, t1Again);
+  assert.notEqual(t1, t2);
+  assert.equal(verifyBuyerAccessTokenHash(t1, hashBuyerAccessToken(t1)), true);
+  assert.equal(verifyBuyerAccessTokenHash(t2, hashBuyerAccessToken(t1)), false);
+  assert.equal(deriveOrderBuyerToken("ord-1", "short"), null);
+});
+
+test("buildStallOrderStatusUrl omits paid=1 and falls back to dashboard buying page without token", () => {
+  const url = buildStallOrderStatusUrl({
+    stallOrigin: "https://lafamous.pixeocommerce.com",
+    orderId: "ord-123",
+    buyerToken: "tok_abc",
+    rootDomain: "pixeocommerce.com",
+  });
+  assert.equal(url, "https://lafamous.pixeocommerce.com/stall-order/ord-123?token=tok_abc");
+  assert.equal(url.includes("paid=1"), false);
+
+  const fallback = buildStallOrderStatusUrl({
+    stallOrigin: "https://lafamous.pixeocommerce.com",
+    orderId: "ord-123",
+    buyerToken: null,
+    rootDomain: "pixeocommerce.com",
+  });
+  assert.equal(fallback, "https://dashboard.pixeocommerce.com/buying/orders/ord-123");
+});
+
+const samplePaidOrder = {
+  id: "11111111-2222-3333-4444-555555555555",
+  store_id: "store-1",
+  created_at: "2026-12-21T12:00:00.000Z",
+  fulfilled_at: "2026-12-21T15:00:00.000Z",
+  status: "paid",
+  payment_status: "paid",
+  payout_status: "held",
+  currency: "GBP",
+  subtotal: 58.5,
+  discount_amount: 6.5,
+  discount_minor: 650,
+  shipping_cost: 4.49,
+  buyer_protection_fee_minor: 343,
+  tax_minor: 0,
+  total: 66.42,
+  refunded_amount: 66.42,
+  shipping_carrier: "Royal Mail",
+  shipping_service_name: "Royal Mail Tracked 48",
+  tracking_number: "RM123456789GB",
+  address: {
+    name: "Jane Buyer",
+    email: "buyer@example.com",
+    line1: "1 High Street",
+    city: "London",
+    postal_code: "SW1A 1AA",
+    country: "GB",
+  },
+  products: [
+    {
+      product_id: "p1",
+      name: "Vera Blazer Dress",
+      variant_label: "Black / M",
+      quantity: 1,
+      price: 65,
+      digital: true,
+    },
+  ],
+};
+
+const sampleStore = {
+  id: "store-1",
+  name: "La Famous Boutique",
+  subdomain: "lafamous",
+  logo_url: null,
+  contact_email: "seller@example.com",
+  owner_id: "owner-1",
+  custom_storefront_url: null,
+};
+
+test("sendStallNewOrderEmails renders stall copy, variant, discount, postage, BP fee, digital notice, and deterministic idempotency keys", async () => {
+  const sent: SentMail[] = [];
+  const admin = makeFakeAdmin({
+    orders: samplePaidOrder,
+    stores: sampleStore,
+    profiles: { email: "seller@example.com" },
+  });
+
+  const deps = {
+    getBuyerToken: async () => "tok_secure_123",
+    getStallOrigin: async () => "https://lafamous.pixeocommerce.com",
+    sendEmail: async (mail: SentMail) => {
+      sent.push(mail);
+      return { ok: true as const, id: `msg-${sent.length}` };
+    },
+  };
+
+  const first = await sendStallNewOrderEmails(
+    admin,
+    { orderId: samplePaidOrder.id, buyerEmail: "buyer@example.com", buyerName: "Jane Buyer" },
+    deps
+  );
+  assert.equal(first.ok, true);
+  assert.equal(first.buyerSent, true);
+  assert.equal(first.sellerSent, true);
+  assert.equal(sent.length, 2);
+
+  const buyerMail = sent.find((m) => m.to === "buyer@example.com")!;
+  const sellerMail = sent.find((m) => m.to === "seller@example.com")!;
+
+  assert.equal(buyerMail.idempotencyKey, `stall-order-confirm/${samplePaidOrder.id}`);
+  assert.equal(sellerMail.idempotencyKey, `stall-merchant-alert/${samplePaidOrder.id}`);
+  assert.ok(buyerMail.text.includes("Black / M"));
+  assert.ok(buyerMail.text.includes("Discount: −£6.50"));
+  assert.ok(buyerMail.text.includes("Delivery: £4.49"));
+  assert.ok(buyerMail.text.includes("Buyer Protection: £3.43"));
+  assert.ok(buyerMail.text.includes("Total: £66.42"));
+  assert.ok(buyerMail.text.includes("Digital downloads:"));
+  assert.ok(buyerMail.text.includes("https://lafamous.pixeocommerce.com/stall-order/11111111-2222-3333-4444-555555555555?token=tok_secure_123"));
+  assert.equal(buyerMail.text.includes("paid=1"), false);
+  assert.ok(buyerMail.html.includes("Stall information"));
+  assert.equal(buyerMail.html.includes("Shop information"), false);
+  assert.ok(sellerMail.text.includes("/dashboard/stall/orders"));
+  assert.ok(sellerMail.text.includes("stall dashboard"));
+
+  // Retry uses the exact same idempotency keys (Resend deduplicates, never sends twice).
+  await sendStallNewOrderEmails(
+    admin,
+    { orderId: samplePaidOrder.id, buyerEmail: "buyer@example.com", buyerName: "Jane Buyer" },
+    deps
+  );
+  assert.equal(sent[2].idempotencyKey, buyerMail.idempotencyKey);
+  assert.equal(sent[3].idempotencyKey, sellerMail.idempotencyKey);
+});
+
+test("sendStallNewOrderEmails skips auto-refunded orders and swallows mail failures", async () => {
+  const sent: SentMail[] = [];
+  const refundedAdmin = makeFakeAdmin({
+    orders: { ...samplePaidOrder, payout_status: "refunded" },
+    stores: sampleStore,
+    profiles: { email: "seller@example.com" },
+  });
+  const skipped = await sendStallNewOrderEmails(
+    refundedAdmin,
+    { orderId: samplePaidOrder.id, buyerEmail: "buyer@example.com" },
+    {
+      sendEmail: async (m) => {
+        sent.push(m);
+        return { ok: true, id: "x" };
+      },
+    }
+  );
+  assert.equal(skipped.buyerSent, false);
+  assert.equal(skipped.sellerSent, false);
+  assert.equal(sent.length, 0);
+
+  const paidAdmin = makeFakeAdmin({
+    orders: samplePaidOrder,
+    stores: sampleStore,
+    profiles: { email: "seller@example.com" },
+  });
+  const failed = await sendStallNewOrderEmails(
+    paidAdmin,
+    { orderId: samplePaidOrder.id, buyerEmail: "buyer@example.com" },
+    {
+      getBuyerToken: async () => "tok_123",
+      getStallOrigin: async () => "https://lafamous.pixeocommerce.com",
+      sendEmail: async () => ({ ok: false, error: "Resend 503" }),
+    }
+  );
+  assert.equal(failed.ok, true);
+  assert.equal(failed.buyerSent, false);
+  assert.equal(failed.sellerSent, false);
+});
+
+test("sendStallOrderShippedEmail and sendStallOrderRefundedEmail render tracking and refund details", async () => {
+  const sent: SentMail[] = [];
+  const admin = makeFakeAdmin({
+    orders: samplePaidOrder,
+    stores: sampleStore,
+    profiles: { email: "seller@example.com" },
+  });
+  const deps = {
+    getBuyerToken: async () => "tok_secure_123",
+    getStallOrigin: async () => "https://lafamous.pixeocommerce.com",
+    sendEmail: async (mail: SentMail) => {
+      sent.push(mail);
+      return { ok: true as const, id: `msg-${sent.length}` };
+    },
+  };
+
+  assert.equal(await sendStallOrderShippedEmail(admin, samplePaidOrder.id, deps), true);
+  assert.equal(
+    await sendStallOrderRefundedEmail(admin, { orderId: samplePaidOrder.id, refundAmount: 66.42, refundId: "re_1" }, deps),
+    true
+  );
+
+  const shipped = sent[0];
+  const refunded = sent[1];
+  assert.ok(shipped.text.includes("RM123456789GB"));
+  assert.ok(shipped.text.includes("Royal Mail"));
+  assert.ok(shipped.idempotencyKey.startsWith(`stall-order-shipped/${samplePaidOrder.id}/`));
+  assert.ok(refunded.text.includes("£66.42"));
+  assert.equal(refunded.idempotencyKey, `stall-order-refunded/${samplePaidOrder.id}/re_1`);
+});

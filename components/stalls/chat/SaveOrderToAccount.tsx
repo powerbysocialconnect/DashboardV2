@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { buildBuyerPagesUrl } from "@/lib/stores/routing";
 import { BuyerSignIn } from "./BuyerSignIn";
 
 /** Offered on the order page reached by the private link. Checkout itself stays a guest checkout. */
@@ -20,6 +21,11 @@ export function SaveOrderToAccount({
   const [step, setStep] = useState<"offer" | "sign_in" | "saved">("offer");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [currentHost, setCurrentHost] = useState<string | null>(null);
+  useEffect(() => {
+    setCurrentHost(window.location.host);
+  }, []);
+  const buyingOrderUrl = buildBuyerPagesUrl(`/buying/orders/${orderId}`, currentHost);
 
   async function save() {
     setBusy(true);
@@ -60,9 +66,9 @@ export function SaveOrderToAccount({
         <BuyerSignIn look="dashboard" subdomain={subdomain} submitLabel="Sign in and save" onSignedIn={() => void save()} />
       ) : null}
       {step === "saved" ? (
-        <Link href={`/buying/orders/${orderId}`} className="pc-buy-btn">
+        <a href={buyingOrderUrl} className="pc-buy-btn">
           Open in Your buying
-        </Link>
+        </a>
       ) : skipHref ? (
         <Link href={skipHref} className="pc-buy-link">
           Continue without an account

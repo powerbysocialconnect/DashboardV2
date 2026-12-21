@@ -5,11 +5,14 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { currencyForCountry, isEuCountry, isLaunchCountryEnabled } from "@/lib/stalls/currencies";
 import {
   aggregateCheckoutQuantities,
+  deriveOrderBuyerToken,
   generateBuyerAccessToken,
   isStallBlocked,
   stockKey,
   storeOrderBuyerToken,
 } from "@/lib/stalls/money";
+import { getVerifiedStoreDomains } from "@/lib/stores/origin";
+import { isLocalDevHost, isPlatformControlPlaneHost, isPlatformDomainHost } from "@/lib/stores/routing";
 import {
   getAcceptedOfferByToken,
   releaseReservedOffer,
@@ -465,7 +468,6 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
   // problem looking this up never stops a sale.
   const buyer = await getStallBuyer(admin, req, store.id).catch(() => null);
 
-  const buyerAccessToken = generateBuyerAccessToken();
   const now = new Date().toISOString();
 
   const { data: order, error: orderError } = await admin
@@ -515,6 +517,9 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
     return NextResponse.json({ error: "Could not start checkout." }, { status: 500 });
   }
 
+  // Derive the buyer order token from order.id + server secret so receipt/posted/refunded emails can
+  // build the private order link without storing a raw token in the DB, Stripe metadata, or logs.
+  const buyerAccessToken = deriveOrderBuyerToken(order.id) ?? generateBuyerAccessToken();
   // Must-Fix 1: Store sha256 hash of buyer token in service-role-only stall_order_tokens.
   const tokenStored = await storeOrderBuyerToken(admin, order.id, buyerAccessToken);
   if (!tokenStored) {
@@ -570,22 +575,27 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
 
   const rawForwardedHost = req.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
   const rawHost = req.headers.get("host")?.trim();
-  const visitorHost = rawForwardedHost || rawHost || "";
-  const visitorCleanHost = visitorHost.split(":")[0].toLowerCase();
+  const candidateHost = rawForwardedHost || rawHost || "";
+  const candidateCleanHost = candidateHost.split(":")[0].toLowerCase();
   const rootDomain = (process.env.NEXT_PUBLIC_ROOT_DOMAIN || "pixeocommerce.com").toLowerCase();
+  const verifiedDomains = candidateCleanHost
+    ? (await getVerifiedStoreDomains(admin, store.id).catch(() => ({ domains: [] as string[] }))).domains
+    : [];
+  const isAllowedVisitorHost =
+    Boolean(candidateCleanHost) &&
+    (isLocalDevHost(candidateCleanHost) ||
+      isPlatformDomainHost(candidateCleanHost, rootDomain) ||
+      (candidateCleanHost.endsWith(".vercel.app") && candidateCleanHost.split(".").length <= 3) ||
+      verifiedDomains.includes(candidateCleanHost));
   const forwardedProto = req.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
   const proto = forwardedProto || req.nextUrl.protocol.replace(/:$/, "") || "https";
-  const origin = visitorHost
-    ? `${proto}://${visitorHost}`
-    : req.nextUrl.origin || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3017";
-  const isControlPlaneHost =
-    !visitorCleanHost ||
-    visitorCleanHost === "localhost" ||
-    visitorCleanHost === "127.0.0.1" ||
-    visitorCleanHost === rootDomain ||
-    visitorCleanHost === `www.${rootDomain}` ||
-    (visitorCleanHost.endsWith(".vercel.app") && visitorCleanHost.split(".").length <= 3);
-  const cancelUrl = isControlPlaneHost
+  const fallbackOrigin =
+    (process.env.NEXT_PUBLIC_APP_URL || "").trim().replace(/\/+$/, "") ||
+    req.nextUrl.origin ||
+    "http://localhost:3017";
+  const origin = isAllowedVisitorHost ? `${proto}://${candidateHost}` : fallbackOrigin;
+  const effectiveCleanHost = new URL(origin).hostname.toLowerCase();
+  const cancelUrl = isPlatformControlPlaneHost(effectiveCleanHost, rootDomain)
     ? `${origin}/store/${store.subdomain}?checkout=cancelled`
     : `${origin}/?checkout=cancelled`;
   const discountedLines = allocateDiscountToStripeLines(resolvedLines, totals.discountPence);

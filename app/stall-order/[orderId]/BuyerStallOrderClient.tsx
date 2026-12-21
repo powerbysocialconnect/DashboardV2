@@ -13,6 +13,7 @@ import { buildTrackingUrl } from "@/lib/commerce/carriers";
 import { clearStallBagOnce, isOrderPaidForBagClear } from "@/lib/stalls/clearBagAfterOrder";
 import { formatStallMoney, type StallCurrency } from "@/lib/stalls/currencies";
 import { BUYER_PROTECTION_LEGAL_NOTE } from "@/lib/stalls/pricing";
+import { buildStorefrontUrl, isPlatformControlPlaneHost } from "@/lib/stores/routing";
 import "@/components/stalls/stall-dashboard.css";
 
 interface BuyerOrderData {
@@ -112,6 +113,10 @@ export default function BuyerStallOrderPage({
 
   const [withdrawOpen, setWithdrawOpen] = useState(false);
   const [withdrawReason, setWithdrawReason] = useState("");
+  const [currentHost, setCurrentHost] = useState<string | null>(null);
+  useEffect(() => {
+    setCurrentHost(window.location.host);
+  }, []);
 
   const load = useCallback(async () => {
     if (!orderId) {
@@ -182,12 +187,13 @@ export default function BuyerStallOrderPage({
   // Orders keep the fee they were charged. A stall where Buyer Protection was off charged none, and
   // its order page makes no protection claim.
   const hasBp = (order?.buyerProtectionFeeMinor ?? 0) > 0;
-  const onStoreHost =
-    typeof window !== "undefined" &&
-    !["localhost", "127.0.0.1", "www.pixeocommerce.com", "pixeocommerce.com"].includes(
-      window.location.hostname.toLowerCase()
-    );
-  const stallHref = stallInfo?.subdomain ? (onStoreHost ? "/" : `/store/${stallInfo.subdomain}`) : null;
+  // Avoid SSR/browser mismatch: only switch to "/" once we know the browser is on a stall host.
+  const onStallHost = currentHost !== null && !isPlatformControlPlaneHost(currentHost);
+  const stallHref = stallInfo?.subdomain
+    ? onStallHost
+      ? "/"
+      : buildStorefrontUrl({ subdomain: stallInfo.subdomain, currentHost }) ?? `/store/${stallInfo.subdomain}`
+    : null;
   const contactHref = messageHref ?? stallHref;
 
   // Clear this stall's saved bag once per paid order return (never on refresh after starting a new bag).

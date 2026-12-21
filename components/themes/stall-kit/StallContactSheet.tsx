@@ -203,7 +203,13 @@ export function StallContactSheet({
   // Each step starts at its own field. The dialog opens first, then this runs.
   useEffect(() => {
     if (!active) return;
-    body.current?.querySelector<HTMLElement>(".pc-chat-field input, .pc-chat-field textarea, a.pc-chat-btn")?.focus();
+    body.current
+      ?.querySelector<HTMLElement>(
+        step === "gate"
+          ? "button.pc-chat-btn.is-primary"
+          : ".pc-chat-field input, .pc-chat-field textarea, a.pc-chat-btn"
+      )
+      ?.focus();
   }, [active, step]);
 
   function submit(event: FormEvent) {
@@ -426,11 +432,17 @@ export function StallContactSheet({
             ) : (
               <BuyerSignIn
                 subdomain={subdomain}
-                submitLabel="Verify and send"
+                submitLabel={message.trim() || amount.trim() ? "Verify and send" : "Verify and continue"}
                 onStep={setSignStep}
                 onSignedIn={(found) => {
                   setBuyer(found);
+                  setBuyerChecked(true);
                   if (!active) return;
+                  if (!message.trim() && !amount.trim()) {
+                    setConfirming(false);
+                    setError("");
+                    return;
+                  }
                   const known = name.trim() || found.name;
                   if (!known) {
                     // Saved so a reload on the name step keeps what was written; cleared once it sends.

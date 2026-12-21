@@ -862,7 +862,7 @@
   position: absolute;
   inset: 0;
   height: 100%;
-  object-position: 50% 50%;
+  object-position: 50% 18%;
 }
 
 .lfb-ban-in {
@@ -921,7 +921,7 @@
 }
 
 .lfb-two .lfb-card img {
-  aspect-ratio: 167 / 187;
+  aspect-ratio: 167 / 225;
 }
 
 .lfb-coll .lfb-sec-h {
@@ -2674,7 +2674,7 @@
     min-height: 0;
     max-height: 620px;
     object-fit: cover;
-    object-position: left center;
+    object-position: left top;
   }
 
   .lfb-hero-in {
@@ -2822,7 +2822,7 @@
   }
 
   .lfb-two .lfb-card img {
-    aspect-ratio: 318 / 345;
+    aspect-ratio: 318 / 390;
   }
 
   .lfb-tiles {

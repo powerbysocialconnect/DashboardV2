@@ -113,6 +113,14 @@ export const STARTER_COPY: Record<string, StarterCopy> = {
   "Shipping & Returns": {
     slug: "shipping-and-returns",
     body: () => ["Add your delivery and returns details here, then publish this page."],
+    // No promise of its own: the real rates show in the bag, and returns questions go to the contact page.
+    liveBody: () => ["Delivery options and prices are shown in your bag before you pay.", "Questions about an order or a return? Send us a message on the contact page."],
+    draft: true,
+  },
+  FAQ: {
+    slug: "faq",
+    body: () => ["Add your frequently asked questions here, then publish this page."],
+    liveBody: ({ name }) => [`Have a question about ${name}? Send us a message on the contact page and we will reply by email.`],
     draft: true,
   },
   "Privacy Policy": {

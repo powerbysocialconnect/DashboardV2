@@ -1246,7 +1246,7 @@ export function ThemeEditor({
               <span className="sr-only sm:not-sr-only">Discard</span>
             </Button>
             {dirty && !saving && (
-              <Badge variant="outline" className="hidden text-[11px] sm:inline-flex">
+              <Badge variant="outline" className="hidden rounded text-[11px] sm:inline-flex">
                 Unsaved changes
               </Badge>
             )}
@@ -1895,7 +1895,7 @@ export function ThemeEditor({
         </div>
         <div className="flex items-center gap-2">
           {dirty && !saving && (
-            <Badge variant="outline" className="text-[11px] hidden sm:inline-flex">
+            <Badge variant="outline" className="rounded text-[11px] hidden sm:inline-flex">
               Unsaved changes
             </Badge>
           )}

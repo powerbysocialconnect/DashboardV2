@@ -76,14 +76,14 @@ function likeValue(pattern: string): string {
 }
 
 /**
- * The or-filter that matches a word in the product name, brand, category name (the text column) or
+ * The or-filter that matches a word in the product name, brand, category name (the text column), description or
  * tags (an exact tag), plus products placed directly in one of `categoryIds`.
  */
 export function wordFilter(word: string, opts: { categoryIds?: string[] } = {}): string {
   const parts: string[] = [];
   for (const pattern of wordPatterns(word)) {
     const value = likeValue(pattern);
-    parts.push(`name.ilike.${value}`, `brand.ilike.${value}`, `category.ilike.${value}`);
+    parts.push(`name.ilike.${value}`, `brand.ilike.${value}`, `category.ilike.${value}`, `description.ilike.${value}`);
   }
   const tags = new Set([word, stripAccents(word), word.toLowerCase(), word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()]);
   for (const tag of tags) parts.push(`tags.cs.{${quoteLike(tag)}}`);

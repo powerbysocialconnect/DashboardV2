@@ -69,7 +69,7 @@ export function MultiSelect({
       onKeyDown={handleKeyDown}
       className={cn("overflow-visible bg-transparent", className)}
     >
-      <div className="group rounded-md border border-input px-3 py-2 text-sm ring-offset-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
+      <div className="group rounded-md border border-input px-3 py-2 text-sm focus-within:border-foreground focus-within:shadow-[inset_0_0_0_1px_hsl(var(--foreground))]">
         <div className="flex flex-wrap gap-1">
           {selected.map((optionValue) => {
             const option = options.find((o) => o.value === optionValue);

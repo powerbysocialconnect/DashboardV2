@@ -106,7 +106,7 @@ function collectEnabledText(sections: any[]): string {
 
 test("Default-coverage guard: every non-empty text default across all themes has an explicit honest live rule", () => {
   const themes = everyTheme();
-  assert.equal(themes.length, 33, "Expected all 33 themes in registry, drafts included");
+  assert.equal(themes.length, 34, "Expected all 34 themes in registry, drafts included");
 
   const findings = auditThemeDefaultsCoverage(themes);
   assert.deepEqual(
@@ -640,4 +640,25 @@ test("Announcement bar: Lucintric's own message fields stay on a live shop", () 
   // Themes that use text / marqueeSecondText still hide an empty bar.
   const empty = applyLiveHonestWords({ themeCode: "sableacre", sections: [bar({ text: "" })] }).sections[0];
   assert.equal(empty.enabled, false);
+});
+
+test("She Like: a fresh live store keeps the styling words and photos, and drops the facts", () => {
+  const theme = getThemeByCode("she-like");
+  assert.ok(theme);
+  const fresh = mergeThemeConfigWithDefaults(theme, { tokens: {}, sections: {} });
+  const live = applyLiveHonestWords({
+    themeCode: "she-like",
+    sections: sectionsFromMap(fresh.sections, theme),
+    settings: {},
+    isPreview: false,
+  });
+  const text = collectEnabledText(live.sections);
+  // styling copy stays visible
+  for (const kept of ["DOUBLE", "MATCHING FITS. BIG ENERGY.", "DRESS UP.", "SHOP BY CATEGORY"]) {
+    assert.ok(text.includes(kept), `kept on a live store: ${kept}`);
+  }
+  // facts and made-up numbers stay out
+  for (const gone of ["DEMO5", "Demo code applied", "£3.95", "2 sample reviews", "United Kingdom · GBP", "© 2026 She Like"]) {
+    assert.equal(text.includes(gone), false, `hidden on a live store: ${gone}`);
+  }
 });

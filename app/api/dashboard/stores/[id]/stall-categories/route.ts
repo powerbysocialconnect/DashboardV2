@@ -164,8 +164,11 @@ export async function PATCH(request: NextRequest, props: Props) {
     .eq("store_id", storeId);
   if (error) return fail("We could not rename this category.", 500);
 
-  // Keep denormalized product.category text in sync for items pointing to this category.
-  await admin.from("products").update({ category: name }).eq("store_id", storeId).eq("category_id", catId);
+  // Keep denormalized product.category text and child parent_name in sync for this category.
+  await Promise.all([
+    admin.from("products").update({ category: name }).eq("store_id", storeId).eq("category_id", catId),
+    admin.from("categories").update({ parent_name: name }).eq("store_id", storeId).eq("parent_id", catId),
+  ]);
 
   const loaded = await loadTree(admin, storeId);
   return access.logSaved(NextResponse.json(loaded ?? { ok: true }));

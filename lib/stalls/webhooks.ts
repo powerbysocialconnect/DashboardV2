@@ -288,7 +288,7 @@ export async function handleStallCheckoutCompleted(
       updated_at: now.toISOString(),
     })
     .eq("id", orderId)
-    .eq("payment_status", "pending")
+    .or("payment_status.eq.pending,and(payment_status.eq.paid,payout_status.eq.pending)")
     .select("id")
     .maybeSingle();
 

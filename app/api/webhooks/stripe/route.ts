@@ -772,7 +772,9 @@ async function handlePaymentSucceeded(
     },
   });
 
-  // Mark order as paid if it exists and isn't already
+  // Mark non-stall order as paid if it exists and isn't already.
+  // Stall orders are claimed exclusively by handleStallCheckoutCompleted so payout_status='held',
+  // atomic stock decrement, discount redemption, and offer mark-used are never skipped by event ordering.
   if (resolved.orderId) {
     const { error: paidUpdateError } = await supabase
       .from("orders")
@@ -782,6 +784,7 @@ async function handlePaymentSucceeded(
         updated_at: new Date().toISOString(),
       })
       .eq("id", resolved.orderId)
+      .or("is_stall_order.is.null,is_stall_order.eq.false")
       .in("status", ["pending", "processing"]);
     if (paidUpdateError) throw paidUpdateError;
   }

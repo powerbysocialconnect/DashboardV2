@@ -46,27 +46,41 @@ async function countItems(admin: Admin, storeId: string) {
   return { items: all.count ?? 0, pinned: pinned.count ?? 0 };
 }
 
-/** Makes sure the seller's category exists, so it becomes a tab. Returns its id. */
-async function saveCategory(admin: Admin, storeId: string, name: string | null) {
-  if (!name) return { ok: true as const, id: null };
+/** Makes sure the seller's category exists, so it becomes a tab. Prefers explicit categoryId when valid. */
+async function saveCategory(
+  admin: Admin,
+  storeId: string,
+  name: string | null,
+  explicitCategoryId?: unknown
+) {
+  if (typeof explicitCategoryId === "string" && isUuid(explicitCategoryId)) {
+    const { data: chosen } = await admin
+      .from("categories")
+      .select("id, name")
+      .eq("id", explicitCategoryId)
+      .eq("store_id", storeId)
+      .maybeSingle();
+    if (chosen) return { ok: true as const, id: chosen.id as string, name: chosen.name as string };
+  }
+  if (!name) return { ok: true as const, id: null, name: null };
   const slug = handleFromName(name);
   const { data: found } = await admin
     .from("categories")
-    .select("id")
+    .select("id, name")
     .eq("store_id", storeId)
     .eq("slug", slug)
     .maybeSingle();
-  if (found) return { ok: true as const, id: found.id as string };
+  if (found) return { ok: true as const, id: found.id as string, name: found.name as string };
   const { data, error } = await admin
     .from("categories")
     .upsert({ store_id: storeId, name, slug, active: true }, { onConflict: "store_id,slug" })
-    .select("id")
+    .select("id, name")
     .single();
   if (error || !data) {
     console.error("[stall-items] category save failed", error?.code);
-    return { ok: false as const, id: null };
+    return { ok: false as const, id: null, name: null };
   }
-  return { ok: true as const, id: data.id as string };
+  return { ok: true as const, id: data.id as string, name: data.name as string };
 }
 
 function saveError(error: { message?: string; code?: string } | null, planName: string | null | undefined) {
@@ -98,9 +112,10 @@ export async function GET(_request: NextRequest, props: Props) {
       .order("created_at", { ascending: false }),
     access.admin
       .from("categories")
-      .select("id, name, slug")
+      .select("id, name, slug, parent_id, parent_name, sort_order")
       .eq("store_id", storeId)
-      .order("sort_order", { ascending: true }),
+      .order("sort_order", { ascending: true })
+      .order("name", { ascending: true }),
   ]);
   if (items.error || categories.error) return fail("We could not load your items. Please try again.", 500);
 
@@ -161,7 +176,7 @@ export async function POST(request: NextRequest, props: Props) {
   if (!check.ok) return fail(check.error ?? "Your plan does not include this.", 403, check.code);
   if (item.itemType === "digital" && !item.draft) return fail(DIGITAL_NOT_READY, 400, "DIGITAL_NOT_READY");
 
-  const category = await saveCategory(access.admin, storeId, item.category);
+  const category = await saveCategory(access.admin, storeId, item.category, rawBody?.categoryId);
   if (!category.ok) return fail("We could not save the category. Please try again.", 500);
 
   const shouldTrackSetupCap = Boolean(
@@ -182,6 +197,7 @@ export async function POST(request: NextRequest, props: Props) {
       category_id: category.id,
       updated_by: access.user.id,
       ...stallItemColumns(item),
+      category: category.name ?? item.category,
     })
     .select(ITEM_COLUMNS)
     .single();
@@ -276,9 +292,9 @@ export async function PATCH(request: NextRequest, props: Props) {
     });
     if (!check.ok) return fail(check.error ?? "Your plan does not include this.", 403, check.code);
     if (item.itemType === "digital" && !item.draft) return fail(DIGITAL_NOT_READY, 400, "DIGITAL_NOT_READY");
-    const category = await saveCategory(access.admin, storeId, item.category);
+    const category = await saveCategory(access.admin, storeId, item.category, body?.categoryId);
     if (!category.ok) return fail("We could not save the category. Please try again.", 500);
-    patch = { ...stallItemColumns(item), category_id: category.id };
+    patch = { ...stallItemColumns(item), category: category.name ?? item.category, category_id: category.id };
   }
 
   const { data, error } = await access.admin

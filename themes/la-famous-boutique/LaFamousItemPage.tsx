@@ -2,11 +2,12 @@
 
 import React, { useState } from "react";
 import type { StallItemData } from "@/lib/stalls/item";
+import type { StallCategoryNode } from "@/lib/stalls/categories";
 import { normalizeStallCurrency } from "@/lib/stalls/currencies";
 import { formatStallMoney, poundsToPence } from "@/lib/stalls/pricing";
 import { useStall } from "@/components/themes/stall-kit/StallContext";
 import type { SectionRecord } from "@/components/themes/stall-kit/StallHome";
-import { LA_FAMOUS_PRESET, LFB_SAMPLE_PRODUCTS } from "./definition";
+import { LFB_SAMPLE_PRODUCTS } from "./definition";
 import { LaFamousFooter, LaFamousHeader } from "./LaFamousChrome";
 import { LfbIcon } from "./icons";
 
@@ -24,6 +25,7 @@ export interface LaFamousItemPageProps {
     image: string;
     href: string;
   }>;
+  categories: StallCategoryNode[];
   sec: (id: string) => SectionRecord;
   itemHref: (item: StallItemData) => string;
 }
@@ -33,6 +35,7 @@ export function LaFamousItemPage({
   soldOutSizes = [],
   colours = [],
   similarItems,
+  categories,
   sec,
 }: LaFamousItemPageProps) {
   const { stall, name, cart, homeHref } = useStall();
@@ -84,10 +87,11 @@ export function LaFamousItemPage({
         announcementLink={str(annSec.link)}
         tabLabel={str(hdrSec.tabLabel) || "WOMEN"}
         searchPlaceholder={str(hdrSec.searchPlaceholder) || "Search dresses, sets and more"}
-        categories={LA_FAMOUS_PRESET.sample.categories}
-        activeCategory={item.category || "Dresses"}
-        onSelectCategory={() => {
-          window.location.href = `${homeHref}#lfb-arrivals`;
+        categories={categories}
+        activeCategory={item.categoryId || item.category || ""}
+        onSelectCategory={(cat) => {
+          const sep = homeHref.includes("?") ? "&" : "?";
+          window.location.href = `${homeHref}${sep}cat=${encodeURIComponent(cat)}#lfb-arrivals`;
         }}
         showPromoAd={hdrSec.showPromoAd !== false}
         promoImageUrl={str(hdrSec.promoImageUrl) || `${BASE}/img/navigation/dresses-promo.jpg`}

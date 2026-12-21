@@ -82,6 +82,9 @@ export type RawStorefrontCategory = {
   slug?: string | null;
   image_url?: string | null;
   active?: boolean | null;
+  parent_id?: string | null;
+  parent_name?: string | null;
+  sort_order?: number | null;
 };
 
 /**
@@ -100,6 +103,9 @@ export function prepareStorefrontCategories(
       slug: c.slug ?? null,
       image_url: c.image_url ?? null,
       active: true,
+      parent_id: c.parent_id ?? null,
+      parent_name: c.parent_name ?? null,
+      sort_order: typeof c.sort_order === "number" ? c.sort_order : null,
       ...(counts ? { product_count: counts.get(c.id) ?? 0 } : {}),
     }));
 }

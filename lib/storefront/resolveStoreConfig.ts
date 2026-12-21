@@ -81,9 +81,10 @@ export async function resolveStorefront(supabase: SupabaseClient, storeId: strin
       .limit(STOREFRONT_PRODUCT_LIMIT),
     supabase
       .from("categories")
-      .select("id, name, slug, image_url, active")
+      .select("id, name, slug, image_url, active, parent_id, parent_name, sort_order")
       .eq("store_id", config.store.id)
-      .order("name"),
+      .order("sort_order", { ascending: true })
+      .order("name", { ascending: true }),
     loadResolvedStoreMenus(supabase, config.store.id),
     addPublishedPages(supabase, config),
   ]);

@@ -2,6 +2,7 @@
 
 import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
+import type { StallCategoryRow } from "@/lib/stalls/categories";
 import { StallAddItemForm, type StallSavedItem } from "@/components/stalls/StallAddItemForm";
 import { StallLoadState } from "@/components/stalls/StallDashboardShell";
 import { useActiveStall, useStallData } from "@/components/stalls/useActiveStall";
@@ -10,7 +11,7 @@ type ItemsData = {
   items: StallSavedItem[];
   itemCount: number;
   pinnedCount: number;
-  categories: Array<{ name: string }>;
+  categories: StallCategoryRow[];
 };
 
 /** Add an item, or edit one with ?item=<id>. */
@@ -34,6 +35,7 @@ function ItemScreen() {
       existingItemCount={data.itemCount}
       existingPinnedCount={data.pinnedCount}
       categories={data.categories.map((c) => c.name)}
+      categoryRows={data.categories}
       item={item}
       currency={stall.currency ?? "GBP"}
     />

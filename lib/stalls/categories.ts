@@ -1,0 +1,174 @@
+/**
+ * Pure category & subcategory helpers for stalls. Reuses the existing `public.categories`
+ * table (`parent_id` + `parent_name` trigger), with max depth 2: main category > subcategory.
+ */
+
+export interface StallCategoryRow {
+  id: string;
+  name: string;
+  slug?: string | null;
+  parent_id?: string | null;
+  parent_name?: string | null;
+  sort_order?: number | null;
+  active?: boolean | null;
+}
+
+export interface StallCategoryChild {
+  id: string;
+  name: string;
+  slug: string;
+  parentId: string;
+  sortOrder: number;
+}
+
+export interface StallCategoryNode {
+  id: string;
+  name: string;
+  slug: string;
+  sortOrder: number;
+  children: StallCategoryChild[];
+}
+
+export const MAX_STALL_CATEGORY_NAME = 40;
+
+const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+const ord = (v: unknown, fallback: number) => (typeof v === "number" && Number.isFinite(v) ? v : fallback);
+
+/**
+ * Sample category tree used in previews and fresh/sample stalls so the dropdown works out of the box.
+ */
+export const SAMPLE_STALL_CATEGORIES: StallCategoryNode[] = [
+  {
+    id: "sample-dresses",
+    name: "Dresses",
+    slug: "dresses",
+    sortOrder: 1,
+    children: [
+      { id: "sample-mini-dresses", name: "Mini Dresses", slug: "mini-dresses", parentId: "sample-dresses", sortOrder: 1 },
+      { id: "sample-midi-dresses", name: "Midi Dresses", slug: "midi-dresses", parentId: "sample-dresses", sortOrder: 2 },
+      { id: "sample-maxi-dresses", name: "Maxi Dresses", slug: "maxi-dresses", parentId: "sample-dresses", sortOrder: 3 },
+      { id: "sample-occasion-dresses", name: "Occasion Dresses", slug: "occasion-dresses", parentId: "sample-dresses", sortOrder: 4 },
+    ],
+  },
+  { id: "sample-sets", name: "Sets", slug: "sets", sortOrder: 2, children: [] },
+  { id: "sample-tops", name: "Tops", slug: "tops", sortOrder: 3, children: [] },
+  { id: "sample-outerwear", name: "Outerwear", slug: "outerwear", sortOrder: 4, children: [] },
+  { id: "sample-accessories", name: "Accessories", slug: "accessories", sortOrder: 5, children: [] },
+];
+
+/** Builds a sorted 2-level tree from flat `categories` rows. Orphan children are promoted to top level. */
+export function buildStallCategoryTree(rows: readonly StallCategoryRow[]): StallCategoryNode[] {
+  const active = rows.filter((r) => r && r.active !== false && str(r.id) && str(r.name));
+  const sorted = [...active].sort((a, b) => {
+    const oa = ord(a.sort_order, 999);
+    const ob = ord(b.sort_order, 999);
+    if (oa !== ob) return oa - ob;
+    return str(a.name).localeCompare(str(b.name));
+  });
+
+  const ids = new Set(sorted.map((r) => str(r.id)));
+  const nodes = new Map<string, StallCategoryNode>();
+  const childrenByParent = new Map<string, StallCategoryChild[]>();
+
+  for (let i = 0; i < sorted.length; i++) {
+    const r = sorted[i];
+    const id = str(r.id);
+    const name = str(r.name);
+    const slug = str(r.slug) || name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    const parentId = str(r.parent_id);
+    const sortOrder = ord(r.sort_order, i + 1);
+
+    if (parentId && ids.has(parentId)) {
+      const list = childrenByParent.get(parentId) ?? [];
+      list.push({ id, name, slug, parentId, sortOrder });
+      childrenByParent.set(parentId, list);
+    } else {
+      nodes.set(id, { id, name, slug, sortOrder, children: [] });
+    }
+  }
+
+  for (const [parentId, kids] of childrenByParent.entries()) {
+    const parent = nodes.get(parentId);
+    if (parent) {
+      parent.children = kids.sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name));
+    } else {
+      // Parent was itself a child (depth > 2); promote safely to top level.
+      for (const k of kids) {
+        nodes.set(k.id, { id: k.id, name: k.name, slug: k.slug, sortOrder: k.sortOrder, children: [] });
+      }
+    }
+  }
+
+  return [...nodes.values()].sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name));
+}
+
+/**
+ * Matches a stall item against the active category filter (either a category id or name).
+ * - Empty filter / "all" matches everything.
+ * - Picking a main category matches items in that main category OR any of its subcategories.
+ * - Picking a subcategory matches only items in that subcategory.
+ */
+export function stallItemMatchesCategoryFilter(
+  item: { category?: string | null; categoryId?: string | null },
+  filter: string,
+  tree: readonly StallCategoryNode[]
+): boolean {
+  const f = str(filter).toLowerCase();
+  if (!f || f === "all") return true;
+
+  const itemCatId = str(item.categoryId).toLowerCase();
+  const itemCatName = str(item.category).toLowerCase();
+
+  // Check if filter matches a main category (by id, slug, or name).
+  const main = tree.find(
+    (n) => n.id.toLowerCase() === f || n.slug.toLowerCase() === f || n.name.toLowerCase() === f
+  );
+  if (main) {
+    const allowedIds = new Set([main.id.toLowerCase(), ...main.children.map((c) => c.id.toLowerCase())]);
+    const allowedNames = new Set([main.name.toLowerCase(), ...main.children.map((c) => c.name.toLowerCase())]);
+    if (itemCatId && allowedIds.has(itemCatId)) return true;
+    if (itemCatName && allowedNames.has(itemCatName)) return true;
+    return false;
+  }
+
+  // Check if filter matches a subcategory (by id, slug, or name).
+  for (const node of tree) {
+    const child = node.children.find(
+      (c) => c.id.toLowerCase() === f || c.slug.toLowerCase() === f || c.name.toLowerCase() === f
+    );
+    if (child) {
+      if (itemCatId && itemCatId === child.id.toLowerCase()) return true;
+      if (itemCatName && itemCatName === child.name.toLowerCase()) return true;
+      return false;
+    }
+  }
+
+  // Flat legacy fallback (substring or exact name match).
+  return itemCatName === f || itemCatId === f;
+}
+
+/** Given a product's current `categoryId` (or name) and the tree, returns `{ mainId, subId }`. */
+export function splitCategorySelection(
+  categoryId: string | null | undefined,
+  categoryName: string | null | undefined,
+  tree: readonly StallCategoryNode[]
+): { mainId: string; subId: string } {
+  const id = str(categoryId);
+  const name = str(categoryName).toLowerCase();
+
+  if (id) {
+    for (const node of tree) {
+      if (node.id === id) return { mainId: node.id, subId: "" };
+      const child = node.children.find((c) => c.id === id);
+      if (child) return { mainId: node.id, subId: child.id };
+    }
+  }
+  if (name) {
+    for (const node of tree) {
+      if (node.name.toLowerCase() === name) return { mainId: node.id, subId: "" };
+      const child = node.children.find((c) => c.name.toLowerCase() === name);
+      if (child) return { mainId: node.id, subId: child.id };
+    }
+  }
+  return { mainId: "", subId: "" };
+}

@@ -7,13 +7,15 @@ import { DashIcon } from "@/components/stalls/StallIcon";
 import { StallItemMeter } from "@/components/stalls/StallItemMeter";
 import { StallLoadState, StallMessage, StallPageHead } from "@/components/stalls/StallDashboardShell";
 import { StallConfirm, StallSheet } from "@/components/stalls/StallSheet";
+import { StallCategoryManager } from "@/components/stalls/StallCategoryManager";
+import type { StallCategoryRow } from "@/lib/stalls/categories";
 import { useActiveStall, useStallData } from "@/components/stalls/useActiveStall";
 import type { StallSavedItem } from "@/components/stalls/StallAddItemForm";
 import { getPinActionState, getStallPlanLimits } from "@/lib/stalls/plans";
 import { formatStallMoney } from "@/lib/stalls/currencies";
 import { poundsToPence, stallHeadlinePrice, stallPostageLabel } from "@/lib/stalls/pricing";
 
-type ItemsData = { items: StallSavedItem[]; itemCount: number; pinnedCount: number };
+type ItemsData = { items: StallSavedItem[]; itemCount: number; pinnedCount: number; categories?: StallCategoryRow[] };
 type Action = "publish" | "unpublish" | "pin" | "unpin" | "sold" | "available";
 
 const SAVED_TEXT: Record<string, string> = {
@@ -254,6 +256,14 @@ function ItemsScreen() {
           if (deleting) void send({ method: "DELETE" }, `?itemId=${deleting.id}`, `${deleting.name} was deleted.`);
         }}
       />
+
+      {data ? (
+        <StallCategoryManager
+          storeId={stall.id}
+          categories={data.categories ?? []}
+          onChanged={reload}
+        />
+      ) : null}
     </>
   );
 }

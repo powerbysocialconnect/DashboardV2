@@ -7,6 +7,11 @@ import { StallPhotos } from "@/components/stalls/StallPhotos";
 import { PlanBadge, StallMessage, StallPageHead, UpgradeLink } from "@/components/stalls/StallDashboardShell";
 import { useDraft } from "@/components/stalls/useDraft";
 import { DIGITAL_NOT_READY, STALL_ITEM_CONDITIONS } from "@/lib/stalls/itemInput";
+import {
+  buildStallCategoryTree,
+  splitCategorySelection,
+  type StallCategoryRow,
+} from "@/lib/stalls/categories";
 import { getPinActionState, getStallPlanLimits } from "@/lib/stalls/plans";
 import { currencySymbol, formatStallMoney, type StallCurrency } from "@/lib/stalls/currencies";
 import {
@@ -23,6 +28,7 @@ export interface StallSavedItem {
   price: number;
   compare_at_price: number | null;
   category: string | null;
+  category_id?: string | null;
   description: string | null;
   image_url: string | null;
   image_urls: string[] | null;
@@ -47,6 +53,7 @@ interface FormValues {
   was: string;
   now: string;
   category: string;
+  subcategoryId: string;
   newCategory: string;
   description: string;
   itemType: "physical" | "digital";
@@ -71,6 +78,7 @@ const EMPTY: FormValues = {
   was: "",
   now: "",
   category: "",
+  subcategoryId: "",
   newCategory: "",
   description: "",
   itemType: "physical",
@@ -98,6 +106,7 @@ function fromSaved(item: StallSavedItem): FormValues {
     was: onSale ? pounds(old) : "",
     now: onSale ? pounds(price) : "",
     category: item.category ?? "",
+    subcategoryId: "",
     newCategory: "",
     description: item.description ?? "",
     itemType: item.item_type === "digital" ? "digital" : "physical",
@@ -133,6 +142,7 @@ export function StallAddItemForm({
   existingItemCount,
   existingPinnedCount,
   categories,
+  categoryRows,
   item,
   currency = "GBP",
 }: {
@@ -146,15 +156,25 @@ export function StallAddItemForm({
   existingItemCount: number;
   existingPinnedCount: number;
   categories: string[];
+  /** Full category rows including `parent_id` so owners can pick main > subcategory. */
+  categoryRows?: StallCategoryRow[];
   item?: StallSavedItem;
   /** The currency buyers pay in, from the stall's seller country. */
   currency?: StallCurrency;
 }) {
   const router = useRouter();
   const limits = getStallPlanLimits(planName);
+  const categoryTree = buildStallCategoryTree(categoryRows ?? []);
+  const initialSplit = item ? splitCategorySelection(item.category_id, item.category, categoryTree) : { mainId: "", subId: "" };
+  const initialMainName = initialSplit.mainId ? categoryTree.find((n) => n.id === initialSplit.mainId)?.name ?? "" : "";
   const { value: form, setValue, update, restored, discard, markSaved } = useDraft<FormValues>(
     `item:${storeId}:${item?.id ?? "new"}`,
-    item ? fromSaved(item) : EMPTY
+    item
+      ? {
+          ...fromSaved(item),
+          ...(initialMainName ? { category: initialMainName, subcategoryId: initialSplit.subId } : {}),
+        }
+      : EMPTY
   );
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState<"active" | "draft" | null>(null);
@@ -169,6 +189,11 @@ export function StallAddItemForm({
   const pinsUsed = existingPinnedCount - (item?.pinned ? 1 : 0);
   const pinsFull = pinsUsed >= limits.maxPinnedItems;
   const addingCategory = form.category === NEW_CATEGORY;
+  const selectedMainNode = categoryTree.find((n) => n.name === form.category || n.id === form.category) ?? null;
+  const selectedSubNode =
+    selectedMainNode && form.subcategoryId
+      ? selectedMainNode.children.find((c) => c.id === form.subcategoryId) ?? null
+      : null;
   const isLive = item?.status === "active";
   const isSold = Boolean(item && item.stock <= 0);
 
@@ -185,7 +210,8 @@ export function StallAddItemForm({
           price: moneyOrNull(form.price),
           compareAtPrice: limits.allowSalePrice ? moneyOrNull(form.was) : null,
           salePrice: limits.allowSalePrice ? moneyOrNull(form.now) : null,
-          category: addingCategory ? form.newCategory : form.category,
+          category: addingCategory ? form.newCategory : selectedSubNode?.name ?? selectedMainNode?.name ?? form.category,
+          categoryId: addingCategory ? null : selectedSubNode?.id ?? selectedMainNode?.id ?? null,
           description: form.description,
           photos: form.photos,
           itemType: form.itemType,
@@ -286,16 +312,41 @@ export function StallAddItemForm({
               </label>
               <label className="pc-sd-field">
                 <span>Category</span>
-                <select value={form.category} onChange={(e) => update({ category: e.target.value })}>
+                <select
+                  value={form.category}
+                  onChange={(e) => update({ category: e.target.value, subcategoryId: "" })}
+                >
                   <option value="">No category</option>
-                  {[...new Set([...categories, ...(item?.category ? [item.category] : [])])].map((name) => (
-                    <option key={name} value={name}>
-                      {name}
-                    </option>
-                  ))}
+                  {categoryTree.length > 0
+                    ? categoryTree.map((node) => (
+                        <option key={node.id} value={node.name}>
+                          {node.name}
+                        </option>
+                      ))
+                    : [...new Set([...categories, ...(item?.category ? [item.category] : [])])].map((name) => (
+                        <option key={name} value={name}>
+                          {name}
+                        </option>
+                      ))}
                   <option value={NEW_CATEGORY}>+ New category</option>
                 </select>
               </label>
+              {selectedMainNode && selectedMainNode.children.length > 0 ? (
+                <label className="pc-sd-field">
+                  <span>Subcategory (optional)</span>
+                  <select
+                    value={form.subcategoryId}
+                    onChange={(e) => update({ subcategoryId: e.target.value })}
+                  >
+                    <option value="">All {selectedMainNode.name}</option>
+                    {selectedMainNode.children.map((sub) => (
+                      <option key={sub.id} value={sub.id}>
+                        {sub.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : null}
               {addingCategory ? (
                 <label className="pc-sd-field">
                   <span>New category name</span>

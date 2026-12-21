@@ -14,6 +14,9 @@ export type PickerCategory = {
   image_url?: string | null;
   active?: boolean | null;
   product_count?: number | null;
+  parent_id?: string | null;
+  parent_name?: string | null;
+  sort_order?: number | null;
 };
 
 export type PickerProductLike = {

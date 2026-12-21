@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useStall } from "@/components/themes/stall-kit/StallContext";
+import type { StallCategoryNode } from "@/lib/stalls/categories";
 import { LfbIcon } from "./icons";
 
 export interface LfbSearchHit {
@@ -19,7 +20,7 @@ export interface LfbHeaderProps {
   announcementLink?: string;
   tabLabel: string;
   searchPlaceholder: string;
-  categories: string[];
+  categories: StallCategoryNode[];
   activeCategory: string;
   onSelectCategory: (cat: string) => void;
   showPromoAd: boolean;
@@ -32,8 +33,6 @@ export interface LfbHeaderProps {
   homeHref: string;
   stallName: string;
 }
-
-const DRESSES_CHILDREN = ["Mini Dresses", "Midi Dresses", "Maxi Dresses", "Occasion Dresses"];
 
 export function LaFamousHeader({
   logoLight,
@@ -56,21 +55,63 @@ export function LaFamousHeader({
   stallName,
 }: LfbHeaderProps) {
   const { cart } = useStall();
-  const [megaOpen, setMegaOpen] = useState(false);
+  const [openMegaId, setOpenMegaId] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [drAccOpen, setDrAccOpen] = useState(true);
+  const [openAccordions, setOpenAccordions] = useState<Set<string>>(() => {
+    const firstWithKids = categories.find((c) => c.children.length > 0);
+    return new Set(firstWithKids ? [firstWithKids.id] : []);
+  });
   const [query, setQuery] = useState("");
+  const navRef = useRef<HTMLElement | null>(null);
+  const openedByHoverRef = useRef(false);
+
+  const openNode = openMegaId
+    ? categories.find((c) => c.id === openMegaId && c.children.length > 0) ?? null
+    : null;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        setMegaOpen(false);
+        setOpenMegaId(null);
+        openedByHoverRef.current = false;
         setMenuOpen(false);
       }
     };
+    const onPointerDown = (e: PointerEvent) => {
+      if (navRef.current && !navRef.current.contains(e.target as Node)) {
+        setOpenMegaId(null);
+        openedByHoverRef.current = false;
+      }
+    };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointerDown);
+    };
   }, []);
+
+  const toggleAccordion = (id: string) => {
+    setOpenAccordions((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const isNodeActive = (node: StallCategoryNode) => {
+    const f = activeCategory.trim().toLowerCase();
+    if (!f) return false;
+    return (
+      node.id.toLowerCase() === f ||
+      node.slug.toLowerCase() === f ||
+      node.name.toLowerCase() === f ||
+      node.children.some(
+        (c) => c.id.toLowerCase() === f || c.slug.toLowerCase() === f || c.name.toLowerCase() === f
+      )
+    );
+  };
 
   const trimmed = query.trim();
   const hits = trimmed ? searchHits(trimmed) : [];
@@ -153,54 +194,87 @@ export function LaFamousHeader({
         </div>
       </div>
 
-      <nav className="lfb-cats" aria-label="Categories">
+      <nav
+        ref={navRef}
+        className="lfb-cats"
+        aria-label="Categories"
+        onMouseLeave={() => {
+          setOpenMegaId(null);
+          openedByHoverRef.current = false;
+        }}
+      >
         <ul>
-          {categories.map((cat) => {
-            const isDresses = cat.toLowerCase() === "dresses";
-            const isActive = activeCategory.toLowerCase() === cat.toLowerCase() || (isDresses && megaOpen);
+          {categories.map((node) => {
+            const hasKids = node.children.length > 0;
+            const isOpen = hasKids && openMegaId === node.id;
+            const isActive = isNodeActive(node) || isOpen;
             return (
               <li
-                key={cat}
+                key={node.id}
                 className="lfb-cat"
-                onMouseEnter={() => isDresses && setMegaOpen(true)}
-                onMouseLeave={() => isDresses && setMegaOpen(false)}
+                onMouseEnter={() => {
+                  if (!hasKids) {
+                    setOpenMegaId(null);
+                    openedByHoverRef.current = false;
+                    return;
+                  }
+                  if (openMegaId !== node.id) {
+                    setOpenMegaId(node.id);
+                    openedByHoverRef.current = true;
+                  }
+                }}
               >
                 <button
                   type="button"
-                  data-t={cat}
-                  aria-expanded={isDresses ? megaOpen : undefined}
-                  className={`lfb-cat-b${isDresses ? " has-mega" : ""}${isActive ? " is-open" : ""}`}
+                  data-t={node.name}
+                  aria-expanded={hasKids ? isOpen : undefined}
+                  className={`lfb-cat-b${hasKids ? " has-mega" : ""}${isActive ? " is-open" : ""}`}
                   onClick={() => {
-                    if (isDresses) setMegaOpen((v) => !v);
-                    onSelectCategory(cat);
+                    if (hasKids) {
+                      if (openMegaId === node.id && openedByHoverRef.current) {
+                        // Promote hover-open to click-open instead of toggling shut on the same gesture.
+                        openedByHoverRef.current = false;
+                      } else if (openMegaId === node.id) {
+                        setOpenMegaId(null);
+                        openedByHoverRef.current = false;
+                      } else {
+                        setOpenMegaId(node.id);
+                        openedByHoverRef.current = false;
+                      }
+                    } else {
+                      setOpenMegaId(null);
+                      openedByHoverRef.current = false;
+                    }
+                    onSelectCategory(node.id.startsWith("sample-") || node.id.startsWith("flat-") ? node.name : node.id);
                   }}
                 >
-                  <span>{cat}</span>
-                  {isDresses ? <LfbIcon name="chevron-down" /> : null}
+                  <span>{node.name}</span>
+                  {hasKids ? <LfbIcon name="chevron-down" /> : null}
                 </button>
               </li>
             );
           })}
         </ul>
 
-        {megaOpen ? (
+        {openNode ? (
           <>
-            <div className="lfb-mega" onMouseEnter={() => setMegaOpen(true)} onMouseLeave={() => setMegaOpen(false)}>
+            <div className="lfb-mega">
               <div className="lfb-mega-in">
-                <h2 className="lfb-mega-h">Dresses</h2>
+                <h2 className="lfb-mega-h">{openNode.name}</h2>
                 <div className="lfb-mega-row">
                   <div className="lfb-mega-l">
                     <ul>
-                      {DRESSES_CHILDREN.map((kid) => (
-                        <li key={kid}>
+                      {openNode.children.map((kid) => (
+                        <li key={kid.id}>
                           <a
                             href="#lfb-arrivals"
                             onClick={() => {
-                              setMegaOpen(false);
-                              onSelectCategory("Dresses");
+                              setOpenMegaId(null);
+                              openedByHoverRef.current = false;
+                              onSelectCategory(kid.id.startsWith("sample-") ? kid.name : kid.id);
                             }}
                           >
-                            {kid}
+                            {kid.name}
                           </a>
                         </li>
                       ))}
@@ -209,11 +283,12 @@ export function LaFamousHeader({
                       href="#lfb-arrivals"
                       className="lfb-mega-all"
                       onClick={() => {
-                        setMegaOpen(false);
-                        onSelectCategory("Dresses");
+                        setOpenMegaId(null);
+                        openedByHoverRef.current = false;
+                        onSelectCategory(openNode.id.startsWith("sample-") ? openNode.name : openNode.id);
                       }}
                     >
-                      SHOP ALL DRESSES
+                      SHOP ALL {openNode.name.toUpperCase()}
                     </a>
                   </div>
                   {showPromoAd && promoImageUrl ? (
@@ -221,7 +296,14 @@ export function LaFamousHeader({
                       <img src={promoImageUrl} alt={promoAlt} />
                       <div>
                         <p>{promoHeading}</p>
-                        <a href={promoLink} className="lfb-lk" onClick={() => setMegaOpen(false)}>
+                        <a
+                          href={promoLink}
+                          className="lfb-lk"
+                          onClick={() => {
+                            setOpenMegaId(null);
+                            openedByHoverRef.current = false;
+                          }}
+                        >
                           {promoLabel}
                         </a>
                       </div>
@@ -230,7 +312,14 @@ export function LaFamousHeader({
                 </div>
               </div>
             </div>
-            <div className="lfb-mega-scrim" onClick={() => setMegaOpen(false)} aria-hidden="true" />
+            <div
+              className="lfb-mega-scrim"
+              onClick={() => {
+                setOpenMegaId(null);
+                openedByHoverRef.current = false;
+              }}
+              aria-hidden="true"
+            />
           </>
         ) : null}
       </nav>
@@ -255,60 +344,80 @@ export function LaFamousHeader({
               </button>
             </div>
             <p className="lfb-dr-tab">{tabLabel}</p>
-            <div className="lfb-dr-group">
-              <button
-                type="button"
-                className="lfb-dr-acc"
-                aria-expanded={drAccOpen}
-                onClick={() => setDrAccOpen((v) => !v)}
-              >
-                <span>Dresses</span>
-                <LfbIcon name="chevron-down" />
-              </button>
-              {drAccOpen
-                ? DRESSES_CHILDREN.map((kid) => (
-                    <a
-                      key={kid}
-                      href="#lfb-arrivals"
-                      className="lfb-dr-kid"
-                      onClick={() => {
-                        setMenuOpen(false);
-                        onSelectCategory("Dresses");
-                      }}
-                    >
-                      <span>{kid}</span>
-                      <LfbIcon name="chevron-right" />
-                    </a>
-                  ))
-                : null}
-              {showPromoAd && promoImageUrl ? (
-                <div className="lfb-dr-ad">
-                  <img src={promoImageUrl} alt={promoAlt} />
-                  <div>
-                    <p>{promoHeading}</p>
-                    <a href={promoLink} className="lfb-lk" onClick={() => setMenuOpen(false)}>
-                      {promoLabel}
-                    </a>
-                  </div>
+            {categories.map((node, idx) => {
+              const hasKids = node.children.length > 0;
+              const isFirstWithKids = hasKids && categories.findIndex((c) => c.children.length > 0) === idx;
+              if (!hasKids) {
+                return (
+                  <a
+                    key={node.id}
+                    href="#lfb-arrivals"
+                    className="lfb-dr-cat"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onSelectCategory(node.id.startsWith("sample-") || node.id.startsWith("flat-") ? node.name : node.id);
+                    }}
+                  >
+                    <span>{node.name}</span>
+                    <LfbIcon name="chevron-right" />
+                  </a>
+                );
+              }
+              const accOpen = openAccordions.has(node.id);
+              return (
+                <div key={node.id} className="lfb-dr-group">
+                  <button
+                    type="button"
+                    className="lfb-dr-acc"
+                    aria-expanded={accOpen}
+                    onClick={() => toggleAccordion(node.id)}
+                  >
+                    <span>{node.name}</span>
+                    <LfbIcon name="chevron-down" />
+                  </button>
+                  {accOpen ? (
+                    <>
+                      {node.children.map((kid) => (
+                        <a
+                          key={kid.id}
+                          href="#lfb-arrivals"
+                          className="lfb-dr-kid"
+                          onClick={() => {
+                            setMenuOpen(false);
+                            onSelectCategory(kid.id.startsWith("sample-") ? kid.name : kid.id);
+                          }}
+                        >
+                          <span>{kid.name}</span>
+                          <LfbIcon name="chevron-right" />
+                        </a>
+                      ))}
+                      <a
+                        href="#lfb-arrivals"
+                        className="lfb-dr-kid"
+                        onClick={() => {
+                          setMenuOpen(false);
+                          onSelectCategory(node.id.startsWith("sample-") ? node.name : node.id);
+                        }}
+                      >
+                        <span>Shop all {node.name}</span>
+                        <LfbIcon name="chevron-right" />
+                      </a>
+                    </>
+                  ) : null}
+                  {isFirstWithKids && showPromoAd && promoImageUrl ? (
+                    <div className="lfb-dr-ad">
+                      <img src={promoImageUrl} alt={promoAlt} />
+                      <div>
+                        <p>{promoHeading}</p>
+                        <a href={promoLink} className="lfb-lk" onClick={() => setMenuOpen(false)}>
+                          {promoLabel}
+                        </a>
+                      </div>
+                    </div>
+                  ) : null}
                 </div>
-              ) : null}
-            </div>
-            {categories
-              .filter((c) => c.toLowerCase() !== "dresses")
-              .map((cat) => (
-                <a
-                  key={cat}
-                  href="#lfb-arrivals"
-                  className="lfb-dr-cat"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    onSelectCategory(cat);
-                  }}
-                >
-                  <span>{cat}</span>
-                  <LfbIcon name="chevron-right" />
-                </a>
-              ))}
+              );
+            })}
           </div>
         </div>
       ) : null}

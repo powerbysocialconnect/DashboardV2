@@ -7,6 +7,7 @@ export interface StallItemData {
   handle: string;
   title: string;
   category: string;
+  categoryId?: string | null;
   pricePounds: number;
   /** The price before the sale, only when it is higher. */
   wasPounds: number | null;
@@ -69,6 +70,7 @@ export function toStallItem(
     handle: text(p.handle) || text(p.id),
     title: text(p.name) || "Untitled item",
     category: text(p.category) || categoryNames?.get(text(p.category_id)) || "",
+    ...(text(p.category_id) ? { categoryId: text(p.category_id) } : {}),
     pricePounds: price,
     wasPounds: was > price ? was : null,
     ...(sale ? { sale } : {}),

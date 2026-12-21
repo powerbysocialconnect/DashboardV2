@@ -6,6 +6,11 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { ThemeFrame, useStoreLink, useStorefront, type ThemeLayoutProps } from "@/components/themes/shared/ThemeFrame";
 import { getThemeByCode } from "@/lib/themes/registry";
 import { productPath } from "@/lib/products/handle";
+import {
+  buildStallCategoryTree,
+  SAMPLE_STALL_CATEGORIES,
+  type StallCategoryNode,
+} from "@/lib/stalls/categories";
 import { toStallItem, type StallItemData } from "@/lib/stalls/item";
 import { resolveStallLook, stallSectionBackground, STALL_MAIN_COLOUR_KEYS, type StallLook } from "@/lib/stalls/look";
 import type { PublicStallInfo } from "@/lib/stalls/publicStall";
@@ -89,6 +94,23 @@ function LaFamousInner({ look, props }: { look: StallLook; props: ThemeLayoutPro
 
   const isLiveEmpty = isLiveEmptyStall({ stall, isPreview, itemCount: items.length });
   const isSample = showsExampleContent({ stall, isPreview, itemCount: items.length });
+
+  const categoryTree: StallCategoryNode[] = useMemo(() => {
+    if (isSample) return SAMPLE_STALL_CATEGORIES;
+    const fromDb = buildStallCategoryTree(props.categories ?? []);
+    if (fromDb.length > 0) return fromDb;
+    const flatNames = [...new Set(items.map((i) => i.category).filter(Boolean))];
+    if (flatNames.length > 0) {
+      return flatNames.map((n, idx) => ({
+        id: `flat-${idx}`,
+        name: n,
+        slug: n.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+        sortOrder: idx + 1,
+        children: [],
+      }));
+    }
+    return SAMPLE_STALL_CATEGORIES;
+  }, [isSample, props.categories, items]);
 
   const name = str(store.name) || LA_FAMOUS_PRESET.sample.stallName;
   const location = stall?.location ?? LA_FAMOUS_PRESET.sample.location;
@@ -174,6 +196,7 @@ function LaFamousInner({ look, props }: { look: StallLook; props: ThemeLayoutPro
         soldOutSizes={picked.soldOutSizes}
         colours={picked.colours}
         similarItems={similar}
+        categories={categoryTree}
         sec={sec}
         itemHref={itemHref}
       />
@@ -193,6 +216,7 @@ function LaFamousInner({ look, props }: { look: StallLook; props: ThemeLayoutPro
       <LaFamousItemPage
         item={liveProduct}
         similarItems={similar}
+        categories={categoryTree}
         sec={sec}
         itemHref={itemHref}
       />
@@ -203,6 +227,7 @@ function LaFamousInner({ look, props }: { look: StallLook; props: ThemeLayoutPro
     page = (
       <LaFamousHome
         items={items}
+        categories={categoryTree}
         sec={sec}
         itemHref={itemHref}
         sampleHref={sampleHref}

@@ -356,11 +356,12 @@ if (announcementSec) {
 
 const headerSec = laFamousTheme.editableSections?.find((s) => s.id === "header");
 if (headerSec) {
+  headerSec.description = "Logo, menu tab, search, and category dropdown promo. Edit categories and subcategories in Items (/dashboard/stall/items#categories).";
   headerSec.fields.push(
     { key: "logoDark", label: "Footer logo (light on dark)", type: "image", defaultValue: `${BASE}/logo/lafamous-editorial-serif-dark.svg` },
     { key: "tabLabel", label: "Header tab label", type: "text", defaultValue: "WOMEN", liveValue: "WOMEN", isSample: true },
     { key: "searchPlaceholder", label: "Search placeholder", type: "text", defaultValue: "Search dresses, sets and more", isSample: true },
-    { key: "showPromoAd", label: "Show Dresses menu promo card", type: "boolean", defaultValue: true },
+    { key: "showPromoAd", label: "Show menu promo card", type: "boolean", defaultValue: true },
     { key: "promoImageUrl", label: "Menu promo image", type: "image", defaultValue: `${BASE}/img/navigation/dresses-promo.jpg` },
     { key: "promoHeading", label: "Menu promo heading", type: "text", defaultValue: "The Occasion Edit", isSample: true },
     { key: "promoLabel", label: "Menu promo link label", type: "text", defaultValue: "Shop Dresses", isSample: true },

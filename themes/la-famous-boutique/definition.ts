@@ -387,20 +387,16 @@ if (profileSec) {
     {
       key: "stripCategory",
       label: "Strip category link",
-      type: "select",
-      defaultValue: "Dresses",
-      options: [
-        { value: "__all__", label: "All products (/shop)" },
-        { value: "Dresses", label: "Dresses" },
-        { value: "Sets", label: "Sets" },
-        { value: "Tops", label: "Tops" },
-        { value: "Outerwear", label: "Outerwear" },
-        { value: "Accessories", label: "Accessories" },
-        { value: "__custom__", label: "Custom URL" },
-      ],
-      isSample: true,
+      type: "category_link",
+      defaultValue: "__all__",
     },
-    { key: "stripCtaLink", label: "Strip custom URL (when Custom URL selected)", type: "url", defaultValue: "/shop" }
+    {
+      key: "stripCtaLink",
+      label: "Custom link URL",
+      type: "url",
+      defaultValue: "/shop",
+      visibleWhen: { field: "stripCategory", equals: "__custom__" },
+    }
   );
 }
 

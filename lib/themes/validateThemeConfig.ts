@@ -168,6 +168,7 @@ function validateScalarField(
     }
 
     case "category":
+    case "category_link":
     case "category_pick": {
       if (typeof value !== "string") {
         errors.push({ path, message: `"${field.label}" must be a category id string` });

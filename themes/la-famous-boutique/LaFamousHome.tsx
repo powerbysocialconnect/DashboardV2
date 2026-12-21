@@ -203,14 +203,39 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref, car
   const sizeGuideText = str(catSec.sizeGuideText);
   const shopHref = isPreview ? `${homeHref}${homeHref.includes("?") ? "&" : "?"}pf=shop` : `${homeHref.replace(/\/$/, "")}/shop`;
   const stripCat = str(profSec.stripCategory);
+  const stripCatMatch =
+    stripCat && stripCat !== "__all__" && stripCat !== "__custom__"
+      ? (() => {
+          const needle = stripCat.toLowerCase();
+          for (const parent of categories) {
+            if (
+              parent.id.toLowerCase() === needle ||
+              parent.slug.toLowerCase() === needle ||
+              parent.name.toLowerCase() === needle
+            ) {
+              return parent;
+            }
+            const child = parent.children.find(
+              (c) =>
+                c.id.toLowerCase() === needle ||
+                c.slug.toLowerCase() === needle ||
+                c.name.toLowerCase() === needle
+            );
+            if (child) return child;
+          }
+          return null;
+        })()
+      : null;
   const stripLink =
     stripCat === "__custom__"
       ? str(profSec.stripCtaLink) || shopHref
-      : stripCat === "__all__"
-      ? shopHref
-      : stripCat
-      ? `${shopHref}${shopHref.includes("?") ? "&" : "?"}cat=${encodeURIComponent(stripCat)}`
-      : str(profSec.stripCtaLink) || shopHref;
+      : stripCatMatch
+      ? `${shopHref}${shopHref.includes("?") ? "&" : "?"}cat=${encodeURIComponent(
+          stripCatMatch.id.startsWith("sample-") || stripCatMatch.id.startsWith("flat-")
+            ? stripCatMatch.name
+            : stripCatMatch.id
+        )}`
+      : shopHref;
 
   const renderCard = (card: CardView) => {
     const wished = wishlist.has(card.id);

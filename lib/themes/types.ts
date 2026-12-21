@@ -27,6 +27,7 @@ export type ThemeFieldType =
   | "select"
   | "color"
   | "category"
+  | "category_link"
   | "category_pick"
   | "category_list"
   | "product_pick"

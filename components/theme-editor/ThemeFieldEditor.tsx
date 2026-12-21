@@ -795,6 +795,70 @@ function FieldInput({
       );
     }
 
+    case "category_link": {
+      const activeCats = categories.filter((c) => c.active !== false);
+      const parents = activeCats.filter((c) => !c.parent_id);
+      const childrenByParent = new Map<string, typeof activeCats>();
+      for (const c of activeCats) {
+        if (!c.parent_id) continue;
+        const list = childrenByParent.get(c.parent_id) ?? [];
+        list.push(c);
+        childrenByParent.set(c.parent_id, list);
+      }
+      const ordered: Array<{ cat: (typeof activeCats)[number]; isChild: boolean }> = [];
+      const seen = new Set<string>();
+      for (const p of parents) {
+        ordered.push({ cat: p, isChild: false });
+        seen.add(p.id);
+        for (const ch of childrenByParent.get(p.id) ?? []) {
+          ordered.push({ cat: ch, isChild: true });
+          seen.add(ch.id);
+        }
+      }
+      for (const c of activeCats) {
+        if (!seen.has(c.id)) ordered.push({ cat: c, isChild: false });
+      }
+      const raw = typeof value === "string" ? value.trim() : "";
+      const matched =
+        raw && raw !== "__all__" && raw !== "__custom__"
+          ? activeCats.find(
+              (c) =>
+                c.id === raw ||
+                (c.slug && c.slug.toLowerCase() === raw.toLowerCase()) ||
+                c.name.toLowerCase() === raw.toLowerCase()
+            )
+          : null;
+      const isMissing = Boolean(raw && raw !== "__all__" && raw !== "__custom__" && !matched);
+      const selectValue =
+        raw === "__custom__" ? "__custom__" : matched ? matched.id : "__all__";
+      return (
+        <div className="space-y-1.5">
+          <Select
+            value={selectValue}
+            onValueChange={(v) => onChange(v)}
+          >
+            <SelectTrigger data-testid={`category-link-${field.key}`}>
+              <SelectValue placeholder="All products" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="__all__">All products</SelectItem>
+              {ordered.map(({ cat, isChild }) => (
+                <SelectItem key={cat.id} value={cat.id}>
+                  {isChild ? `↳ ${cat.name}` : cat.name}
+                </SelectItem>
+              ))}
+              <SelectItem value="__custom__">Custom link</SelectItem>
+            </SelectContent>
+          </Select>
+          {isMissing ? (
+            <p className="text-xs text-muted-foreground">
+              The previously saved category was removed or renamed. This link falls back to All products.
+            </p>
+          ) : null}
+        </div>
+      );
+    }
+
     case "category_pick": {
       return (
         <CategoryPicker

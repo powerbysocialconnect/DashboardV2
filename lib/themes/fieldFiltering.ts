@@ -145,6 +145,7 @@ export const MAX_VISIBLE_ROW_FIELDS = 4;
 /** Category/product pickers, picture, link and text fields come first so core inputs stay on show. */
 const ROW_PRIORITY: Record<string, number> = {
   category_pick: 0,
+  category_link: 0,
   product_pick: 0,
   image: 1,
   url: 2,

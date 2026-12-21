@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { assertStoreOwnerOrAdmin } from "@/lib/themes/themeEditorAccess";
 import { planHasBlog } from "@/lib/blog/plan";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
+import { isStallStore } from "@/lib/stalls/plans";
+import { productPath } from "@/lib/products/handle";
 import { mergeBuiltInAndCustomPages } from "@/lib/themes/linkValue";
 
 export interface LinkTargetOption {
@@ -98,9 +100,10 @@ export async function GET(
     const typeFilter = (request.nextUrl.searchParams.get("type") || "all").toLowerCase();
 
     const isWebsite = isSiteModeStore(access.store);
-    const hasBlog = planHasBlog(access.store.current_plan_name);
+    const isStall = isStallStore(access.store);
+    const hasBlog = !isStall && planHasBlog(access.store.current_plan_name);
 
-    const wantPages = typeFilter === "all" || typeFilter === "page";
+    const wantPages = !isStall && (typeFilter === "all" || typeFilter === "page");
     const wantCategories = !isWebsite && (typeFilter === "all" || typeFilter === "category");
     const wantProducts = !isWebsite && (typeFilter === "all" || typeFilter === "product");
     const wantPosts = hasBlog && (typeFilter === "all" || typeFilter === "post");
@@ -127,14 +130,14 @@ export async function GET(
       ? (() => {
           let qb = access.admin
             .from("categories")
-            .select("id, name, slug, image_url, active")
+            .select("id, name, slug, image_url, active, parent_id, parent_name, sort_order")
             .eq("store_id", storeId)
             .not("slug", "is", null)
             .neq("slug", "");
           if (q) {
             qb = qb.or(`name.ilike.%${q}%,slug.ilike.%${q}%`);
           }
-          return qb.order("name").limit(60);
+          return qb.order("sort_order", { ascending: true }).order("name").limit(100);
         })()
       : Promise.resolve({ data: [] });
 
@@ -214,34 +217,78 @@ export async function GET(
     })();
 
     const rawCustomPages = (pagesRes.data ?? []) as Array<{ id: string; title: string; slug: string }>;
-    const pages: LinkTargetOption[] = wantPages
+    const pages: LinkTargetOption[] = isStall
+      ? typeFilter === "all"
+        ? [
+            {
+              type: "page" as const,
+              id: "builtin:shop-all",
+              label: "All products",
+              href: "/shop",
+              subtitle: "/shop",
+              fixed: true,
+            },
+          ].filter((c) => matchesSearch(q, c.label, c.href))
+        : []
+      : wantPages
       ? mergeBuiltInAndCustomPages(builtInPages(isWebsite, showBuiltInBlog, q), rawCustomPages, {
           hasBlog: showBuiltInBlog,
         })
       : [];
 
-    const categories: LinkTargetOption[] = (
+    const rawCategories = (
       (catsRes.data ?? []) as Array<{
         id: string;
         name: string;
         slug?: string | null;
         image_url?: string | null;
         active?: boolean | null;
+        parent_id?: string | null;
+        parent_name?: string | null;
+        sort_order?: number | null;
       }>
-    )
-      .filter((c) => c.active !== false && Boolean(c.slug?.trim()))
-      .slice(0, 30)
-      .map((c) => {
-        const slug = c.slug!.trim();
-        return {
-          type: "category",
-          id: c.id,
-          label: c.name,
-          href: `/collections/${slug}`,
-          subtitle: `/collections/${slug}`,
-          imageUrl: c.image_url ?? null,
-        };
-      });
+    ).filter((c) => c.active !== false && Boolean(c.slug?.trim()));
+
+    const orderedCategories = (() => {
+      if (!isStall) return rawCategories.slice(0, 30).map((c) => ({ cat: c, isChild: false }));
+      const parents = rawCategories.filter((c) => !c.parent_id);
+      const childrenByParent = new Map<string, typeof rawCategories>();
+      for (const c of rawCategories) {
+        if (!c.parent_id) continue;
+        const list = childrenByParent.get(c.parent_id) ?? [];
+        list.push(c);
+        childrenByParent.set(c.parent_id, list);
+      }
+      const out: Array<{ cat: (typeof rawCategories)[number]; isChild: boolean }> = [];
+      const seen = new Set<string>();
+      for (const p of parents) {
+        out.push({ cat: p, isChild: false });
+        seen.add(p.id);
+        for (const ch of childrenByParent.get(p.id) ?? []) {
+          out.push({ cat: ch, isChild: true });
+          seen.add(ch.id);
+        }
+      }
+      for (const c of rawCategories) {
+        if (!seen.has(c.id)) out.push({ cat: c, isChild: false });
+      }
+      return out.slice(0, 60);
+    })();
+
+    const categories: LinkTargetOption[] = orderedCategories.map(({ cat: c, isChild }) => {
+      const slug = c.slug!.trim();
+      const href = isStall ? `/shop?cat=${encodeURIComponent(c.id)}` : `/collections/${slug}`;
+      const subtitle = isStall ? `/shop?cat=${slug}` : `/collections/${slug}`;
+      return {
+        type: "category",
+        id: c.id,
+        label: isChild ? `↳ ${c.name}` : c.name,
+        href,
+        subtitle,
+        ...(isChild && c.parent_name ? { hint: c.parent_name } : {}),
+        imageUrl: c.image_url ?? null,
+      };
+    });
 
     const products: LinkTargetOption[] = (
       (prodsRes.data ?? []) as Array<{
@@ -251,14 +298,17 @@ export async function GET(
         image_url?: string | null;
         price?: number | null;
       }>
-    ).map((p) => ({
-      type: "product",
-      id: p.id,
-      label: p.name,
-      href: `/product/${p.handle || p.id}`,
-      subtitle: `/product/${p.handle || p.id}`,
-      imageUrl: p.image_url ?? null,
-    }));
+    ).map((p) => {
+      const href = productPath({ id: p.id, handle: p.handle });
+      return {
+        type: "product",
+        id: p.id,
+        label: p.name,
+        href,
+        subtitle: href,
+        imageUrl: p.image_url ?? null,
+      };
+    });
 
     const posts: LinkTargetOption[] = (
       (postsRes.data ?? []) as Array<{
@@ -282,7 +332,7 @@ export async function GET(
       });
 
     return NextResponse.json(
-      { isWebsite, hasBlog, pages, categories, products, posts },
+      { isWebsite, isStall, hasBlog, pages, categories, products, posts },
       { headers: { "Cache-Control": "no-store" } }
     );
   } catch (err: unknown) {

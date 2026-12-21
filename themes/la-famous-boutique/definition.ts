@@ -497,7 +497,7 @@ if (laFamousTheme.editableSections) {
       fields: [
         { key: "heading", label: "Heading", type: "text" as const, defaultValue: "Spotted: IRL Looks You Love", isSample: true },
         { key: "instagramLabel", label: "Instagram link label", type: "text" as const, defaultValue: "Follow us on Instagram @lafamousboutique", isSample: true },
-        { key: "instagramUrl", label: "Instagram URL (blank hides link)", type: "url" as const, defaultValue: "" },
+        { key: "instagramUrl", label: "Instagram URL (blank hides link)", type: "url" as const, plainUrl: true, defaultValue: "" },
         { key: "look1Image", label: "Look 1 image", type: "image" as const, defaultValue: `${BASE}/img/shop-the-look/look-1.jpg` },
         { key: "look1Alt", label: "Look 1 description", type: "text" as const, defaultValue: "Black one-shoulder draped mini dress on a city street", isSample: true },
         { key: "look1ProductId", label: "Look 1 item ID", type: "text" as const, defaultValue: "noir", isSample: true },

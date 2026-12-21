@@ -657,10 +657,11 @@ function FieldInput({
       );
 
     case "url":
-      if (storeId) {
+      if (storeId && !(field as ThemeFieldDefinition).plainUrl) {
         return (
           <LinkPicker
             storeId={storeId}
+            isStall={Boolean(stallGuide)}
             value={value as string | { type: "page" | "category" | "product" | "post" | "custom"; id?: string | null; url: string; label?: string } | null | undefined}
             onChange={(next) => onChange(next)}
             valueMode="structured"
@@ -673,7 +674,7 @@ function FieldInput({
           type="url"
           value={typeof value === "string" ? value : ""}
           onChange={(e) => onChange(e.target.value)}
-          placeholder={placeholder || "https://… or /collections/all"}
+          placeholder={placeholder || "https://…"}
         />
       );
 
@@ -847,7 +848,9 @@ function FieldInput({
                   {isChild ? `↳ ${cat.name}` : cat.name}
                 </SelectItem>
               ))}
-              <SelectItem value="__custom__">Custom link</SelectItem>
+              {!stallGuide || raw === "__custom__" ? (
+                <SelectItem value="__custom__">Custom link</SelectItem>
+              ) : null}
             </SelectContent>
           </Select>
           {isMissing ? (

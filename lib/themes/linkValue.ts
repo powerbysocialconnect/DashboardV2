@@ -70,10 +70,11 @@ export function isStructuredLinkValue(value: unknown): value is StructuredLinkVa
   return typeof rec.type === "string" && VALID_LINK_TYPES.has(rec.type) && typeof rec.url === "string";
 }
 
-/** Friendly label for common built-in / starter storefront & website paths when saved as plain strings. */
+/** Friendly label for common built-in / starter storefront & website paths and stall section jumps. */
 export function builtInLinkLabel(url: string): string | null {
   const clean = url.trim().toLowerCase();
   if (clean === "/") return "Home";
+  if (clean === "/shop") return "All products";
   if (clean === "/collections/all") return "Shop all";
   if (clean === "/blog") return "Blog";
   if (clean === "/contact") return "Contact";
@@ -81,7 +82,70 @@ export function builtInLinkLabel(url: string): string | null {
   if (clean === "/about") return "About";
   if (clean === "/services") return "Services";
   if (clean === "/projects") return "Projects";
+  if (clean === "#lfb-arrivals" || clean === "/#lfb-arrivals") return "New Arrivals section";
+  if (clean === "#lfb-hype" || clean === "/#lfb-hype") return "Shop the Hype section";
+  if (clean === "#lfb-looks" || clean === "/#lfb-looks") return "IRL Looks section";
+  if (clean === "#lfb-promo" || clean === "/#lfb-promo") return "Promo banner section";
+  if (clean === "#lfb-collection" || clean === "/#lfb-collection") return "Collection edit section";
   return null;
+}
+
+export interface LinkPickerModeConfig {
+  mode: "stall" | "website" | "shop";
+  visibleTabs: Array<"all" | LinkTargetType>;
+  allowCustomFooter: boolean;
+  placeholder: string;
+  allSearchPlaceholder: string;
+}
+
+/**
+ * Shared link picker mode rules for stall vs shop vs website stores.
+ * Stalls have no pages, blog posts, or custom link tab — only All products, Categories, and Products.
+ */
+export function resolveLinkPickerConfig(params: {
+  isStall?: boolean;
+  isWebsite?: boolean;
+  hasBlog?: boolean;
+  allowedTypes?: LinkTargetType[];
+}): LinkPickerModeConfig {
+  const allowed = params.allowedTypes ?? (["page", "category", "product", "post", "custom"] as LinkTargetType[]);
+  if (params.isStall) {
+    const filtered = allowed.filter((t) => t === "category" || t === "product");
+    return {
+      mode: "stall",
+      visibleTabs: filtered.length > 0 ? ["all", ...filtered] : ["all"],
+      allowCustomFooter: false,
+      placeholder: "Choose a product or category",
+      allSearchPlaceholder: "Search products and categories...",
+    };
+  }
+  if (params.isWebsite) {
+    const filtered = allowed.filter((t) => {
+      if (t === "category" || t === "product") return false;
+      if (!params.hasBlog && t === "post") return false;
+      return true;
+    });
+    const hasSearchable = filtered.some((t) => t !== "custom");
+    return {
+      mode: "website",
+      visibleTabs: hasSearchable ? ["all", ...filtered] : filtered,
+      allowCustomFooter: allowed.includes("custom"),
+      placeholder: "Choose a website page or custom link",
+      allSearchPlaceholder: "Search website pages or posts...",
+    };
+  }
+  const filtered = allowed.filter((t) => {
+    if (!params.hasBlog && t === "post") return false;
+    return true;
+  });
+  const hasSearchable = filtered.some((t) => t !== "custom");
+  return {
+    mode: "shop",
+    visibleTabs: hasSearchable ? ["all", ...filtered] : filtered,
+    allowCustomFooter: allowed.includes("custom"),
+    placeholder: "Choose a page, category, product, or custom link",
+    allSearchPlaceholder: "Search pages, categories, products...",
+  };
 }
 
 /**

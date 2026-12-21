@@ -22,6 +22,7 @@ import {
   isSafeCustomLinkInput,
   LINK_TYPE_LABELS,
   normalizeLinkValue,
+  resolveLinkPickerConfig,
   type LinkTargetType,
   type StructuredLinkValue,
 } from "@/lib/themes/linkValue";
@@ -46,6 +47,8 @@ export interface LinkPickerProps {
   allowedTypes?: LinkTargetType[];
   placeholder?: string;
   disabled?: boolean;
+  /** Synchronous hint from the editor so stalls never flash a Pages/Custom UI while loading. */
+  isStall?: boolean;
 }
 
 type PickerTab = "all" | LinkTargetType;
@@ -94,6 +97,7 @@ export function LinkPicker({
   allowedTypes = DEFAULT_TYPES,
   placeholder,
   disabled = false,
+  isStall: isStallProp = false,
 }: LinkPickerProps) {
   const normalized = useMemo(() => normalizeLinkValue(value), [value]);
   const [open, setOpen] = useState(false);
@@ -106,8 +110,9 @@ export function LinkPicker({
   const [highlightedIndex, setHighlightedIndex] = useState<number>(-1);
   const [coords, setCoords] = useState<PopoverCoords | null>(null);
   const [showTypePill, setShowTypePill] = useState(true);
-  const [meta, setMeta] = useState<{ isWebsite: boolean; hasBlog: boolean }>({
+  const [meta, setMeta] = useState<{ isWebsite: boolean; isStall: boolean; hasBlog: boolean }>({
     isWebsite: false,
+    isStall: isStallProp,
     hasBlog: false,
   });
   const [targets, setTargets] = useState<{
@@ -220,6 +225,7 @@ export function LinkPicker({
         if (!res.ok) return;
         const data = (await res.json()) as {
           isWebsite?: boolean;
+          isStall?: boolean;
           hasBlog?: boolean;
           pages?: LinkTargetOption[];
           categories?: LinkTargetOption[];
@@ -228,6 +234,7 @@ export function LinkPicker({
         };
         setMeta({
           isWebsite: Boolean(data.isWebsite),
+          isStall: Boolean(data.isStall ?? isStallProp),
           hasBlog: Boolean(data.hasBlog),
         });
         setTargets((prev) => ({
@@ -250,15 +257,19 @@ export function LinkPicker({
     };
   }, [open, storeId, activeTab, query]);
 
-  const visibleTabs = useMemo<PickerTab[]>(() => {
-    const filtered = allowedTypes.filter((t) => {
-      if (meta.isWebsite && (t === "category" || t === "product")) return false;
-      if (!meta.hasBlog && t === "post") return false;
-      return true;
-    });
-    const hasSearchable = filtered.some((t) => t !== "custom");
-    return hasSearchable ? ["all", ...filtered] : filtered;
-  }, [allowedTypes, meta.isWebsite, meta.hasBlog]);
+  const isStall = meta.isStall || isStallProp;
+  const pickerConfig = useMemo(
+    () =>
+      resolveLinkPickerConfig({
+        isStall,
+        isWebsite: meta.isWebsite,
+        hasBlog: meta.hasBlog,
+        allowedTypes,
+      }),
+    [isStall, meta.isWebsite, meta.hasBlog, allowedTypes]
+  );
+
+  const visibleTabs = pickerConfig.visibleTabs;
 
   useEffect(() => {
     if (!visibleTabs.includes(activeTab)) {
@@ -305,6 +316,18 @@ export function LinkPicker({
 
   const groups = useMemo(() => {
     const allGroups: Array<{ type: LinkTargetOption["type"]; title: string; items: LinkTargetOption[] }> = [];
+    if (isStall) {
+      if (activeTab === "all" && targets.pages.length > 0) {
+        allGroups.push({ type: "page", title: "All products", items: targets.pages });
+      }
+      if ((activeTab === "all" || activeTab === "category") && allowedTypes.includes("category")) {
+        allGroups.push({ type: "category", title: "Categories", items: targets.categories });
+      }
+      if ((activeTab === "all" || activeTab === "product") && allowedTypes.includes("product")) {
+        allGroups.push({ type: "product", title: "Products", items: targets.products });
+      }
+      return activeTab === "all" ? allGroups.filter((g) => g.items.length > 0) : allGroups;
+    }
     if ((activeTab === "all" || activeTab === "page") && allowedTypes.includes("page")) {
       allGroups.push({ type: "page", title: "Pages", items: targets.pages });
     }
@@ -318,7 +341,7 @@ export function LinkPicker({
       allGroups.push({ type: "post", title: "Blog posts", items: targets.posts });
     }
     return activeTab === "all" ? allGroups.filter((g) => g.items.length > 0) : allGroups;
-  }, [activeTab, allowedTypes, meta.isWebsite, meta.hasBlog, targets]);
+  }, [isStall, activeTab, allowedTypes, meta.isWebsite, meta.hasBlog, targets]);
 
   const flatItems = useMemo(
     () => groups.flatMap((g) => g.items),
@@ -366,18 +389,21 @@ export function LinkPicker({
   const effectiveType: LinkTargetType = matchedLoadedTarget ? matchedLoadedTarget.type : normalized.type;
   const displayLabel =
     matchedLoadedTarget?.label || normalized.label || builtInLinkLabel(normalized.url) || normalized.url || "";
-  const effectivePlaceholder =
-    placeholder ||
-    (meta.isWebsite
-      ? "Choose a website page or custom link"
-      : "Choose a page, category, product, or custom link");
+  const effectivePlaceholder = placeholder || pickerConfig.placeholder;
 
   const searchPlaceholder =
     activeTab === "all"
-      ? meta.isWebsite
-        ? "Search website pages or posts..."
-        : "Search pages, categories, products..."
+      ? pickerConfig.allSearchPlaceholder
       : `Search ${TAB_LABELS[activeTab].toLowerCase()}...`;
+
+  const isDeletedStallTarget =
+    isStall &&
+    hasLoaded &&
+    !query.trim() &&
+    activeTab === "all" &&
+    (normalized.type === "category" || normalized.type === "product") &&
+    Boolean(normalized.url) &&
+    !matchedLoadedTarget;
 
   const emptyMessage = query.trim()
     ? EMPTY_TAB_MESSAGES[activeTab].noMatch
@@ -507,7 +533,7 @@ export function LinkPicker({
                   ) : (
                     groups.map((group) => (
                       <div key={group.type} className="space-y-1">
-                        {activeTab === "all" && (
+                        {activeTab === "all" && !(isStall && group.type === "page") && (
                           <p className="px-2 pt-0.5 text-[11px] font-semibold uppercase tracking-wider text-foreground/65">
                             {group.title}
                           </p>
@@ -576,8 +602,8 @@ export function LinkPicker({
                   )}
                 </div>
 
-                {/* Custom link footer — always visible */}
-                {allowedTypes.includes("custom") && (
+                {/* Custom link footer — always visible (hidden on stalls) */}
+                {pickerConfig.allowCustomFooter && (
                   <div className="shrink-0 border-t border-border bg-muted/20 px-2 py-1.5">
                     <button
                       type="button"
@@ -644,6 +670,11 @@ export function LinkPicker({
         )}
       </div>
 
+      {isDeletedStallTarget && (
+        <p className="mt-1 text-[11px] text-muted-foreground">
+          This linked item or category was removed — links to All products (/shop).
+        </p>
+      )}
       {popoverNode}
     </div>
   );

@@ -64,6 +64,23 @@ export function StallShopPage({
     );
   }, [categories, selectedCat]);
 
+  const activeCatNode = useMemo(() => {
+    const f = selectedCat.trim().toLowerCase();
+    if (!f) return null;
+    for (const c of categories) {
+      if (c.id.toLowerCase() === f || c.slug.toLowerCase() === f || c.name.toLowerCase() === f) {
+        return c;
+      }
+      const child = c.children.find(
+        (k) => k.id.toLowerCase() === f || k.slug.toLowerCase() === f || k.name.toLowerCase() === f
+      );
+      if (child) return child;
+    }
+    return null;
+  }, [categories, selectedCat]);
+
+  const activeHeading = activeCatNode?.name || heading || navLabel;
+
   const filtered = useMemo(() => {
     const base = selectedCat
       ? items.filter((item) => stallItemMatchesCategoryFilter(item, selectedCat, categories))
@@ -106,7 +123,7 @@ export function StallShopPage({
           <a href={homeHref} className="pc-stall-shop-back">
             &larr; Back to stall
           </a>
-          <h1 className="pc-stall-shop-title">{heading || navLabel}</h1>
+          <h1 className="pc-stall-shop-title">{activeHeading}</h1>
           <p className="pc-stall-shop-count">{countLabel}</p>
         </div>
         {showSort ? (

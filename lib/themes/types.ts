@@ -89,6 +89,8 @@ export interface ThemeFieldDefinition {
   isDemo?: boolean;
   /** What a live website shows instead of an isDemo default; nothing when absent. */
   liveValue?: string;
+  /** When true on a url field, render a plain web address input instead of the internal LinkPicker. */
+  plainUrl?: boolean;
   /** Optional one-click replacement action for sample content */
   sampleAction?: "use_my_products" | "use_my_categories";
 

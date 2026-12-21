@@ -241,8 +241,9 @@ export function ItGirlProductRowSection({
         )}
         <div className="ig-product-grid">
           {list.map((p: any, idx: number) => {
-            const href = p.slug ? getStoreLink(`/products/${p.slug}`) : getStoreLink("/collections/all");
-            const img = p.image || p.images?.[0] || `${IMG}/products/rosie-satin-mini.jpg`;
+            const prodKey = p.handle || p.id || p.slug;
+            const href = prodKey ? getStoreLink(`/product/${prodKey}`) : getStoreLink("/collections/all");
+            const img = p.image_url || p.image || p.image_urls?.[0] || p.images?.[0] || `${IMG}/products/rosie-satin-mini.jpg`;
             const priceVal = typeof p.price === "number" ? p.price : Number(p.price || 0);
             const swatchHex = p.swatchHex || p.color || "";
             return (

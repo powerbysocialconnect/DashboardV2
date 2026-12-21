@@ -19,6 +19,7 @@ import {
 } from "./Sections";
 
 const DEFAULT_HOME_SECTIONS = [
+  { id: "announcement_bar", type: "announcement_bar", enabled: true, text: "Explore the occasion edit", showSocialLinks: true },
   { id: "it_girl_hero", type: "it_girl_hero", enabled: true },
   { id: "it_girl_categories", type: "it_girl_categories", enabled: true },
   { id: "it_girl_new_arrivals", type: "it_girl_new_arrivals", enabled: true, headline: "NEW ARRIVALS", limit: 4 },

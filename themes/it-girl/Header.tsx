@@ -10,6 +10,7 @@ import { EditorSectionMarker } from "@/components/themes/shared/EditorSectionMar
 import { useStorefront, useStoreLink, useUIStrings } from "@/components/themes/shared/ThemeFrame";
 import { StorefrontNavLink } from "@/components/themes/shared/StorefrontNavLink";
 import { STOREFRONT_LOGO_HEADER_CLASSES } from "@/components/themes/core/storefrontLogo";
+import { listSocialLinks } from "@/lib/social/links";
 import { cn } from "@/lib/utils";
 
 const IMG = "/themes/it-girl";
@@ -64,8 +65,9 @@ export default function ItGirlHeader() {
   const announceFg = announcementSection?.textColor;
   const announceLink = announcementSection?.linkUrl || announcementSection?.link || "";
   const showAnnounceSocials = announcementSection?.showSocialLinks !== false;
-  const instagramUrl = (store?.social_links as any)?.instagram || (isPreview ? "#" : "");
-  const tiktokUrl = (store?.social_links as any)?.tiktok || (isPreview ? "#" : "");
+  const socialEntries = listSocialLinks(store?.social_links);
+  const instagramUrl = socialEntries.find((s) => s.platform === "instagram")?.href || (isPreview ? "#" : "");
+  const tiktokUrl = socialEntries.find((s) => s.platform === "tiktok")?.href || (isPreview ? "#" : "");
 
   const navItems: any[] = isPreview ? DEMO_NAV_ITEMS : headerPages;
 

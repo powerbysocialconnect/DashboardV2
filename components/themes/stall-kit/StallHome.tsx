@@ -1,7 +1,7 @@
 "use client";
 
 import type { StallSaleMark } from "@/lib/stalls/saleDisplay";
-import React, { useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { StallItemData } from "@/lib/stalls/item";
 import { sanitizeHex } from "@/lib/stalls/social";
 import { DEMO_STALL_NOTE, useStall } from "./StallContext";
@@ -45,6 +45,70 @@ function balanceTitle(title: string): string {
     }
   }
   return best;
+}
+
+const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
+/**
+ * The banner title. Every theme sets its own fixed title size, so a long
+ * one-word name (e.g. "Lafamousboutique") cannot wrap and runs off the banner.
+ * After layout this shrinks the title until its longest line fits inside its
+ * text box and the banner, in every theme, at every width.
+ */
+function StallHeroTitle({ text, fitKey }: { text: string; fitKey: string }) {
+  const ref = useRef<HTMLElement>(null);
+  useIsoLayoutEffect(() => {
+    const el = ref.current;
+    const box = el?.parentElement;
+    const hero = el?.closest(".pc-stall-hero") as HTMLElement | null;
+    if (!el || !box || !hero) return;
+    const fit = () => {
+      el.style.fontSize = "";
+      el.style.overflowWrap = "";
+      el.style.maxWidth = "";
+      const boxStyle = getComputedStyle(box);
+      const heroStyle = getComputedStyle(hero);
+      const boxRect = box.getBoundingClientRect();
+      const heroRect = hero.getBoundingClientRect();
+      const elRect = el.getBoundingClientRect();
+      const boxRight = boxRect.right - parseFloat(boxStyle.paddingRight || "0");
+      const heroRight = heroRect.right - parseFloat(heroStyle.borderRightWidth || "0") - 12;
+      // An absolute box sized to its text grows with the word, so the banner edge also limits it.
+      const room = Math.min(boxRight > elRect.left ? boxRight : heroRight, heroRight) - elRect.left;
+      const need = Math.max(el.scrollWidth, elRect.width);
+      if (room > 0 && need > room) {
+        const size = parseFloat(getComputedStyle(el).fontSize);
+        const fitted = Math.floor((size * room * 0.98) / need);
+        el.style.fontSize = `${Math.max(13, fitted)}px`;
+        // Still too long at the smallest size: wrap onto a new line rather than cut it off.
+        if (fitted < 13) {
+          el.style.overflowWrap = "anywhere";
+          el.style.maxWidth = `${Math.floor(room)}px`;
+        }
+      }
+    };
+    fit();
+    // Only a new banner width needs a new fit; the height change our own fit causes does not.
+    let lastWidth = hero.getBoundingClientRect().width;
+    const observer =
+      typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver(() => {
+            const width = hero.getBoundingClientRect().width;
+            if (width === lastWidth) return;
+            lastWidth = width;
+            fit();
+          });
+    observer?.observe(hero);
+    let live = true;
+    document.fonts?.ready.then(() => live && fit());
+    return () => {
+      live = false;
+      observer?.disconnect();
+    };
+    // fitKey: a new font or title size from the editor (theme, look) fits again without a resize.
+  }, [text, fitKey]);
+  return <strong ref={ref}>{text}</strong>;
 }
 
 export interface StallHomeProps {
@@ -280,6 +344,7 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
     const heroCtaLabel = str(s.heroCtaLabel) || (isSample ? str(sample.heroCtaLabel) : "");
     const bio = pick(s.bio, sample.bio, stall?.bio);
     const longest = Math.max(1, ...heroTitle.split("\n").map((l) => l.length));
+    const heroFitKey = `${look.headingFont}|${JSON.stringify(look.vars)}`;
     const open = stall?.open !== false && s.isOpen !== false;
     const contact = stall?.trader ? stall.contact : null;
     const banner = str(s.bannerImage);
@@ -294,7 +359,7 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
           {heroTitle || subtitle || heroSubline || heroCtaLabel ? (
             <div className="pc-stall-hero-type">
               {lookbook && str(s.heroKicker) ? <span className="pc-stall-hero-kicker">{str(s.heroKicker)}</span> : null}
-              {heroTitle ? <strong>{heroTitle}</strong> : null}
+              {heroTitle ? <StallHeroTitle text={heroTitle} fitKey={heroFitKey} /> : null}
               {subtitle ? <small>{subtitle}</small> : null}
               {heroSubline ? <p className="pc-stall-hero-subline">{heroSubline}</p> : null}
               {heroCtaLabel ? (

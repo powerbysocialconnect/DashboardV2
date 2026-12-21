@@ -360,6 +360,10 @@
   font-weight: 600;
 }
 
+.pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-subtab {
+  border-radius: 3px;
+}
+
 .pc-stall-root[data-stall-theme="poppy-pink"] .pc-stall-tab.is-active {
   background: var(--pp-accent);
   color: var(--pp-accent-ink);

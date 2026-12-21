@@ -424,7 +424,19 @@
   background: var(--bp-paper);
   color: var(--bp-ink);
   border: 1.5px solid var(--bp-ink);
-  border-radius: 999px;
+  border-radius: 8px;
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-subtab {
+  border-width: 1.5px;
+  border-color: var(--bp-ink);
+  background: var(--bp-paper);
+  color: var(--bp-ink);
+}
+
+.pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-subtab.is-active {
+  background: var(--bp-ink);
+  color: var(--stall-hero);
 }
 
 .pc-stall-root[data-stall-theme="bubblegum-pop"] .pc-stall-tab.is-active {

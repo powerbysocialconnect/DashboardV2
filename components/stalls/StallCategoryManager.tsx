@@ -156,15 +156,18 @@ export function StallCategoryManager({ storeId, categories, onChanged }: StallCa
                       onSubmit={(e) => saveRename(e, node.id)}
                       style={{ display: "flex", alignItems: "center", gap: 6, flex: "1 1 180px" }}
                     >
-                      <input
-                        type="text"
-                        maxLength={MAX_STALL_CATEGORY_NAME}
-                        value={editingName}
-                        onChange={(e) => setEditingName(e.target.value)}
-                        autoComplete="off"
-                        autoFocus
-                        style={{ ...INPUT_STYLE, flex: 1, minWidth: 120 }}
-                      />
+                      <label className="pc-sd-field" style={{ flex: 1, minWidth: 120, margin: 0 }}>
+                        <span className="sr-only">Rename category</span>
+                        <input
+                          type="text"
+                          maxLength={MAX_STALL_CATEGORY_NAME}
+                          value={editingName}
+                          onChange={(e) => setEditingName(e.target.value)}
+                          autoComplete="off"
+                          autoFocus
+                          style={INPUT_STYLE}
+                        />
+                      </label>
                       <button type="submit" className="pc-sd-btn" aria-label="Save name" disabled={busy || !editingName.trim()}>
                         <Check size={14} strokeWidth={1.75} aria-hidden="true" />
                       </button>
@@ -273,15 +276,18 @@ export function StallCategoryManager({ storeId, categories, onChanged }: StallCa
                             onSubmit={(e) => saveRename(e, sub.id)}
                             style={{ display: "flex", alignItems: "center", gap: 6, flex: "1 1 160px" }}
                           >
-                            <input
-                              type="text"
-                              maxLength={MAX_STALL_CATEGORY_NAME}
-                              value={editingName}
-                              onChange={(e) => setEditingName(e.target.value)}
-                              autoComplete="off"
-                              autoFocus
-                              style={{ ...INPUT_STYLE, flex: 1, minWidth: 120 }}
-                            />
+                            <label className="pc-sd-field" style={{ flex: 1, minWidth: 120, margin: 0 }}>
+                              <span className="sr-only">Rename category</span>
+                              <input
+                                type="text"
+                                maxLength={MAX_STALL_CATEGORY_NAME}
+                                value={editingName}
+                                onChange={(e) => setEditingName(e.target.value)}
+                                autoComplete="off"
+                                autoFocus
+                                style={INPUT_STYLE}
+                              />
+                            </label>
                             <button type="submit" className="pc-sd-btn" aria-label="Save name" disabled={busy || !editingName.trim()}>
                               <Check size={14} strokeWidth={1.75} aria-hidden="true" />
                             </button>

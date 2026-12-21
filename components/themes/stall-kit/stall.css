@@ -992,6 +992,12 @@
   margin: 0;
 }
 
+/* Category tabs never go fully round, even in the pill button style. The other button
+   styles set their own corners with a higher-specificity rule above. */
+.pc-stall-tabs .pc-stall-tab {
+  border-radius: 8px;
+}
+
 .pc-stall-subtabs {
   display: flex;
   flex-wrap: wrap;
@@ -1011,7 +1017,7 @@
   color: var(--stall-ink);
   background: var(--stall-base);
   border: 1px solid var(--stall-line);
-  border-radius: 999px;
+  border-radius: 8px;
   outline: none;
 }
 

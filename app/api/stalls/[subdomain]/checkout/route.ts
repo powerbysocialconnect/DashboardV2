@@ -518,7 +518,8 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
   }
 
   // Derive the buyer order token from order.id + server secret so receipt/posted/refunded emails can
-  // build the private order link without storing a raw token in the DB, Stripe metadata, or logs.
+  // build the private order link without storing a raw token in the DB, Stripe metadata, or logs
+  // (success_url still carries it to land the buyer on their order page, as before).
   const buyerAccessToken = deriveOrderBuyerToken(order.id) ?? generateBuyerAccessToken();
   // Must-Fix 1: Store sha256 hash of buyer token in service-role-only stall_order_tokens.
   const tokenStored = await storeOrderBuyerToken(admin, order.id, buyerAccessToken);

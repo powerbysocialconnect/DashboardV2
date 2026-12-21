@@ -294,5 +294,5 @@ test("sendStallOrderShippedEmail and sendStallOrderRefundedEmail render tracking
   assert.ok(shipped.text.includes("Royal Mail"));
   assert.ok(shipped.idempotencyKey.startsWith(`stall-order-shipped/${samplePaidOrder.id}/`));
   assert.ok(refunded.text.includes("£66.42"));
-  assert.equal(refunded.idempotencyKey, `stall-order-refunded/${samplePaidOrder.id}/re_1`);
+  assert.equal(refunded.idempotencyKey, `stall-order-refunded/${samplePaidOrder.id}`);
 });

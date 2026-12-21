@@ -57,7 +57,10 @@ interface StallProductRow {
 }
 
 function appBaseUrl(): string {
-  return (process.env.NEXT_PUBLIC_APP_URL || "https://dashboard.pixeocommerce.com").replace(/\/+$/, "");
+  const configured = (process.env.NEXT_PUBLIC_APP_URL || "").trim().replace(/\/+$/, "");
+  if (configured) return configured;
+  const root = (process.env.NEXT_PUBLIC_ROOT_DOMAIN || "pixeocommerce.com").replace(/^https?:\/\//i, "").replace(/\/+$/, "");
+  return `https://dashboard.${root}`;
 }
 
 function fromHeader(brandName: string): string {
@@ -446,7 +449,7 @@ export async function sendStallOrderRefundedEmail(
       {
         to,
         brandName: brand.name,
-        idempotencyKey: `stall-order-refunded/${order.id}/${input.refundId || "full"}`,
+        idempotencyKey: `stall-order-refunded/${order.id}`,
       },
       deps
     );

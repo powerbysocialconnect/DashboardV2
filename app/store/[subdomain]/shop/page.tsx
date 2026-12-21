@@ -1,11 +1,31 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getStorefrontCatalog, getStorefrontRequest, storefrontNoIndex } from "@/lib/storefront/storefrontRequest";
+import { getStorefrontCatalog, getStorefrontRequest, getStorefrontShell, storefrontNoIndex } from "@/lib/storefront/storefrontRequest";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
 import { ThemeShell } from "@/components/themes/ThemeRenderer";
+import StorePageRoute, { generateMetadata as generateSlugMetadata } from "../[slug]/page";
 
-export const metadata = storefrontNoIndex;
+interface ShopPageProps {
+  params: Promise<{ subdomain: string }>;
+  searchParams: Promise<{ preview?: string }>;
+}
 
-export default async function ShopAllPage({ params }: { params: Promise<{ subdomain: string }> }) {
+export async function generateMetadata({ params, searchParams }: ShopPageProps): Promise<Metadata> {
+  const { subdomain } = await params;
+  const access = await getStorefrontRequest(subdomain);
+  if (!access?.client || access.state === "password_locked") return storefrontNoIndex;
+  const shell = await getStorefrontShell(subdomain);
+  const shellStall = (shell?.config.store as { stall?: Record<string, unknown> | null } | undefined)?.stall ?? null;
+  if (isSiteModeStore(access.store) || !shellStall) {
+    return generateSlugMetadata({
+      params: Promise.resolve({ subdomain, slug: "shop" }),
+      searchParams,
+    });
+  }
+  return storefrontNoIndex;
+}
+
+export default async function ShopAllPage({ params, searchParams }: ShopPageProps) {
   const { subdomain } = await params;
   const access = await getStorefrontRequest(subdomain);
   if (!access?.client) return null;
@@ -13,12 +33,23 @@ export default async function ShopAllPage({ params }: { params: Promise<{ subdom
     return <p className="p-8 text-center">This store is password protected.</p>;
   }
   if (isSiteModeStore(access.store)) {
-    notFound();
+    return StorePageRoute({
+      params: Promise.resolve({ subdomain, slug: "shop" }),
+      searchParams,
+    });
   }
   const storefront = await getStorefrontCatalog(subdomain);
   if (!storefront) notFound();
 
   const { config, products, categories, headerPages, footerPages } = storefront;
+  const storeStall = (config.store as { stall?: Record<string, unknown> | null } | undefined)?.stall ?? null;
+  if (!storeStall) {
+    return StorePageRoute({
+      params: Promise.resolve({ subdomain, slug: "shop" }),
+      searchParams,
+    });
+  }
+
   const themeCode = config.themeConfig?.theme_code || "core";
 
   return (

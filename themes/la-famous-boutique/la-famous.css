@@ -1380,6 +1380,14 @@
   color: var(--lfb-ink);
 }
 
+@media (hover: hover) {
+  .lfb-root .lfb-offer-btn:hover {
+    background: var(--lfb-ink);
+    border-color: var(--lfb-ink);
+    color: #ffffff;
+  }
+}
+
 .lfb-root .lfb-offer-btn:focus-visible {
   outline: 0;
   box-shadow: none;
@@ -2834,13 +2842,15 @@
   .lfb-pd {
     display: flex;
     align-items: flex-start;
+    justify-content: center;
     max-width: var(--lfb-max);
     margin: 0 auto;
     padding: 0 76px;
   }
 
+  /* Main photo capped smaller (founder, 21 Dec 2026): thumbs + 460px stage, buy box beside it. */
   .lfb-gal {
-    flex: 755 1 0;
+    flex: 0 1 auto;
     display: flex;
     min-width: 0;
   }
@@ -2872,7 +2882,8 @@
   }
 
   .lfb-stage {
-    flex: 1;
+    flex: 0 1 460px;
+    width: 460px;
     min-width: 0;
   }
 

@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import type { StallItemData } from "@/lib/stalls/item";
+import { stallCardPostageMajor } from "@/lib/stalls/shipping";
 import {
   assignSampleSubcategories,
   buildStallThemeCategoryTree,
@@ -59,7 +60,7 @@ export interface FoilHomeProps {
 const BODY = ["profile", "pinned_item", "media_embed", "catalog", "reviews", "promo_banner", "section_photos", "promo_banner_2", "share_stall"];
 
 export function FoilHome({ preset, items, sections, sec, pick, header, link, itemHref, sampleHref, initialCategory }: FoilHomeProps) {
-  const { stall, name, location, avatar, isPreview, isSample, isLiveEmpty = false, isDemo, reportLabel, sectionStyle, categories: ctxCategories } = useStall();
+  const { stall, name, location, avatar, isPreview, isSample, isLiveEmpty = false, isDemo, reportLabel, sectionStyle, categories: ctxCategories, postage } = useStall();
   const { sample } = preset;
   const [category, setCategory] = useState(initialCategory);
   const [expandedMainId, setExpandedMainId] = useState<string | null>(null);
@@ -106,7 +107,7 @@ export function FoilHome({ preset, items, sections, sec, pick, header, link, ite
     categoryId: i.categoryId ?? null,
     meta: meta(i),
     price: i.pricePounds,
-    postage: i.postagePounds,
+    postage: stallCardPostageMajor(i, postage ?? stall?.shipping),
     was: i.wasPounds,
     digital: i.digital,
     image: i.photos[0] ?? "",

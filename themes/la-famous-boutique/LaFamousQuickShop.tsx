@@ -107,9 +107,9 @@ export function LaFamousQuickShop({
   const [error, setError] = useState("");
 
   useEffect(() => {
-    setSize("");
+    setSize(item?.sizes.length === 1 ? item.sizes[0] : "");
     setError("");
-  }, [item?.id]);
+  }, [item?.id, item?.sizes]);
 
   useEffect(() => {
     if (!item) return;

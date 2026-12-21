@@ -304,6 +304,30 @@ export function computeCartPostageMinor(
   return Math.max(0, Math.round(service.priceMinor));
 }
 
+/**
+ * Cheapest postage in major units (e.g. pounds) for an item card, "more items" row, or pinned item.
+ * When the stall has saved postage services, returns the cheapest effective cost using
+ * computeCartPostageMinor (so the free-over rule applies to Standard services).
+ * Falls back to the item's own postage_price only when no services are saved.
+ * Digital items always return 0.
+ */
+export function stallCardPostageMajor(
+  item: { pricePounds: number; postagePounds: number; digital?: boolean },
+  postage?: { services?: SellerShippingService[]; freeOverMinor?: number | null } | null
+): number {
+  if (item.digital) return 0;
+  const services = postage?.services ?? [];
+  if (services.length === 0) return Math.max(0, Number(item.postagePounds) || 0);
+  const itemMinor = Math.max(0, Math.round((Number(item.pricePounds) || 0) * 100));
+  const freeOverMinor = postage?.freeOverMinor ?? null;
+  let minMinor = Infinity;
+  for (const svc of services) {
+    const cost = computeCartPostageMinor(svc, itemMinor, freeOverMinor);
+    if (cost < minMinor) minMinor = cost;
+  }
+  return Number.isFinite(minMinor) ? minMinor / 100 : Math.max(0, Number(item.postagePounds) || 0);
+}
+
 export function readStallShippingConfig(
   raw: unknown,
   fallbackCountry = "GB"

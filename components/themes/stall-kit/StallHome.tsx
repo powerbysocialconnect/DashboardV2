@@ -3,6 +3,7 @@
 import type { StallSaleMark } from "@/lib/stalls/saleDisplay";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { StallItemData } from "@/lib/stalls/item";
+import { stallCardPostageMajor } from "@/lib/stalls/shipping";
 import {
   assignSampleSubcategories,
   buildStallThemeCategoryTree,
@@ -154,7 +155,7 @@ interface CardItem {
 }
 
 export function StallHome({ preset, items, sec, order, pick, link, itemHref, sampleHref }: StallHomeProps) {
-  const { look, stall, name, location, isPreview, isSample, isLiveEmpty = false, isDemo, reportLabel, sectionStyle, lookbook, headerNav, sidebarCategories, categories: ctxCategories, homeHref } = useStall();
+  const { look, stall, name, location, isPreview, isSample, isLiveEmpty = false, isDemo, reportLabel, sectionStyle, lookbook, headerNav, sidebarCategories, categories: ctxCategories, homeHref, postage } = useStall();
   const shopHref = isPreview
     ? `${homeHref}${homeHref.includes("?") ? "&" : "?"}pf=shop`
     : `${homeHref.replace(/\/$/, "")}/shop`;
@@ -248,7 +249,7 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
     category: item.category,
     categoryId: item.categoryId ?? null,
     price: item.pricePounds,
-    postage: item.postagePounds,
+    postage: stallCardPostageMajor(item, postage ?? stall?.shipping),
     digital: item.digital,
     was: item.wasPounds,
     ...(item.sale ? { sale: item.sale } : {}),
@@ -595,7 +596,7 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
             {isLiveEmpty ? null : (
               <StallPrice
                 price={first ? first.pricePounds : Number(s.price ?? sample.pinnedPrice) || 0}
-                postage={first ? first.postagePounds : sample.pinnedPostage}
+                postage={first ? stallCardPostageMajor(first, postage ?? stall?.shipping) : sample.pinnedPostage}
                 was={first?.wasPounds}
                 digital={first?.digital}
                 sale={first?.sale}

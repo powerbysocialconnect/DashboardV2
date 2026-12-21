@@ -82,7 +82,7 @@ export function FoilItemPage({
   // "One size" is not a choice.
   const sizes = item.sizes.filter((v) => !(item.sizes.length === 1 && /^one[ -]?size$/i.test(v.trim())));
   const colours = item.colours;
-  const [size, setSize] = useState(sizes[0] ?? "");
+  const [size, setSize] = useState(sizes.length === 1 ? sizes[0] : "");
   const [colour, setColour] = useState(colours[0] ?? "");
   const [contact, setContact] = useState<ContactMode | null>(null);
   const [reporting, setReporting] = useState(false);
@@ -114,6 +114,8 @@ export function FoilItemPage({
       cart.setOpen(true);
       return;
     }
+    if (sizes.length > 1 && !size) return setNotice("Pick a size first.");
+    setNotice("");
     cart.add({
       id: chosen.length ? `${item.id}|${chosen.join("|")}` : item.id,
       name: item.title,
@@ -195,15 +197,24 @@ export function FoilItemPage({
                     choices.map((c) => (
                       <div key={c.label} className="fp-chips" role="group" aria-label={c.label}>
                         {c.values.map((v) => (
-                          <button key={v} type="button" className="fp-pill" aria-pressed={v === c.value} onClick={() => c.pick(v)}>
+                          <button
+                            key={v}
+                            type="button"
+                            className="fp-pill"
+                            aria-pressed={v === c.value}
+                            onClick={() => {
+                              setNotice("");
+                              c.pick(v);
+                            }}
+                          >
                             {v}
                           </button>
                         ))}
                       </div>
                     ))
                   )}
-                  {item.description ? <p>{item.description}</p> : null}
                 </div>
+                {item.description ? <p className="fp-details-desc">{item.description}</p> : null}
                 {item.facts.length ? (
                   <dl className="fp-facts">
                     {item.facts.map((f) => (

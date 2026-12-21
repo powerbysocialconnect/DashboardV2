@@ -71,7 +71,7 @@ export function NoirEditorialItemPage({
   const showSizePicker =
     sizes.length > 1 || (sizes.length === 1 && sizes[0].trim().toLowerCase() !== "one size");
   const colours = item.colours.length > 0 ? item.colours : isSample ? ["Black"] : [];
-  const [selectedSize, setSelectedSize] = useState(sizes[0] ?? "");
+  const [selectedSize, setSelectedSize] = useState(sizes.length === 1 ? sizes[0] : "");
   const [selectedColour, setSelectedColour] = useState(colours[0] ?? "");
   const isSold = hasVariants ? choice.view.sold : !isSample && item.stock <= 0;
   const effectivePricePounds = hasVariants ? choice.view.pricePounds : item.pricePounds;
@@ -149,6 +149,11 @@ export function NoirEditorialItemPage({
       cart.setOpen(true);
       return;
     }
+    if (showSizePicker && sizes.length > 1 && !selectedSize) {
+      setShareNote("Pick a size first.");
+      return;
+    }
+    setShareNote("");
     cart.add({
       id: item.id,
       name: item.title,
@@ -321,7 +326,10 @@ export function NoirEditorialItemPage({
                           type="button"
                           className={`ne-size-btn${s === selectedSize ? " is-active" : ""}`}
                           aria-pressed={s === selectedSize}
-                          onClick={() => setSelectedSize(s)}
+                          onClick={() => {
+                            setShareNote("");
+                            setSelectedSize(s);
+                          }}
                         >
                           {s}
                         </button>

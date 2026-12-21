@@ -395,6 +395,7 @@
 .pc-stall-root.fp-root .fp-details h2 { font-family: var(--stall-body); font-size: 15px; font-weight: 800; }
 .fp-root .fp-details-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; color: var(--stall-mute); font-size: 14px; }
 .fp-root .fp-details-row p { flex: 1 1 200px; white-space: pre-line; }
+.fp-root .fp-details-desc { color: var(--stall-mute); font-size: 14px; white-space: pre-line; }
 .fp-root .fp-details-row .fp-chips .fp-pill { min-width: 75px; }
 .fp-root .fp-facts { display: grid; gap: 4px; font-size: 14px; }
 .fp-root .fp-facts div { display: flex; gap: 8px; }

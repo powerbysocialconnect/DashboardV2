@@ -84,7 +84,7 @@ export function LaFamousItemPage({
   const sizes = resolveLfbItemSizes(item, isSample);
   const sizeHeading = item.sizeLabel?.trim() || "Size";
   const [selectedSize, setSelectedSize] = useState(
-    sizes.length === 1 ? sizes[0] : sizes.includes("S") ? "S" : sizes[0] ?? ""
+    sizes.length === 1 ? sizes[0] : ""
   );
   const [selectedColour, setSelectedColour] = useState(colours[0]?.name ?? "");
   const [wished, setWished] = useState(false);

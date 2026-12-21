@@ -1312,7 +1312,7 @@
 .lfb-added-toast {
   position: fixed;
   right: 16px;
-  bottom: 16px;
+  bottom: calc(80px + env(safe-area-inset-bottom));
   z-index: 90;
   display: flex;
   align-items: center;
@@ -1323,6 +1323,12 @@
   border-radius: 0;
   font: 600 12px/16px var(--lfb-sans);
   letter-spacing: 0.4px;
+}
+
+@media (min-width: 1024px) {
+  .lfb-added-toast {
+    bottom: 16px;
+  }
 }
 
 .lfb-added-view {

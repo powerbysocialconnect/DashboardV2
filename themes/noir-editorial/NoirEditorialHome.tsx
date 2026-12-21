@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import type { StallItemData } from "@/lib/stalls/item";
+import { stallCardPostageMajor } from "@/lib/stalls/shipping";
 import {
   assignSampleSubcategories,
   buildStallThemeCategoryTree,
@@ -95,7 +96,7 @@ export function NoirEditorialHome({
   itemHref,
   sampleHref,
 }: NoirEditorialHomeProps) {
-  const { stall, name, location, avatar, isPreview, isSample, isLiveEmpty = false, isDemo, hideBranding, reportLabel, sectionStyle, categories: ctxCategories } = useStall();
+  const { stall, name, location, avatar, isPreview, isSample, isLiveEmpty = false, isDemo, hideBranding, reportLabel, sectionStyle, categories: ctxCategories, postage } = useStall();
   const { sample } = preset;
 
   const [activeCategory, setActiveCategory] = useState("All");
@@ -217,7 +218,7 @@ export function NoirEditorialHome({
         category: item.category,
         categoryId: item.categoryId ?? null,
         price: item.pricePounds,
-        postage: item.postagePounds,
+        postage: stallCardPostageMajor(item, postage ?? stall?.shipping),
         image: item.photos[0] ?? "",
         sold: item.stock <= 0,
         href: itemHref(item),
@@ -267,7 +268,7 @@ export function NoirEditorialHome({
           title: realPinned.title,
           meta: [realPinned.size, realPinned.condition].filter(Boolean).join(" · "),
           price: realPinned.pricePounds,
-          postage: realPinned.postagePounds,
+          postage: stallCardPostageMajor(realPinned, postage ?? stall?.shipping),
           image: realPinned.photos[0] ?? "",
           href: itemHref(realPinned),
         }

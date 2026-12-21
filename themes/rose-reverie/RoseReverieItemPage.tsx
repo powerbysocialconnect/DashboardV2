@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import type { StallItemData } from "@/lib/stalls/item";
 import { normalizeStallCurrency } from "@/lib/stalls/currencies";
+import { computeCartPostageMinor } from "@/lib/stalls/shipping";
 import {
   calculateStallOrderTotals,
   formatStallMoney,
@@ -83,7 +84,7 @@ export function RoseReverieItemPage({
   const onlyOneSize = rawSizes.length === 1 && rawSizes[0].trim().toLowerCase() === "one size";
   const sizes = onlyOneSize ? [] : rawSizes;
   const colours = item.colours.length > 0 ? item.colours : isSample ? ["Rose pink"] : [];
-  const [selectedSize, setSelectedSize] = useState(sizes[0] ?? "");
+  const [selectedSize, setSelectedSize] = useState(sizes.length === 1 ? sizes[0] : "");
   const [selectedColour, setSelectedColour] = useState(colours[0] ?? "");
   const isSold = hasVariants ? choice.view.sold : !isSample && item.stock <= 0;
   const effectivePricePounds = hasVariants ? choice.view.pricePounds : item.pricePounds;
@@ -97,7 +98,7 @@ export function RoseReverieItemPage({
               id: "std-48",
               carrierName: "Royal Mail",
               serviceName: "Standard",
-              speed: "Standard",
+              speed: "Standard" as const,
               tracked: true,
               priceMinor: 449,
               days: "2–3 working days",
@@ -106,7 +107,7 @@ export function RoseReverieItemPage({
               id: "exp-24",
               carrierName: "DPD",
               serviceName: "Express",
-              speed: "Express",
+              speed: "Express" as const,
               tracked: true,
               priceMinor: 795,
               days: "Next working day",
@@ -117,7 +118,7 @@ export function RoseReverieItemPage({
               id: "default-postage",
               carrierName: "",
               serviceName: item.postageService || "Standard",
-              speed: "Standard",
+              speed: "Standard" as const,
               tracked: true,
               priceMinor: poundsToPence(item.postagePounds),
               days: "",
@@ -148,7 +149,11 @@ export function RoseReverieItemPage({
   );
 
   const postageLabel = activeService.serviceName.toLowerCase();
-  const minPostageMinor = Math.min(...serviceOptions.map((s) => s.priceMinor));
+  const minPostageMinor = Math.min(
+    ...serviceOptions.map((s) =>
+      computeCartPostageMinor(s, poundsToPence(effectivePricePounds), postage?.freeOverMinor ?? null)
+    )
+  );
   const categoryLabel =
     item.category.toLowerCase() === "dresses"
       ? "Dresses & sets"
@@ -166,6 +171,11 @@ export function RoseReverieItemPage({
       cart.setOpen(true);
       return;
     }
+    if (sizes.length > 1 && !selectedSize) {
+      setDemoNote("Pick a size first.");
+      return;
+    }
+    setDemoNote("");
     cart.add({
       id: item.id,
       name: item.title,
@@ -274,9 +284,13 @@ export function RoseReverieItemPage({
                     <div className="rr-select-wrap">
                       <select
                         value={selectedSize}
-                        onChange={(e) => setSelectedSize(e.target.value)}
+                        onChange={(e) => {
+                          setDemoNote("");
+                          setSelectedSize(e.target.value);
+                        }}
                         aria-label="Size"
                       >
+                        {sizes.length > 1 ? <option value="">Select size</option> : null}
                         {sizes.map((s) => (
                           <option key={s} value={s}>
                             {s}

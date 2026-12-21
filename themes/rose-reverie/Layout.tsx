@@ -8,6 +8,7 @@ import { getThemeByCode } from "@/lib/themes/registry";
 import { productPath } from "@/lib/products/handle";
 import { buildStallThemeCategoryTree, type StallCategoryRow } from "@/lib/stalls/categories";
 import { toStallItem, type StallItemData } from "@/lib/stalls/item";
+import { stallCardPostageMajor } from "@/lib/stalls/shipping";
 import { resolveStallLook, stallSectionBackground, STALL_MAIN_COLOUR_KEYS, type StallLook } from "@/lib/stalls/look";
 import type { PublicStallInfo } from "@/lib/stalls/publicStall";
 import { StallCartDrawer, type StallCartItem } from "@/components/themes/stall-kit/StallCartDrawer";
@@ -260,7 +261,7 @@ function RoseReverieInner({ look, props }: { look: StallLook; props: ThemeLayout
             image: i.photos[0] ?? "",
             href: itemHref(i),
             price: i.pricePounds,
-            postage: i.postagePounds,
+            postage: stallCardPostageMajor(i, context.postage ?? stall?.shipping),
           }));
     page = (
       <RoseReverieItemPage
@@ -283,7 +284,7 @@ function RoseReverieInner({ look, props }: { look: StallLook; props: ThemeLayout
         image: i.photos[0] ?? "",
         href: itemHref(i),
         price: i.pricePounds,
-        postage: i.postagePounds,
+        postage: stallCardPostageMajor(i, context.postage ?? stall?.shipping),
       }));
     page = (
       <RoseReverieItemPage

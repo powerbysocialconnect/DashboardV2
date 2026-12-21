@@ -8,6 +8,7 @@ import { getThemeByCode } from "@/lib/themes/registry";
 import { productPath } from "@/lib/products/handle";
 import { buildStallThemeCategoryTree, type StallCategoryRow } from "@/lib/stalls/categories";
 import { toStallItem, type StallItemData } from "@/lib/stalls/item";
+import { stallCardPostageMajor } from "@/lib/stalls/shipping";
 import { resolveStallLook, stallSectionBackground, STALL_MAIN_COLOUR_KEYS, type StallLook } from "@/lib/stalls/look";
 import type { PublicStallInfo } from "@/lib/stalls/publicStall";
 import type { StallCartItem } from "@/components/themes/stall-kit/StallCartDrawer";
@@ -289,7 +290,7 @@ function FoilPopInner({ look, props }: { look: StallLook; props: ThemeLayoutProp
           image: i.photos[0] ?? "",
           href: itemHref(i),
           price: i.pricePounds,
-          postage: i.postagePounds,
+          postage: stallCardPostageMajor(i, context.postage ?? stall?.shipping),
           was: i.wasPounds,
           digital: i.digital,
           sold: i.stock <= 0,

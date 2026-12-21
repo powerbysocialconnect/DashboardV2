@@ -522,7 +522,8 @@ export function NoirEditorialHome({
       {/* ─── Ticker Strip (editable, pauseable, reduced-motion safe) ──────── */}
       {(() => {
         if (!tickerEnabled || !tickerText) return null;
-        const tickerCopies = Math.min(32, Math.max(12, Math.ceil(180 / Math.max(4, tickerText.length))));
+        const estItemPx = Math.max(1, tickerText.length) * 8 + 48;
+        const tickerCopies = Math.min(48, Math.max(8, Math.ceil(2600 / estItemPx)));
         const tickerLabel = tickerText.toUpperCase();
         switch ("stall_ticker_strip") {
           case "stall_ticker_strip":

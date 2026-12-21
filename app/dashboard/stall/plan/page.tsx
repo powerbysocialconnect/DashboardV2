@@ -55,13 +55,20 @@ function Plans() {
   const [busy, setBusy] = useState<string | null>(null);
   const [appliedTheme, setAppliedTheme] = useState<string | null>(null);
   const [confirmUpgrade, setConfirmUpgrade] = useState(false);
+  const [pollExhausted, setPollExhausted] = useState(false);
+  const [pollRound, setPollRound] = useState(0);
+  const [isMobile, setIsMobile] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(
-    subscribed
-      ? { ok: true, text: "Thank you. Your new plan switches on in a moment." }
-      : cancelled
-        ? { ok: false, text: "Checkout was cancelled. You were not charged." }
-        : null
+    cancelled ? { ok: false, text: "Checkout was cancelled. You were not charged." } : null
   );
+
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 767px)");
+    const sync = () => setIsMobile(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
 
   const load = useCallback(async () => {
     try {
@@ -134,17 +141,31 @@ function Plans() {
   // Poll gently while waiting for Stripe webhook to switch the plan on.
   useEffect(() => {
     if (!subscribed || subscribed === "basic" || subscribedReady) return;
+    setPollExhausted(false);
     let tries = 0;
     const timer = window.setInterval(() => {
       tries += 1;
       if (tries > 10) {
         window.clearInterval(timer);
+        setPollExhausted(true);
         return;
       }
       void load();
     }, 3000);
     return () => window.clearInterval(timer);
-  }, [subscribed, subscribedReady, load]);
+  }, [subscribed, subscribedReady, load, pollRound]);
+
+  function checkAgain() {
+    setPollExhausted(false);
+    setPollRound((round) => round + 1);
+    void load();
+  }
+
+  const baseOrder: readonly StallPlanTier[] = ["basic", "plus", "pro"];
+  const orderedPlans: readonly StallPlanTier[] =
+    isMobile && wanted && wanted !== "basic" && rank[tier] < rank[wanted]
+      ? [wanted, ...baseOrder.filter((planTier) => planTier !== wanted)]
+      : baseOrder;
 
   async function applyPendingTheme() {
     if (!pendingTheme) return;
@@ -177,6 +198,28 @@ function Plans() {
         back={{ href: "/dashboard/stall", label: "Overview" }}
       />
       <StallMessage message={message} />
+      {subscribed && (subscribed === "plus" || subscribed === "pro") && !subscribedReady ? (
+        <div className="pc-sd-lock-note is-top" role="status">
+          {pollExhausted ? (
+            <>
+              <span>
+                Payment received. {STALL_PLAN_LIMITS[subscribed].shortLabel} is still switching on, which can take a
+                minute.{" "}
+              </span>
+              <button
+                type="button"
+                className="pc-sd-btn"
+                disabled={busy !== null}
+                onClick={checkAgain}
+              >
+                Check again
+              </button>
+            </>
+          ) : (
+            <span>Thank you. Your new plan switches on in a moment.</span>
+          )}
+        </div>
+      ) : null}
       {!subscribed && !cancelled && wanted && wanted !== "basic" && rank[tier] < rank[wanted] ? (
         <div className="pc-sd-lock-note is-top" role="status">
           {pendingTheme
@@ -187,17 +230,22 @@ function Plans() {
           </Link>
         </div>
       ) : null}
-      {subscribedReady && pendingTheme && appliedTheme !== pendingTheme.code ? (
+      {subscribedReady && subscribed && (subscribed === "plus" || subscribed === "pro") && (!pendingTheme || appliedTheme !== pendingTheme.code) ? (
         <div className="pc-sd-lock-note is-top" role="status">
-          <span>Your {STALL_PLAN_LIMITS[subscribed!].shortLabel} plan is active. </span>
-          <button
-            type="button"
-            className="pc-sd-btn is-primary"
-            disabled={busy !== null}
-            onClick={() => void applyPendingTheme()}
-          >
-            {busy === "apply-theme" ? "Applying..." : `Use ${pendingTheme.name}`}
-          </button>
+          <span>Thank you. {STALL_PLAN_LIMITS[subscribed].shortLabel} is active.</span>
+          {pendingTheme && appliedTheme !== pendingTheme.code ? (
+            <>
+              {" "}
+              <button
+                type="button"
+                className="pc-sd-btn is-primary"
+                disabled={busy !== null}
+                onClick={() => void applyPendingTheme()}
+              >
+                {busy === "apply-theme" ? "Applying..." : `Use ${pendingTheme.name}`}
+              </button>
+            </>
+          ) : null}
         </div>
       ) : null}
       {gifted ? (
@@ -216,7 +264,7 @@ function Plans() {
       ) : null}
       {loadError ? <StallLoadState error={loadError} onRetry={() => void load()} /> : null}
       <div className="pc-sd-plans">
-        {(["basic", "plus", "pro"] as const).map((planTier) => {
+        {orderedPlans.map((planTier) => {
           const plan = STALL_PLAN_LIMITS[planTier];
           const isCurrent = planTier === tier;
           const paid = planTier === "plus" || planTier === "pro" ? billing?.plans[planTier] : null;

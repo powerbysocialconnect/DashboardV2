@@ -117,7 +117,7 @@ function StallSetup() {
       const nextPath = resolvePostSetupPath({
         wantedPlan: wanted,
         createdPlanName: json.store.current_plan_name,
-        theme: waitingTheme?.code ?? (resolvedThemeParam?.code ?? effectiveThemeCode),
+        theme: waitingTheme?.code ?? null,
         isAdmin: quota?.isAdmin === true,
       });
       const problem = await switchActiveSite(json.store.id, nextPath);

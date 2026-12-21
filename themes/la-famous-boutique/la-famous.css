@@ -1016,13 +1016,12 @@
 
 .lfb-ft-in {
   position: relative;
-  padding: 65px 18px 26px;
+  padding: 28px 18px 26px;
 }
 
-.lfb-ft-logo {
-  position: absolute;
-  left: 17.4px;
-  top: 14px;
+.lfb-root .lfb-ft-logo {
+  position: static;
+  display: block;
   width: 130px;
 }
 
@@ -2127,18 +2126,12 @@
   }
 
   .lfb-ft-in {
-    display: grid;
-    grid-template-columns: 290px 1fr;
     max-width: var(--lfb-max);
-    min-height: 220px;
     margin: 0 auto;
-    padding: 36px 52px 24px;
-    align-content: start;
+    padding: 40px 52px 28px;
   }
 
-  .lfb-ft-logo {
-    left: 52px;
-    top: 36px;
+  .lfb-root .lfb-ft-logo {
     width: 164px;
   }
 

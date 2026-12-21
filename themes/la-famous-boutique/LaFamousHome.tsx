@@ -269,7 +269,7 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref, car
         homeHref={homeHref}
         cartHref={cartHref}
         stallName={name}
-        messageLabel={str(hdrSec.messageLabel) || "Message us"}
+        messageLabel={str(hdrSec.messageLabel) || "Message"}
         onMessageSeller={() => (isDemo ? setDemoNotice(DEMO_STALL_NOTE) : setMessaging(true))}
       />
 

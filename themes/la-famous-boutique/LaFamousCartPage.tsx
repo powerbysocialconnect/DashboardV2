@@ -113,7 +113,7 @@ export function LaFamousCartPage({
         homeHref={homeHref}
         cartHref={cartHref}
         stallName={name}
-        messageLabel={str(hdrSec.messageLabel) || "Message us"}
+        messageLabel={str(hdrSec.messageLabel) || "Message"}
         onMessageSeller={onMessageSeller}
       />
 

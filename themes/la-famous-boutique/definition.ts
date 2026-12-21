@@ -368,7 +368,7 @@ if (headerSec) {
     { key: "promoLabel", label: "Menu promo link label", type: "text", defaultValue: "Shop Dresses", isSample: true },
     { key: "promoLink", label: "Menu promo link", type: "url", defaultValue: "/#lfb-arrivals" },
     { key: "promoAlt", label: "Menu promo image description", type: "text", defaultValue: "Champagne satin dress on a rose backdrop", isSample: true },
-    { key: "messageLabel", label: "Message button label", type: "text", defaultValue: "Message us" }
+    { key: "messageLabel", label: "Message button label", type: "text", defaultValue: "Message" }
   );
 }
 

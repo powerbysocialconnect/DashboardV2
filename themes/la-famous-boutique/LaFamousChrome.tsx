@@ -61,7 +61,7 @@ export function LaFamousHeader({
   cartHref,
   stallName,
   onMessageSeller,
-  messageLabel = "Message us",
+  messageLabel = "Message",
 }: LfbHeaderProps) {
   const { cart, isPreview, isSample, stall } = useStall();
   const [openMegaId, setOpenMegaId] = useState<string | null>(null);

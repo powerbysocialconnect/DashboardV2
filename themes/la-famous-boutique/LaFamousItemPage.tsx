@@ -128,7 +128,7 @@ export function LaFamousItemPage({
         homeHref={homeHref}
         cartHref={cartHref}
         stallName={name}
-        messageLabel={str(hdrSec.messageLabel) || "Message us"}
+        messageLabel={str(hdrSec.messageLabel) || "Message"}
         onMessageSeller={() => (isDemo ? setDemoNotice(DEMO_STALL_NOTE) : setContactMode("message"))}
       />
 

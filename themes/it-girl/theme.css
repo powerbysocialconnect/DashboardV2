@@ -1305,6 +1305,20 @@
   gap: 12px;
 }
 
+/* One photo: it fills the whole gallery width and shows in full, instead of sitting in half of a two-photo grid. */
+[data-pc-theme="it-girl"] .ig-pdp-gallery-track.is-single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+[data-pc-theme="it-girl"] .ig-pdp-gallery-track.is-single .ig-pdp-slide {
+  aspect-ratio: auto;
+}
+
+[data-pc-theme="it-girl"] .ig-pdp-gallery-track.is-single .ig-pdp-slide img {
+  height: auto;
+  object-fit: contain;
+}
+
 [data-pc-theme="it-girl"] .ig-pdp-slide {
   position: relative;
   aspect-ratio: 3 / 4;

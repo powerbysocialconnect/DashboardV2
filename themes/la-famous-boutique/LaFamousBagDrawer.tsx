@@ -196,7 +196,7 @@ export function LaFamousBagDrawer() {
                     </button>
                   </div>
                   {couponStatusMsg ? (
-                    <p className="lfb-code-msg" role={discount.error ? "alert" : "status"}>
+                    <p className={discount.error ? "lfb-code-msg" : "lfb-code-msg is-ok"} role={discount.error ? "alert" : "status"}>
                       {couponStatusMsg}
                     </p>
                   ) : null}

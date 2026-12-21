@@ -1636,6 +1636,10 @@
   color: var(--lfb-red);
 }
 
+.lfb-code-msg.is-ok {
+  color: var(--lfb-ink);
+}
+
 .lfb-tot {
   display: flex;
   align-items: baseline;

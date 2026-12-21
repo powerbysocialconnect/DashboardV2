@@ -84,6 +84,7 @@ function ItemsScreen() {
         title="Items"
         badge={`${stall.name} · ${limits.shortLabel}`}
         action={
+          stall.coOwner && data && !unlimited && data.itemCount >= limits.maxItems ? undefined : (
           <Link
             href={data && !unlimited && data.itemCount >= limits.maxItems ? "/dashboard/stall/plan" : "/dashboard/stall/items/new"}
             className="pc-sd-btn is-primary"
@@ -97,6 +98,7 @@ function ItemsScreen() {
               </>
             )}
           </Link>
+          )
         }
       />
       <StallMessage message={message} />

@@ -64,6 +64,7 @@ export function StallConfirm({
   title,
   body,
   confirmLabel,
+  danger = false,
   onConfirm,
   onClose,
 }: {
@@ -71,6 +72,8 @@ export function StallConfirm({
   title: string;
   body: string;
   confirmLabel: string;
+  /** Red confirm button for removing or leaving. */
+  danger?: boolean;
   onConfirm: () => void;
   onClose: () => void;
 }) {
@@ -83,7 +86,7 @@ export function StallConfirm({
         </button>
         <button
           type="button"
-          className="pc-sd-btn is-primary"
+          className={danger ? "pc-sd-btn is-primary is-danger-fill" : "pc-sd-btn is-primary"}
           onClick={() => {
             onClose();
             onConfirm();

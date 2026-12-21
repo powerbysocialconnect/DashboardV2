@@ -143,7 +143,7 @@ export async function sendStallInviteEmails(input: {
   ownerEmail: string | null;
   rawToken: string;
 }): Promise<void> {
-  const acceptUrl = `${appBaseUrl()}/dashboard/stall/accept-invite?token=${encodeURIComponent(input.rawToken)}`;
+  const acceptUrl = `${appBaseUrl()}/stalls/invite?token=${encodeURIComponent(input.rawToken)}`;
   const safeName = escapeHtml(input.stallName);
   const safeUrl = escapeHtml(acceptUrl);
 

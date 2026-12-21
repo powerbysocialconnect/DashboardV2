@@ -59,14 +59,18 @@ function SettingsForm({ stall, saved, countryLocked }: { stall: ActiveStall; sav
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: form.name,
-          ...(linkChanged ? { subdomain: form.subdomain } : {}),
+          ...(linkChanged && !stall.coOwner ? { subdomain: form.subdomain } : {}),
           stall_open: form.open,
           // An older, unsupported country is left as saved until the seller picks a supported one.
           ...(!countryLocked && parseStallCountry(form.country) ? { country: form.country } : {}),
           stall_location: form.location,
           stall_bio: form.bio,
-          seller_type: form.sellerType,
-          business_contact: form.sellerType === "trader" ? form.contact : null,
+          ...(stall.coOwner
+            ? {}
+            : {
+                seller_type: form.sellerType,
+                business_contact: form.sellerType === "trader" ? form.contact : null,
+              }),
         }),
       });
       const json = await res.json().catch(() => ({}));
@@ -99,13 +103,15 @@ function SettingsForm({ stall, saved, countryLocked }: { stall: ActiveStall; sav
               <span>Stall name</span>
               <input value={form.name} maxLength={80} onChange={(e) => set({ name: e.target.value })} required />
             </label>
-            <StallLinkField
-              label="Free stall link"
-              value={form.subdomain}
-              current={savedLink}
-              onChange={(subdomain) => set({ subdomain })}
-              onAvailable={onAvailable}
-            />
+            {stall.coOwner ? null : (
+              <StallLinkField
+                label="Free stall link"
+                value={form.subdomain}
+                current={savedLink}
+                onChange={(subdomain) => set({ subdomain })}
+                onAvailable={onAvailable}
+              />
+            )}
             <StallCountryField
               value={form.country}
               required={false}
@@ -143,12 +149,14 @@ function SettingsForm({ stall, saved, countryLocked }: { stall: ActiveStall; sav
         </section>
       </div>
       <div className="pc-sd-column">
-        <StallSellerTypeFields
-          sellerType={form.sellerType}
-          contact={form.contact}
-          onSellerType={(sellerType) => set({ sellerType })}
-          onContact={(contact) => set({ contact })}
-        />
+        {stall.coOwner ? null : (
+          <StallSellerTypeFields
+            sellerType={form.sellerType}
+            contact={form.contact}
+            onSellerType={(sellerType) => set({ sellerType })}
+            onContact={(contact) => set({ contact })}
+          />
+        )}
         <div className="pc-sd-savebar" data-save-bar>
           <StallMessage message={message} />
           <button

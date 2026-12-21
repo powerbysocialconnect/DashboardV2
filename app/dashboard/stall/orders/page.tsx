@@ -227,7 +227,7 @@ export default function StallOrdersPage() {
                     </button>
                   ) : null}
 
-                  {o.withdrawal_status === "approved" ? (
+                  {o.withdrawal_status === "approved" && !stall.coOwner ? (
                     <button
                       type="button"
                       className="pc-sd-btn is-primary"
@@ -239,7 +239,7 @@ export default function StallOrdersPage() {
                     </button>
                   ) : null}
 
-                  {o.payout_status === "held" ? (
+                  {o.payout_status === "held" && !stall.coOwner ? (
                     <button
                       type="button"
                       className="pc-sd-btn"

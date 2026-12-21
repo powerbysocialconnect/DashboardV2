@@ -22,3 +22,20 @@ export function stallDashboardRedirect(pathname: string, site: "stall" | "other"
   if (isStallPath(pathname) || pathname === "/dashboard/theme/editor") return null;
   return STALL_PAGE_FOR.find(([from]) => pathname === from || pathname.startsWith(`${from}/`))?.[1] ?? STALL_HOME;
 }
+
+/**
+ * Screens only the stall owner uses: billing, domains, payouts and the setup service.
+ * A co-owner never sees them in the menu, and an address typed by hand goes back to the overview.
+ */
+export const CO_OWNER_BLOCKED_PATHS = [
+  "/dashboard/stall/plan",
+  "/dashboard/stall/domain",
+  "/dashboard/stall/payouts",
+  "/dashboard/stall/discounts",
+  "/dashboard/stall/sales",
+  "/dashboard/stall/custom-request",
+  STALL_SETUP,
+] as const;
+
+export const isCoOwnerBlockedPath = (pathname: string) =>
+  CO_OWNER_BLOCKED_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));

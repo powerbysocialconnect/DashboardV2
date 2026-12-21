@@ -215,6 +215,8 @@ export default function StallThemePage() {
                       >
                         Use this theme
                       </button>
+                    ) : stall.coOwner ? (
+                      <span className="pc-sd-hint">Only the stall owner can unlock this theme.</span>
                     ) : theme.state === "pro_only" ? (
                       <Link href="/dashboard/stall/plan?plan=pro" className="pc-sd-btn is-primary">
                         <LockIcon />

@@ -133,9 +133,11 @@ export default function StallOverviewPage() {
                 </div>
               </dl>
               <StallItemMeter planName={stall.planName} count={items.data?.itemCount ?? 0} unlimited={stall.unlimitedItems === true} />
-              <Link href="/dashboard/stall/plan" className="pc-sd-btn is-text">
-                See plans
-              </Link>
+              {stall.coOwner ? null : (
+                <Link href="/dashboard/stall/plan" className="pc-sd-btn is-text">
+                  See plans
+                </Link>
+              )}
             </section>
             <section className="pc-sd-card">
               <h2>Sales</h2>
@@ -144,7 +146,7 @@ export default function StallOverviewPage() {
                 once it opens.
               </p>
             </section>
-            <StallSetupServiceCard />
+            {stall.coOwner ? null : <StallSetupServiceCard />}
           </div>
         </div>
       )}

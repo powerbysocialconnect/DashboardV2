@@ -133,6 +133,13 @@ export type ThemeEditorHelpKey =
   | "section.hype_row"
   | "section.collections_edit"
   | "section.irl_looks"
+  | "section.it_girl_hero"
+  | "section.it_girl_categories"
+  | "section.it_girl_new_arrivals"
+  | "section.it_girl_feature_banner"
+  | "section.it_girl_best_sellers"
+  | "section.it_girl_shop_the_look"
+  | "section.it_girl_story"
   | "panel.theme_settings";
 
 export interface ThemeEditorHelpContent {
@@ -617,6 +624,28 @@ export const THEME_EDITOR_HELP: Record<ThemeEditorHelpKey, ThemeEditorHelpConten
   "section.irl_looks": {
     title: "In real life looks",
     text: "Display four styled lookbook photos below your collections edit.",
+  },
+  "section.it_girl_hero": {
+    title: "Main collage banner",
+    text: "The centre photo, four tilted corner prints, headline and button at the top of your home page. Describe each photo for screen readers.",
+  },
+  "section.it_girl_categories": {
+    title: "Category Polaroids",
+    text: "Tilted photo tiles that link shoppers to your main categories. Give each tile a short caption and check where it links.",
+  },
+  "section.it_girl_new_arrivals": productRowHelp,
+  "section.it_girl_feature_banner": {
+    title: "Feature banner",
+    text: "A wide photo next to a short headline, line of text and button. Use it to spotlight a collection or occasion.",
+  },
+  "section.it_girl_best_sellers": productRowHelp,
+  "section.it_girl_shop_the_look": {
+    title: "Shop the look strip",
+    text: "A row of tilted photo tiles that link to outfits or pieces. Check that each tile points to the right page.",
+  },
+  "section.it_girl_story": {
+    title: "About your brand",
+    text: "A short introduction to your store with a photo and button. Keep it brief so shoppers see what makes you different.",
   },
   "panel.theme_settings": {
     title: "Theme settings",

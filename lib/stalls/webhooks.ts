@@ -223,13 +223,18 @@ export async function handleStallCheckoutCompleted(
       ? session.payment_intent
       : session.payment_intent?.id ?? null;
 
-  const { data: order } = await supabase
+  const { data: order, error: orderError } = await supabase
     .from("orders")
     .select(
       "id, store_id, status, payment_status, payout_status, problem_reason, products, buyer_country, buyer_state, offer_id, stall_discount_id"
     )
     .eq("id", orderId)
     .maybeSingle();
+
+  if (orderError) {
+    console.error(`[stall-webhook] Failed to load order ${orderId}:`, orderError.message);
+    throw new Error(`Failed to load stall order ${orderId}: ${orderError.message}`);
+  }
 
   if (!order) return true;
 
@@ -262,7 +267,7 @@ export async function handleStallCheckoutCompleted(
     typeof session.amount_total === "number" ? session.amount_total / 100 : undefined;
 
   // Must-Fix 6: Atomic conditional claim (.eq('payment_status', 'pending')) — continue only if a row comes back.
-  const { data: claimed } = await supabase
+  const { data: claimed, error: claimError } = await supabase
     .from("orders")
     .update({
       status: "paid",
@@ -298,6 +303,11 @@ export async function handleStallCheckoutCompleted(
     .or("payment_status.eq.pending,and(payment_status.eq.paid,payout_status.eq.pending)")
     .select("id")
     .maybeSingle();
+
+  if (claimError) {
+    console.error(`[stall-webhook] Failed to claim order ${orderId} as paid:`, claimError.message);
+    throw new Error(`Failed to claim stall order ${orderId} as paid: ${claimError.message}`);
+  }
 
   const offerId = session.metadata?.offer_id || (order.offer_id as string | null) || null;
 

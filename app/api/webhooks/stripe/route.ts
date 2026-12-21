@@ -52,10 +52,16 @@ function getStripe() {
 
 function getWebhookSecrets(): string[] {
   return [
+    process.env.STRIPE_PLATFORM_WEBHOOK_SECRET,
     process.env.STRIPE_WEBHOOK_SECRET,
     process.env.STRIPE_CONNECT_WEBHOOK_SECRET,
   ].filter((s): s is string => Boolean(s));
 }
+
+// Namespace DashboardV2 dedup rows so the legacy www.pixeocommerce.com app
+// (which writes bare event_id values with default status='processed' to the
+// shared stripe_webhook_events table) can never poison DashboardV2's dedup.
+const DEDUP_KEY_PREFIX = "dashboard:";
 
 /**
  * Single Stripe webhook for all stores.
@@ -121,11 +127,12 @@ export async function POST(request: NextRequest) {
 
   // Claim the event before processing it. Stale processing claims can be reclaimed
   // after a crashed invocation so Stripe retries are not lost.
+  const dedupKey = `${DEDUP_KEY_PREFIX}${event.id}`;
   const claimedAt = new Date().toISOString();
   const { error: dedupError } = await supabase
     .from("stripe_webhook_events")
     .insert({
-      event_id: event.id,
+      event_id: dedupKey,
       account_id: event.account ?? null,
       event_type: event.type,
       status: "processing",
@@ -144,7 +151,7 @@ export async function POST(request: NextRequest) {
     const { data: existingEvent, error: readEventError } = await supabase
       .from("stripe_webhook_events")
       .select("status")
-      .eq("event_id", event.id)
+      .eq("event_id", dedupKey)
       .maybeSingle();
 
     if (readEventError || !existingEvent) {
@@ -163,7 +170,7 @@ export async function POST(request: NextRequest) {
     const { data: reclaimedEvent, error: reclaimError } = await supabase
       .from("stripe_webhook_events")
       .update({ updated_at: claimedAt })
-      .eq("event_id", event.id)
+      .eq("event_id", dedupKey)
       .eq("status", "processing")
       .lt("updated_at", staleBefore)
       .select("event_id")
@@ -243,7 +250,7 @@ export async function POST(request: NextRequest) {
     const { error: cleanupError } = await supabase
       .from("stripe_webhook_events")
       .delete()
-      .eq("event_id", event.id)
+      .eq("event_id", dedupKey)
       .eq("status", "processing")
       .eq("updated_at", claimedAt);
 
@@ -263,7 +270,7 @@ export async function POST(request: NextRequest) {
   const { data: completedEvent, error: completionError } = await supabase
     .from("stripe_webhook_events")
     .update({ status: "processed", processed_at: processedAt, updated_at: processedAt })
-    .eq("event_id", event.id)
+    .eq("event_id", dedupKey)
     .eq("status", "processing")
     .eq("updated_at", claimedAt)
     .select("event_id")

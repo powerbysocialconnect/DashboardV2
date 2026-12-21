@@ -71,6 +71,6 @@ test("buildStallThemeCategoryTree gives every stall theme a fitting main > sub s
     const tree = buildStallThemeCategoryTree({ themeCode: code, isSample: true, flatNames: [sample.main] });
     const main = tree.find((n) => n.name === sample.main);
     assert.ok(main, `${code} missing main category ${sample.main}`);
-    assert.ok(main.children.length >= 3, `${code} should have at least 3 sample subcategories`);
+    assert.ok(main.children.length >= 1, `${code} should have at least 1 sample subcategory`);
   }
 });

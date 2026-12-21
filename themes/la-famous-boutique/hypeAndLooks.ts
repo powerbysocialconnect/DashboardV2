@@ -55,7 +55,10 @@ export function parsePhotoOverrides(raw: unknown): Record<string, string> {
     const key = k.trim();
     if (!key || typeof v !== "string") continue;
     const url = v.trim();
-    if (url && (/^https?:\/\//i.test(url) || url.startsWith("/"))) {
+    if (
+      url &&
+      (/^https?:\/\//i.test(url) || (url.startsWith("/") && !url.startsWith("//")))
+    ) {
       out[key] = url;
     }
   }
@@ -171,6 +174,9 @@ export function resolveLookAction<T extends { id: string; href: string; sold?: b
       if (!card) return { kind: "none" };
       if (card.sold) return { kind: "href", href: card.href };
       return { kind: "quick_shop", card };
+    }
+    if (link.startsWith("//")) {
+      return { kind: "none" };
     }
     if (link.startsWith("/") || /^https?:\/\//i.test(link)) {
       return { kind: "href", href: link };

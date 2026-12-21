@@ -208,16 +208,13 @@ function validateScalarField(
         errors.push({ path, message: `\"${field.label}\" must be an array of product ids` });
         return [];
       }
-      const validIds = Array.from(
-        new Set(
-          rawList
-            .filter((v) => typeof v === "string" && v.trim().length > 0)
-            .map((v) => String(v).trim())
-        )
-      );
-      if (Array.isArray(value) && validIds.length > value.length) {
+      const nonEmpty = rawList
+        .filter((v): v is string => typeof v === "string" && v.trim().length > 0)
+        .map((v) => v.trim());
+      if (Array.isArray(value) && nonEmpty.length !== value.length) {
         errors.push({ path, message: `\"${field.label}\" contains invalid product ids` });
       }
+      const validIds = Array.from(new Set(nonEmpty));
       return typeof field.max === "number" && field.max > 0
         ? validIds.slice(0, field.max)
         : validIds;
@@ -395,12 +392,25 @@ function validateSections(
             const cleanId = id.trim();
             if (!cleanId || typeof url !== "string") continue;
             const cleanUrl = url.trim();
-            if (cleanUrl && (cleanUrl.startsWith("/") || /^https?:\/\//i.test(cleanUrl))) {
+            if (
+              cleanUrl &&
+              ((cleanUrl.startsWith("/") && !cleanUrl.startsWith("//")) ||
+                /^https?:\/\//i.test(cleanUrl))
+            ) {
               cleanMap[cleanId] = cleanUrl;
             }
           }
         }
         sanitizedSection[key] = cleanMap;
+        continue;
+      }
+
+      // Silently drop retired La Famous keys so existing saved stalls never fail validation.
+      const RETIRED_SECTION_KEYS: Record<string, Set<string>> = {
+        announcement_bar: new Set(["linkLabel", "linkUrl"]),
+        irl_looks: new Set(["look1ProductId", "look2ProductId", "look3ProductId", "look4ProductId"]),
+      };
+      if (RETIRED_SECTION_KEYS[sectionId]?.has(key)) {
         continue;
       }
 

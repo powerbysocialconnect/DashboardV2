@@ -56,7 +56,7 @@ export default async function CollectionPage(props: CollectionPageProps) {
       .from("categories")
       .select("id, active")
       .eq("store_id", access.store.id)
-      .ilike("slug", slug)
+      .eq("slug", slug.toLowerCase())
       .maybeSingle();
     if (rawCat && rawCat.active !== false && rawCat.id) {
       redirect(`/shop?cat=${encodeURIComponent(rawCat.id)}`);

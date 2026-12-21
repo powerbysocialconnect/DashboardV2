@@ -66,7 +66,7 @@ async function loadBuyerOrder(req: NextRequest, orderId: string, token: string |
   const { data: order } = await admin
     .from("orders")
     .select(
-      "id, store_id, created_at, status, payment_status, fulfillment_status, total, subtotal, shipping_cost, tax_minor, currency, products, tracking_number, shipping_carrier, shipping_service_name, shipping_speed, shipping_tracked, fulfilled_at, delivered_at, buyer_protection_fee_minor, seller_payout_minor, buyer_country, payout_status, release_at, buyer_confirmed_at, problem_reported_at, problem_reason, digital_waiver_accepted_at, digital_download_count, withdrawal_requested_at, withdrawal_reason, withdrawal_status, seller_type_at_purchase"
+      "id, store_id, created_at, status, payment_status, fulfillment_status, total, subtotal, discount_amount, discount_minor, shipping_cost, tax_minor, currency, products, tracking_number, shipping_carrier, shipping_service_name, shipping_speed, shipping_tracked, fulfilled_at, delivered_at, buyer_protection_fee_minor, seller_payout_minor, buyer_country, payout_status, payout_released_at, release_at, buyer_confirmed_at, problem_reported_at, problem_reason, digital_waiver_accepted_at, digital_download_count, withdrawal_requested_at, withdrawal_reason, withdrawal_status, seller_type_at_purchase"
     )
     .eq("id", orderId)
     .eq("is_stall_order", true)
@@ -131,6 +131,12 @@ export async function GET(req: NextRequest, props: { params: Promise<{ orderId: 
         currency: order.currency || "GBP",
         total: order.total,
         subtotal: order.subtotal,
+        discountMinor:
+          order.discount_minor != null && Number(order.discount_minor) > 0
+            ? Math.round(Number(order.discount_minor))
+            : order.discount_amount != null && Number(order.discount_amount) > 0
+              ? Math.round(Number(order.discount_amount) * 100)
+              : 0,
         shippingCost: order.shipping_cost,
         taxMinor: order.tax_minor,
         buyerProtectionFeeMinor: order.buyer_protection_fee_minor,
@@ -143,6 +149,7 @@ export async function GET(req: NextRequest, props: { params: Promise<{ orderId: 
         fulfilledAt: order.fulfilled_at,
         deliveredAt: order.delivered_at,
         payoutStatus: order.payout_status,
+        payoutReleasedAt: order.payout_released_at ?? null,
         releaseAt: order.release_at,
         buyerConfirmedAt: order.buyer_confirmed_at,
         problemReportedAt: order.problem_reported_at,

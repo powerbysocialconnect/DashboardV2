@@ -568,7 +568,7 @@ export async function chatView(
     buyerName: thread.buyer_name,
     itemTitle: item?.title ?? thread.item_title,
     item,
-    offersOn: offersOpen(item),
+    offersOn: !stall.blocked && offersOpen(item),
     messages: (notes.data ?? []).map((n) => ({
       id: n.id,
       from: n.sender_role as ChatRole,

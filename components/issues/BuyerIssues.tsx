@@ -83,7 +83,7 @@ export function BuyerIssues({ orderId, token, kind, onChanged }: { orderId: stri
           <p className="pc-is-mute">
             {kind === "store"
               ? "If something is wrong with this order, tell us what happened and we'll review it."
-              : "If something is wrong with this order, tell the seller what happened. They can reply, refund you or ask for more information."}
+              : "If something is wrong with this order, tell the seller what happened. They can reply, refund you or ask for more information. While payment is still held, opening a request pauses it until the issue is resolved."}
           </p>
         ) : (
           <p className="pc-is-note">{closedCopy(kind)}</p>

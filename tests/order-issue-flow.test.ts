@@ -75,6 +75,8 @@ before(async () => {
     "20261220110000_stalls_chat_hardening.sql",
     "20261221110000_stall_co_owners.sql",
     "20261219180000_stalls_foundation.sql",
+    "20261221100000_stall_pro_perks.sql",
+    "20261221200000_order_payout_released_at.sql",
   ]);
   for (const id of [OWNER, CO_OWNER, BUYER, OTHER, STAFF]) {
     await db.sql("INSERT INTO auth.users (id, email) VALUES ($1, $2)", [id, `${id}@example.test`]);

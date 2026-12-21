@@ -26,6 +26,7 @@ interface BuyerOrderData {
     currency: StallCurrency;
     total: number;
     subtotal: number;
+    discountMinor?: number;
     shippingCost: number;
     taxMinor: number;
     buyerProtectionFeeMinor: number;
@@ -37,6 +38,7 @@ interface BuyerOrderData {
     shippingServiceName: string | null;
     shippingTracked: boolean;
     payoutStatus: string | null;
+    payoutReleasedAt?: string | null;
     releaseAt: string | null;
     buyerConfirmedAt: string | null;
     problemReportedAt: string | null;
@@ -62,6 +64,7 @@ function progress(order: BuyerOrderData["order"]) {
   const released = order.payoutStatus === "released";
   const refunded = order.paymentStatus === "refunded";
   const paused = order.payoutStatus === "frozen" || order.payoutStatus === "disputed";
+  const completedAt = order.buyerConfirmedAt || order.payoutReleasedAt || null;
   return [
     { label: "Paid", done: true, note: day(order.createdAt) },
     { label: "Posted", done: posted, note: posted ? (order.fulfilledAt ? day(order.fulfilledAt) : "Done") : refunded ? "Not posted" : "Being prepared" },
@@ -72,8 +75,8 @@ function progress(order: BuyerOrderData["order"]) {
       note: refunded
         ? "Money returned"
         : released
-          ? order.buyerConfirmedAt
-            ? day(order.buyerConfirmedAt)
+          ? completedAt
+            ? day(completedAt)
             : "Done"
           : paused
             ? "Paused"
@@ -479,6 +482,12 @@ export default function BuyerStallOrderPage({
                   <div>
                     <dt>Tax</dt>
                     <dd>{formatStallMoney(order.taxMinor, currency)}</dd>
+                  </div>
+                ) : null}
+                {(order.discountMinor ?? 0) > 0 ? (
+                  <div>
+                    <dt>Discount</dt>
+                    <dd>-{formatStallMoney(order.discountMinor!, currency)}</dd>
                   </div>
                 ) : null}
                 <div className="is-total">

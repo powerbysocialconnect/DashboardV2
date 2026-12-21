@@ -241,12 +241,14 @@ export async function releaseStallOrderPayout(
       transferId = transfer.id;
     }
 
+    const releasedAt = new Date().toISOString();
     await admin
       .from("orders")
       .update({
         payout_status: "released",
+        payout_released_at: releasedAt,
         stripe_transfer_id: transferId,
-        updated_at: new Date().toISOString(),
+        updated_at: releasedAt,
       })
       .eq("id", order.id)
       .eq("payout_status", "releasing");

@@ -27,7 +27,7 @@ test("buildDefaultThemeConfig({ live: true }) uses liveValue instead of sample d
   const lfbDemo = buildDefaultThemeConfig(laFamousTheme);
   assert.equal(lfbDemo.sections.header.tabLabel, "WOMEN");
 
-  // Live mode uses liveValue for every field that defines one, and "" for isDemo scalars without one.
+  // Live mode uses liveValue only where defined; isDemo fields without liveValue keep defaultValue.
   const lfbLive = buildDefaultThemeConfig(laFamousTheme, { live: true });
   assert.equal(lfbLive.sections.header.tabLabel, "");
   assert.equal(lfbLive.sections.announcement_bar.text, "");
@@ -57,8 +57,8 @@ test("buildDefaultThemeConfig({ live: true }) uses liveValue instead of sample d
         } else if (field.isDemo) {
           assert.equal(
             saved,
-            "",
-            `${theme.code}.${section.id}.${field.key} (isDemo without liveValue) should seed ""`
+            field.defaultValue ?? "",
+            `${theme.code}.${section.id}.${field.key} (isDemo without liveValue) should keep defaultValue`
           );
         }
       }

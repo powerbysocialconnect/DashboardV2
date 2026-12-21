@@ -8,6 +8,7 @@ const OWN_PAGE_VIEWS: Record<string, readonly (keyof PageViewData)[]> = {
   repvale: ["collection", "product", "journal", "post", "story", "contact"],
   pegandgable: ["collection", "product", "journal", "post", "story", "contact"],
   lucintric: ["collection", "product", "journal", "post", "story", "contact"],
+  "she-like": ["collection", "product"],
   stillblock: ["collection", "product"],
   kerbline: ["collection", "product", "journal", "post"],
 };

@@ -67,10 +67,10 @@ function RequestCard({ row, onSaved, onError }: { row: Row; onSaved: (r: Row) =>
               {new Date(row.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
             </p>
           </div>
-          <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-3">
+          <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)_minmax(0,1fr)]">
             <div className="min-w-0">
               <dt className="text-xs text-muted-foreground">Contact</dt>
-              <dd className="break-words font-medium">{row.contact_email}</dd>
+              <dd className="truncate font-medium" title={row.contact_email}>{row.contact_email}</dd>
             </div>
             <div className="min-w-0">
               <dt className="text-xs text-muted-foreground">Budget</dt>

@@ -52,6 +52,8 @@ export default function StallCustomRequestPage() {
   const [links, setLinks] = useState<string[]>([""]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  // Which reference link the error belongs to, so it can show under that field too.
+  const [linkError, setLinkError] = useState<{ index: number; text: string } | null>(null);
 
   const latest = data?.requests[0] ?? null;
   const earlier = data?.requests.slice(1) ?? [];
@@ -61,12 +63,21 @@ export default function StallCustomRequestPage() {
   const showForm = !latest || composing || latest.status === "closed";
 
   function setLink(i: number, value: string) {
+    setLinkError(null);
     setLinks((prev) => prev.map((v, idx) => (idx === i ? value : v)));
   }
 
   async function send() {
-    setBusy(true);
     setMessage(null);
+    const badLink = links.findIndex((l) => l.trim() !== "" && !/^https:\/\//i.test(l.trim()));
+    if (badLink >= 0) {
+      const text = "Reference links must start with https://.";
+      setLinkError({ index: badLink, text });
+      setMessage({ ok: false, text });
+      return;
+    }
+    setLinkError(null);
+    setBusy(true);
     try {
       const res = await fetch(`/api/dashboard/stores/${stall.id}/custom-stall-request`, {
         method: "POST",
@@ -81,6 +92,10 @@ export default function StallCustomRequestPage() {
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
+        if (/link/i.test(String(json.error || ""))) {
+          const first = links.findIndex((l) => l.trim() !== "");
+          setLinkError({ index: Math.max(first, 0), text: json.error });
+        }
         setMessage({
           ok: false,
           text:
@@ -112,6 +127,7 @@ export default function StallCustomRequestPage() {
         <StallLoadState error={error} onRetry={reload} />
       ) : (
         <div className="pc-sd-columns">
+          {latest || earlier.length > 0 ? (
           <div className="pc-sd-column">
             {latest ? (
               <section className="pc-sd-card">
@@ -164,10 +180,12 @@ export default function StallCustomRequestPage() {
               </section>
             ) : null}
           </div>
+          ) : null}
 
           <div className="pc-sd-column">
             {showForm ? (
               <form
+                noValidate
                 className="pc-sd-card"
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -215,6 +233,8 @@ export default function StallCustomRequestPage() {
                     {links.map((link, i) => (
                       <div key={i} className="pc-sd-cr-link">
                         <input
+                          className={linkError?.index === i ? "is-invalid" : undefined}
+                          aria-invalid={linkError?.index === i || undefined}
                           type="url"
                           value={link}
                           onChange={(e) => setLink(i, e.target.value)}
@@ -231,6 +251,11 @@ export default function StallCustomRequestPage() {
                           >
                             <DashIcon name="close" />
                           </button>
+                        ) : null}
+                        {linkError?.index === i ? (
+                          <p className="pc-sd-field-error" role="alert" style={{ gridColumn: "1 / -1" }}>
+                            {linkError.text}
+                          </p>
                         ) : null}
                       </div>
                     ))}

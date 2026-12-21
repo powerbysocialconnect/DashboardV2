@@ -366,17 +366,24 @@
   cursor: not-allowed;
 }
 
-.pc-sd-wrap :is(a, button, input, select, textarea):focus-visible,
+.pc-sd-wrap :is(a, button):focus-visible,
 .pc-sd-wrap label:has(input:is([type="checkbox"], [type="radio"]):focus-visible) {
   outline: 2px solid #3558c8;
   outline-offset: 2px;
+}
+
+/* Typing fields never get an outline or ring: only the border darkens (house rule). */
+.pc-sd-wrap :is(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]), select, textarea):focus-visible {
+  outline: none;
+  box-shadow: none;
 }
 
 /* Typing fields: the box itself shows focus (border + soft ring), never an outline around the label. */
 .pc-sd-wrap .pc-sd-field :is(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]), select, textarea):focus,
 .pc-sd-wrap .pc-sd-link-input:focus-within {
   outline: 2px solid transparent;
-  border-color: #3558c8;
+  box-shadow: none;
+  border-color: var(--sd-ink);
 }
 
 .pc-sd-wrap .pc-sd-field .pc-sd-link-input input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):focus {
@@ -1845,4 +1852,16 @@
   .pc-sd-cr-facts {
     grid-template-columns: 1fr;
   }
+}
+
+/* Field-level error: red border and a short line under the field. */
+.pc-sd-wrap .pc-sd-field .is-invalid,
+.pc-sd-wrap .pc-sd-field .is-invalid:focus {
+  border-color: #a3221b !important;
+}
+.pc-sd-field-error {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: #a3221b;
 }

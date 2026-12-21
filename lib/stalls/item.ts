@@ -1,6 +1,8 @@
 /** Turns a products row into what the stall page, the item page and the cart show. */
 import { htmlToPlainText } from "@/lib/products/sanitizeProductHtml";
 import { applyStallSaleToPrice, type PublicStallSale, type StallSaleMark } from "./saleDisplay";
+import { readStallItemFacts, stallSizeLabel } from "./itemPresets";
+import { toStallVariants, viewStallSelection, type StallItemVariant, type StallVariantOption } from "./variants";
 
 export interface StallItemData {
   id: string;
@@ -22,7 +24,15 @@ export interface StallItemData {
   pinned: boolean;
   sizes: string[];
   colours: string[];
+  /** Colour / Size / Storage, in order. Empty when the item has no variants. */
+  options?: StallVariantOption[];
+  /** Each combination with its own price, stock and photo. Use useStallVariant() to pick one. */
+  variants?: StallItemVariant[];
+  /** Variants have different prices: show "From" before pricePounds. */
+  priceFrom?: boolean;
   size: string;
+  /** "Storage" or "Shoe size" when the seller chose that preset. */
+  sizeLabel?: string;
   condition: string;
   facts: Array<{ label: string; value: string }>;
   description: string;
@@ -63,8 +73,31 @@ export function toStallItem(
       sale = applied.mark;
     }
   }
+  const variantData = toStallVariants(row, saleContext);
+  const hasVariants = variantData.variants.length > 0;
+  let priceFrom = false;
+  if (hasVariants) {
+    // Cards show the cheapest variant a buyer can still get.
+    const view = viewStallSelection(variantData, {});
+    price = view.pricePounds;
+    was = view.wasPounds ?? 0;
+    sale = view.sale;
+    priceFrom = view.from;
+  }
+  const size = text(p.size_label);
+  const sizeLabel = stallSizeLabel(p.item_preset);
+  const digital = p.item_type === "digital";
+  const ownFacts = digital ? [] : readStallItemFacts(p.item_facts);
+  const facts =
+    ownFacts.length > 0 || (size && sizeLabel !== "Size")
+      ? [
+          ...ownFacts,
+          ...(size ? [{ label: sizeLabel, value: size }] : []),
+          ...(text(p.condition) ? [{ label: "Condition", value: text(p.condition) }] : []),
+        ]
+      : [];
   const photos = list(p.image_urls);
-  const stock = Number(p.stock ?? 1);
+  const stock = hasVariants ? variantData.variants.reduce((sum, v) => sum + v.stock, 0) : Number(p.stock ?? 1);
   return {
     id: text(p.id),
     handle: text(p.handle) || text(p.id),
@@ -81,11 +114,15 @@ export function toStallItem(
     acceptOffers: p.accept_offers === true,
     digital: p.item_type === "digital",
     pinned: p.pinned === true,
-    sizes: list(p.sizes),
-    colours: list(p.colors),
-    size: text(p.size_label),
+    // The old lists had no stock of their own; variants replace them.
+    sizes: hasVariants ? [] : list(p.sizes),
+    colours: hasVariants ? [] : list(p.colors),
+    ...(hasVariants ? { options: variantData.options, variants: variantData.variants } : {}),
+    ...(priceFrom ? { priceFrom } : {}),
+    size,
+    ...(sizeLabel !== "Size" ? { sizeLabel } : {}),
     condition: text(p.condition),
-    facts: [],
+    facts,
     description: htmlToPlainText(text(p.description)),
     photos: photos.length > 0 ? photos : text(p.image_url) ? [text(p.image_url)] : [],
     ...(text(p.created_at) ? { createdAt: text(p.created_at) } : {}),

@@ -4,6 +4,9 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { StallItemMeter } from "@/components/stalls/StallItemMeter";
 import { StallPhotos } from "@/components/stalls/StallPhotos";
+import { StallPresetPicker } from "@/components/stalls/StallPresetPicker";
+import { StallVariantEditor } from "@/components/stalls/StallVariantEditor";
+import type { VariantsState } from "@/components/dashboard/products/variantsData";
 import { PlanBadge, StallMessage, StallPageHead, UpgradeLink } from "@/components/stalls/StallDashboardShell";
 import { useDraft } from "@/components/stalls/useDraft";
 import { DIGITAL_NOT_READY, STALL_ITEM_CONDITIONS } from "@/lib/stalls/itemInput";
@@ -12,6 +15,20 @@ import {
   splitCategorySelection,
   type StallCategoryRow,
 } from "@/lib/stalls/categories";
+import {
+  matchPresetCategory,
+  readStallItemFacts,
+  readStallPreset,
+  STALL_PRESET_CONFIG,
+  type StallItemFact,
+  type StallItemPreset,
+} from "@/lib/stalls/itemPresets";
+import {
+  stallVariantsFromItem,
+  stallVariantsPayload,
+  stallVariantsProblem,
+  totalStallStock,
+} from "@/lib/stalls/variantForm";
 import { getPinActionState, getStallPlanLimits } from "@/lib/stalls/plans";
 import { currencySymbol, formatStallMoney, type StallCurrency } from "@/lib/stalls/currencies";
 import {
@@ -44,9 +61,18 @@ export interface StallSavedItem {
   pinned: boolean | null;
   postage_price: number | null;
   postage_service: string | null;
+  item_preset?: string | null;
+  item_facts?: StallItemFact[] | null;
+  created_at?: string | null;
+  product_option_groups?: Parameters<typeof stallVariantsFromItem>[0] extends infer R ? (R extends { product_option_groups?: infer G } ? G : never) : never;
+  product_variants?: Array<{ id: string; price: number | null; stock: number | null; image_url: string | null; active?: boolean | null }> | null;
 }
 
 interface FormValues {
+  preset: StallItemPreset;
+  /** Brand, Model and other short facts, by label. */
+  facts: Record<string, string>;
+  variants: VariantsState;
   photos: string[];
   title: string;
   price: string;
@@ -63,15 +89,18 @@ interface FormValues {
   oneOfOne: boolean;
   postage: string;
   postageService: string;
-  sizeOptions: string;
-  colourOptions: string;
   acceptOffers: boolean;
   pinned: boolean;
 }
 
 const NEW_CATEGORY = "__new__";
+/** "Create Clothing": made only when the item is saved. */
+const PRESET_CATEGORY = "__preset__";
 
 const EMPTY: FormValues = {
+  preset: "custom",
+  facts: {},
+  variants: { groups: [], rows: [], overLimit: null, stash: {} },
   photos: [],
   title: "",
   price: "",
@@ -82,14 +111,12 @@ const EMPTY: FormValues = {
   newCategory: "",
   description: "",
   itemType: "physical",
-  condition: "Very good",
+  condition: "",
   size: "",
   quantity: "1",
   oneOfOne: true,
   postage: "",
   postageService: "",
-  sizeOptions: "",
-  colourOptions: "",
   acceptOffers: true,
   pinned: false,
 };
@@ -100,6 +127,9 @@ function fromSaved(item: StallSavedItem): FormValues {
   const onSale = old > price;
   const pounds = (n: number) => n.toFixed(2);
   return {
+    preset: readStallPreset(item.item_preset) ?? "custom",
+    facts: Object.fromEntries(readStallItemFacts(item.item_facts).map((f) => [f.label, f.value])),
+    variants: stallVariantsFromItem(item).state,
     photos: item.image_urls?.length ? item.image_urls : item.image_url ? [item.image_url] : [],
     title: item.name,
     price: pounds(onSale ? old : price),
@@ -110,14 +140,12 @@ function fromSaved(item: StallSavedItem): FormValues {
     newCategory: "",
     description: item.description ?? "",
     itemType: item.item_type === "digital" ? "digital" : "physical",
-    condition: item.condition ?? "Very good",
+    condition: item.condition ?? "",
     size: item.size_label ?? "",
     quantity: String(item.stock),
     oneOfOne: item.one_of_one === true,
     postage: pounds(Number(item.postage_price) || 0),
     postageService: item.postage_service ?? "",
-    sizeOptions: (item.sizes ?? []).join(", "),
-    colourOptions: (item.colors ?? []).join(", "),
     acceptOffers: item.accept_offers !== false,
     pinned: item.pinned === true,
   };
@@ -131,7 +159,6 @@ function readPounds(raw: string): number {
 }
 
 const moneyOrNull = (raw: string) => (raw.trim() ? readPounds(raw) || raw.trim() : null);
-const splitOptions = (raw: string) => raw.split(",").map((s) => s.trim()).filter(Boolean);
 
 export function StallAddItemForm({
   storeId,
@@ -145,6 +172,7 @@ export function StallAddItemForm({
   categoryRows,
   item,
   currency = "GBP",
+  lastPreset,
 }: {
   storeId: string;
   stallName: string;
@@ -161,12 +189,15 @@ export function StallAddItemForm({
   item?: StallSavedItem;
   /** The currency buyers pay in, from the stall's seller country. */
   currency?: StallCurrency;
+  /** What the newest item on this stall was, so the next one opens the same way. */
+  lastPreset?: StallItemPreset;
 }) {
   const router = useRouter();
   const limits = getStallPlanLimits(planName);
   const categoryTree = buildStallCategoryTree(categoryRows ?? []);
   const initialSplit = item ? splitCategorySelection(item.category_id, item.category, categoryTree) : { mainId: "", subId: "" };
   const initialMainName = initialSplit.mainId ? categoryTree.find((n) => n.id === initialSplit.mainId)?.name ?? "" : "";
+  const blank: FormValues = lastPreset ? { ...EMPTY, preset: lastPreset } : EMPTY;
   const { value: form, setValue, update, restored, discard, markSaved } = useDraft<FormValues>(
     `item:${storeId}:${item?.id ?? "new"}`,
     item
@@ -174,13 +205,27 @@ export function StallAddItemForm({
           ...fromSaved(item),
           ...(initialMainName ? { category: initialMainName, subcategoryId: initialSplit.subId } : {}),
         }
-      : EMPTY
+      : blank
   );
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState<"active" | "draft" | null>(null);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
   const digital = form.itemType === "digital";
+  const preset = STALL_PRESET_CONFIG[form.preset];
+  const saved = stallVariantsFromItem(item);
+  // An old item keeps its plain size and colour lists until the seller gives them stock.
+  const untouchedOldLists = saved.legacy && JSON.stringify(saved.state) === JSON.stringify(form.variants);
+  const hasOptions = limits.allowOptions && form.variants.groups.length > 0;
+  const stockPerOption = hasOptions && !untouchedOldLists;
+  const lockedWithVariants = !limits.allowOptions && saved.state.rows.some((row) => row.id);
+  const optionNames = new Set(hasOptions ? form.variants.groups.map((g) => g.name.trim().toLowerCase()) : []);
+  // Fields the preset asks for, plus anything already filled in, so switching never hides what was typed.
+  const factLabels = [
+    ...new Set([...preset.facts, ...Object.keys(form.facts).filter((label) => form.facts[label]?.trim())]),
+  ].filter((label) => !optionNames.has(label.toLowerCase()));
+  const presetCategory = matchPresetCategory(form.preset, categoryTree.length > 0 ? categoryTree : categories.map((name) => ({ name })));
+  const canCreatePreset = Boolean(preset.category) && !presetCategory;
   const sellingPrice = (limits.allowSalePrice && readPounds(form.now)) || readPounds(form.price);
   const postage = digital ? 0 : readPounds(form.postage);
   const totals = calculateSingleItemTotals(sellingPrice, postage, currency, buyerProtection);
@@ -189,6 +234,7 @@ export function StallAddItemForm({
   const pinsUsed = existingPinnedCount - (item?.pinned ? 1 : 0);
   const pinsFull = pinsUsed >= limits.maxPinnedItems;
   const addingCategory = form.category === NEW_CATEGORY;
+  const creatingPreset = form.category === PRESET_CATEGORY && canCreatePreset;
   const selectedMainNode = categoryTree.find((n) => n.name === form.category || n.id === form.category) ?? null;
   const selectedSubNode =
     selectedMainNode && form.subcategoryId
@@ -197,7 +243,23 @@ export function StallAddItemForm({
   const isLive = item?.status === "active";
   const isSold = Boolean(item && item.stock <= 0);
 
+  function choosePreset(next: StallItemPreset) {
+    setValue((prev) => ({
+      ...prev,
+      preset: next,
+      // "Create Shoes" follows the tile; Custom has no category to create.
+      ...(prev.category === PRESET_CATEGORY &&
+      (next === "custom" || matchPresetCategory(next, categoryTree.length > 0 ? categoryTree : categories.map((name) => ({ name }))))
+        ? { category: "" }
+        : {}),
+    }));
+  }
+
   async function save(status: "active" | "draft") {
+    const problem = !digital && stockPerOption ? stallVariantsProblem(form.variants) : null;
+    if (problem) return setMessage({ ok: false, text: problem });
+    const oldList = (name: string) =>
+      untouchedOldLists ? form.variants.groups.find((g) => g.name === name)?.values.map((v) => v.value) ?? [] : [];
     setSaving(status);
     setMessage(null);
     try {
@@ -210,19 +272,23 @@ export function StallAddItemForm({
           price: moneyOrNull(form.price),
           compareAtPrice: limits.allowSalePrice ? moneyOrNull(form.was) : null,
           salePrice: limits.allowSalePrice ? moneyOrNull(form.now) : null,
-          category: addingCategory ? form.newCategory : selectedSubNode?.name ?? selectedMainNode?.name ?? form.category,
-          categoryId: addingCategory ? null : selectedSubNode?.id ?? selectedMainNode?.id ?? null,
+          category: creatingPreset ? preset.category : addingCategory ? form.newCategory : selectedSubNode?.name ?? selectedMainNode?.name ?? form.category,
+          categoryId: creatingPreset || addingCategory ? null : selectedSubNode?.id ?? selectedMainNode?.id ?? null,
           description: form.description,
           photos: form.photos,
           itemType: form.itemType,
           condition: form.condition,
-          size: form.size,
-          quantity: form.oneOfOne ? (isSold ? 0 : 1) : Number(form.quantity),
-          oneOfOne: form.oneOfOne,
+          preset: form.preset,
+          facts: factLabels.map((label) => ({ label, value: form.facts[label] ?? "" })),
+          size: optionNames.has(preset.sizeLabel.toLowerCase()) && stockPerOption ? "" : form.size,
+          quantity: form.oneOfOne && !stockPerOption ? (isSold ? 0 : 1) : Number(form.quantity),
+          oneOfOne: form.oneOfOne && !stockPerOption,
           postagePrice: moneyOrNull(form.postage),
           postageService: form.postageService,
-          sizeOptions: limits.allowOptions ? splitOptions(form.sizeOptions) : [],
-          colourOptions: limits.allowOptions ? splitOptions(form.colourOptions) : [],
+          sizeOptions: limits.allowOptions ? oldList("Size") : [],
+          colourOptions: limits.allowOptions ? oldList("Colour") : [],
+          // Not sent on a plan without options: what was saved stays.
+          ...(limits.allowOptions && !untouchedOldLists ? { variants: stallVariantsPayload(form.variants) } : {}),
           acceptOffers: form.acceptOffers,
           pinned: limits.maxPinnedItems > 0 && form.pinned,
           status,
@@ -234,7 +300,7 @@ export function StallAddItemForm({
         setSaving(null);
         return;
       }
-      markSaved(item ? form : EMPTY);
+      markSaved(item ? form : { ...EMPTY, preset: form.preset });
       router.push(`/dashboard/stall/items?saved=${status === "draft" ? "draft" : item && isLive ? "changes" : "published"}`);
     } catch {
       setMessage({
@@ -279,44 +345,18 @@ export function StallAddItemForm({
 
       <div className="pc-sd-columns">
         <div className="pc-sd-column">
-          <StallPhotos
-            storeId={storeId}
-            photos={form.photos}
-            max={limits.maxPhotosPerItem}
-            onChange={(change) => setValue((prev) => ({ ...prev, photos: change(prev.photos) }))}
-            onBusy={setUploading}
-          />
-
           <section className="pc-sd-card">
-            <h2>Item details</h2>
+            <h2>What are you selling?</h2>
+            <StallPresetPicker value={form.preset} onChange={choosePreset} />
             <div className="pc-sd-group">
-              <label className="pc-sd-field">
-                <span>Title</span>
-                <input
-                  type="text"
-                  maxLength={140}
-                  enterKeyHint="next"
-                  value={form.title}
-                  onChange={(e) => update({ title: e.target.value })}
-                />
-              </label>
-              <label className="pc-sd-field">
-                <span>Price</span>
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  value={form.price}
-                  onChange={(e) => update({ price: e.target.value })}
-                  placeholder={`${currencySymbol(currency)}0.00`}
-                />
-              </label>
               <label className="pc-sd-field">
                 <span>Category</span>
                 <select
-                  value={form.category}
+                  value={form.category === PRESET_CATEGORY && !canCreatePreset ? "" : form.category}
                   onChange={(e) => update({ category: e.target.value, subcategoryId: "" })}
                 >
                   <option value="">No category</option>
+                  {canCreatePreset ? <option value={PRESET_CATEGORY}>Create {preset.category}</option> : null}
                   {categoryTree.length > 0
                     ? categoryTree.map((node) => (
                         <option key={node.id} value={node.name}>
@@ -331,6 +371,9 @@ export function StallAddItemForm({
                   <option value={NEW_CATEGORY}>+ New category</option>
                 </select>
               </label>
+              {creatingPreset ? (
+                <p className="pc-sd-hint">{preset.category} becomes a tab on your stall when you save this item.</p>
+              ) : null}
               {selectedMainNode && selectedMainNode.children.length > 0 ? (
                 <label className="pc-sd-field">
                   <span>Subcategory (optional)</span>
@@ -359,8 +402,185 @@ export function StallAddItemForm({
                   <small className="pc-sd-hint">It becomes a tab on your stall when you save this item.</small>
                 </label>
               ) : null}
+            </div>
+          </section>
+
+          <StallPhotos
+            storeId={storeId}
+            photos={form.photos}
+            max={limits.maxPhotosPerItem}
+            onChange={(change) => setValue((prev) => ({ ...prev, photos: change(prev.photos) }))}
+            onBusy={setUploading}
+          />
+
+          <section className="pc-sd-card">
+            <h2>Title and price</h2>
+            <div className="pc-sd-group">
               <label className="pc-sd-field">
-                <span>Description</span>
+                <span>Title</span>
+                <input
+                  type="text"
+                  maxLength={140}
+                  enterKeyHint="next"
+                  value={form.title}
+                  onChange={(e) => update({ title: e.target.value })}
+                />
+              </label>
+              <label className="pc-sd-field">
+                <span>Price</span>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={form.price}
+                  onChange={(e) => update({ price: e.target.value })}
+                  placeholder={`${currencySymbol(currency)}0.00`}
+                />
+              </label>
+            </div>
+          </section>
+
+          {digital ? null : (
+            <section className="pc-sd-card">
+              <h2>Details and stock</h2>
+              <div className="pc-sd-field-pair">
+                <label className="pc-sd-field">
+                  <span>Condition</span>
+                  <select value={form.condition} onChange={(e) => update({ condition: e.target.value })}>
+                    <option value="">Choose</option>
+                    {STALL_ITEM_CONDITIONS.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {factLabels.map((label) => (
+                  <label key={label} className="pc-sd-field">
+                    <span>{label}</span>
+                    <input
+                      type="text"
+                      maxLength={80}
+                      value={form.facts[label] ?? ""}
+                      onChange={(e) => {
+                        const next = e.target.value;
+                        setValue((prev) => ({ ...prev, facts: { ...prev.facts, [label]: next } }));
+                      }}
+                    />
+                  </label>
+                ))}
+                {stockPerOption && optionNames.has(preset.sizeLabel.toLowerCase()) ? null : (
+                  <label className="pc-sd-field">
+                    <span>{preset.sizeLabel}</span>
+                    <input
+                      type="text"
+                      maxLength={40}
+                      value={form.size}
+                      onChange={(e) => update({ size: e.target.value })}
+                    />
+                  </label>
+                )}
+                {stockPerOption || lockedWithVariants ? null : (
+                <label className="pc-sd-field">
+                  <span>Quantity</span>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    disabled={form.oneOfOne}
+                    value={form.oneOfOne ? "1" : form.quantity}
+                    onChange={(e) => update({ quantity: e.target.value.replace(/\D/g, "").slice(0, 4) })}
+                  />
+                </label>
+                )}
+              </div>
+              {stockPerOption || lockedWithVariants ? null : (
+              <label className="pc-sd-toggle">
+                <span>
+                  One of one
+                  {form.oneOfOne ? <small>Quantity is locked at 1.</small> : null}
+                </span>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  checked={form.oneOfOne}
+                  onChange={(e) =>
+                    update(e.target.checked ? { oneOfOne: true, quantity: "1" } : { oneOfOne: false })
+                  }
+                />
+              </label>
+              )}
+              {stockPerOption && form.variants.rows.length > 0 ? (
+                <p className="pc-sd-hint">You have {totalStallStock(form.variants)} in total, counted from the options below.</p>
+              ) : null}
+
+              <section className={`pc-sd-feature-group${lockedOptions ? " is-locked" : ""}`}>
+                <header className="pc-sd-feature-head">
+                  <h3>{preset.axes.length > 0 ? `${preset.axes.map((a, i) => (i === 0 ? `${a.name}s` : `${a.name.toLowerCase()}${a.name === "Storage" ? "" : "s"}`)).join(" and ")}` : "Options"}</h3>
+                  {lockedOptions ? <PlanBadge plan="Plus" /> : null}
+                </header>
+                {lockedOptions ? (
+                  <>
+                    <p className="pc-sd-hint">
+                      {lockedWithVariants
+                        ? "The options you saved stay on this item. Changing them needs Plus."
+                        : "Sell one item in several colours or sizes, each with its own price, stock and photo."}
+                    </p>
+                    <UpgradeLink plan="Plus" />
+                  </>
+                ) : (
+                  <>
+                    <p className="pc-sd-hint">
+                      {untouchedOldLists
+                        ? "These have no stock of their own yet. Fill in the stock below to track each one."
+                        : "Only if this item comes in more than one. Each one gets its own price, stock and photo."}
+                    </p>
+                    <StallVariantEditor
+                      value={form.variants}
+                      axes={preset.axes}
+                      photos={form.photos}
+                      itemPriceLabel={sellingPrice > 0 ? sellingPrice.toFixed(2) : "0.00"}
+                      currencyMark={currencySymbol(currency)}
+                      onChange={(variants) => update({ variants })}
+                    />
+                  </>
+                )}
+              </section>
+            </section>
+          )}
+
+          {digital ? null : (
+            <section className="pc-sd-card">
+              <h2>Postage</h2>
+              <div className="pc-sd-field-pair">
+                <label className="pc-sd-field">
+                  <span>Postage price</span>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    value={form.postage}
+                    onChange={(e) => update({ postage: e.target.value })}
+                    placeholder={`${currencySymbol(currency)}0.00`}
+                  />
+                </label>
+              <label className="pc-sd-field">
+                <span>Postage service</span>
+                <input
+                  type="text"
+                  maxLength={80}
+                  value={form.postageService}
+                  onChange={(e) => update({ postageService: e.target.value })}
+                  placeholder="Such as Royal Mail Tracked 48"
+                />
+              </label>
+
+              </div>
+            </section>
+          )}
+
+          <section className="pc-sd-card">
+            <h2>Description</h2>
+            <div className="pc-sd-group">
+              <label className="pc-sd-field">
+                <span>Tell buyers more (optional)</span>
                 <textarea
                   maxLength={5000}
                   value={form.description}
@@ -369,7 +589,6 @@ export function StallAddItemForm({
                 />
               </label>
             </div>
-
             <section className={`pc-sd-feature-group${lockedSale ? " is-locked" : ""}`}>
               <header className="pc-sd-feature-head">
                 <h3>Sale price</h3>
@@ -392,6 +611,30 @@ export function StallAddItemForm({
               </div>
               {lockedSale ? <UpgradeLink plan="Plus" /> : null}
             </section>
+          </section>
+        </div>
+
+        <div className="pc-sd-column">
+          <section className="pc-sd-card">
+            <h2>Buyer preview</h2>
+            {sellingPrice > 0 ? (
+              <div className="pc-sd-price-preview">
+                <p>
+                  Buyers see <strong>{formatStallMoney(totals.totalPence, currency)}</strong> {buyerProtection ? "incl. postage and Buyer Protection" : "incl. postage"}. You
+                  receive <strong>{formatStallMoney(receives, currency)}</strong>
+                  {postage > 0 ? " incl. postage" : ""} (0% seller fee).
+                </p>
+                <p>
+                  On your stall: <strong>{stallHeadlinePrice(sellingPrice, currency, buyerProtection).formattedAllIn}</strong>
+                  {buyerProtection ? " incl. Buyer Protection" : ""}, {stallPostageLabel(postage, digital, currency).toLowerCase()}.
+                </p>
+                {stockPerOption && form.variants.rows.some((row) => row.price != null) ? (
+                  <p>Options with their own price show that price instead.</p>
+                ) : null}
+              </div>
+            ) : (
+              <p className="pc-sd-hint">Enter a price to see what buyers pay and what you receive.</p>
+            )}
           </section>
 
           <section className="pc-sd-card">
@@ -428,111 +671,6 @@ export function StallAddItemForm({
             </div>
           </section>
 
-          {digital ? null : (
-            <section className="pc-sd-card">
-              <h2>Physical item</h2>
-              <div className="pc-sd-field-pair">
-                <label className="pc-sd-field">
-                  <span>Condition</span>
-                  <select value={form.condition} onChange={(e) => update({ condition: e.target.value })}>
-                    {STALL_ITEM_CONDITIONS.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="pc-sd-field">
-                  <span>Size</span>
-                  <input
-                    type="text"
-                    maxLength={40}
-                    value={form.size}
-                    onChange={(e) => update({ size: e.target.value })}
-                  />
-                </label>
-                <label className="pc-sd-field">
-                  <span>Quantity</span>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    disabled={form.oneOfOne}
-                    value={form.oneOfOne ? "1" : form.quantity}
-                    onChange={(e) => update({ quantity: e.target.value.replace(/\D/g, "").slice(0, 4) })}
-                  />
-                </label>
-              </div>
-              <label className="pc-sd-toggle">
-                <span>
-                  One of one
-                  {form.oneOfOne ? <small>Quantity is locked at 1.</small> : null}
-                </span>
-                <input
-                  type="checkbox"
-                  role="switch"
-                  checked={form.oneOfOne}
-                  onChange={(e) =>
-                    update(e.target.checked ? { oneOfOne: true, quantity: "1" } : { oneOfOne: false })
-                  }
-                />
-              </label>
-              <div className="pc-sd-field-pair">
-                <label className="pc-sd-field">
-                  <span>Postage price</span>
-                  <input
-                    type="text"
-                    inputMode="decimal"
-                    value={form.postage}
-                    onChange={(e) => update({ postage: e.target.value })}
-                    placeholder={`${currencySymbol(currency)}0.00`}
-                  />
-                </label>
-              </div>
-              <label className="pc-sd-field">
-                <span>Postage service</span>
-                <input
-                  type="text"
-                  maxLength={80}
-                  value={form.postageService}
-                  onChange={(e) => update({ postageService: e.target.value })}
-                  placeholder="Such as Royal Mail Tracked 48"
-                />
-              </label>
-
-              <section className={`pc-sd-feature-group${lockedOptions ? " is-locked" : ""}`}>
-                <header className="pc-sd-feature-head">
-                  <h3>Size and colour options</h3>
-                  {lockedOptions ? <PlanBadge plan="Plus" /> : null}
-                </header>
-                <div className="pc-sd-field-pair">
-                  <label className="pc-sd-field">
-                    <span>Size options</span>
-                    <input
-                      type="text"
-                      disabled={lockedOptions}
-                      value={form.sizeOptions}
-                      onChange={(e) => update({ sizeOptions: e.target.value })}
-                      placeholder="S, M, L"
-                    />
-                  </label>
-                  <label className="pc-sd-field">
-                    <span>Colour options</span>
-                    <input
-                      type="text"
-                      disabled={lockedOptions}
-                      value={form.colourOptions}
-                      onChange={(e) => update({ colourOptions: e.target.value })}
-                      placeholder="Blue, Cream"
-                    />
-                  </label>
-                </div>
-                {lockedOptions ? <UpgradeLink plan="Plus" /> : <p className="pc-sd-hint">Put a comma between each one.</p>}
-              </section>
-            </section>
-          )}
-        </div>
-
-        <div className="pc-sd-column">
           <section className="pc-sd-card">
             <h2>Listing options</h2>
             <label className="pc-sd-toggle">
@@ -571,25 +709,6 @@ export function StallAddItemForm({
               </label>
               {lockedPins ? <UpgradeLink plan="Plus" /> : null}
             </section>
-          </section>
-
-          <section className="pc-sd-card">
-            <h2>Buyer preview</h2>
-            {sellingPrice > 0 ? (
-              <div className="pc-sd-price-preview">
-                <p>
-                  Buyers see <strong>{formatStallMoney(totals.totalPence, currency)}</strong> {buyerProtection ? "incl. postage and Buyer Protection" : "incl. postage"}. You
-                  receive <strong>{formatStallMoney(receives, currency)}</strong>
-                  {postage > 0 ? " incl. postage" : ""} (0% seller fee).
-                </p>
-                <p>
-                  On your stall: <strong>{stallHeadlinePrice(sellingPrice, currency, buyerProtection).formattedAllIn}</strong>
-                  {buyerProtection ? " incl. Buyer Protection" : ""}, {stallPostageLabel(postage, digital, currency).toLowerCase()}.
-                </p>
-              </div>
-            ) : (
-              <p className="pc-sd-hint">Enter a price to see what buyers pay and what you receive.</p>
-            )}
           </section>
 
           <section className="pc-sd-card">

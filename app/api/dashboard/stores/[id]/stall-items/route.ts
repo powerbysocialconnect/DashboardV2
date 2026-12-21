@@ -8,6 +8,8 @@ import {
   stallItemColumns,
   stallItemPlanFacts,
 } from "@/lib/stalls/itemInput";
+import { readStallVariants, STALL_VARIANT_SELECT } from "@/lib/stalls/variants";
+import type { StallVariantInput } from "@/lib/stalls/itemInput";
 import { handleFromName, isUuid } from "@/lib/products/handle";
 import { hasReachedSetupItemCap, STALL_SETUP_ITEM_CAP_ERROR } from "@/lib/stalls/setupService";
 import {
@@ -18,7 +20,8 @@ import {
 type Props = { params: Promise<{ id: string }> };
 
 const ITEM_COLUMNS =
-  "id, name, handle, price, compare_at_price, category, category_id, description, image_url, image_urls, stock, status, active, condition, size_label, sizes, colors, item_type, one_of_one, accept_offers, pinned, postage_price, postage_service, created_at, updated_at, updated_by";
+  "id, name, handle, price, compare_at_price, category, category_id, description, image_url, image_urls, stock, status, active, condition, size_label, sizes, colors, item_type, one_of_one, accept_offers, pinned, postage_price, postage_service, created_at, updated_at, updated_by, item_preset, item_facts, " +
+  STALL_VARIANT_SELECT;
 
 const fail = (error: string, status: number, code?: string) =>
   NextResponse.json({ error, ...(code ? { code } : {}) }, { status });
@@ -82,6 +85,19 @@ async function saveCategory(
   }
   return { ok: true as const, id: data.id as string, name: data.name as string };
 }
+
+/** Options, variants and the item total in one database transaction (the same save function stores use). */
+async function saveVariants(admin: Admin, itemId: string, input: StallVariantInput): Promise<boolean> {
+  const { error } = await admin.rpc("save_stall_item_variants", {
+    p_product_id: itemId,
+    p_groups: input.groups,
+    p_variants: input.variants,
+  });
+  if (error) console.error("[stall-items] variants save failed", error.code);
+  return !error;
+}
+
+const VARIANTS_NOT_SAVED = "We could not save the options. Nothing was changed. Please try again.";
 
 function saveError(error: { message?: string; code?: string } | null, planName: string | null | undefined) {
   if (error?.message?.includes("QUOTA_EXCEEDED")) {
@@ -207,6 +223,19 @@ export async function POST(request: NextRequest, props: Props) {
     }
     return saveError(error, store.current_plan_name);
   }
+  const created = data as unknown as { id: string };
+  if (item.variants?.variants.length) {
+    if (!(await saveVariants(access.admin, created.id, item.variants))) {
+      // An item without the options the seller typed would sell the wrong thing, so it does not stay.
+      await access.admin.from("products").delete().eq("id", created.id).eq("store_id", storeId);
+      if (shouldTrackSetupCap && access.setupRequest) {
+        await releaseStallSetupItemSlot(access.admin, access.setupRequest.id);
+      }
+      return fail(VARIANTS_NOT_SAVED, 500);
+    }
+    const { data: full } = await access.admin.from("products").select(ITEM_COLUMNS).eq("id", created.id).single();
+    return access.logSaved(NextResponse.json({ item: full ?? data }, { status: 201 }));
+  }
   return access.logSaved(NextResponse.json({ item: data }, { status: 201 }));
 }
 
@@ -225,17 +254,19 @@ export async function PATCH(request: NextRequest, props: Props) {
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   const itemId = typeof body?.itemId === "string" ? body.itemId : "";
   if (!isUuid(itemId)) return fail("Item not found.", 404);
-  const { data: current } = await access.admin
+  const { data: currentRow } = await access.admin
     .from("products")
     .select(ITEM_COLUMNS)
     .eq("id", itemId)
     .eq("store_id", storeId)
     .maybeSingle();
+  const current = currentRow as unknown as { stock: number; pinned: boolean | null; item_type: string | null } | null;
   if (!current) return fail("Item not found.", 404);
 
   const counts = await countItems(access.admin, storeId);
   if (!counts) return fail("We could not check your plan. Please try again.", 500);
 
+  const hasVariants = readStallVariants(current).variants.length > 0;
   let patch: Record<string, unknown>;
   if (typeof body?.action === "string") {
     const action = body.action;
@@ -256,6 +287,16 @@ export async function PATCH(request: NextRequest, props: Props) {
         pinned: true,
       });
       if (!check.ok) return fail(check.error ?? "Your plan does not include pins.", 403, check.code);
+    }
+    if (hasVariants && action === "available" && Number(current.stock) <= 0) {
+      return fail("Open Edit item and enter how many you have of each option.", 400, "VARIANT_STOCK_NEEDED");
+    }
+    if (hasVariants && action === "sold") {
+      const { error: soldError } = await access.admin
+        .from("product_variants")
+        .update({ stock: 0, updated_at: new Date().toISOString() })
+        .eq("product_id", itemId);
+      if (soldError) return saveError(soldError, store.current_plan_name);
     }
     patch =
       action === "publish"
@@ -295,6 +336,11 @@ export async function PATCH(request: NextRequest, props: Props) {
     const category = await saveCategory(access.admin, storeId, item.category, body?.categoryId);
     if (!category.ok) return fail("We could not save the category. Please try again.", 500);
     patch = { ...stallItemColumns(item), category: category.name ?? item.category, category_id: category.id };
+    if (item.variants && (item.variants.variants.length > 0 || hasVariants)) {
+      if (!(await saveVariants(access.admin, itemId, item.variants))) return fail(VARIANTS_NOT_SAVED, 500);
+    }
+    // The database keeps the total of an item with variants.
+    if (item.variants ? item.variants.variants.length > 0 : hasVariants) delete patch.stock;
   }
 
   const { data, error } = await access.admin

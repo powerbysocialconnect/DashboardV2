@@ -830,9 +830,14 @@
   padding-right: 48px;
 }
 
-.ne-ticker:hover .ne-ticker-track,
 .ne-ticker.is-paused .ne-ticker-track {
   animation-play-state: paused;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ne-ticker:hover .ne-ticker-track {
+    animation-play-state: paused;
+  }
 }
 
 @keyframes ne-marquee {

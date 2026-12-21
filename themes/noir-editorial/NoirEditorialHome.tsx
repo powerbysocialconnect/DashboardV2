@@ -537,22 +537,22 @@ export function NoirEditorialHome({
                 aria-pressed={tickerPaused}
                 aria-label={tickerPaused ? `Resume scrolling banner: ${tickerText}` : `Pause scrolling banner: ${tickerText}`}
               >
-                <div className="ne-ticker-track">
-                  <div className="ne-ticker-group">
+                <span className="ne-ticker-track">
+                  <span className="ne-ticker-group">
                     {Array.from({ length: tickerCopies }).map((_, i) => (
                       <span key={`a-${i}`} className="ne-ticker-item">
                         {tickerLabel}
                       </span>
                     ))}
-                  </div>
-                  <div className="ne-ticker-group" aria-hidden="true">
+                  </span>
+                  <span className="ne-ticker-group" aria-hidden="true">
                     {Array.from({ length: tickerCopies }).map((_, i) => (
                       <span key={`b-${i}`} className="ne-ticker-item">
                         {tickerLabel}
                       </span>
                     ))}
-                  </div>
-                </div>
+                  </span>
+                </span>
               </button>
             );
           default:

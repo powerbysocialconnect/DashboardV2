@@ -5,6 +5,8 @@ import { DashIcon } from "@/components/stalls/StallIcon";
 import { StallLoadState, StallMessage, StallPageHead } from "@/components/stalls/StallDashboardShell";
 import { StallProLock } from "@/components/stalls/StallProLock";
 import { StallConfirm, StallSheet } from "@/components/stalls/StallSheet";
+import { StallSelect } from "@/components/stalls/StallSelect";
+import { StallDateTime } from "@/components/stalls/StallDateTime";
 import { useActiveStall, useStallData } from "@/components/stalls/useActiveStall";
 import { currencySymbol, type StallCurrency } from "@/lib/stalls/currencies";
 import { getStallPlanLimits } from "@/lib/stalls/plans";
@@ -240,13 +242,18 @@ export default function StallDiscountsPage() {
             />
           </label>
           <div className="pc-sd-field-pair">
-            <label className="pc-sd-field">
-              <span>Discount type</span>
-              <select value={draft.type} onChange={(e) => setDraft({ ...draft, type: e.target.value as Draft["type"] })}>
-                <option value="percentage">Percentage off</option>
-                <option value="fixed">Fixed amount off ({symbol})</option>
-              </select>
-            </label>
+            <div className="pc-sd-field">
+              <span id="sd-discount-type">Discount type</span>
+              <StallSelect
+                labelledBy="sd-discount-type"
+                value={draft.type}
+                onChange={(v) => setDraft({ ...draft, type: v as Draft["type"] })}
+                options={[
+                  { value: "percentage", label: "Percentage off" },
+                  { value: "fixed", label: `Fixed amount off (${symbol})` },
+                ]}
+              />
+            </div>
             <label className="pc-sd-field">
               <span>{draft.type === "percentage" ? "Percent off" : `Amount off (${symbol})`}</span>
               <input
@@ -267,10 +274,16 @@ export default function StallDiscountsPage() {
               <input inputMode="numeric" value={draft.maxUses} onChange={(e) => setDraft({ ...draft, maxUses: e.target.value.replace(/\D/g, "") })} />
             </label>
           </div>
-          <label className="pc-sd-field">
-            <span>Expires, optional</span>
-            <input type="datetime-local" value={draft.expires} onChange={(e) => setDraft({ ...draft, expires: e.target.value })} />
-          </label>
+          <div className="pc-sd-field">
+            <span id="sd-discount-expires">Expires, optional</span>
+            <StallDateTime
+              labelledBy="sd-discount-expires"
+              optional
+              placeholder="No expiry"
+              value={draft.expires}
+              onChange={(v) => setDraft({ ...draft, expires: v })}
+            />
+          </div>
           <label className="pc-sd-field">
             <span>Note for yourself, optional</span>
             <input value={draft.description} maxLength={160} onChange={(e) => setDraft({ ...draft, description: e.target.value })} />

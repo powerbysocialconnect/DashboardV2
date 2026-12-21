@@ -5,6 +5,8 @@ import { DashIcon } from "@/components/stalls/StallIcon";
 import { StallLoadState, StallMessage, StallPageHead } from "@/components/stalls/StallDashboardShell";
 import { StallProLock } from "@/components/stalls/StallProLock";
 import { StallConfirm, StallSheet } from "@/components/stalls/StallSheet";
+import { StallSelect } from "@/components/stalls/StallSelect";
+import { StallDateTime } from "@/components/stalls/StallDateTime";
 import { useActiveStall, useStallData } from "@/components/stalls/useActiveStall";
 import { getStallPlanLimits } from "@/lib/stalls/plans";
 
@@ -245,14 +247,19 @@ export default function StallSalePage() {
               <span>Percent off (1 to 90)</span>
               <input inputMode="decimal" required value={draft.percent} onChange={(e) => setDraft({ ...draft, percent: e.target.value })} />
             </label>
-            <label className="pc-sd-field">
-              <span>What is on sale</span>
-              <select value={draft.scope} onChange={(e) => setDraft({ ...draft, scope: e.target.value as Scope })}>
-                <option value="all">Every item</option>
-                <option value="items">Chosen items</option>
-                <option value="categories">Chosen categories</option>
-              </select>
-            </label>
+            <div className="pc-sd-field">
+              <span id="sd-sale-scope">What is on sale</span>
+              <StallSelect
+                labelledBy="sd-sale-scope"
+                value={draft.scope}
+                onChange={(v) => setDraft({ ...draft, scope: v as Scope })}
+                options={[
+                  { value: "all", label: "Every item" },
+                  { value: "items", label: "Chosen items" },
+                  { value: "categories", label: "Chosen categories" },
+                ]}
+              />
+            </div>
           </div>
           {draft.scope === "items" ? (
             <fieldset className="pc-sd-field">
@@ -283,14 +290,20 @@ export default function StallSalePage() {
             </fieldset>
           ) : null}
           <div className="pc-sd-field-pair">
-            <label className="pc-sd-field">
-              <span>Starts</span>
-              <input type="datetime-local" value={draft.starts} onChange={(e) => setDraft({ ...draft, starts: e.target.value })} />
-            </label>
-            <label className="pc-sd-field">
-              <span>Ends, optional</span>
-              <input type="datetime-local" value={draft.ends} onChange={(e) => setDraft({ ...draft, ends: e.target.value })} />
-            </label>
+            <div className="pc-sd-field">
+              <span id="sd-sale-starts">Starts</span>
+              <StallDateTime labelledBy="sd-sale-starts" value={draft.starts} onChange={(v) => setDraft({ ...draft, starts: v })} />
+            </div>
+            <div className="pc-sd-field">
+              <span id="sd-sale-ends">Ends, optional</span>
+              <StallDateTime
+                labelledBy="sd-sale-ends"
+                optional
+                placeholder="No end"
+                value={draft.ends}
+                onChange={(v) => setDraft({ ...draft, ends: v })}
+              />
+            </div>
           </div>
           {formError ? (
             <p className="pc-sd-message is-error" role="alert">

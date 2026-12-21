@@ -2272,7 +2272,15 @@
   background: transparent;
   color: inherit;
   font: inherit;
+  /* 16px so a phone does not zoom in when the field is tapped. */
+  font-size: 16px;
   letter-spacing: 0.04em;
+}
+
+.pc-stall-discount-form input::placeholder {
+  color: var(--stall-mute);
+  opacity: 1;
+  letter-spacing: 0;
 }
 
 .pc-stall-link-btn {
@@ -2289,7 +2297,12 @@
   cursor: pointer;
 }
 
+/* Red mixed with the theme's own ink: dark red on light themes, soft red on dark ones. */
 .pc-stall-discount-error {
-  color: #a3221b;
+  color: color-mix(in srgb, #d6291f 58%, var(--stall-ink));
   font-weight: 600;
+}
+
+.pc-stall-discount-note {
+  color: var(--stall-mute);
 }

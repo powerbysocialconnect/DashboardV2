@@ -14,7 +14,7 @@ import { DEMO_STALL_NOTE, useStall } from "./StallContext";
 import { LookbookCartBody } from "./StallLookbook";
 import { StallIcon } from "./StallIcons";
 import { StallPhoto } from "./StallParts";
-import { StallDiscountBox, useStallDiscount } from "./StallDiscount";
+import { StallDiscountBox, useStallDiscount, useStallDiscountMode } from "./StallDiscount";
 
 export interface StallCartItem {
   id: string;
@@ -116,11 +116,13 @@ function OpenCartDrawer() {
   }));
   const baseTotals = calculateStallOrderTotals(orderLines, overridePostage, currency, bpOn);
   // The server works the discount out; the cart only shows it. Checkout checks the code again.
+  const discountMode = useStallDiscountMode();
   const discount = useStallDiscount({
     subdomain: stall?.subdomain,
     items: items.map((it) => ({ id: it.id, quantity: it.quantity, offerToken: it.offerToken })),
     postageMinor: baseTotals.postagePence,
-    enabled: Boolean(stall?.discountCodes) && !isPreview && !isSample && !isDemo,
+    enabled: discountMode.show,
+    live: discountMode.live,
   });
   const totals = calculateStallOrderTotals(
     orderLines,

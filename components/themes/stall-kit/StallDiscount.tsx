@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type StallCurrency } from "@/lib/stalls/currencies";
 import { formatStallMoney } from "@/lib/stalls/pricing";
+import { useStall } from "./StallContext";
 
 export interface DiscountCartItem {
   id: string;
@@ -13,6 +14,22 @@ export interface DiscountCartItem {
 export interface AppliedDiscount {
   code: string;
   discountMinor: number;
+}
+
+/** Shown in the editor preview, samples and demos, where no code is ever checked. */
+export const CODE_PREVIEW_NOTE = "Discount codes work on the live stall. Nothing is applied here.";
+
+/**
+ * Where the code box shows, and whether it talks to the server.
+ * `show`: live Pro stalls, the editor preview of a Pro stall, and demo or sample carts.
+ * `live`: only a real Pro stall outside any preview. Everywhere else the box is a placeholder.
+ */
+export function useStallDiscountMode() {
+  const { stall, isPreview, isSample, isDemo } = useStall();
+  const proStall = Boolean(stall?.discountCodes);
+  const live = proStall && !isPreview && !isSample && !isDemo;
+  const show = isDemo || live || (stall ? proStall : isSample || isPreview);
+  return { show, live };
 }
 
 const OFFER_MESSAGE = "This code can't be used with an accepted offer";
@@ -33,16 +50,21 @@ export function useStallDiscount({
   items,
   postageMinor,
   enabled,
+  live = true,
 }: {
   subdomain: string | undefined;
   items: DiscountCartItem[];
   postageMinor: number;
+  /** Show the box at all. */
   enabled: boolean;
+  /** Check codes on the server. False in the editor preview, samples and demos. */
+  live?: boolean;
 }) {
   const [code, setCode] = useState("");
   const [applied, setApplied] = useState<AppliedDiscount | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
   const run = useRef(0);
 
   const key = useMemo(
@@ -52,7 +74,12 @@ export function useStallDiscount({
 
   const check = useCallback(
     async (candidate: string, quiet = false): Promise<AppliedDiscount | null> => {
-      if (!subdomain || !candidate.trim()) return null;
+      if (!candidate.trim()) return null;
+      if (!live || !subdomain) {
+        setError("");
+        setNote(CODE_PREVIEW_NOTE);
+        return null;
+      }
       const id = ++run.current;
       if (!quiet) setBusy(true);
       try {
@@ -79,15 +106,16 @@ export function useStallDiscount({
         const next = { code: String(json.discount?.code ?? candidate).toUpperCase(), discountMinor: Number(json.discountMinor) || 0 };
         setApplied(next);
         setError("");
+        setNote("");
         return next;
       } catch {
-        if (id === run.current) setError("We could not reach the shop. Check your connection and try again.");
+        if (id === run.current) setError("We could not reach the stall. Check your connection and try again.");
         return null;
       } finally {
         if (id === run.current && !quiet) setBusy(false);
       }
     },
-    [subdomain, items, postageMinor]
+    [subdomain, items, postageMinor, live]
   );
 
   // The cart changed after a code was applied: ask again, so the discount follows the new total.
@@ -102,10 +130,11 @@ export function useStallDiscount({
     run.current += 1;
     setApplied(null);
     setError("");
+    setNote("");
     setCode("");
   }, []);
 
-  return { code, setCode, applied, error, busy, apply: () => check(code), remove, enabled };
+  return { code, setCode, applied, error, note, busy, live, apply: () => check(code), remove, enabled };
 }
 
 /** The "Have a discount code?" row in the cart. Shows only on stalls that can have codes. */
@@ -148,7 +177,9 @@ export function StallDiscountBox({
               autoCapitalize="characters"
               autoComplete="off"
               maxLength={40}
-              onChange={(e) => state.setCode(e.target.value.toUpperCase())}
+              onChange={(e) => {
+                state.setCode(e.target.value.toUpperCase());
+              }}
             />
           </label>
           <button type="submit" className="pc-stall-btn" disabled={state.busy || !state.code.trim()}>
@@ -160,6 +191,11 @@ export function StallDiscountBox({
           Have a discount code?
         </button>
       )}
+      {state.note && !state.error ? (
+        <p className="pc-stall-discount-note" role="status">
+          {state.note}
+        </p>
+      ) : null}
       {state.error ? (
         <p className="pc-stall-discount-error" role="alert">
           {state.error}

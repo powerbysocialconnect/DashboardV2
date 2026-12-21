@@ -2,7 +2,7 @@ import { after, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { issueRpc } from "@/lib/issues/data";
 import { sendIssueEmail } from "@/lib/issues/emails";
-import { buyerIssue, cleanText, issueFailure, refuseCode } from "@/lib/issues/http";
+import { buyerIssue, cleanText, issueFailure, refuseCode, SLOW_DOWN } from "@/lib/issues/http";
 import { sameOrigin } from "@/lib/stalls/buyerTokens";
 import { ipLimited, overLimit, readBody, refuse, reply } from "@/lib/stalls/chatHttp";
 
@@ -12,13 +12,13 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (!sameOrigin(request)) return refuse("Please try again from your order page.", 403);
     const admin = createAdminClient();
     if (await ipLimited(admin, request, "issue-write", 30)) {
-      return refuse("Too many tries. Please wait a while and try again.", 429);
+      return refuse(SLOW_DOWN, 429);
     }
     const found = await buyerIssue(admin, request, (await params).requestId);
     if ("error" in found) return found.error;
-    const { buyer, issue } = found;
-    if (await overLimit(admin, `issue-act:${buyer.userId}`, 20, 3600)) {
-      return refuse("Too many tries. Please wait a while and try again.", 429);
+    const { who, issue } = found;
+    if (await overLimit(admin, `issue-act:${who.userId ?? issue.order_id}`, 20, 3600)) {
+      return refuse(SLOW_DOWN, 429);
     }
 
     const { action, message } = await readBody(request);
@@ -29,14 +29,14 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       p_request: issue.id,
       p_action: action,
       p_role: "buyer",
-      p_actor: buyer.userId,
+      p_actor: who.userId,
       p_note: note,
+      p_by_link: who.link,
     });
     if (!moved.ok) return refuseCode(moved.code);
-    if (action !== "cancel") {
-      const opts = { note: note ?? undefined, key: String(Date.now()) };
-      after(() => sendIssueEmail(admin, issue.id, action === "reply" ? "buyer_replied" : "escalated", opts));
-    }
+    const kind = ({ reply: "buyer_replied", escalate: "escalated", cancel: "withdrawn" } as const)[action];
+    const opts = { note: note ?? undefined, key: String(Date.now()) };
+    after(() => sendIssueEmail(admin, issue.id, kind, opts));
     return reply({ ok: true, status: moved.status });
   } catch (err) {
     return issueFailure(err);

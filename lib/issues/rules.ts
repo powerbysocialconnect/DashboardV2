@@ -1,4 +1,5 @@
 /** Refund request rules: time limits, amounts and wording. Pure, so every number can be tested without a database. */
+import { TRACKED_AUTO_RELEASE_DAYS } from "@/lib/stalls/shipping";
 
 export const ISSUE_REASONS = {
   not_received: "Item not received",
@@ -43,6 +44,9 @@ export interface IssueOrder {
   refunded_amount: number | null;
   seller_payout_minor: number | null;
   issue_seller_deduction_minor: number;
+  /** For a tracked stall order: the expected delivery day plus TRACKED_AUTO_RELEASE_DAYS. */
+  release_at: string | null;
+  shipping_tracked: boolean | null;
   products: unknown;
 }
 
@@ -56,17 +60,22 @@ export const STORE_RETURN_DAYS = [14, 28, 30, 60];
 /**
  * The last moment a request for this reason can be opened, or null when the reason is not offered at all.
  * `returnDays` is for a change of mind only (0: the seller does not take those back). Problems with an order
- * always get the platform's own time, whatever the seller chose.
+ * always get the platform's own time, whatever the seller chose. The time runs from delivery: the day it was marked
+ * delivered, else when the buyer confirmed, else the expected day. Opening earlier than that is always fine.
  */
 export function issueDeadline(order: IssueOrder, reason: IssueReason, policy: IssuePolicy, returnDays: number): Date | null {
   const days = reason === "changed_mind" ? returnDays : policy.problem_window_days;
   if (days <= 0) return null;
-  const dispatched = order.fulfilled_at ? Date.parse(order.fulfilled_at) + policy.delivery_allowance_days * DAY : null;
+  const expected = !order.fulfilled_at
+    ? null
+    : order.is_stall_order && order.shipping_tracked && order.release_at
+      ? Date.parse(order.release_at) - TRACKED_AUTO_RELEASE_DAYS * DAY
+      : Date.parse(order.fulfilled_at) + policy.delivery_allowance_days * DAY;
   const arrived = order.delivered_at
     ? Date.parse(order.delivered_at)
     : order.buyer_confirmed_at && reason !== "not_received"
       ? Date.parse(order.buyer_confirmed_at)
-      : dispatched;
+      : expected;
   // Not marked as sent: the time after delivery has not started, so only the age of the order counts.
   return new Date(arrived === null ? Date.parse(order.created_at) + policy.max_age_days * DAY : arrived + days * DAY);
 }
@@ -185,9 +194,15 @@ export function amountQuote(order: IssueOrder, amount: unknown): RefundQuote | n
 // ─── Wording ────────────────────────────────────────────────────────────────
 
 const PAYOUT_MARK = "Refund request:";
-/** The payout note a request leaves on an order is internal. This is what people see instead. */
+/** Starts every note about a refund that stopped because the seller's payout could not be reversed. */
+export const NOT_RECOVERED = "Seller funds not recovered";
+/** These notes on an order are internal. This is what the buyer and seller see instead. */
 export const publicProblemReason = (reason: string | null | undefined) =>
-  reason?.startsWith(PAYOUT_MARK) ? "Refund request open" : reason ?? null;
+  reason?.startsWith(PAYOUT_MARK)
+    ? "Refund request open"
+    : reason?.startsWith(NOT_RECOVERED)
+      ? "PixeoCommerce is checking this refund"
+      : reason ?? null;
 
 export const ISSUE_ERRORS: Record<string, [string, number]> = {
   not_found: ["We could not find that request.", 404],
@@ -203,6 +218,7 @@ export const ISSUE_ERRORS: Record<string, [string, number]> = {
   store_decides: ["Only the store owner can decide a store refund.", 403],
   escalated_before: ["PixeoCommerce has already reviewed this request.", 409],
   too_early: ["The seller still has time to answer.", 409],
+  late: ["The time to answer has passed, so PixeoCommerce decides this one. You can still approve the refund.", 409],
   payout_busy: ["The payout is being sent right now. Try again in a minute.", 409],
   photo_limit: ["You have added the most photos allowed.", 409],
   action: ["That is not possible.", 400],

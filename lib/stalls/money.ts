@@ -19,6 +19,8 @@ import { stripe } from "@/lib/stripe";
 import { normalizeStallCurrency } from "./currencies";
 import { sendStallPayoutReleasedEmail } from "./emailTriggers";
 import { blockingIssue } from "@/lib/issues/data";
+import { hasOpenDispute } from "@/lib/issues/disputes";
+import { NOT_RECOVERED } from "@/lib/issues/rules";
 import {
   hashBuyerAccessToken,
   isStorePayoutsFrozen,
@@ -277,12 +279,14 @@ export interface StallRefundResult {
 /**
  * Full refund of a stall order from held funds — ALWAYS refunds 100% including
  * 100% of the Buyer Protection fee on upheld claims and seller cancellations.
- * If payout was already transferred, reverses the transfer too.
+ * If the payout was already transferred, the seller's part comes back first. When it cannot, nothing is refunded and
+ * the order goes to the PixeoCommerce list. Only there can someone choose `coverSellerPart`: refund anyway, at our cost.
  */
 export async function refundStallOrder(
   admin: SupabaseClient,
   orderId: string,
-  reason: string
+  reason: string,
+  { coverSellerPart = false }: { coverSellerPart?: boolean } = {}
 ): Promise<StallRefundResult> {
   const { data: order, error } = await admin
     .from("orders")
@@ -301,20 +305,49 @@ export async function refundStallOrder(
     return { ok: false, error: "A refund on this order is already being sent. Try again in a few minutes." };
   }
 
+  try {
+    if (await hasOpenDispute(admin, order)) {
+      return { ok: false, error: "The buyer's bank is disputing this payment, so it cannot be refunded here." };
+    }
+  } catch (err) {
+    console.error("[stall-refund] Dispute check failed:", err);
+    return { ok: false, error: "We could not check this payment with Stripe, so nothing was refunded. Please try again." };
+  }
+
   let transferReversalId: string | null = order.stripe_transfer_reversal_id ?? null;
   if (order.stripe_transfer_id && !transferReversalId) {
     try {
-      const reversal = await stripe.transfers.createReversal(
-        order.stripe_transfer_id,
-        {
-          ...(await unreversedAmount(order)),
-          metadata: { order_id: order.id, reason: reason.slice(0, 200) },
-        },
-        { idempotencyKey: `stall_reversal_${order.id}` }
-      );
-      transferReversalId = reversal.id;
+      const transfer = await stripe.transfers.retrieve(order.stripe_transfer_id);
+      // Nothing left means an earlier try, or part refunds, already took it all back.
+      const amount = transfer.amount - transfer.amount_reversed;
+      if (amount > 0) {
+        const reversal = await stripe.transfers.createReversal(
+          order.stripe_transfer_id,
+          { amount, metadata: { order_id: order.id, reason: reason.slice(0, 200) } },
+          { idempotencyKey: `stall_reversal_${order.id}_${transfer.amount_reversed}` }
+        );
+        transferReversalId = reversal.id;
+        // Saved now, so the record is right even if the refund below fails.
+        await admin.from("orders").update({ stripe_transfer_reversal_id: transferReversalId }).eq("id", order.id);
+      }
     } catch (err) {
-      console.error("[stall-refund] Transfer reversal failed (recover from next payouts):", err);
+      console.error("[stall-refund] Transfer reversal failed:", err);
+      // A lost connection may have worked, so only a clear no from Stripe can be covered.
+      const refused = (err as { type?: unknown })?.type === "StripeInvalidRequestError";
+      if (!(coverSellerPart && refused)) {
+        if (order.payout_status === "released") {
+          const why = err instanceof Error ? err.message : "Stripe error";
+          await admin
+            .from("orders")
+            .update({ problem_reason: `${NOT_RECOVERED}: ${why}`.slice(0, 500), updated_at: new Date().toISOString() })
+            .eq("id", order.id);
+        }
+        return {
+          ok: false,
+          error:
+            "The seller's payout could not be taken back, so nothing has been refunded yet. PixeoCommerce will look at this order.",
+        };
+      }
     }
   }
 

@@ -29,12 +29,16 @@ mock.module("@/lib/supabase/server", {
   namedExports: {
     createAdminClient: () => db.admin,
     createServerSupabaseClient: async () => ({
-      auth: { getUser: async () => ({ data: { user: who ? { id: who, email: `${who}@example.test` } : null }, error: null }) },
+      auth: {
+        getUser: async () => ({ data: { user: who ? { id: who, email: `${who}@example.test` } : null }, error: null }),
+        signOut: async () => ({ error: null }),
+      },
     }),
   },
 });
+const signedIn = async () => (who ? { userId: who, email: `${who}@example.test`, name: "Buyer" } : null);
 mock.module("@/lib/stalls/buyer", {
-  namedExports: { getStallBuyer: async () => (who ? { userId: who, email: `${who}@example.test`, name: "Buyer" } : null) },
+  namedExports: { getStallBuyer: signedIn, sessionBuyer: signedIn, ownsAnyStore: async () => false },
 });
 mock.module("@/lib/email/resend", {
   namedExports: { sendResendEmail: async (m: { to: string; subject: string }) => (mail.push(m), { id: "mail" }) },
@@ -140,6 +144,9 @@ before(async () => {
     jobs: await import("../lib/issues/maintenance"),
     money: await import("../lib/stalls/money"),
     hooks: await import("../lib/stalls/webhooks"),
+    portal: await import("../app/api/stalls/orders/[orderId]/route"),
+    adminOrders: await import("../app/api/admin/stalls/orders/route"),
+    deleteBuyer: await import("../app/api/stalls/buyer/delete/route"),
   };
 });
 afterAll(() => db?.close());
@@ -231,7 +238,7 @@ test("only the buyer of the order can see or open a request, and nothing they se
   assert.equal((await call(r.buyerOrder.POST, { orderId: order }, STORY, BUYER)).status, 409);
   assert.equal((await call(r.buyerIssue.POST, { requestId: id }, { action: "cancel" }, OTHER)).status, 404);
   assert.equal((await call(r.buyerIssue.POST, { requestId: id }, { action: "reject", message: "x" }, BUYER)).status, 400);
-  assert.deepEqual(mail.map((m) => m.to).sort(), [`${OWNER}@example.test`, `${CO_OWNER}@example.test`].sort());
+  assert.deepEqual(mail.map((m) => m.to).sort(), [`${OWNER}@example.test`, `${CO_OWNER}@example.test`, "buyer@example.test"].sort());
 });
 
 test("bad or late requests are refused", async () => {
@@ -562,4 +569,210 @@ test("a Store picks 14, 28, 30 or 60 days for a change of mind; stalls cannot ch
   await assert.rejects(db.sql("UPDATE store_issue_settings SET return_days = 45"), /check/);
   assert.equal((await patch(STALL, 30)).status, 400);
   assert.ok([403, 404].includes((await patch(STORE, 30, OTHER)).status));
+});
+
+// ─── The order's private link ───────────────────────────────────────────────
+const LINK = "a-private-link-from-the-order-email";
+const by = (token: string) => ({ "x-order-token": token });
+
+test("private link: a guest can use every buyer step, on their own order only", async () => {
+  for (const kind of ["stall", "store"] as const) {
+    const orderId = await newOrder(kind, {
+      buyer_user_id: null,
+      ...(kind === "stall" ? { address: { email: "guest@example.test" } } : { status_token: LINK }),
+    });
+    const other = await newOrder(kind, { buyer_user_id: null });
+    if (kind === "stall") await r.money.storeOrderBuyerToken(db.admin, orderId, LINK);
+    const { status_token: internal } = await orderRow(orderId);
+    const get = (id: string, token: string, as: string | null = null) =>
+      call(r.buyerOrder.GET, { orderId: id }, undefined, as, by(token));
+
+    assert.equal((await get(orderId, LINK)).body.canRequest, true, kind);
+    assert.equal((await get(orderId, LINK, OTHER)).status, 200, "also while signed in to another account");
+    assert.equal((await get(other, LINK)).status, 404, "the link opens one order");
+    for (const bad of ["x", LINK.slice(0, -1), LINK + "a", "null", "a".repeat(300)]) {
+      assert.equal((await get(orderId, bad)).status, 404, `${kind} ${bad.slice(0, 20)}`);
+    }
+    if (kind === "stall") assert.equal((await get(orderId, internal)).status, 404, "a seller can read this one, so it opens nothing");
+    assert.equal((await call(r.buyerOrder.GET, { orderId }, undefined, null)).status, 401);
+
+    mail = [];
+    const post = (handler: any, params: Record<string, string>, body: unknown, token = LINK) => call(handler, params, body, null, by(token));
+    assert.equal((await post(r.buyerOrder.POST, { orderId }, STORY, "not the right link at all")).status, 404);
+    const made = await post(r.buyerOrder.POST, { orderId }, STORY);
+    assert.equal(made.status, 201, JSON.stringify(made.body));
+    const requestId = made.body.id;
+    assert.equal((await issueRow(requestId)).buyer_user_id, null);
+    if (kind === "stall") assert.ok(mail.some((m) => m.to === "guest@example.test" && /We got your/.test(m.subject)));
+    for (const token of ["not the right link at all", internal === LINK ? "x".repeat(20) : internal]) {
+      assert.equal((await post(r.buyerIssue.POST, { requestId }, { action: "cancel" }, token)).status, 404);
+      assert.equal((await post(r.photos.POST, { requestId }, await photo("red"), token)).status, 404);
+    }
+    assert.equal((await call(r.buyerIssue.POST, { requestId }, { action: "cancel" }, OTHER)).status, 404);
+    assert.equal((await post(r.photos.POST, { requestId }, await photo("red"))).status, 201);
+    assert.equal((await post(r.buyerIssue.POST, { requestId }, { action: "reply", message: "Any news?" })).status, 200);
+    assert.equal((await get(orderId, LINK)).body.requests[0].photos.length, 1);
+    mail = [];
+    assert.equal((await post(r.buyerIssue.POST, { requestId }, { action: "cancel" })).body.status, "cancelled");
+    if (kind === "stall") assert.ok(mail.some((m) => m.to === "guest@example.test" && /withdrawn/.test(m.subject)));
+  }
+});
+
+test("a Store guest is emailed at the address from checkout, with a link to the shop's own order page", async () => {
+  const [customer] = await db.sql(
+    "INSERT INTO customers (id, store_id, email) VALUES ($1, $2, 'shopper@example.test') RETURNING id", [randomUUID(), STORE]
+  );
+  const orderId = await newOrder("store", { buyer_user_id: null, status_token: LINK + "-2", customer_id: customer.id });
+  mail = [];
+  assert.equal((await call(r.buyerOrder.POST, { orderId }, STORY, null, by(LINK + "-2"))).status, 201);
+  const receipt = mail.find((m) => m.to === "shopper@example.test") as any;
+  assert.ok(receipt.html.includes(`/orders/${LINK}-2`));
+  assert.ok(mail.filter((m) => m !== receipt).every((m) => !JSON.stringify(m).includes(LINK)), "the seller's email has no private link");
+});
+
+// ─── Bank disputes ──────────────────────────────────────────────────────────
+test("no refund while the buyer's bank is disputing the payment, or while Stripe cannot say", async () => {
+  const shop = await newOrder("store");
+  const paidOut = await newOrder("stall");
+  await r.money.releaseStallOrderPayout(db.admin, paidOut, {});
+  const requests = { shop: await open(shop), paidOut: await open(paidOut) };
+  const tryBoth = async () => [
+    (await seller(requests.shop, { action: "approve", refund: "full" }, OWNER, STORE)).status,
+    (await seller(requests.paidOut, { action: "approve", refund: "full" })).status,
+    (await staff(requests.paidOut, { action: "approve", refund: "full" })).status,
+    (await call(r.adminOrders.POST, {}, { action: "refund", orderId: paidOut }, STAFF)).status,
+  ];
+  bank.disputes = [
+    { payment_intent: `pi_${shop}`, status: "needs_response", account: "acct_shop" },
+    { payment_intent: `pi_${paidOut}`, status: "warning_needs_response" },
+  ];
+  assert.deepEqual(await tryBoth(), [409, 409, 409, 400]);
+  bank.fail.disputes = "lost";
+  assert.deepEqual(await tryBoth(), [503, 503, 503, 400]);
+  assert.deepEqual([bank.calls.length, bank.refunds.length], [0, 0]);
+  assert.equal((await issueRow(requests.shop)).status, "requested", "still open, nothing set aside");
+  assert.equal((await orderRow(shop)).issue_refunded_minor, 0);
+  bank.fail = {};
+  for (const d of bank.disputes) d.status = "won";
+  assert.equal((await seller(requests.shop, { action: "approve", refund: "full" }, OWNER, STORE)).status, 200);
+  assert.equal((await seller(requests.paidOut, { action: "approve", refund: "full" })).status, 200);
+});
+
+// ─── Who decides, and when ──────────────────────────────────────────────────
+test("staff see an overdue request at once; the seller can then say yes but not no; two people cannot both refund", async () => {
+  const order = await newOrder("stall");
+  const id = await open(order);
+  const store = await open(await newOrder("store"));
+  const early = await open(await newOrder("stall"));
+  await db.sql("UPDATE order_issue_requests SET respond_by = now() - interval '1 minute' WHERE id IN ($1, $2)", [id, store]);
+  assert.equal((await call(r.list.GET, { id: STALL }, undefined, OWNER)).body.requests.find((x: any) => x.id === id).can.reject, false);
+  assert.equal((await seller(id, { action: "reject", note: "Too late now" })).status, 409);
+
+  mail = [];
+  const queue = () => call(r.adminList.GET, {}, undefined, STAFF);
+  assert.deepEqual((await queue()).body.requests.map((x: any) => x.id), [id]);
+  assert.deepEqual(mail.map((m) => m.to), ["team@example.test"]);
+  await queue();
+  assert.equal(mail.length, 1, "handed over and emailed once");
+  assert.deepEqual([(await issueRow(store)).status, (await issueRow(early)).status], ["requested", "requested"]);
+
+  const both = await Promise.all([
+    seller(id, { action: "approve", refund: "full" }),
+    staff(id, { action: "approve", refund: { amountMinor: 500 } }),
+  ]);
+  assert.equal(both.filter((x) => x.status === 200).length, 1, JSON.stringify(both.map((x) => x.body)));
+  assert.equal(bank.refunds.length, 1);
+});
+
+test("the older 'problem' button opens the same request", async () => {
+  const orderId = await newOrder("stall", { buyer_user_id: null });
+  await r.money.storeOrderBuyerToken(db.admin, orderId, LINK);
+  const send = (body: unknown, as: string | null = null) => call(r.portal.POST, { orderId }, body, as);
+  assert.equal((await send({ token: "wrong-link-wrong-link", action: "problem", reason: "It arrived broken" })).status, 404);
+  assert.equal((await send({ token: LINK, action: "problem", reason: "bad" })).status, 400);
+  const done = await send({ token: LINK, action: "problem", reason: "It arrived broken" });
+  assert.deepEqual([done.status, done.body], [200, { ok: true, payoutStatus: "frozen" }]);
+  const [row] = await db.sql("SELECT * FROM order_issue_requests WHERE order_id = $1", [orderId]);
+  assert.deepEqual([row.reason, row.status, row.requested_minor], ["other", "requested", 2470]);
+  assert.equal((await send({ token: LINK, action: "problem", reason: "It arrived broken" })).status, 409);
+});
+
+test("changing from business to private seller later does not take a buyer's rights away", async () => {
+  await db.sql("UPDATE stores SET seller_type = 'private' WHERE id = $1", [STALL]);
+  const bought = async (type: string | null) => {
+    const orderId = await newOrder("stall", { seller_type_at_purchase: type, delivered_at: new Date().toISOString(), buyer_country: "DE" });
+    const mind = (await call(r.buyerOrder.GET, { orderId }, undefined, BUYER)).body.reasons.some((x: any) => x.code === "changed_mind");
+    await r.money.storeOrderBuyerToken(db.admin, orderId, LINK);
+    const eu = (await call(r.portal.GET, { orderId, query: `?token=${LINK}` }, undefined, null)).body.order.canWithdrawEu;
+    return [mind, eu];
+  };
+  assert.deepEqual(await bought("trader"), [true, true]);
+  assert.deepEqual(await bought(null), [false, false], "older orders use the seller's type today");
+  await db.sql("UPDATE stores SET seller_type = 'trader' WHERE id = $1", [STALL]);
+  assert.deepEqual(await bought("private"), [false, false]);
+});
+
+// ─── The full refund used for cancellations, returns and staff ──────────────
+test("a full refund after payout takes the seller's money back first; if it cannot, only staff can cover it", async () => {
+  const order = await newOrder("stall");
+  await r.money.releaseStallOrderPayout(db.admin, order, {});
+  bank.fail.reversal = "refuse";
+  assert.equal((await r.money.refundStallOrder(db.admin, order, "return")).ok, false);
+  assert.equal(bank.refunds.length, 0);
+  let row = await orderRow(order);
+  assert.deepEqual([row.payout_status, row.payment_status], ["released", "paid"]);
+  assert.match(row.problem_reason, /^Seller funds not recovered/);
+  await r.money.storeOrderBuyerToken(db.admin, order, LINK);
+  const page = await call(r.portal.GET, { orderId: order, query: `?token=${LINK}` }, undefined, null);
+  assert.equal(page.body.order.problemReason, "PixeoCommerce is checking this refund", "the buyer does not see the reason");
+  const listed = (await call(r.adminOrders.GET, {}, undefined, STAFF)).body.orders;
+  assert.deepEqual(listed.map((o: any) => o.id), [order]);
+
+  const cover = () => call(r.adminOrders.POST, {}, { action: "refund", orderId: order }, STAFF);
+  bank.fail.reversal = "lost";
+  assert.equal((await cover()).status, 400, "it may have worked, so it is not covered yet");
+  assert.equal(bank.refunds.length, 0);
+  bank.fail.reversal = "refuse";
+  assert.equal((await cover()).status, 200);
+  assert.equal(bank.refunds.length, 1);
+  row = await orderRow(order);
+  assert.deepEqual([row.payout_status, row.payment_status], ["refunded", "refunded"]);
+});
+
+test("a full refund that failed after the seller's money came back can be tried again", async () => {
+  const order = await newOrder("stall");
+  await r.money.releaseStallOrderPayout(db.admin, order, {});
+  bank.fail.refund = "refuse";
+  await assert.rejects(r.money.refundStallOrder(db.admin, order, "return"));
+  assert.ok((await orderRow(order)).stripe_transfer_reversal_id, "saved at once");
+  await db.sql("UPDATE orders SET stripe_transfer_reversal_id = NULL WHERE id = $1", [order]);
+  bank.fail = {};
+  assert.equal((await r.money.refundStallOrder(db.admin, order, "return")).ok, true, "also when that record was lost");
+  assert.deepEqual([bank.reversals.map((x) => x.amount), bank.refunds.length], [[2300], 1]);
+});
+
+// ─── Deleting the buyer's account ───────────────────────────────────────────
+test("deleting an account removes photos of finished requests now, and the open one can still be settled", async () => {
+  const LEAVER = randomUUID();
+  await db.sql("INSERT INTO auth.users (id, email) VALUES ($1, 'leaver@example.test')", [LEAVER]);
+  await db.sql("INSERT INTO stall_buyer_accounts (user_id, proven_email) VALUES ($1, 'leaver@example.test')", [LEAVER]);
+  const make = async () => {
+    const orderId = await newOrder("stall", { buyer_user_id: LEAVER, address: { email: "leaver@example.test" } });
+    const id = (await call(r.buyerOrder.POST, { orderId }, STORY, LEAVER)).body.id as string;
+    assert.equal((await call(r.photos.POST, { requestId: id }, await photo("red"), LEAVER)).status, 201);
+    return { orderId, id };
+  };
+  const [closed, disputed, active] = [await make(), await make(), await make()];
+  for (const x of [closed, disputed]) assert.equal((await seller(x.id, { action: "approve", refund: "full" })).status, 200);
+  bank.disputes = [{ payment_intent: `pi_${disputed.orderId}`, status: "under_review" }];
+  assert.equal(db.files.size, 3);
+
+  assert.equal((await call(r.deleteBuyer.POST, {}, { confirm: "DELETE" }, LEAVER)).status, 200);
+  assert.ok((await issueRow(closed.id)).evidence_purged_at);
+  assert.equal(db.files.size, 2, "the open request and the bank dispute keep theirs");
+  const left = await issueRow(active.id);
+  assert.deepEqual([left.buyer_user_id, left.status, left.description], [null, "requested", STORY.description]);
+  mail = [];
+  assert.equal((await seller(active.id, { action: "approve", refund: "full" })).status, 200);
+  assert.ok(mail.some((m) => m.to === "leaver@example.test"), "the refund email still reaches them");
 });

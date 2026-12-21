@@ -40,7 +40,7 @@ DO $$
 DECLARE
   buyer uuid := gen_random_uuid(); stranger uuid := gen_random_uuid(); seller uuid := gen_random_uuid();
   st uuid := gen_random_uuid(); a uuid := gen_random_uuid(); b uuid := gen_random_uuid(); c uuid := gen_random_uuid();
-  d uuid := gen_random_uuid(); s uuid := gen_random_uuid(); cust uuid := gen_random_uuid();
+  d uuid := gen_random_uuid(); e uuid; s uuid := gen_random_uuid(); cust uuid := gen_random_uuid();
   j jsonb; r uuid; o public.orders;
 BEGIN
   INSERT INTO auth.users (id, email) VALUES (buyer, 'issue-buyer@example.test'), (stranger, 'issue-x@example.test'), (seller, 'issue-s@example.test');
@@ -126,6 +126,23 @@ BEGIN
   PERFORM pg_temp.expect('system', public.order_issue_transition(r, 'escalate', 'system', NULL), 'ok');
   UPDATE public.orders SET payment_status = 'refunded' WHERE id = d;
   IF (SELECT status FROM public.order_issue_requests WHERE id = r) <> 'refunded' THEN RAISE EXCEPTION 'request left open on a refunded order'; END IF;
+
+  -- Private link: works without an account, only when the server says it checked the link, and joins the account later.
+  e := gen_random_uuid();
+  INSERT INTO public.orders (id, store_id, status, payment_status, total, subtotal, is_stall_order, seller_payout_minor, payout_status, address)
+    VALUES (e, st, 'paid', 'paid', 20, 20, true, 2000, 'held', '{"email": "Issue-Buyer@example.test"}');
+  PERFORM pg_temp.expect('guest without link', public.order_issue_open(e, NULL, 'damaged', 'Arrived broken in two', NULL, 100), 'not_found');
+  PERFORM pg_temp.expect('null link', public.order_issue_open(e, NULL, 'damaged', 'Arrived broken in two', NULL, 100, NULL), 'not_found');
+  r := (public.order_issue_open(e, NULL, 'damaged', 'Arrived broken in two', NULL, 100, true)->>'id')::uuid;
+  PERFORM pg_temp.expect('guest photo without link', public.order_issue_add_photo(r, NULL, 'image/png', 10, repeat('a', 64)), 'not_found');
+  PERFORM pg_temp.expect('guest photo', public.order_issue_add_photo(r, NULL, 'image/png', 10, repeat('a', 64), true), 'ok');
+  PERFORM pg_temp.expect('guest reply without link', public.order_issue_transition(r, 'reply', 'buyer', NULL, 'Hello'), 'not_found');
+  PERFORM pg_temp.expect('guest reply', public.order_issue_transition(r, 'reply', 'buyer', NULL, 'Hello', 'all', true), 'ok');
+  PERFORM public.stall_link_buyer(buyer, 'issue-buyer@example.test');
+  IF (SELECT buyer_user_id FROM public.order_issue_requests WHERE id = r) IS DISTINCT FROM buyer THEN RAISE EXCEPTION 'guest request not joined'; END IF;
+  -- Past the time to answer, a stall seller can only say yes.
+  UPDATE public.order_issue_requests SET respond_by = now() WHERE id = r;
+  PERFORM pg_temp.expect('late no', public.order_issue_transition(r, 'reject', 'seller', seller, 'no'), 'late');
 
   -- Stores: linked by proven email, and PixeoCommerce can only advise.
   INSERT INTO public.customers (id, store_id, email) VALUES (cust, st, 'Issue-Buyer@example.test');

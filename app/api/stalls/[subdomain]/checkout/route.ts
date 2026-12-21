@@ -358,6 +358,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
         image_url: l.imageUrl,
       })),
       is_stall_order: true,
+      seller_type_at_purchase: store.seller_type === "trader" ? "trader" : "private",
       ...(buyer ? { buyer_user_id: buyer.userId } : {}),
       buyer_protection_fee_minor: totals.buyerProtectionPence,
       seller_payout_minor: totals.sellerReceivesPence,

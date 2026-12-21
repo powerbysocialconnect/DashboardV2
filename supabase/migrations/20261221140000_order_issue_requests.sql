@@ -8,7 +8,7 @@
 -- Needs: 20261220300000_stall_buyer_accounts.sql
 --
 -- Browsers never touch these tables or the bucket. Every read and write goes through the server, which
--- checks the signed-in person first, so RLS is on with no policies (deny everything) for anon/authenticated.
+-- checks the person first (signed in, or holding the order's private link), so RLS is on with no policies (deny everything) for anon/authenticated.
 
 -- 1. Platform rules, changeable without a deploy.
 CREATE TABLE IF NOT EXISTS public.order_issue_policy (
@@ -134,7 +134,10 @@ GRANT SELECT, INSERT ON public.order_issue_events TO service_role;
 -- 5. Money already given back through requests. Lets a payout go out for the rest of the order.
 ALTER TABLE public.orders
   ADD COLUMN IF NOT EXISTS issue_refunded_minor integer NOT NULL DEFAULT 0 CHECK (issue_refunded_minor >= 0),
-  ADD COLUMN IF NOT EXISTS issue_seller_deduction_minor integer NOT NULL DEFAULT 0 CHECK (issue_seller_deduction_minor >= 0);
+  ADD COLUMN IF NOT EXISTS issue_seller_deduction_minor integer NOT NULL DEFAULT 0 CHECK (issue_seller_deduction_minor >= 0),
+  -- A seller who changes between private and business later does not change the rights a buyer already has.
+  -- Empty on orders made before this, which use the seller's current type.
+  ADD COLUMN IF NOT EXISTS seller_type_at_purchase text CHECK (seller_type_at_purchase IN ('private', 'trader'));
 
 -- 6. Private bucket. No storage.objects policy exists for it, so only the server can read or write.
 INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
@@ -150,7 +153,6 @@ BEGIN
       payout_status = 'held',
       problem_reported_at = NULL,
       problem_reason = NULL,
-      release_at = CASE WHEN o.release_at IS NULL THEN NULL ELSE GREATEST(o.release_at, now()) END,
       updated_at = now()
     FROM public.order_issue_requests r
    WHERE o.id = p_order AND r.id = p_request AND r.order_id = o.id AND r.froze_payout
@@ -160,8 +162,11 @@ BEGIN
 END $$;
 
 -- 8. Open a request. The server has already checked the time window and worked out the amount.
+-- p_by_link: the server checked the order's private link instead of a sign-in, so there may be no p_buyer. The
+-- request still belongs to the account the order is saved to, if any.
 CREATE OR REPLACE FUNCTION public.order_issue_open(
-  p_order uuid, p_buyer uuid, p_reason text, p_description text, p_items jsonb, p_requested_minor integer
+  p_order uuid, p_buyer uuid, p_reason text, p_description text, p_items jsonb, p_requested_minor integer,
+  p_by_link boolean DEFAULT false
 ) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
 DECLARE
   o public.orders;
@@ -170,7 +175,7 @@ DECLARE
   v_froze boolean;
 BEGIN
   SELECT * INTO o FROM public.orders WHERE id = p_order FOR UPDATE;
-  IF NOT FOUND OR p_buyer IS NULL OR o.buyer_user_id IS DISTINCT FROM p_buyer THEN
+  IF NOT FOUND OR (p_by_link IS NOT TRUE AND (p_buyer IS NULL OR o.buyer_user_id IS DISTINCT FROM p_buyer)) THEN
     RETURN jsonb_build_object('ok', false, 'code', 'not_found');
   END IF;
   IF o.payment_status NOT IN ('paid', 'partially_refunded') OR o.status IN ('refunded', 'cancelled', 'expired') THEN
@@ -203,7 +208,7 @@ BEGIN
   v_froze := coalesce(o.is_stall_order AND o.payout_status = 'held', false);
   INSERT INTO public.order_issue_requests
       (order_id, store_id, buyer_user_id, is_stall, reason, description, items, requested_minor, currency, respond_by, froze_payout)
-    VALUES (o.id, o.store_id, p_buyer, o.is_stall_order, p_reason, p_description, p_items, p_requested_minor,
+    VALUES (o.id, o.store_id, o.buyer_user_id, o.is_stall_order, p_reason, p_description, p_items, p_requested_minor,
       upper(coalesce(o.currency, 'GBP')), now() + make_interval(hours => p.seller_response_hours), v_froze)
     RETURNING id INTO v_id;
   IF v_froze THEN
@@ -217,7 +222,8 @@ END $$;
 
 -- 9. Every status change that does not move money.
 CREATE OR REPLACE FUNCTION public.order_issue_transition(
-  p_request uuid, p_action text, p_role text, p_actor uuid, p_note text DEFAULT NULL, p_audience text DEFAULT 'all'
+  p_request uuid, p_action text, p_role text, p_actor uuid, p_note text DEFAULT NULL, p_audience text DEFAULT 'all',
+  p_by_link boolean DEFAULT false
 ) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
 DECLARE
   v_order uuid;
@@ -233,7 +239,7 @@ BEGIN
   SELECT * INTO o FROM public.orders WHERE id = v_order FOR UPDATE;
   SELECT * INTO r FROM public.order_issue_requests WHERE id = p_request FOR UPDATE;
   SELECT * INTO STRICT p FROM public.order_issue_policy WHERE id;
-  IF p_role = 'buyer' AND (p_actor IS NULL OR r.buyer_user_id IS DISTINCT FROM p_actor) THEN
+  IF p_role = 'buyer' AND p_by_link IS NOT TRUE AND (p_actor IS NULL OR r.buyer_user_id IS DISTINCT FROM p_actor) THEN
     RETURN jsonb_build_object('ok', false, 'code', 'not_found');
   END IF;
   v_final := r.final;
@@ -251,6 +257,8 @@ BEGIN
     IF r.status NOT IN ('requested', 'under_review') AND NOT (r.status = 'escalated' AND NOT r.is_stall) THEN
       RETURN jsonb_build_object('ok', false, 'code', 'status');
     END IF;
+    -- After the time to answer, a stall seller can still say yes, but a no is up to PixeoCommerce.
+    IF r.is_stall AND r.respond_by <= now() THEN RETURN jsonb_build_object('ok', false, 'code', 'late'); END IF;
     v_to := 'rejected';
     v_final := r.escalated_at IS NOT NULL;
   ELSIF p_action = 'reject' AND p_role = 'admin' THEN
@@ -453,7 +461,7 @@ END $$;
 
 -- 13. Claim one photo slot. The path is made here, never taken from the caller.
 CREATE OR REPLACE FUNCTION public.order_issue_add_photo(
-  p_request uuid, p_buyer uuid, p_mime text, p_bytes integer, p_sha256 text
+  p_request uuid, p_buyer uuid, p_mime text, p_bytes integer, p_sha256 text, p_by_link boolean DEFAULT false
 ) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
 DECLARE
   r public.order_issue_requests;
@@ -463,7 +471,7 @@ DECLARE
   v_same uuid;
 BEGIN
   SELECT * INTO r FROM public.order_issue_requests WHERE id = p_request FOR UPDATE;
-  IF NOT FOUND OR p_buyer IS NULL OR r.buyer_user_id IS DISTINCT FROM p_buyer THEN
+  IF NOT FOUND OR (p_by_link IS NOT TRUE AND (p_buyer IS NULL OR r.buyer_user_id IS DISTINCT FROM p_buyer)) THEN
     RETURN jsonb_build_object('ok', false, 'code', 'not_found');
   END IF;
   IF r.status NOT IN ('requested', 'under_review', 'escalated') THEN RETURN jsonb_build_object('ok', false, 'code', 'status'); END IF;
@@ -519,27 +527,31 @@ BEGIN
    WHERE o.customer_id = c.id AND c.store_id = o.store_id AND NOT o.is_stall_order
      AND o.buyer_user_id IS NULL AND o.payment_status <> 'pending'
      AND lower(c.email) = lower(p_email);
+  -- Requests made as a guest, through the order's private link.
+  UPDATE public.order_issue_requests r SET buyer_user_id = p_user
+    FROM public.orders o
+   WHERE r.order_id = o.id AND r.buyer_user_id IS NULL AND o.buyer_user_id = p_user;
   UPDATE public.stall_threads SET buyer_user_id = p_user
    WHERE buyer_user_id IS NULL AND lower(buyer_email) = lower(p_email);
 END $$;
 
 REVOKE ALL ON FUNCTION
   public.order_issue_unfreeze(uuid, uuid),
-  public.order_issue_open(uuid, uuid, text, text, jsonb, integer),
-  public.order_issue_transition(uuid, text, text, uuid, text, text),
+  public.order_issue_open(uuid, uuid, text, text, jsonb, integer, boolean),
+  public.order_issue_transition(uuid, text, text, uuid, text, text, boolean),
   public.order_issue_reserve_refund(uuid, text, uuid, boolean, integer, integer, text),
   public.order_issue_finalize_refund(uuid, text, integer),
   public.order_issue_fail_refund(uuid, text, boolean),
-  public.order_issue_add_photo(uuid, uuid, text, integer, text),
+  public.order_issue_add_photo(uuid, uuid, text, integer, text, boolean),
   public.order_issue_close_on_refund(),
   public.stall_link_buyer(uuid, text)
 FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION
-  public.order_issue_open(uuid, uuid, text, text, jsonb, integer),
-  public.order_issue_transition(uuid, text, text, uuid, text, text),
+  public.order_issue_open(uuid, uuid, text, text, jsonb, integer, boolean),
+  public.order_issue_transition(uuid, text, text, uuid, text, text, boolean),
   public.order_issue_reserve_refund(uuid, text, uuid, boolean, integer, integer, text),
   public.order_issue_finalize_refund(uuid, text, integer),
   public.order_issue_fail_refund(uuid, text, boolean),
-  public.order_issue_add_photo(uuid, uuid, text, integer, text),
+  public.order_issue_add_photo(uuid, uuid, text, integer, text, boolean),
   public.stall_link_buyer(uuid, text)
 TO service_role;

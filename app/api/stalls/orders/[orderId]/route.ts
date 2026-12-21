@@ -1,3 +1,5 @@
+import { loadIssueOrder } from "@/lib/issues/data";
+import { issueFailure, openIssue } from "@/lib/issues/http";
 import { publicProblemReason } from "@/lib/issues/rules";
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -64,7 +66,7 @@ async function loadBuyerOrder(req: NextRequest, orderId: string, token: string |
   const { data: order } = await admin
     .from("orders")
     .select(
-      "id, store_id, created_at, status, payment_status, fulfillment_status, total, subtotal, shipping_cost, tax_minor, currency, products, tracking_number, shipping_carrier, shipping_service_name, shipping_speed, shipping_tracked, fulfilled_at, delivered_at, buyer_protection_fee_minor, seller_payout_minor, buyer_country, payout_status, release_at, buyer_confirmed_at, problem_reported_at, problem_reason, digital_waiver_accepted_at, digital_download_count, withdrawal_requested_at, withdrawal_reason, withdrawal_status"
+      "id, store_id, created_at, status, payment_status, fulfillment_status, total, subtotal, shipping_cost, tax_minor, currency, products, tracking_number, shipping_carrier, shipping_service_name, shipping_speed, shipping_tracked, fulfilled_at, delivered_at, buyer_protection_fee_minor, seller_payout_minor, buyer_country, payout_status, release_at, buyer_confirmed_at, problem_reported_at, problem_reason, digital_waiver_accepted_at, digital_download_count, withdrawal_requested_at, withdrawal_reason, withdrawal_status, seller_type_at_purchase"
     )
     .eq("id", orderId)
     .eq("is_stall_order", true)
@@ -108,7 +110,7 @@ export async function GET(req: NextRequest, props: { params: Promise<{ orderId: 
     : [];
   const isDigitalOnly = items.length > 0 && items.every((i) => i.digital === true);
   const canWithdrawEu = isEuWithdrawalEligible({
-    sellerType: store?.seller_type,
+    sellerType: order.seller_type_at_purchase ?? store?.seller_type,
     buyerCountry: order.buyer_country,
     isDigitalOnly,
     digitalWaiverAcceptedAt: order.digital_waiver_accepted_at,
@@ -176,7 +178,7 @@ export async function GET(req: NextRequest, props: { params: Promise<{ orderId: 
 
 /**
  * POST /api/stalls/orders/[orderId]
- * Buyer actions: "confirm" (All good -> immediate payout release), "problem" (freezes payout),
+ * Buyer actions: "confirm" (All good -> immediate payout release), "problem" (opens a refund request),
  * or "withdrawal" (EU 14-day return right for Trader stalls). All require payment_status = 'paid'.
  */
 export async function POST(req: NextRequest, props: { params: Promise<{ orderId: string }> }) {
@@ -220,33 +222,25 @@ export async function POST(req: NextRequest, props: { params: Promise<{ orderId:
     return NextResponse.json({ ok: true, payoutStatus: "released", transferId: release.transferId });
   }
 
+  // From the older order page. It opens the same refund request as the new form, for the whole order.
   if (body.action === "problem") {
-    if (order.payout_status !== "held") {
-      return NextResponse.json({ error: "Payment is no longer held for this order." }, { status: 400 });
+    try {
+      const full = await loadIssueOrder(admin, order.id);
+      if (!full) return NextResponse.json({ error: "We could not find that order." }, { status: 404 });
+      const who = body.token ? { userId: null, link: true } : { userId: full.buyer_user_id, link: false };
+      const opened = await openIssue(admin, full, who, { reason: "other", description: body.reason });
+      if ("error" in opened) return opened.error;
+      return NextResponse.json({ ok: true, payoutStatus: full.payout_status === "held" ? "frozen" : full.payout_status });
+    } catch (err) {
+      return issueFailure(err);
     }
-    const reason = (body.reason || "").trim().slice(0, 500);
-    if (reason.length < 5) {
-      return NextResponse.json({ error: "Please tell us briefly what went wrong." }, { status: 400 });
-    }
-    await admin
-      .from("orders")
-      .update({
-        payout_status: "frozen",
-        problem_reported_at: nowIso,
-        problem_reason: reason,
-        updated_at: nowIso,
-      })
-      .eq("id", order.id)
-      .eq("payment_status", "paid")
-      .eq("payout_status", "held");
-    return NextResponse.json({ ok: true, payoutStatus: "frozen" });
   }
 
   if (body.action === "withdrawal") {
     const items = Array.isArray(order.products) ? (order.products as Array<{ digital?: boolean }>) : [];
     const isDigitalOnly = items.length > 0 && items.every((i) => i.digital === true);
     const eligible = isEuWithdrawalEligible({
-      sellerType: store?.seller_type,
+      sellerType: order.seller_type_at_purchase ?? store?.seller_type,
       buyerCountry: order.buyer_country,
       isDigitalOnly,
       digitalWaiverAcceptedAt: order.digital_waiver_accepted_at,

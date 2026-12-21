@@ -10,7 +10,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { stripe } from "@/lib/stripe";
 import { handleRefundEvent } from "@/lib/commerce/refund";
 import { issueRpc, loadIssue, loadIssueOrder, type IssueRow, type LoadedOrder } from "./data";
+import { hasOpenDispute } from "./disputes";
 import { sendIssueEmail } from "./emails";
+import { NOT_RECOVERED } from "./rules";
 
 export type RefundOutcome =
   | { state: "refunded"; refundMinor: number }
@@ -47,7 +49,7 @@ export async function executeIssueRefund(admin: SupabaseClient, requestId: strin
       (r) => r.metadata?.issue_request_id === requestId && r.status !== "failed" && r.status !== "canceled"
     );
     if (!refund) {
-      if (order.payout_status === "disputed") throw new Refused("The buyer's bank is disputing this payment.");
+      if (order.payout_status === "disputed" || (await hasOpenDispute(admin, order))) throw new Refused("The buyer's bank is disputing this payment.");
       if (request.is_stall) await reverseSellerPart(admin, request, order);
       const created = await stripe.refunds.create(
         {
@@ -138,7 +140,7 @@ async function reverseSellerPart(admin: SupabaseClient, request: IssueRow, order
   } catch (err) {
     if (!isRefusal(err)) throw err;
     // A seller cannot spend the platform's money: when their part cannot be taken back, PixeoCommerce decides.
-    if (request.decided_role !== "admin") throw new Refused(`The seller's payout could not be taken back: ${messageOf(err)}`);
+    if (request.decided_role !== "admin") throw new Refused(`${NOT_RECOVERED}: ${messageOf(err)}`);
     console.error("[issue-refund] seller part not recovered; PixeoCommerce decided to refund anyway", request.id);
     await admin.from("order_issue_events").insert({
       request_id: request.id,

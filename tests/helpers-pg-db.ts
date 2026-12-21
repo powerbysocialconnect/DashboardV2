@@ -52,6 +52,7 @@ export async function pgDb(migration: string, alsoApply: string[] = []) {
       lte: compare("<="),
       gt: compare(">"),
       gte: compare(">="),
+      like: compare("LIKE"),
       is: (c: string, v: unknown) => (where.push(`t.${name(c)} IS ${v === null ? "NULL" : String(v)}`), q),
       not: (c: string, how: string, v: unknown) => {
         if (how !== "is" || v !== null) throw new Error("helpers-pg-db: only not(is, null)");
@@ -148,6 +149,7 @@ export async function pgDb(migration: string, alsoApply: string[] = []) {
         data: { user: (await sql("SELECT id, email FROM auth.users WHERE id = $1", [id]))[0] ?? null },
         error: null,
       }),
+      deleteUser: async (id: string) => (await sql("DELETE FROM auth.users WHERE id = $1", [id]), { data: {}, error: null }),
     },
   };
   return { admin: { from, rpc, storage, auth } as unknown as SupabaseClient, sql, files, close: () => db.close() };

@@ -40,6 +40,8 @@ const stall: IssueOrder = {
   refunded_amount: 0,
   seller_payout_minor: 2800,
   issue_seller_deduction_minor: 0,
+  release_at: null,
+  shipping_tracked: null,
   products: [
     { name: "Cup", quantity: 2, price: 10 },
     { name: "Bowl", quantity: 1, price: 5 },
@@ -74,6 +76,11 @@ test("problems get 30 days from delivery; a change of mind gets what the seller 
   // No delivery date: a week after it was sent. Not sent: 120 days from the order.
   assert.equal(until({ fulfilled_at: "2026-01-03T00:00:00Z" }, "changed_mind"), "2026-01-24");
   assert.equal(until({ fulfilled_at: "2026-01-03T00:00:00Z" }, "not_received"), "2026-02-09");
+  // Tracked stall orders have a real expected day: two days before the payout goes.
+  const tracked = { fulfilled_at: "2026-01-03T00:00:00Z", shipping_tracked: true, release_at: "2026-01-08T00:00:00Z" };
+  assert.equal(until(tracked, "changed_mind"), "2026-01-20");
+  assert.equal(until({ ...tracked, is_stall_order: false }, "changed_mind"), "2026-01-24", "stores do not set one");
+  assert.equal(until({ ...tracked, buyer_confirmed_at: "2026-01-05T00:00:00Z" }, "changed_mind"), "2026-01-19");
   assert.equal(until({}, "damaged"), "2026-05-01");
   assert.equal(until({ delivered_at: "2026-04-28T00:00:00Z" }, "damaged"), "2026-05-28", "a slow delivery still gets 30 days");
 });

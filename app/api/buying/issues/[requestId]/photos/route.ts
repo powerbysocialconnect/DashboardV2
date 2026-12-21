@@ -25,8 +25,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (await ipLimited(admin, request, "issue-photo", 30)) return refuse("Too many photos at once. Wait a minute.", 429);
     const found = await buyerIssue(admin, request, (await params).requestId);
     if ("error" in found) return found.error;
-    const { buyer, issue } = found;
-    if (await overLimit(admin, `issue-photo:${buyer.userId}`, 30, 3600)) {
+    const { who, issue } = found;
+    if (await overLimit(admin, `issue-photo:${who.userId ?? issue.order_id}`, 30, 3600)) {
       return refuse("Too many photos. Please wait a while and try again.", 429);
     }
 
@@ -37,7 +37,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
     const slot = await issueRpc(admin, "order_issue_add_photo", {
       p_request: issue.id,
-      p_buyer: buyer.userId,
+      p_buyer: who.userId,
+      p_by_link: who.link,
       p_mime: image.mime,
       p_bytes: image.data.length,
       p_sha256: createHash("sha256").update(image.data).digest("hex"),

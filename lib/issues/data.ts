@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   ISSUE_ERRORS,
   ISSUE_REASONS,
+  NOT_RECOVERED,
   UNDECIDED,
   type IssueOrder,
   type IssuePolicy,
@@ -15,7 +16,7 @@ export const EVIDENCE_BUCKET = "order-issue-evidence";
 const PHOTO_LINK_SECONDS = 300;
 
 const ORDER_COLUMNS =
-  "id, store_id, buyer_user_id, is_stall_order, created_at, status, payment_status, payout_status, fulfilled_at, delivered_at, buyer_confirmed_at, currency, total, subtotal, shipping_cost, tax_minor, refunded_amount, seller_payout_minor, issue_refunded_minor, issue_seller_deduction_minor, products, stripe_payment_intent_id, stripe_transfer_id";
+  "id, store_id, buyer_user_id, is_stall_order, created_at, status, payment_status, payout_status, fulfilled_at, delivered_at, buyer_confirmed_at, currency, total, subtotal, shipping_cost, tax_minor, refunded_amount, seller_payout_minor, issue_refunded_minor, issue_seller_deduction_minor, products, release_at, shipping_tracked, seller_type_at_purchase, stripe_payment_intent_id, stripe_transfer_id";
 
 export interface LoadedOrder extends IssueOrder {
   buyer_user_id: string | null;
@@ -23,6 +24,7 @@ export interface LoadedOrder extends IssueOrder {
   payment_status: string;
   payout_status: string | null;
   issue_refunded_minor: number;
+  seller_type_at_purchase: "private" | "trader" | null;
   stripe_payment_intent_id: string | null;
   stripe_transfer_id: string | null;
 }
@@ -102,13 +104,17 @@ export async function loadStoreReturnDays(admin: SupabaseClient, storeId: string
 /** Days for a change of mind on this order. 0 for a private seller: only a business has to take those back. */
 export async function loadReturnDays(
   admin: SupabaseClient,
-  order: Pick<LoadedOrder, "store_id" | "is_stall_order">,
+  order: Pick<LoadedOrder, "store_id" | "is_stall_order" | "seller_type_at_purchase">,
   policy: IssuePolicy
 ): Promise<number> {
   if (!order.is_stall_order) return loadStoreReturnDays(admin, order.store_id, policy);
-  const { data, error } = await admin.from("stores").select("seller_type").eq("id", order.store_id).maybeSingle();
-  if (error) throw error;
-  return data?.seller_type === "trader" ? policy.trader_return_days : 0;
+  let type = order.seller_type_at_purchase;
+  if (!type) {
+    const { data, error } = await admin.from("stores").select("seller_type").eq("id", order.store_id).maybeSingle();
+    if (error) throw error;
+    type = data?.seller_type;
+  }
+  return type === "trader" ? policy.trader_return_days : 0;
 }
 
 /**
@@ -197,7 +203,8 @@ export async function issueViews(admin: SupabaseClient, rows: IssueRow[], viewer
     can: allowed(r, viewer),
     ...(viewer === "buyer"
       ? {}
-      : { sellerDeductionMinor: r.is_stall ? r.seller_deduction_minor : null, refundError: r.refund_error }),
+      : { sellerDeductionMinor: r.is_stall ? r.seller_deduction_minor : null, refundError: r.refund_error,
+          fundsNotRecovered: r.status === "escalated" && Boolean(r.refund_error?.startsWith(NOT_RECOVERED)) }),
   }));
 }
 
@@ -219,7 +226,8 @@ function allowed(r: IssueRow, viewer: Viewer): Record<string, boolean> {
     };
   }
   if (viewer === "seller") {
-    return { reply: undecided, approve: undecided, reject: waiting || (r.status === "escalated" && !r.is_stall) };
+    const inTime = !r.is_stall || Date.parse(r.respond_by) > Date.now();
+    return { reply: undecided, approve: undecided, reject: (waiting && inTime) || (r.status === "escalated" && !r.is_stall) };
   }
   return {
     reply: undecided,

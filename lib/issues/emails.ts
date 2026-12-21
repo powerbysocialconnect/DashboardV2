@@ -1,5 +1,6 @@
 /** Emails about refund requests. They never include the other side's address, photos or internal notes. */
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { getPrimaryStoreOrigin } from "@/lib/stores/origin";
 import { formatMoney, renderStallEmail, shortOrderNumber } from "@/lib/email/render";
 import { sendResendEmail } from "@/lib/email/resend";
 import { loadActiveCoOwnerEmails } from "@/lib/stalls/members";
@@ -12,6 +13,8 @@ const TO = {
   buyer_replied: "seller",
   platform_replied: "seller",
   settled: "seller",
+  received: "buyer",
+  withdrawn: "buyer",
   seller_replied: "buyer",
   rejected: "buyer",
   refunded: "buyer",
@@ -32,7 +35,7 @@ export async function sendIssueEmail(
   try {
     const request = await loadIssue(admin, requestId);
     if (!request) return;
-    const { data: store } = await admin.from("stores").select("name, owner_id").eq("id", request.store_id).maybeSingle();
+    const { data: store } = await admin.from("stores").select("id, name, owner_id, subdomain, custom_storefront_url").eq("id", request.store_id).maybeSingle();
     if (!store) return;
     const audience = TO[kind];
     const recipients = await recipientsFor(admin, request, store.owner_id, audience);
@@ -46,7 +49,9 @@ export async function sendIssueEmail(
     const order = shortOrderNumber(request.order_id);
     const url =
       audience === "buyer"
-        ? `${appUrl()}/buying/orders/${request.order_id}`
+        ? request.is_stall
+          ? `${appUrl()}/buying/orders/${request.order_id}`
+          : await storeOrderUrl(admin, store, request.order_id)
         : audience === "platform"
           ? `${appUrl()}/admin/stalls/money`
           : request.is_stall
@@ -68,8 +73,8 @@ export async function sendIssueEmail(
         [kind === "refunded" ? "Refund" : "Amount asked for", formatMoney(amount / 100, request.currency)],
       ],
       note: words.note,
-      unsubscribeUrl: toBuyer ? `${appUrl()}/buying` : url,
-      unsubscribeLabel: toBuyer ? "See all your orders" : "Open PixeoCommerce",
+      unsubscribeUrl: toBuyer && request.is_stall ? `${appUrl()}/buying` : url,
+      unsubscribeLabel: !toBuyer ? "Open PixeoCommerce" : request.is_stall ? "See all your orders" : "See your order",
     });
     const address = process.env.RESEND_ORDERS_FROM_EMAIL || "orders@pixeocommerce.com";
     const from = (toBuyer ? shop : "PixeoCommerce").replace(/["<>\r\n\\]/g, "").trim() || "PixeoCommerce";
@@ -90,6 +95,36 @@ export async function sendIssueEmail(
   }
 }
 
+/** The order's own page at the shop, the same link as in the order email. */
+async function storeOrderUrl(
+  admin: SupabaseClient,
+  store: { id: string; subdomain: string; custom_storefront_url: string | null },
+  orderId: string
+) {
+  const { data, error } = await admin.from("orders").select("status_token").eq("id", orderId).single();
+  if (error) throw error;
+  const shop = store.custom_storefront_url || (await getPrimaryStoreOrigin(admin, store));
+  return `${shop.replace(/\/$/, "")}/orders/${data.status_token}`;
+}
+
+/** Their proven address, or the one given at checkout when they have no account. */
+async function buyerEmail(admin: SupabaseClient, request: IssueRow): Promise<string | null> {
+  if (request.buyer_user_id) {
+    const { data } = await admin
+      .from("stall_buyer_accounts")
+      .select("proven_email")
+      .eq("user_id", request.buyer_user_id)
+      .maybeSingle();
+    if (data?.proven_email) return data.proven_email;
+  }
+  const { data: order } = await admin.from("orders").select("address, customer_id").eq("id", request.order_id).maybeSingle();
+  const typed = request.is_stall ? (order?.address as { email?: unknown } | null)?.email : null;
+  if (typeof typed === "string" && typed.includes("@")) return typed.trim();
+  if (!order?.customer_id) return null;
+  const { data: customer } = await admin.from("customers").select("email").eq("id", order.customer_id).maybeSingle();
+  return customer?.email ?? null;
+}
+
 async function recipientsFor(
   admin: SupabaseClient,
   request: IssueRow,
@@ -101,13 +136,8 @@ async function recipientsFor(
     return platform ? [platform] : [];
   }
   if (audience === "buyer") {
-    if (!request.buyer_user_id) return [];
-    const { data } = await admin
-      .from("stall_buyer_accounts")
-      .select("proven_email")
-      .eq("user_id", request.buyer_user_id)
-      .maybeSingle();
-    return data?.proven_email ? [data.proven_email] : [];
+    const email = await buyerEmail(admin, request);
+    return email ? [email] : [];
   }
   const owner = ownerId ? (await admin.auth.admin.getUserById(ownerId)).data.user?.email?.toLowerCase() : null;
   const others = request.is_stall ? await loadActiveCoOwnerEmails(admin, request.store_id) : [];
@@ -155,6 +185,22 @@ function wording(
             ? `The buyer was refunded ${formatMoney((r.refund_minor ?? 0) / 100, r.currency)}. ${formatMoney((r.seller_deduction_minor ?? 0) / 100, r.currency)} of it comes out of your payout.`
             : "The request was not approved, so this order is not refunded.",
         note: null,
+      };
+    case "received":
+      return {
+        subject: `We got your refund request for order ${order}`,
+        headline: "Your request was sent",
+        intro: r.is_stall
+          ? `${shop} has until ${day(r.respond_by)} to answer. If they do not, PixeoCommerce decides.`
+          : `${shop} has until ${day(r.respond_by)} to answer. If they do not, you can ask PixeoCommerce to take a look.`,
+        note: "If you did not ask for this, open the request and withdraw it.",
+      };
+    case "withdrawn":
+      return {
+        subject: `Refund request withdrawn for order ${order}`,
+        headline: "Your request was withdrawn",
+        intro: "This refund request is closed and nothing was refunded.",
+        note: "If you did not do this, open your order and ask again.",
       };
     case "seller_replied":
       return {

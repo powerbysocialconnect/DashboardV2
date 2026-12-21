@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { NOT_RECOVERED } from "@/lib/issues/rules";
 import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/server";
 import { refundStallOrder, releaseStallOrderPayout } from "@/lib/stalls/money";
 
@@ -17,20 +18,28 @@ async function requireAdmin() {
 
 /**
  * GET /api/admin/stalls/orders
- * Lists frozen/disputed stall orders needing admin refund/release + Trader stalls awaiting verification.
+ * Lists frozen/disputed stall orders needing admin refund/release, paid-out ones whose refund stopped because the
+ * seller's payout could not be taken back, and Trader stalls awaiting verification.
  */
 export async function GET() {
   const auth = await requireAdmin();
   if ("error" in auth) return auth.error;
   const { admin } = auth;
 
-  const [{ data: orders }, { data: traders }] = await Promise.all([
+  const stallOrders = () =>
     admin
       .from("orders")
       .select(
         "id, store_id, created_at, total, currency, seller_payout_minor, buyer_protection_fee_minor, payout_status, problem_reported_at, problem_reason, withdrawal_requested_at, withdrawal_status, stripe_transfer_id"
       )
-      .eq("is_stall_order", true)
+      .eq("is_stall_order", true);
+  const [{ data: notRecovered }, { data: orders }, { data: traders }] = await Promise.all([
+    stallOrders()
+      .eq("payout_status", "released")
+      .like("problem_reason", `${NOT_RECOVERED}%`)
+      .order("created_at", { ascending: false })
+      .limit(100),
+    stallOrders()
       .in("payout_status", ["frozen", "disputed", "held"])
       .order("created_at", { ascending: false })
       .limit(100),
@@ -46,7 +55,7 @@ export async function GET() {
   ]);
 
   return NextResponse.json({
-    orders: orders ?? [],
+    orders: [...(notRecovered ?? []), ...(orders ?? [])],
     traders: traders ?? [],
   });
 }
@@ -71,7 +80,9 @@ export async function POST(req: NextRequest) {
     const res = await refundStallOrder(
       admin,
       body.orderId,
-      body.reason?.trim() || "Upheld buyer claim — 100% refund including Buyer Protection"
+      body.reason?.trim() || "Upheld buyer claim — 100% refund including Buyer Protection",
+      // A person at PixeoCommerce decided this, so a seller with no money left does not stop the buyer's refund.
+      { coverSellerPart: true }
     );
     if (!res.ok) return NextResponse.json({ error: res.error }, { status: 400 });
     return NextResponse.json({ ok: true, refundId: res.refundId, transferReversalId: res.transferReversalId });

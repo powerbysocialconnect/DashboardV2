@@ -558,6 +558,8 @@ test("Must-Fix 1 & Should-Fix (c): oversell restores stock atomically, freezes o
   } as unknown as Stripe.Checkout.Session;
 
   const origCreateRefund = stripe.refunds.create.bind(stripe.refunds);
+  const origListDisputes = stripe.disputes.list.bind(stripe.disputes);
+  (stripe.disputes as unknown as { list: () => Promise<unknown> }).list = async () => ({ data: [] });
   let refundAttempts = 0;
   (stripe.refunds as unknown as { create: (...a: unknown[]) => Promise<unknown> }).create = async () => {
     refundAttempts += 1;
@@ -588,6 +590,7 @@ test("Must-Fix 1 & Should-Fix (c): oversell restores stock atomically, freezes o
       1
     );
   } finally {
+    (stripe.disputes as unknown as { list: unknown }).list = origListDisputes;
     (stripe.refunds as unknown as { create: typeof origCreateRefund }).create = origCreateRefund;
   }
 });

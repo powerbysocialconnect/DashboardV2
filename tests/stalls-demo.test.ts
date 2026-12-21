@@ -59,10 +59,16 @@ test("demo pages are noindex, need no login and touch no database", () => {
   for (const f of ["components/stalls/demo/DemoStallView.tsx", "components/stalls/demo/DemoStallClient.tsx", "lib/stalls/demoStall.ts"]) {
     assert.doesNotMatch(readFileSync(f, "utf8"), /supabase|fetch\(|stripe/i);
   }
-  // The CTA is a plain link to the dashboard register page, carrying the current theme (stall entry).
+  // The CTA, home and plans links are plain <a> links (same tab); the CTA passes the theme's tier and code.
   const shell = readFileSync("components/stalls/demo/DemoStallShell.tsx", "utf8");
   assert.match(shell, /<a href=\{ctaHref\}/);
-  assert.match(shell, /stallRegisterHref\(\{ plan: "basic", theme: current/);
+  assert.match(shell, /<a href=\{homeHref\}[^>]*aria-label="Back to PixeoCommerce"/);
+  assert.match(shell, /<a href=\{PIXEO_STALLS_PLANS_URL\}/);
+  assert.match(shell, /stallRegisterHref\(\{ plan: cta\.plan, theme: current/);
+  assert.match(shell, /STALL_PLAN_LIMITS\.plus\.priceMonthly/);
+  assert.match(shell, /STALL_PLAN_LIMITS\.pro\.priceMonthly/);
+  assert.match(shell, /const tier: DemoTier = active\?\.tier \?\? "Free";/);
+  assert.doesNotMatch(shell, /target="_blank"|lib\/email\/render/);
   assert.match(readFileSync("components/stalls/demo/DemoStallView.tsx", "utf8"), /hideBranding: false/);
 });
 

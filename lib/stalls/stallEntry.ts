@@ -7,6 +7,9 @@ import type { StallPlanTier } from "@/lib/stalls/plans";
 
 const THEME_CODE = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const DEFAULT_DASHBOARD_ORIGIN = "https://dashboard.pixeocommerce.com";
+/** Public marketing website origin (client-safe; mirrors PIXEO_SITE_URL in lib/email/render.ts). */
+export const PIXEO_SITE_URL = "https://www.pixeocommerce.com";
+export const PIXEO_STALLS_PLANS_URL = `${PIXEO_SITE_URL}/stalls#plans`;
 
 /** The dashboard's public origin, from NEXT_PUBLIC_APP_URL, the same source the emails use. */
 export function stallDashboardOrigin(): string {

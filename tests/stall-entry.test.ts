@@ -78,5 +78,13 @@ test("setup and register links carry the plan and the theme, and encode them", (
     stallRegisterHref({ plan: "basic", theme: "noir-editorial", origin: "https://dashboard.pixeocommerce.com/" }),
     "https://dashboard.pixeocommerce.com/register?stall=basic&theme=noir-editorial"
   );
+  assert.equal(
+    stallRegisterHref({ plan: "plus", theme: "mochi-cat", origin: "https://dashboard.pixeocommerce.com/" }),
+    "https://dashboard.pixeocommerce.com/register?stall=plus&theme=mochi-cat"
+  );
+  assert.equal(
+    stallRegisterHref({ plan: "pro", theme: "noir-editorial", origin: "https://dashboard.pixeocommerce.com/" }),
+    "https://dashboard.pixeocommerce.com/register?stall=pro&theme=noir-editorial"
+  );
   assert.equal(stallRegisterHref({ plan: "basic", theme: "foil-pop", origin: "" }), "/register?stall=basic&theme=foil-pop");
 });

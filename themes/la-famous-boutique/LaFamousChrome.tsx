@@ -2,7 +2,9 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { useStall } from "@/components/themes/stall-kit/StallContext";
+import { SAMPLE_SOCIAL_SVGS } from "@/components/themes/stall-kit/sampleSocials";
 import type { StallCategoryNode } from "@/lib/stalls/categories";
+import { LA_FAMOUS_PRESET } from "./definition";
 import { LfbIcon } from "./icons";
 
 export interface LfbSearchHit {
@@ -32,6 +34,8 @@ export interface LfbHeaderProps {
   searchHits: (query: string) => LfbSearchHit[];
   homeHref: string;
   stallName: string;
+  onMessageSeller?: () => void;
+  messageLabel?: string;
 }
 
 export function LaFamousHeader({
@@ -53,8 +57,10 @@ export function LaFamousHeader({
   searchHits,
   homeHref,
   stallName,
+  onMessageSeller,
+  messageLabel = "Message seller",
 }: LfbHeaderProps) {
-  const { cart } = useStall();
+  const { cart, isPreview, isSample, stall } = useStall();
   const [openMegaId, setOpenMegaId] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [openAccordions, setOpenAccordions] = useState<Set<string>>(() => {
@@ -121,15 +127,31 @@ export function LaFamousHeader({
     <header className="lfb-hd">
       {announcementOn && announcementText ? (
         announcementLink ? (
-          <a href={announcementLink} className="lfb-ann" style={{ display: "block" }}>
+          <a
+            href={announcementLink}
+            className="lfb-ann"
+            style={{ display: "block" }}
+            data-pc-section="announcement_bar"
+            data-editor-section={isPreview ? "announcement_bar" : undefined}
+          >
             {announcementText}
           </a>
         ) : (
-          <div className="lfb-ann">{announcementText}</div>
+          <div
+            className="lfb-ann"
+            data-pc-section="announcement_bar"
+            data-editor-section={isPreview ? "announcement_bar" : undefined}
+          >
+            {announcementText}
+          </div>
         )
       ) : null}
 
-      <div className="lfb-hd-bar">
+      <div
+        className="lfb-hd-bar"
+        data-pc-section="header"
+        data-editor-section={isPreview ? "header" : undefined}
+      >
         <div className="lfb-hd-1">
           <button
             type="button"
@@ -181,6 +203,19 @@ export function LaFamousHeader({
           </div>
 
           <div className="lfb-hd-tools">
+            <LaFamousSocials stall={stall} isSample={isSample} className="lfb-hd-socials" />
+            {onMessageSeller ? (
+              <button
+                type="button"
+                className="lfb-ib lfb-hd-msg"
+                aria-label={messageLabel}
+                title={messageLabel}
+                onClick={onMessageSeller}
+              >
+                <LfbIcon name="message" />
+                <span className="lfb-hd-msg-lbl">{messageLabel}</span>
+              </button>
+            ) : null}
             <button
               type="button"
               className="lfb-ib"
@@ -199,6 +234,8 @@ export function LaFamousHeader({
           ref={navRef}
           className="lfb-cats"
           aria-label="Categories"
+          data-pc-section="header"
+          data-editor-section={isPreview ? "header" : undefined}
           onMouseLeave={() => {
             setOpenMegaId(null);
             openedByHoverRef.current = false;
@@ -433,10 +470,54 @@ export function LaFamousHeader({
                 </div>
               );
             })}
+            <LaFamousSocials stall={stall} isSample={isSample} className="lfb-dr-socials" />
           </div>
         </div>
       ) : null}
     </header>
+  );
+}
+
+function LaFamousSocials({
+  stall,
+  isSample,
+  className,
+}: {
+  stall: ReturnType<typeof useStall>["stall"];
+  isSample: boolean;
+  className: string;
+}) {
+  if (stall?.socials?.items.length) {
+    return (
+      <div className={className} aria-label="Social links">
+        {stall.socials.items.map((item, i) => (
+          <a
+            key={`${item.slug}-${i}`}
+            href={item.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="lfb-social-link"
+            aria-label={`${item.name} (opens in a new tab)`}
+            dangerouslySetInnerHTML={{ __html: item.svg }}
+          />
+        ))}
+      </div>
+    );
+  }
+  if (!isSample) return null;
+  const rows = LA_FAMOUS_PRESET.sample.socials ?? [];
+  if (rows.length === 0) return null;
+  return (
+    <div className={className} aria-label="Social links">
+      {rows.map((row, i) => (
+        <span
+          key={`${row.slug}-${i}`}
+          className="lfb-social-link"
+          title={`${row.label || "Social"} (example)`}
+          dangerouslySetInnerHTML={{ __html: SAMPLE_SOCIAL_SVGS[row.slug] ?? SAMPLE_SOCIAL_SVGS.website }}
+        />
+      ))}
+    </div>
   );
 }
 
@@ -447,8 +528,13 @@ export function LaFamousFooter({
   logoDark: string;
   stallName: string;
 }) {
+  const { isPreview, isSample, stall } = useStall();
   return (
-    <footer className="lfb-ft">
+    <footer
+      className="lfb-ft"
+      data-pc-section="footer"
+      data-editor-section={isPreview ? "footer" : undefined}
+    >
       <div className="lfb-ft-in">
         <a href="#top" className="lfb-logo lfb-ft-logo" aria-label={stallName}>
           <img src={logoDark} alt={stallName} />

@@ -5,7 +5,8 @@ import type { StallItemData } from "@/lib/stalls/item";
 import type { StallCategoryNode } from "@/lib/stalls/categories";
 import { normalizeStallCurrency } from "@/lib/stalls/currencies";
 import { formatStallMoney, poundsToPence } from "@/lib/stalls/pricing";
-import { useStall } from "@/components/themes/stall-kit/StallContext";
+import { DEMO_STALL_NOTE, useStall } from "@/components/themes/stall-kit/StallContext";
+import { StallContactSheet } from "@/components/themes/stall-kit/StallContactSheet";
 import type { SectionRecord } from "@/components/themes/stall-kit/StallHome";
 import { LFB_SAMPLE_PRODUCTS } from "./definition";
 import { LaFamousFooter, LaFamousHeader } from "./LaFamousChrome";
@@ -38,12 +39,13 @@ export function LaFamousItemPage({
   categories,
   sec,
 }: LaFamousItemPageProps) {
-  const { stall, name, cart, homeHref } = useStall();
+  const { stall, name, cart, homeHref, isPreview, isDemo } = useStall();
   const currency = normalizeStallCurrency(stall?.currency);
   const bpEnabled = stall?.buyerProtection !== false;
 
   const annSec = sec("announcement_bar");
   const hdrSec = sec("header");
+  const profSec = sec("profile");
   const catSec = sec("catalog");
 
   const photos = item.photos.length > 0 ? item.photos : [`${BASE}/img/product-page/sienna-front.jpg`];
@@ -54,6 +56,8 @@ export function LaFamousItemPage({
   const [wished, setWished] = useState(false);
   const [sizeError, setSizeError] = useState("");
   const [openAcc, setOpenAcc] = useState<"details" | "delivery" | "care" | null>("details");
+  const [messaging, setMessaging] = useState(false);
+  const [demoNotice, setDemoNotice] = useState("");
   const soldOut = new Set(soldOutSizes);
 
   const priceLabel = formatStallMoney(poundsToPence(item.pricePounds), currency);
@@ -110,6 +114,8 @@ export function LaFamousItemPage({
         }
         homeHref={homeHref}
         stallName={name}
+        messageLabel={str(profSec.messageButtonLabel) || "Message seller"}
+        onMessageSeller={() => (isDemo ? setDemoNotice(DEMO_STALL_NOTE) : setMessaging(true))}
       />
 
       <main className="lfb-main" style={{ paddingBottom: 80 }}>
@@ -121,7 +127,11 @@ export function LaFamousItemPage({
           <span aria-current="page">{item.title}</span>
         </nav>
 
-        <div className="lfb-pd">
+        <div
+          className="lfb-pd"
+          data-pc-section="catalog"
+          data-editor-section={isPreview ? "catalog" : undefined}
+        >
           <div className="lfb-gal">
             {photos.length > 1 ? (
               <div className="lfb-thumbs">
@@ -266,6 +276,7 @@ export function LaFamousItemPage({
                 <LfbIcon name="package" />
                 <span>See delivery and returns information</span>
               </p>
+              {demoNotice ? <p className="lfb-item-note" role="status">{demoNotice}</p> : null}
             </div>
 
             <div className="lfb-accs">
@@ -313,7 +324,11 @@ export function LaFamousItemPage({
         </div>
 
         {similarItems.length > 0 ? (
-          <section className="lfb-sec lfb-sim">
+          <section
+            className="lfb-sec lfb-sim"
+            data-pc-section="catalog"
+            data-editor-section={isPreview ? "catalog" : undefined}
+          >
             <div className="lfb-sec-h">
               <h2>Shop Similar</h2>
               <a href={`${homeHref}#lfb-arrivals`} className="lfb-lk">
@@ -355,6 +370,7 @@ export function LaFamousItemPage({
       </div>
 
       <LaFamousFooter logoDark={logoDark} stallName={name} />
+      <StallContactSheet mode={messaging ? "message" : null} onClose={() => setMessaging(false)} item={item} />
     </div>
   );
 }

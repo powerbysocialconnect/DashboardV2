@@ -120,6 +120,40 @@ function checkPreviewImages(): string[] {
   return problems;
 }
 
+function checkEditorSectionMarkers(): string[] {
+  const problems: string[] = [];
+  const themesDir = path.join(ROOT, "themes");
+  const codes = fs
+    .readdirSync(themesDir, { withFileTypes: true })
+    .filter((e) => e.isDirectory() && fs.existsSync(path.join(themesDir, e.name, "definition.ts")))
+    .map((e) => e.name)
+    .sort();
+
+  for (const code of codes) {
+    const defText = fs.readFileSync(path.join(themesDir, code, "definition.ts"), "utf8");
+    const isStallTheme = /\bstallOnly\s*:\s*true\b/.test(defText) || defText.includes("createStallThemeDefinition");
+    if (!isStallTheme) continue;
+
+    const files = walk(path.join(themesDir, code)).filter((f) => f.endsWith(".tsx"));
+    for (const file of files) {
+      const rel = path.relative(ROOT, file).replace(/\\/g, "/");
+      const lines = fs.readFileSync(file, "utf8").split(/\r?\n/);
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        if (!line.includes("data-pc-section=")) continue;
+        // Look at the enclosing opening JSX tag (up to 6 lines before/after)
+        const windowStart = Math.max(0, i - 4);
+        const windowEnd = Math.min(lines.length, i + 5);
+        const snippet = lines.slice(windowStart, windowEnd).join(" ");
+        if (!snippet.includes("data-editor-section") && !snippet.includes("...shell(")) {
+          problems.push(`${rel}:${i + 1} has data-pc-section without data-editor-section`);
+        }
+      }
+    }
+  }
+  return problems;
+}
+
 function main() {
   const files = [
     ...walk(path.join(ROOT, "themes")),
@@ -190,7 +224,15 @@ function main() {
     console.log("theme:check preview images: all themes have identical 1600x1000 PNGs within 600 KB");
   }
 
-  if (blockingFindings.length > 0 || previewProblems.length > 0) {
+  const editorMarkerProblems = checkEditorSectionMarkers();
+  if (editorMarkerProblems.length > 0) {
+    console.error("Missing data-editor-section markers in stall themes:");
+    for (const problem of editorMarkerProblems) console.error(`  ${problem}`);
+  } else {
+    console.log("theme:check editor markers: all stall theme sections carry data-editor-section");
+  }
+
+  if (blockingFindings.length > 0 || previewProblems.length > 0 || editorMarkerProblems.length > 0) {
     if (blockingFindings.length > 0) console.error("Blocking findings:");
     for (const f of blockingFindings.slice(0, 60)) {
       console.error(`  ${f.file}:${f.line} [${f.rule}] ${f.snippet}`);

@@ -341,7 +341,7 @@ export function ThemeFrame({
           >
             {googleFontsUrl ? <link rel="stylesheet" href={googleFontsUrl} precedence="default" /> : null}
             {fontshareUrl ? <link rel="stylesheet" href={fontshareUrl} precedence="default" /> : null}
-            {announcementBarSection && announcementBarSection.enabled !== false ? (
+            {!themeDef?.ownsAnnouncementBar && announcementBarSection && announcementBarSection.enabled !== false ? (
               <EditorSectionMarker
                 sectionId={announcementBarSection.id || "announcement_bar"}
                 label={typeof announcementBarSection.label === "string" ? announcementBarSection.label : undefined}

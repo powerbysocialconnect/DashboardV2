@@ -278,6 +278,11 @@ export interface ThemeDefinition {
    * Store and Website owners never see stall themes.
    */
   stallOnly?: boolean;
+  /**
+   * When true, the theme renders its own announcement bar using the `announcement_bar` section
+   * data, so ThemeFrame skips the generic accent-colored AnnouncementBarSection.
+   */
+  ownsAnnouncementBar?: boolean;
   /** A preview-only base theme: left out of every theme list, and unknown in production. */
   draft?: boolean;
   /**

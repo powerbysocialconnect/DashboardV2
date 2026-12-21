@@ -255,7 +255,7 @@ export function FoilHome({ preset, items, sections, sec, pick, header, link, ite
           </div>
         </section>
 
-        <section className="fp-seller" data-pc-section="profile">
+        <section className="fp-seller" data-pc-section="profile" data-editor-section={isPreview ? "profile" : undefined}>
           <div className="fp-seller-who">
             <FoilAvatar src={avatar} name={name} />
             <div>

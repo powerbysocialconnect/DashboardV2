@@ -325,6 +325,7 @@ export const LA_FAMOUS_PRESET: StallThemePresetOptions = {
 };
 
 const laFamousTheme = createStallThemeDefinition(LA_FAMOUS_PRESET);
+laFamousTheme.ownsAnnouncementBar = true;
 
 const gridToken = laFamousTheme.editableTokens?.find((t) => t.key === "gridColumns");
 if (gridToken) gridToken.defaultValue = "4";

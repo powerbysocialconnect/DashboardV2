@@ -297,10 +297,12 @@
 .lfb-hd-tools {
   display: flex;
   align-items: center;
+  gap: 2px;
+  flex: none;
 }
 
 .lfb-hd-tools .lfb-ib {
-  width: 43px;
+  width: 38px;
 }
 
 .lfb-hd-tools .lfb-i {
@@ -504,6 +506,8 @@
 
 .lfb-dr-in {
   position: relative;
+  display: flex;
+  flex-direction: column;
   width: min(342px, 87.7vw);
   height: 100%;
   padding: 0 20px 24px 18px;
@@ -665,6 +669,18 @@
 
 .lfb-hero .lfb-hero-c {
   margin-top: 24px;
+}
+
+.lfb-hero-note {
+  margin-top: 10px;
+  font: 400 12px/16px var(--lfb-sans);
+  color: #ffffff;
+}
+
+.lfb-item-note {
+  margin-top: 6px;
+  font: 400 12px/16px var(--lfb-sans);
+  color: var(--lfb-text2);
 }
 
 .lfb-strip {
@@ -1038,6 +1054,84 @@
   margin-top: 17px;
   color: #e7e7e7;
   font: 400 11px/16px var(--lfb-sans);
+}
+
+.lfb-hd-socials {
+  display: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.lfb-root .lfb-hd-msg {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-width: 36px;
+  gap: 6px;
+  padding: 0 6px;
+  white-space: nowrap;
+}
+
+.lfb-root .lfb-hd-msg-lbl {
+  display: none;
+  font: 600 11px/14px var(--lfb-sans);
+  letter-spacing: 0.4px;
+  white-space: nowrap;
+}
+
+@media (min-width: 900px) {
+  .lfb-hd-socials {
+    display: flex;
+  }
+
+  .lfb-root .lfb-hd-msg-lbl {
+    display: inline;
+  }
+}
+
+.lfb-dr-socials {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: auto;
+  padding: 20px 0 4px;
+  border-top: 1px solid var(--lfb-line);
+}
+
+.lfb-social-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 0;
+  color: var(--lfb-ink);
+  transition: opacity 0.15s ease;
+}
+
+.lfb-social-link:hover {
+  opacity: 0.68;
+}
+
+.lfb-social-link:focus-visible,
+.lfb-root .lfb-hd-msg:focus-visible {
+  outline: 0;
+  box-shadow: none;
+}
+
+.lfb-social-link svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+.lfb-dr-socials .lfb-social-link {
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--lfb-line);
 }
 
 .lfb-sl {
@@ -1754,12 +1848,19 @@
   }
 
   .lfb-hd-tools {
-    align-items: flex-start;
-    margin: 13px 0 0 33px;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 0 24px;
+    flex: none;
   }
 
   .lfb-hd-tools .lfb-ib {
-    width: 44px;
+    width: 40px;
+  }
+
+  .lfb-hd-tools .lfb-ib.lfb-hd-msg {
+    width: auto;
+    padding: 0 8px;
   }
 
   .lfb-badge {

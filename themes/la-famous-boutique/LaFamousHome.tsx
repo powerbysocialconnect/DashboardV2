@@ -5,7 +5,8 @@ import type { StallItemData } from "@/lib/stalls/item";
 import { resolveStallEmptyFilter, stallItemMatchesCategoryFilter, type StallCategoryNode } from "@/lib/stalls/categories";
 import { normalizeStallCurrency } from "@/lib/stalls/currencies";
 import { formatStallMoney, poundsToPence } from "@/lib/stalls/pricing";
-import { useStall } from "@/components/themes/stall-kit/StallContext";
+import { DEMO_STALL_NOTE, useStall } from "@/components/themes/stall-kit/StallContext";
+import { StallContactSheet } from "@/components/themes/stall-kit/StallContactSheet";
 import type { SectionRecord } from "@/components/themes/stall-kit/StallHome";
 import {
   LFB_SAMPLE_COLLECTIONS,
@@ -43,7 +44,7 @@ interface CardView {
 }
 
 export function LaFamousHome({ items, categories, sec, itemHref, sampleHref }: LaFamousHomeProps) {
-  const { stall, name, isSample, homeHref } = useStall();
+  const { stall, name, isSample, isPreview, isDemo, homeHref } = useStall();
   const currency = normalizeStallCurrency(stall?.currency);
   const [activeCategory, setActiveCategory] = useState(() => {
     if (typeof window === "undefined") return "";
@@ -51,6 +52,8 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref }: L
   });
   const [wishlist, setWishlist] = useState<Set<string>>(() => new Set());
   const [quickItem, setQuickItem] = useState<LfbQuickShopItem | null>(null);
+  const [messaging, setMessaging] = useState(false);
+  const [demoNotice, setDemoNotice] = useState("");
 
   const annSec = sec("announcement_bar");
   const hdrSec = sec("header");
@@ -230,12 +233,18 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref }: L
         searchHits={searchHits}
         homeHref={homeHref}
         stallName={name}
+        messageLabel={str(profSec.messageButtonLabel) || "Message seller"}
+        onMessageSeller={() => (isDemo ? setDemoNotice(DEMO_STALL_NOTE) : setMessaging(true))}
       />
 
       <main className="lfb-main">
         {/* 1. Hero */}
         {profSec.enabled !== false ? (
-          <section className="lfb-hero" data-pc-section="profile">
+          <section
+            className="lfb-hero"
+            data-pc-section="profile"
+            data-editor-section={isPreview ? "profile" : undefined}
+          >
             <picture>
               <source media="(min-width: 900px)" srcSet={heroDesktop} />
               <img src={heroPhone} alt={str(profSec.heroAlt) || name} />
@@ -251,13 +260,18 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref }: L
                 <LfbIcon name="arrow-right" />
                 <span>{str(profSec.heroCta) || "Shop the Evening Edit"}</span>
               </a>
+              {demoNotice ? <p className="lfb-hero-note" role="status">{demoNotice}</p> : null}
             </div>
           </section>
         ) : null}
 
         {/* 2. Strip */}
         {bool(profSec.stripEnabled, true) ? (
-          <div className="lfb-strip">
+          <div
+            className="lfb-strip"
+            data-pc-section="profile"
+            data-editor-section={isPreview ? "profile" : undefined}
+          >
             <div>
               <p>{str(profSec.stripText) || "DRESS FOR THE OCCASION"}</p>
               <a
@@ -273,7 +287,12 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref }: L
 
         {/* 3. New Arrivals */}
         {catSec.enabled !== false ? (
-          <section id="lfb-arrivals" className="lfb-sec lfb-na" data-pc-section="catalog">
+          <section
+            id="lfb-arrivals"
+            className="lfb-sec lfb-na"
+            data-pc-section="catalog"
+            data-editor-section={isPreview ? "catalog" : undefined}
+          >
             <div className="lfb-sec-h">
               <h2>{activeCategoryLabel || str(catSec.heading) || "New Arrivals"}</h2>
               {activeCategory ? (
@@ -324,7 +343,12 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref }: L
             case "lfb_promo_banner":
               if (promoSec.enabled === false) return null;
               return (
-                <section key={type} className="lfb-ban" data-pc-section="promo_banner">
+                <section
+                  key={type}
+                  className="lfb-ban"
+                  data-pc-section="promo_banner"
+                  data-editor-section={isPreview ? "promo_banner" : undefined}
+                >
                   <picture>
                     <source media="(min-width: 600px)" srcSet={promoDesktop} />
                     <img
@@ -349,7 +373,13 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref }: L
             case "lfb_hype_row":
               if (hypeSec.enabled === false || hypeCards.length === 0) return null;
               return (
-                <section key={type} id="lfb-hype" className="lfb-sec lfb-hype" data-pc-section="hype_row">
+                <section
+                  key={type}
+                  id="lfb-hype"
+                  className="lfb-sec lfb-hype"
+                  data-pc-section="hype_row"
+                  data-editor-section={isPreview ? "hype_row" : undefined}
+                >
                   <div className="lfb-sec-h">
                     <h2>{str(hypeSec.heading) || "Shop the Hype"}</h2>
                   </div>
@@ -361,7 +391,12 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref }: L
             case "lfb_collections_edit":
               if (collSec.enabled === false) return null;
               return (
-                <section key={type} className="lfb-sec lfb-coll" data-pc-section="collections_edit">
+                <section
+                  key={type}
+                  className="lfb-sec lfb-coll"
+                  data-pc-section="collections_edit"
+                  data-editor-section={isPreview ? "collections_edit" : undefined}
+                >
                   <div className="lfb-sec-h">
                     <h2>{str(collSec.heading) || "The collection edit"}</h2>
                   </div>
@@ -389,7 +424,13 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref }: L
             case "lfb_irl_looks":
               if (looksSec.enabled === false) return null;
               return (
-                <section key={type} id="lfb-looks" className="lfb-sec lfb-looks" data-pc-section="irl_looks">
+                <section
+                  key={type}
+                  id="lfb-looks"
+                  className="lfb-sec lfb-looks"
+                  data-pc-section="irl_looks"
+                  data-editor-section={isPreview ? "irl_looks" : undefined}
+                >
                   <div className="lfb-sec-h">
                     <h2>{str(looksSec.heading) || "Spotted: IRL Looks You Love"}</h2>
                   </div>
@@ -426,6 +467,7 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref }: L
       <LaFamousFooter logoDark={logoDark} stallName={name} />
 
       <LaFamousQuickShop item={quickItem} sizeGuideText={sizeGuideText} onClose={() => setQuickItem(null)} />
+      <StallContactSheet mode={messaging ? "message" : null} onClose={() => setMessaging(false)} />
     </div>
   );
 }

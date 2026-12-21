@@ -26,6 +26,13 @@ export function stallSectionForPlan(
   const limits = getStallPlanLimits(planName);
   const locked: LockedStallControl[] = [];
   const fields: ThemeFieldDefinition[] = [];
+  // Pro only: Basic and Plus see one locked note. The saved text is kept and shows again on Pro.
+  if (section.id === "announcement_bar" && !limits.announcementBar) {
+    return {
+      section: { ...section, fields: [] },
+      locked: [{ label: "Announcement bar is a Pro feature. Your text is saved.", plan: "Pro" }],
+    };
+  }
   for (const field of section.fields) {
     if (EXAMPLE_ONLY_FIELDS[section.id]?.includes(field.key)) continue;
     if (section.id === "footer" && field.key === "hideBranding" && !limits.allowRemoveBranding) {

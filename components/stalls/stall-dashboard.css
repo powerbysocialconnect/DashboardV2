@@ -377,7 +377,6 @@
 .pc-sd-wrap .pc-sd-link-input:focus-within {
   outline: 2px solid transparent;
   border-color: #3558c8;
-  box-shadow: 0 0 0 3px rgba(53, 88, 200, 0.16);
 }
 
 .pc-sd-wrap .pc-sd-field .pc-sd-link-input input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):focus {
@@ -1787,4 +1786,343 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
   border: 0;
+}
+
+/* Locked (plan) screens, discount, sale and co-owner lists */
+.pc-sd-locked {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+
+.pc-sd-locked h2,
+.pc-sd-locked p {
+  margin: 0;
+}
+
+.pc-sd-locked-mark {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--sd-border);
+  border-radius: 10px;
+  background: #f3f1ed;
+}
+
+.pc-sd-locked-mark svg {
+  width: 20px;
+  height: 20px;
+}
+
+.pc-sd-record {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+}
+
+.pc-sd-record + .pc-sd-record {
+  margin-top: 10px;
+}
+
+.pc-sd-record-text {
+  min-width: 0;
+  flex: 1 1 220px;
+}
+
+.pc-sd-record-text h2,
+.pc-sd-record-text p {
+  margin: 0;
+}
+
+.pc-sd-record-text p + p {
+  margin-top: 3px;
+}
+
+.pc-sd-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+}
+
+.pc-sd-scope-list {
+  display: grid;
+  gap: 6px;
+  max-height: 220px;
+  overflow: auto;
+  border: 1px solid var(--sd-border);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+.pc-sd-scope-list label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 32px;
+  font-size: 14px;
+}
+
+.pc-sd-scope-list input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: #171715;
+}
+
+.pc-sd-seats {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.pc-sd-seats strong {
+  font-size: 22px;
+}
+
+@media (max-width: 520px) {
+  .pc-sd-field-pair {
+    grid-template-columns: 1fr;
+  }
+
+  .pc-sd-record .pc-sd-item-actions {
+    width: 100%;
+  }
+}
+
+/* ─── Our own dropdowns and date pickers (discounts, sales) ────────────────────
+   They open inside the sheet. A field darkens its own border on focus; no ring. */
+.pc-sd-sheet .pc-sd-select {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  height: auto;
+  padding: 9px 12px;
+  border: 1px solid var(--sd-border);
+  border-radius: 8px;
+  background: #ffffff;
+  color: var(--sd-ink);
+  font: 500 16px/1.4 inherit;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pc-sd-sheet .pc-sd-select > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pc-sd-sheet .pc-sd-select > svg {
+  flex: none;
+  color: var(--sd-muted);
+  opacity: 1;
+}
+
+.pc-sd-sheet .pc-sd-select .is-empty {
+  color: var(--sd-muted);
+}
+
+.pc-sd-sheet .pc-sd-select:hover {
+  border-color: #b9b4ab;
+}
+
+.pc-sd-sheet .pc-sd-select:focus,
+.pc-sd-sheet .pc-sd-select:focus-visible,
+.pc-sd-sheet .pc-sd-select[data-state="open"] {
+  outline: 2px solid transparent;
+  border-color: var(--sd-ink);
+  box-shadow: inset 0 0 0 1px var(--sd-ink);
+}
+
+.pc-sd-sheet .pc-sd-select:disabled {
+  background: #f0eeea;
+  color: var(--sd-muted);
+  cursor: not-allowed;
+}
+
+.pc-sd-sheet .pc-sd-menu {
+  z-index: 80;
+  min-width: var(--radix-select-trigger-width);
+  padding: 4px;
+  border: 1px solid var(--sd-border);
+  border-radius: 8px;
+  background: #ffffff;
+  color: var(--sd-ink);
+  font-family: inherit;
+  box-shadow: 0 10px 28px rgba(23, 23, 21, 0.14);
+}
+
+.pc-sd-sheet .pc-sd-menu [data-radix-select-viewport] {
+  height: auto;
+  padding: 0;
+}
+
+.pc-sd-sheet .pc-sd-menu-item {
+  min-height: 44px;
+  padding: 10px 12px 10px 34px;
+  border-radius: 6px;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.pc-sd-sheet .pc-sd-menu-item[data-highlighted] {
+  background: #f1eee9;
+  color: var(--sd-ink);
+  outline: none;
+}
+
+.pc-sd-sheet .pc-sd-menu-item[data-state="checked"] {
+  font-weight: 650;
+}
+
+.pc-sd-sheet .pc-sd-picker {
+  z-index: 80;
+  width: 300px;
+  max-width: calc(100vw - 24px);
+  padding: 14px;
+  border: 1px solid var(--sd-border);
+  border-radius: 8px;
+  background: #ffffff;
+  color: var(--sd-ink);
+  font-family: inherit;
+  box-shadow: 0 10px 28px rgba(23, 23, 21, 0.14);
+}
+
+.pc-sd-picker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.pc-sd-picker-head strong {
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.pc-sd-sheet .pc-sd-picker-nav {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--sd-border);
+  border-radius: 8px;
+  background: #ffffff;
+  color: var(--sd-ink);
+  cursor: pointer;
+}
+
+.pc-sd-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.pc-sd-picker-dow {
+  padding-bottom: 4px;
+  color: var(--sd-muted);
+  font-size: 12px;
+  font-weight: 650;
+  text-align: center;
+}
+
+.pc-sd-sheet .pc-sd-picker-day {
+  height: 38px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: var(--sd-ink);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.pc-sd-sheet .pc-sd-picker-day:hover {
+  background: #f1eee9;
+}
+
+.pc-sd-sheet .pc-sd-picker-day[data-today="true"] {
+  border-color: var(--sd-border);
+}
+
+.pc-sd-sheet .pc-sd-picker-day[aria-selected="true"] {
+  background: var(--sd-ink);
+  border-color: var(--sd-ink);
+  color: #ffffff;
+  font-weight: 650;
+}
+
+.pc-sd-sheet .pc-sd-picker-day:focus-visible,
+.pc-sd-sheet .pc-sd-picker-nav:focus-visible,
+.pc-sd-sheet .pc-sd-picker-link:focus-visible {
+  outline: 2px solid var(--sd-ink);
+  outline-offset: 1px;
+}
+
+.pc-sd-picker-time {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--sd-border);
+  font-weight: 610;
+  font-size: 14px;
+}
+
+.pc-sd-picker-time-boxes {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pc-sd-sheet .pc-sd-picker-time-boxes input {
+  width: 56px;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 1px solid var(--sd-border);
+  border-radius: 8px;
+  background: #ffffff;
+  color: var(--sd-ink);
+  font: inherit;
+  font-size: 16px;
+  text-align: center;
+}
+
+.pc-sd-sheet .pc-sd-picker-time-boxes input:focus {
+  outline: 2px solid transparent;
+  border-color: var(--sd-ink);
+  box-shadow: inset 0 0 0 1px var(--sd-ink);
+}
+
+.pc-sd-picker-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.pc-sd-sheet .pc-sd-picker-link {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--sd-ink);
+  font: inherit;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
 }

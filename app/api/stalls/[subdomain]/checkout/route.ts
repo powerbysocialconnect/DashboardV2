@@ -17,6 +17,20 @@ import {
 } from "@/lib/stalls/offers";
 import { getStallPlanLimits, isStallStore } from "@/lib/stalls/plans";
 import {
+  allocateDiscountToStripeLines,
+  DISCOUNT_OFFER_STACK_ERROR,
+  evaluateStallDiscount,
+  lookupStallDiscount,
+  normalizeStallDiscountCode,
+  publicStallDiscountFailure,
+  STALL_DISCOUNT_BELOW_MINIMUM_ERROR,
+  stripeMinimumChargeMinor,
+  releaseStallDiscountSlot,
+  reserveStallDiscountSlot,
+  resolveStallSaleUnitMinor,
+  type StallSaleRow,
+} from "@/lib/stalls/discounts";
+import {
   buyerProtectionStripeLines,
   calculateStallOrderTotals,
   poundsToPence,
@@ -101,6 +115,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
     buyerState?: string;
     buyerEmail?: string;
     digitalWaiverAccepted?: boolean;
+    discountCode?: string;
   };
 
   const rawItems = Array.isArray(body.items) ? body.items : [];
@@ -121,18 +136,32 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
       : null;
 
   const productIds = [...new Set(rawItems.map((i) => i.productId).filter(Boolean))];
-  const { data: products } = await admin
-    .from("products")
-    .select(
-      "id, name, price, stock, status, item_type, one_of_one, postage_price, postage_service, image_url, digital_file_path"
-    )
-    .eq("store_id", store.id)
-    .in("id", productIds);
+  const limits = getStallPlanLimits(store.current_plan_name);
+  const [{ data: products }, { data: activeSaleRows }] = await Promise.all([
+    admin
+      .from("products")
+      .select(
+        "id, name, price, compare_at_price, category_id, stock, status, item_type, one_of_one, postage_price, postage_service, image_url, digital_file_path"
+      )
+      .eq("store_id", store.id)
+      .in("id", productIds),
+    limits.stallSales
+      ? admin
+          .from("stall_sales")
+          .select(
+            "id, store_id, name, percent_off, scope, product_ids, category_ids, starts_at, ends_at, is_active"
+          )
+          .eq("store_id", store.id)
+          .eq("is_active", true)
+      : Promise.resolve({ data: [] as StallSaleRow[] }),
+  ]);
 
   interface CheckoutProductRow {
     id: string;
     name: string;
     price: number;
+    compare_at_price: number | null;
+    category_id: string | null;
     stock: number | null;
     status: string | null;
     item_type: string | null;
@@ -145,7 +174,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
   const byId = new Map<string, CheckoutProductRow>(
     ((products ?? []) as CheckoutProductRow[]).map((p) => [p.id, p])
   );
-  const limits = getStallPlanLimits(store.current_plan_name);
+  const activeSales = (activeSaleRows ?? []) as StallSaleRow[];
 
   // Must-Fix 6: Aggregate duplicate productId lines before stock validation.
   const aggregatedQty = aggregateCheckoutQuantities(
@@ -168,6 +197,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
   let hasDigital = false;
   let hasPhysical = false;
   let acceptedOffer: { offerId: string; itemId: string } | null = null;
+  let appliedSaleId: string | null = null;
   const offerWarnings: string[] = [];
   const resolvedLines: Array<{
     productId: string;
@@ -193,7 +223,18 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
       hasPhysical = true;
     }
 
-    let unitMinor = poundsToPence(Number(product.price));
+    const saleResolved = resolveStallSaleUnitMinor({
+      planName: store.current_plan_name,
+      productId: product.id,
+      categoryId: product.category_id,
+      priceMinor: poundsToPence(Number(product.price)),
+      compareAtMinor: product.compare_at_price ? poundsToPence(Number(product.compare_at_price)) : null,
+      sales: activeSales,
+    });
+    let unitMinor = saleResolved.unitMinor;
+    if (saleResolved.appliedSaleId && !appliedSaleId) {
+      appliedSaleId = saleResolved.appliedSaleId;
+    }
     if (typeof item.offerToken === "string" && item.offerToken.trim()) {
       const offer = await getAcceptedOfferByToken(admin, {
         storeId: store.id,
@@ -255,6 +296,41 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
   }
 
   const itemSubtotalMinor = resolvedLines.reduce((sum, l) => sum + l.unitMinor * l.quantity, 0);
+
+  // Server-side Pro discount code validation (never stacks with accepted offers; never trusts client totals).
+  const requestedDiscountCode = normalizeStallDiscountCode(body.discountCode);
+  let appliedDiscount: { id: string; code: string; discountMinor: number } | null = null;
+  if (requestedDiscountCode) {
+    const hasAnyOfferToken =
+      acceptedOffer !== null ||
+      rawItems.some((i) => typeof i.offerToken === "string" && i.offerToken.trim().length > 0);
+    if (hasAnyOfferToken) {
+      return NextResponse.json(
+        { error: DISCOUNT_OFFER_STACK_ERROR, code: "DISCOUNT_OFFER_NO_STACK" },
+        { status: 400 }
+      );
+    }
+    const { discount, activeReservedCount } = await lookupStallDiscount(
+      admin,
+      store.id,
+      requestedDiscountCode
+    );
+    const evalRes = evaluateStallDiscount({
+      planName: store.current_plan_name,
+      discount,
+      itemSubtotalMinor,
+      activeReservedCount,
+    });
+    if (!evalRes.valid) {
+      const failure = publicStallDiscountFailure(evalRes);
+      return NextResponse.json({ error: failure.error, code: failure.reason }, { status: 400 });
+    }
+    appliedDiscount = {
+      id: evalRes.discount.id,
+      code: evalRes.discount.code,
+      discountMinor: evalRes.discountMinor,
+    };
+  }
 
   // Should-Fix (d): Load admin cap overrides and re-clamp postage (both service & fallback) to hard cap.
   const { data: capRows } = await admin
@@ -328,8 +404,18 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
     currency,
     // Always read from the database here. A cart built before an admin switched this stall is
     // simply recomputed with the current setting; client totals are display only.
-    buyerProtectionOn
+    buyerProtectionOn,
+    appliedDiscount?.discountMinor ?? 0
   );
+
+  // Stripe Checkout refuses a payment below its minimum (e.g. a 100% code with free postage and
+  // Buyer Protection off). Refuse before reserving the code so nothing is held.
+  if (appliedDiscount && totals.totalPence < stripeMinimumChargeMinor(currency)) {
+    return NextResponse.json(
+      { error: STALL_DISCOUNT_BELOW_MINIMUM_ERROR, code: "DISCOUNT_BELOW_MINIMUM_CHARGE" },
+      { status: 400 }
+    );
+  }
 
   // A signed-in buyer gets their email filled in and the order saved to them. Guests are untouched, and a
   // problem looking this up never stops a sale.
@@ -345,7 +431,12 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
       status: "pending",
       payment_status: "pending",
       total: totals.totalPence / 100,
-      subtotal: totals.itemSubtotalPence / 100,
+      subtotal: totals.discountedSubtotalPence / 100,
+      discount_amount: totals.discountPence / 100,
+      discount_minor: totals.discountPence,
+      stall_discount_id: appliedDiscount?.id ?? null,
+      discount_code: appliedDiscount?.code ?? null,
+      stall_sale_id: appliedSaleId,
       shipping_cost: totals.postagePence / 100,
       currency,
       products: resolvedLines.map((l) => ({
@@ -409,21 +500,51 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
     }
   }
 
+  // Atomically reserve a discount code slot before opening Stripe Checkout (counted only when paid).
+  if (appliedDiscount) {
+    const reservationExpiresAt = new Date(Date.now() + 50 * 60 * 1000).toISOString();
+    const reserved = await reserveStallDiscountSlot(admin, {
+      discountId: appliedDiscount.id,
+      storeId: store.id,
+      orderId: order.id,
+      code: appliedDiscount.code,
+      discountMinor: appliedDiscount.discountMinor,
+      expiresAt: reservationExpiresAt,
+    });
+    if (!reserved) {
+      await admin
+        .from("orders")
+        .update({ status: "cancelled", payment_status: "failed", payout_status: "cancelled" })
+        .eq("id", order.id);
+      return NextResponse.json(
+        { error: "This discount code is no longer available or has reached its usage limit." },
+        { status: 409 }
+      );
+    }
+  }
+
   const origin = req.nextUrl.origin || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3017";
+  const discountedLines = allocateDiscountToStripeLines(resolvedLines, totals.discountPence);
   const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [
-    ...resolvedLines.map((l) => ({
-      quantity: l.quantity,
-      price_data: {
-        currency: currency.toLowerCase(),
-        unit_amount: l.unitMinor,
-        tax_behavior: "inclusive" as const,
-        product_data: {
-          name: l.name,
-          ...(l.meta ? { description: l.meta } : {}),
-          ...(l.digital ? { tax_code: "txcd_10501000" } : {}),
+    ...discountedLines.map((l) => {
+      const descParts = [
+        l.meta,
+        appliedDiscount ? `Discount ${appliedDiscount.code} applied` : "",
+      ].filter(Boolean);
+      return {
+        quantity: l.stripeQuantity,
+        price_data: {
+          currency: currency.toLowerCase(),
+          unit_amount: l.stripeUnitMinor,
+          tax_behavior: "inclusive" as const,
+          product_data: {
+            name: l.stripeName,
+            ...(descParts.length > 0 ? { description: descParts.join(" · ") } : {}),
+            ...(l.digital ? { tax_code: "txcd_10501000" } : {}),
+          },
         },
-      },
-    })),
+      };
+    }),
     ...(totals.postagePence > 0
       ? [
           {
@@ -486,6 +607,13 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
       buyer_state: buyerState || "",
       is_digital_only: String(isDigitalOnly),
       ...(acceptedOffer ? { offer_id: acceptedOffer.offerId, offer_item_id: acceptedOffer.itemId } : {}),
+      ...(appliedDiscount
+        ? {
+            stall_discount_id: appliedDiscount.id,
+            discount_code: appliedDiscount.code,
+            discount_minor: String(appliedDiscount.discountMinor),
+          }
+        : {}),
     },
     success_url: `${origin}/stall-order/${order.id}?token=${buyerAccessToken}&paid=1`,
     cancel_url: `${origin}/store/${store.subdomain}?checkout=cancelled`,
@@ -511,6 +639,9 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
             orderId: order.id,
           }).catch(() => {});
         }
+        if (appliedDiscount) {
+          await releaseStallDiscountSlot(admin, order.id).catch(() => {});
+        }
         throw retryErr;
       }
     } else {
@@ -520,6 +651,9 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
           storeId: store.id,
           orderId: order.id,
         }).catch(() => {});
+      }
+      if (appliedDiscount) {
+        await releaseStallDiscountSlot(admin, order.id).catch(() => {});
       }
       if (enableStripeTax) {
         return NextResponse.json(

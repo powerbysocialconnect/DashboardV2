@@ -24,15 +24,30 @@ test("a stall below Pro renders Replay Rack and keeps what it saved", () => {
   for (const plan of ["stall-basic", "stall-plus", null]) {
     const shown = renderableStallThemeConfig(saved, plan);
     assert.equal(shown?.theme_code, "replay-rack");
-    assert.deepEqual(shown?.theme_settings, { themeCode: "replay-rack", version: 1, tokens: {}, sections: {} });
+    // Below Pro the announcement bar is also hidden (its saved text stays for an upgrade).
+    assert.deepEqual(shown?.theme_settings, {
+      themeCode: "replay-rack",
+      version: 1,
+      tokens: {},
+      sections: { announcement_bar: { enabled: false } },
+    });
   }
   assert.equal(JSON.stringify(saved), before);
   assert.equal(renderableStallThemeConfig(saved, "stall-pro"), saved);
 });
 
-test("other themes are left alone", () => {
+test("other themes are left alone, apart from the Pro-only announcement bar", () => {
   for (const theme_code of ["mochi-cat", "static-fm", "core"]) {
     const config = { ...saved, theme_code };
-    assert.equal(renderableStallThemeConfig(config, "stall-basic"), config);
+    const before = JSON.stringify(config);
+    const shown = renderableStallThemeConfig(config, "stall-basic");
+    assert.equal(shown?.theme_code, theme_code);
+    assert.equal(shown?.homepage_layout, config.homepage_layout);
+    assert.deepEqual(shown?.theme_settings, {
+      ...config.theme_settings,
+      sections: { announcement_bar: { enabled: false } },
+    });
+    assert.equal(JSON.stringify(config), before, "the saved row is never changed");
+    assert.equal(renderableStallThemeConfig(config, "stall-pro"), config);
   }
 });

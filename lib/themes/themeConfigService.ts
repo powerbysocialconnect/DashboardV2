@@ -24,7 +24,8 @@ import { logStoreAction } from "@/lib/admin/logStoreAction";
 import type { ThemeConfigData, ThemeDefinition } from "@/lib/themes/types";
 import { applyThemeStarterPages } from "@/lib/themes/applyThemeStarterPages";
 import { applyStallPlanToConfig } from "@/lib/stalls/look";
-import { getStallPlanTier, isStallStore } from "@/lib/stalls/plans";
+import { getStallPlanTier, isStallStore, stallHasFeature } from "@/lib/stalls/plans";
+import { ANNOUNCEMENT_BAR_REQUIRES_PRO_ERROR } from "@/lib/stalls/discounts";
 import { findStallButtonViolation } from "@/lib/stalls/buttonTiers";
 
 /**
@@ -75,6 +76,51 @@ export function stallButtonTierRefusal(
     requiresUpgrade: true,
     requiredPlan: violation.requiredTier === "pro" ? "Stall Pro" : "Stall Plus",
   };
+}
+
+/**
+ * Stalls only: the announcement bar section is Pro-only. Refuses enabling or editing it on
+ * Basic/Plus stalls while letting saves to other sections pass when announcement_bar is unchanged.
+ */
+export function stallAnnouncementBarRefusal(
+  store: Parameters<typeof isStallStore>[0],
+  incomingSections: Record<string, Record<string, unknown>> | undefined,
+  existingSections?: Record<string, Record<string, unknown>> | null
+): { ok: false; status: 403; error: string; requiresUpgrade: true; requiredPlan: "Stall Pro" } | null {
+  if (!isStallStore(store) || stallHasFeature(store?.current_plan_name, "announcementBar")) {
+    return null;
+  }
+  const nextBar = incomingSections?.announcement_bar;
+  if (!nextBar || typeof nextBar !== "object") return null;
+  const prevBar =
+    existingSections?.announcement_bar && typeof existingSections.announcement_bar === "object"
+      ? existingSections.announcement_bar
+      : null;
+
+  // Allow if identical to what was already stored (editor sends back all sections on every save).
+  if (prevBar && JSON.stringify(nextBar) === JSON.stringify(prevBar)) {
+    return null;
+  }
+
+  // Enabling it on Basic/Plus is always refused; editing text/link while trying to save it is also refused.
+  const enabling = nextBar.enabled === true;
+  const prevEnabled = prevBar?.enabled === true;
+  const changedFields =
+    !prevBar ||
+    String(nextBar.text ?? "") !== String(prevBar.text ?? "") ||
+    String(nextBar.linkLabel ?? "") !== String(prevBar.linkLabel ?? "") ||
+    String(nextBar.linkUrl ?? "") !== String(prevBar.linkUrl ?? "");
+
+  if ((enabling && !prevEnabled) || (enabling && changedFields) || (!prevBar && enabling) || (prevBar && changedFields && nextBar.enabled !== false)) {
+    return {
+      ok: false,
+      status: 403,
+      error: ANNOUNCEMENT_BAR_REQUIRES_PRO_ERROR,
+      requiresUpgrade: true,
+      requiredPlan: "Stall Pro",
+    };
+  }
+  return null;
 }
 
 const SAFE_LOGO_URL_RE = /^(\/(?![/\\])[^\s]*|https?:\/\/[^\s]+)$/;
@@ -373,6 +419,22 @@ export async function saveStoreThemeEditorPayload(
   const refused = stallButtonTierRefusal(store, themeDef, opts.tokens);
   if (refused) return refused;
 
+  const { data: existingForGate } = await admin
+    .from("store_theme_configs")
+    .select("theme_settings")
+    .eq("store_id", storeId)
+    .maybeSingle();
+  const existingSectionsForGate =
+    existingForGate?.theme_settings &&
+    typeof existingForGate.theme_settings === "object" &&
+    !Array.isArray(existingForGate.theme_settings)
+      ? ((existingForGate.theme_settings as Record<string, unknown>).sections as
+          | Record<string, Record<string, unknown>>
+          | undefined) ?? null
+      : null;
+  const barRefused = stallAnnouncementBarRefusal(store, opts.sections, existingSectionsForGate);
+  if (barRefused) return barRefused;
+
   const allowed = keepWithinStallPlan(store, themeDef, {
     tokens: opts.tokens || {},
     sections: opts.sections || {},
@@ -603,6 +665,22 @@ export async function saveStoreThemeDraftPayload(
 
   const refused = stallButtonTierRefusal(store, themeDef, opts.tokens);
   if (refused) return refused;
+
+  const { data: existingForGate } = await admin
+    .from("store_theme_configs")
+    .select("theme_settings")
+    .eq("store_id", storeId)
+    .maybeSingle();
+  const existingSectionsForGate =
+    existingForGate?.theme_settings &&
+    typeof existingForGate.theme_settings === "object" &&
+    !Array.isArray(existingForGate.theme_settings)
+      ? ((existingForGate.theme_settings as Record<string, unknown>).sections as
+          | Record<string, Record<string, unknown>>
+          | undefined) ?? null
+      : null;
+  const barRefused = stallAnnouncementBarRefusal(store, opts.sections, existingSectionsForGate);
+  if (barRefused) return barRefused;
 
   const allowed = keepWithinStallPlan(store, themeDef, {
     tokens: opts.tokens || {},

@@ -123,7 +123,7 @@ test("Stripe gets a Buyer Protection line only when the stall has it on", () => 
 test("checkout reads the flag from the database and recomputes the cart with it", () => {
   const src = fs.readFileSync("app/api/stalls/[subdomain]/checkout/route.ts", "utf8").replace(/\r\n/g, "\n");
   assert.match(src, /buyerProtectionOn = store\.buyer_protection_enabled !== false/);
-  assert.match(src, /postageMinor,\s*currency,[\s\S]*?buyerProtectionOn\s*\)/);
+  assert.match(src, /postageMinor,\s*currency,[\s\S]*?buyerProtectionOn,?\s*(?:appliedDiscount\?\.discountMinor \?\? 0\s*)?\)/);
   assert.match(src, /buyerProtectionStripeLines\(totals\.buyerProtectionPence, buyerProtectionOn, currency\)/);
   // The order keeps whatever fee was computed for it.
   assert.match(src, /buyer_protection_fee_minor: totals\.buyerProtectionPence/);

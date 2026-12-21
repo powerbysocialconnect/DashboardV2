@@ -19,6 +19,7 @@ import { mapTokensToLegacyThemeSettings } from "@/components/themes/shared/token
 import { createAdminClient } from "@/lib/supabase/server";
 import { defaultThemeCodeForPlan, getPlan } from "@/lib/billing/plans";
 import { renderableStallThemeConfig } from "@/lib/stalls/downgrade";
+import { isStallStore, stallHasFeature } from "@/lib/stalls/plans";
 import { applyStallPlanToConfig } from "@/lib/stalls/look";
 import { getStallPlanLimits } from "@/lib/stalls/plans";
 import { loadPublicStall } from "@/lib/stalls/publicStall";
@@ -206,6 +207,16 @@ export async function getStoreConfig(
       .eq("is_draft", false);
 
     sectionOverrides = (overrides || []) as StoreSectionOverride[];
+    const stallMeta = {
+      lane: (adminStoreMeta as { lane?: string | null } | null)?.lane,
+      current_plan_name: adminStoreMeta?.current_plan_name ?? null,
+      branding: storeBranding,
+    };
+    if (isStallStore(stallMeta) && !stallHasFeature(stallMeta.current_plan_name, "announcementBar")) {
+      sectionOverrides = sectionOverrides.filter(
+        (ov) => ov.section_type !== "announcement_bar"
+      );
+    }
   }
 
   if (themeConfig) {

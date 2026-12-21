@@ -1,3 +1,4 @@
+import type { PublicStallInfo } from "@/lib/stalls/publicStall";
 import { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -155,13 +156,17 @@ export default async function ProductPage(props: PageProps) {
     const prefix = onStoreHost ? "" : `/store/${params.subdomain}`;
 
     const names = new Map(categories.map((c) => [String(c.id), c.name]));
+    // Pro stall sales that are on right now: the same prices as the home page and checkout.
+    const liveStall = (store as unknown as { stall?: PublicStallInfo | null }).stall ?? null;
+    const saleContext =
+      liveStall && liveStall.sales.length > 0 ? { sales: liveStall.sales, asOf: liveStall.salesAsOf } : undefined;
     const otherProducts = products
       .filter((p) => p.id !== product.id)
       // Available items first; sold ones only fill gaps.
       .sort((a, b) => Number(Number(a.stock ?? 1) <= 0) - Number(Number(b.stock ?? 1) <= 0))
       .slice(0, 3)
       .map((p) => {
-        const i = toStallItem(p, names);
+        const i = toStallItem(p, names, saleContext);
         return {
           id: p.id,
           title: p.name,
@@ -171,6 +176,7 @@ export default async function ProductPage(props: PageProps) {
           postage: i.postagePounds,
           was: i.wasPounds,
           digital: i.digital,
+          ...(i.sale ? { sale: i.sale } : {}),
         };
       });
 
@@ -193,7 +199,7 @@ export default async function ProductPage(props: PageProps) {
         posts={[]}
       >
         <StallItemPage
-          item={toStallItem(product, names)}
+          item={toStallItem(product, names, saleContext)}
           moreItems={otherProducts}
           acceptedOffer={
             accepted && typeof offer === "string"

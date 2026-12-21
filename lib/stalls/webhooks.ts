@@ -18,6 +18,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { stripe } from "@/lib/stripe";
 import { computeStallReleaseAt, refundStallOrder, unreversedAmount } from "./money";
 import { markOfferUsed, releaseReservedOffer } from "./offers";
+import { redeemStallDiscountSlot, releaseStallDiscountSlot } from "./discounts";
 import { sendStallDisputeEmail } from "./emailTriggers";
 
 export const AUTO_REFUND_FAILED_PREFIX = "auto-refund failed";
@@ -126,6 +127,7 @@ export async function reconcileStallOrderStock(
         orderId: order.id,
       }).catch(() => {});
     }
+    await releaseStallDiscountSlot(supabase, order.id).catch(() => {});
     return { ok: false, oversold: true };
   }
 
@@ -192,7 +194,7 @@ export async function handleStallCheckoutCompleted(
   const { data: order } = await supabase
     .from("orders")
     .select(
-      "id, store_id, status, payment_status, payout_status, problem_reason, products, buyer_country, buyer_state, offer_id"
+      "id, store_id, status, payment_status, payout_status, problem_reason, products, buyer_country, buyer_state, offer_id, stall_discount_id"
     )
     .eq("id", orderId)
     .maybeSingle();
@@ -315,6 +317,7 @@ export async function handleStallCheckoutCompleted(
         orderId,
       }).catch(() => {});
     }
+    await releaseStallDiscountSlot(supabase, orderId).catch(() => {});
     return true;
   }
 
@@ -322,6 +325,17 @@ export async function handleStallCheckoutCompleted(
   const stockRes = await reconcileStallOrderStock(supabase, order, offerId);
   if (!stockRes.ok) {
     return true;
+  }
+
+  // Count a stall discount code use ONLY after payment succeeded and stock was claimed (idempotent).
+  const stallDiscountId =
+    session.metadata?.stall_discount_id ||
+    (order as { stall_discount_id?: string | null }).stall_discount_id ||
+    null;
+  if (stallDiscountId) {
+    await redeemStallDiscountSlot(supabase, orderId).catch((err) => {
+      console.warn("[stall-webhook] redeemStallDiscountSlot failed:", err);
+    });
   }
 
   if (offerId) {
@@ -375,6 +389,9 @@ export async function handleStallCheckoutExpired(
   }
 
   const offerId = session.metadata?.offer_id || (order.offer_id as string | null) || null;
+  if (order.payment_status !== "paid") {
+    await releaseStallDiscountSlot(supabase, order.id).catch(() => {});
+  }
   if (offerId && order.payment_status !== "paid") {
     try {
       await releaseReservedOffer(supabase, {

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { SheetHostContext } from "@/components/stalls/sheetHost";
 import { DashIcon } from "@/components/stalls/StallIcon";
 
 /**
@@ -19,6 +20,7 @@ export function StallSheet({
   children: ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const [host, setHost] = useState<HTMLDialogElement | null>(null);
 
   useEffect(() => {
     const el = dialog.current;
@@ -29,7 +31,10 @@ export function StallSheet({
 
   return (
     <dialog
-      ref={dialog}
+      ref={(el) => {
+        dialog.current = el;
+        if (el !== host) setHost(el);
+      }}
       className="pc-sd-sheet"
       aria-label={title}
       onClose={onClose}
@@ -46,7 +51,7 @@ export function StallSheet({
               <DashIcon name="close" />
             </button>
           </div>
-          {children}
+          <SheetHostContext.Provider value={host}>{children}</SheetHostContext.Provider>
         </div>
       ) : null}
     </dialog>

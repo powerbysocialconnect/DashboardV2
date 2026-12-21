@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { stripe } from "@/lib/stripe";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { parseFreeShippingRuleInput } from "@/lib/discounts/freeShippingRuleInput";
+import { isStallStore, stallHasFeature } from "@/lib/stalls/plans";
+import { DISCOUNT_CODES_REQUIRES_PRO_ERROR } from "@/lib/stalls/discounts";
 
 
 
@@ -100,9 +102,21 @@ export async function PATCH(
 
     const { data: store, error: storeError } = await supabase
       .from("stores")
-      .select("stripe_account_id, currency")
+      .select("stripe_account_id, currency, lane, branding, current_plan_name")
       .eq("id", storeId)
       .single();
+
+    if (store && isStallStore(store) && !stallHasFeature(store.current_plan_name, "discountCodes")) {
+      return NextResponse.json(
+        {
+          error: DISCOUNT_CODES_REQUIRES_PRO_ERROR,
+          code: "DISCOUNT_CODES_REQUIRES_PRO",
+          requiresUpgrade: true,
+          requiredPlan: "Stall Pro",
+        },
+        { status: 403 }
+      );
+    }
 
     const fsRule = parseFreeShippingRuleInput(body);
 

@@ -13,7 +13,8 @@ import { mergeThemeConfigWithDefaults } from "@/lib/themes/resolveThemeConfig";
 import { sanitizeStoredConfig, validateThemeConfig } from "@/lib/themes/validateThemeConfig";
 import { logStoreAction } from "@/lib/admin/logStoreAction";
 import { noteNonOwnerSave } from "@/lib/admin/editStoreServer";
-import { isStallStore } from "@/lib/stalls/plans";
+import { isStallStore, stallHasFeature } from "@/lib/stalls/plans";
+import { ANNOUNCEMENT_BAR_REQUIRES_PRO_ERROR } from "@/lib/stalls/discounts";
 import {
   doesSetupRequestAllowStyling,
   STALL_SETUP_NOT_BOOKED_ERROR,
@@ -324,6 +325,28 @@ export async function PUT(
 
     const prevAnnouncement = nextSections.announcement_bar || {};
     if (rawAnnouncement) {
+      if (isStallStore(store) && !stallHasFeature(store.current_plan_name, "announcementBar")) {
+        const enabling = rawAnnouncement.enabled === true;
+        const changingText =
+          typeof rawAnnouncement.text === "string" &&
+          rawAnnouncement.text.trim() !== String(prevAnnouncement.text ?? prevAnnouncement.title ?? "").trim();
+        const changingLink =
+          (typeof rawAnnouncement.linkLabel === "string" &&
+            rawAnnouncement.linkLabel.trim() !== String(prevAnnouncement.linkLabel ?? prevAnnouncement.ctaLabel ?? "").trim()) ||
+          (typeof rawAnnouncement.linkUrl === "string" &&
+            rawAnnouncement.linkUrl.trim() !== String(prevAnnouncement.linkUrl ?? prevAnnouncement.ctaUrl ?? "").trim());
+        if (enabling || changingText || changingLink) {
+          return NextResponse.json(
+            {
+              error: ANNOUNCEMENT_BAR_REQUIRES_PRO_ERROR,
+              code: "ANNOUNCEMENT_BAR_REQUIRES_PRO",
+              requiresUpgrade: true,
+              requiredPlan: "Stall Pro",
+            },
+            { status: 403 }
+          );
+        }
+      }
       const stripHtml = (s: string) => s.replace(/<[^>]*>/g, "").trim();
       const nextText =
         typeof rawAnnouncement.text === "string"

@@ -252,9 +252,17 @@ test("every route handler that names a History line also returns through logSave
   let checked = 0;
   for (const f of files) {
     const source = readFileSync(join("app/api", f), "utf8");
-    for (const handler of source.split(/(?=export async function )/)) {
+    const chunks = source.split(/(?=export async function )/);
+    // A shared helper above the handlers (such as openStall) can make the logging access check;
+    // then every write handler in that file must return through logSaved.
+    const helperLogs = chunks.some(
+      (c) => !c.startsWith("export async function ") && /assertStoreOwnerOrAdmin\(\s*\w+,(?!\s*undefined\b)/.test(c)
+    );
+    for (const handler of chunks) {
+      if (!handler.startsWith("export async function ")) continue;
+      const writes = /^export async function (POST|PUT|PATCH|DELETE)\b/.test(handler);
       // A read that only passes options (`storeId, undefined, { allowCoOwner: true }`) names no History line.
-      if (!/assertStoreOwnerOrAdmin\(\s*\w+,(?!\s*undefined\b)/.test(handler)) continue;
+      if (!/assertStoreOwnerOrAdmin\(\s*\w+,(?!\s*undefined\b)/.test(handler) && !(helperLogs && writes)) continue;
       checked += 1;
       assert.ok(handler.includes("return access.logSaved("), `${f} logs a save but never calls logSaved`);
     }

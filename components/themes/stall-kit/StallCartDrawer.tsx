@@ -14,6 +14,8 @@ import { DEMO_STALL_NOTE, useStall } from "./StallContext";
 import { LookbookCartBody } from "./StallLookbook";
 import { StallIcon } from "./StallIcons";
 import { StallPhoto } from "./StallParts";
+import { buildStallCheckoutBody } from "./discountMode";
+import { StallDiscountBox, useStallDiscount, useStallDiscountMode } from "./StallDiscount";
 
 export interface StallCartItem {
   id: string;
@@ -108,16 +110,29 @@ function OpenCartDrawer() {
       : undefined
     : 0;
 
+  const orderLines = items.map((it) => ({
+    pricePence: poundsToPence(it.pricePounds),
+    quantity: it.quantity,
+    postagePence: it.digital ? 0 : poundsToPence(it.postagePounds),
+  }));
+  const baseTotals = calculateStallOrderTotals(orderLines, overridePostage, currency, bpOn);
+  // The server works the discount out; the cart only shows it. Checkout checks the code again.
+  const discountMode = useStallDiscountMode();
+  const discount = useStallDiscount({
+    subdomain: stall?.subdomain,
+    items: items.map((it) => ({ id: it.id, quantity: it.quantity, offerToken: it.offerToken })),
+    postageMinor: baseTotals.postagePence,
+    enabled: discountMode.show,
+    live: discountMode.live,
+  });
   const totals = calculateStallOrderTotals(
-    items.map((it) => ({
-      pricePence: poundsToPence(it.pricePounds),
-      quantity: it.quantity,
-      postagePence: it.digital ? 0 : poundsToPence(it.postagePounds),
-    })),
+    orderLines,
     overridePostage,
     currency,
-    bpOn
+    bpOn,
+    discount.applied?.discountMinor ?? 0
   );
+  const discountBox = <StallDiscountBox state={discount} currency={currency} />;
 
   async function startCheckout() {
     setCheckoutMessage("");
@@ -145,16 +160,15 @@ function OpenCartDrawer() {
       const res = await fetch(`/api/stalls/${encodeURIComponent(stall.subdomain)}/checkout`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          items: items.map((it) => ({
-            productId: it.id.split("|")[0],
-            quantity: it.quantity,
-            offerToken: it.offerToken,
-          })),
-          shippingServiceId: selectedService?.id,
-          buyerCountry: stall.countryCode,
-          digitalWaiverAccepted: hasDigital ? digitalWaiver : false,
-        }),
+        body: JSON.stringify(
+          buildStallCheckoutBody({
+            items,
+            shippingServiceId: selectedService?.id,
+            buyerCountry: stall.countryCode,
+            digitalWaiverAccepted: hasDigital ? digitalWaiver : false,
+            discountCode: discount.applied?.code,
+          })
+        ),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Could not start checkout.");
@@ -240,6 +254,7 @@ function OpenCartDrawer() {
             busy={checkoutBusy}
             checkoutMessage={checkoutMessage}
             onCheckout={() => void startCheckout()}
+            discountBox={discountBox}
           />
         ) : (
           <>
@@ -381,11 +396,19 @@ function OpenCartDrawer() {
               </label>
             ) : null}
 
+            {discountBox}
+
             <dl className="pc-stall-drawer-totals" aria-label="Order totals">
               <div className="pc-stall-drawer-line">
                 <dt>Subtotal</dt>
                 <dd>{formatStallMoney(totals.itemSubtotalPence, currency)}</dd>
               </div>
+              {totals.discountPence > 0 ? (
+                <div className="pc-stall-drawer-line">
+                  <dt>Discount</dt>
+                  <dd>-{formatStallMoney(totals.discountPence, currency)}</dd>
+                </div>
+              ) : null}
               <div className="pc-stall-drawer-line">
                 <dt>Postage</dt>
                 <dd>{formatStallMoney(totals.postagePence, currency)}</dd>

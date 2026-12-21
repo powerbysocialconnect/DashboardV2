@@ -16,7 +16,8 @@ import { DEMO_STALL_NOTE, useStall } from "./StallContext";
 import { StallContactSheet, type ContactMode } from "./StallContactSheet";
 import { StallArrowRight, StallIcon } from "./StallIcons";
 import { LookbookDetails, LookbookPhotoNav } from "./StallLookbook";
-import { StallAvatar, StallFooter, StallMasthead, StallPhoto, StallPrice } from "./StallParts";
+import { StallAvatar, StallFooter, StallMasthead, StallPhoto, StallPrice, StallSaleBadge } from "./StallParts";
+import type { StallSaleMark } from "@/lib/stalls/saleDisplay";
 
 export interface StallItemReview {
   id: string;
@@ -29,7 +30,7 @@ export interface StallItemReview {
 
 export interface StallItemPageProps {
   item: StallItemData;
-  moreItems: Array<{ id: string; title: string; image: string; href: string; price: number; postage: number; was: number | null; digital: boolean }>;
+  moreItems: Array<{ id: string; title: string; image: string; href: string; price: number; postage: number; was: number | null; digital: boolean; sale?: StallSaleMark }>;
   reviews?: StallItemReview[];
   /** A price the seller accepted for this buyer, opened from their private link. */
   acceptedOffer?: { pricePence: number; expiresAt: string; token: string } | null;
@@ -268,6 +269,7 @@ export function StallItemPage({ item, moreItems, reviews: initialReviews = EMPTY
                 </time>
               </p>
             ) : null}
+            {acceptedOffer ? null : <StallSaleBadge sale={item.sale} />}
             <div className="pc-stall-total">
               {formatStallMoney(totals.itemSubtotalPence + totals.buyerProtectionPence, currency)}
               {wasPounds && wasPounds > pricePounds ? (
@@ -602,7 +604,7 @@ export function StallItemPage({ item, moreItems, reviews: initialReviews = EMPTY
                   <StallPhoto src={m.image} alt={m.title} />
                   <figcaption>{m.title}</figcaption>
                 </figure>
-                <StallPrice price={m.price} postage={m.postage} was={m.was} digital={m.digital} />
+                <StallPrice price={m.price} postage={m.postage} was={m.was} digital={m.digital} sale={m.sale} />
               </a>
             ))}
           </div>

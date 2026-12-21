@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { useStall } from "@/components/themes/stall-kit/StallContext";
+import { useStallDiscount, useStallDiscountMode } from "@/components/themes/stall-kit/StallDiscount";
 import { normalizeStallCurrency } from "@/lib/stalls/currencies";
 import { calculateStallOrderTotals, formatStallMoney, poundsToPence } from "@/lib/stalls/pricing";
 import { computeCartPostageMinor } from "@/lib/stalls/shipping";
@@ -11,11 +12,35 @@ export function LaFamousBagDrawer() {
   const { stall, cart, postage, isDemo, isPreview } = useStall();
   const currency = normalizeStallCurrency(stall?.currency);
   const bpEnabled = stall?.buyerProtection !== false;
-  const [couponCode, setCouponCode] = useState("");
-  const [couponMsg, setCouponMsg] = useState("");
-  const [discountMinor, setDiscountMinor] = useState(0);
-  const [appliedCode, setAppliedCode] = useState<string | null>(null);
+  const [checkoutMsg, setCheckoutMsg] = useState("");
   const [busy, setBusy] = useState(false);
+
+  const itemLines = cart.items.map((item) => ({
+    pricePence: poundsToPence(item.pricePounds),
+    quantity: item.quantity || 1,
+    postagePence: item.digital ? 0 : poundsToPence(item.postagePounds || 0),
+  }));
+  const rawSubtotal = itemLines.reduce((sum, l) => sum + l.pricePence * l.quantity, 0);
+  const activeService = postage?.services?.find((s) => s.id === postage.selectedId) ?? postage?.services?.[0] ?? null;
+  const overridePostage = activeService
+    ? computeCartPostageMinor(activeService, rawSubtotal, postage?.freeOverMinor ?? null)
+    : undefined;
+
+  const baseTotals = calculateStallOrderTotals(itemLines, overridePostage, currency, bpEnabled);
+  const discountMode = useStallDiscountMode();
+  const discount = useStallDiscount({
+    subdomain: stall?.subdomain,
+    items: cart.items.map((it) => ({ id: it.id, quantity: it.quantity || 1, offerToken: it.offerToken })),
+    postageMinor: baseTotals.postagePence,
+    enabled: discountMode.show,
+    live: discountMode.live,
+  });
+  const discountMinor = discount.applied?.discountMinor ?? 0;
+  const appliedCode = discount.applied?.code ?? null;
+  const totals = calculateStallOrderTotals(itemLines, overridePostage, currency, bpEnabled, discountMinor);
+  const postageMinor = totals.postagePence;
+  const displayTotal = totals.totalPence;
+  const totalCount = cart.items.reduce((sum, i) => sum + (i.quantity || 1), 0);
 
   useEffect(() => {
     if (!cart.open) return;
@@ -28,57 +53,7 @@ export function LaFamousBagDrawer() {
 
   if (!cart.open) return null;
 
-  const itemLines = cart.items.map((item) => ({
-    pricePence: poundsToPence(item.pricePounds),
-    quantity: item.quantity || 1,
-  }));
-  const rawSubtotal = itemLines.reduce((sum, l) => sum + l.pricePence * l.quantity, 0);
-  const activeService = postage?.services?.find((s) => s.id === postage.selectedId) ?? postage?.services?.[0] ?? null;
-  const postageMinor = activeService
-    ? computeCartPostageMinor(activeService, rawSubtotal, postage?.freeOverMinor ?? null)
-    : cart.items.reduce((sum, i) => sum + poundsToPence(i.postagePounds || 0) * (i.quantity || 1), 0);
-
-  const totals = calculateStallOrderTotals(itemLines, postageMinor, currency, bpEnabled);
-  const displayTotal = Math.max(0, totals.totalPence - discountMinor);
-  const totalCount = cart.items.reduce((sum, i) => sum + (i.quantity || 1), 0);
-
-  async function applyCoupon() {
-    const trimmed = couponCode.trim().toUpperCase();
-    if (!trimmed) {
-      setCouponMsg("Enter a discount code.");
-      return;
-    }
-    if (isPreview || isDemo || !stall?.subdomain) {
-      setCouponMsg("Discount codes are checked at live checkout.");
-      return;
-    }
-    setBusy(true);
-    setCouponMsg("");
-    try {
-      const res = await fetch(`/api/stalls/${encodeURIComponent(stall.subdomain)}/discounts/validate`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          code: trimmed,
-          items: cart.items.map((i) => ({ productId: i.id, quantity: i.quantity || 1 })),
-        }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data?.valid) {
-        setDiscountMinor(0);
-        setAppliedCode(null);
-        setCouponMsg(typeof data?.error === "string" ? data.error : "That code could not be applied.");
-      } else {
-        setDiscountMinor(Number(data.discountMinor) || 0);
-        setAppliedCode(trimmed);
-        setCouponMsg(`${trimmed} applied.`);
-      }
-    } catch {
-      setCouponMsg("Could not check code right now.");
-    } finally {
-      setBusy(false);
-    }
-  }
+  const couponStatusMsg = checkoutMsg || discount.error || discount.note || (appliedCode ? `${appliedCode} applied.` : "");
 
   return (
     <div
@@ -183,10 +158,8 @@ export function LaFamousBagDrawer() {
                         className="lfb-lk"
                         style={{ marginLeft: 6, color: "var(--lfb-red)" }}
                         onClick={() => {
-                          setAppliedCode(null);
-                          setDiscountMinor(0);
-                          setCouponCode("");
-                          setCouponMsg("");
+                          discount.remove();
+                          setCheckoutMsg("");
                         }}
                       >
                         Remove
@@ -197,27 +170,38 @@ export function LaFamousBagDrawer() {
                 ) : null}
               </dl>
 
-              <div className="lfb-code">
-                <label htmlFor="lfb-coupon-input">Discount code</label>
-                <div>
-                  <input
-                    id="lfb-coupon-input"
-                    type="text"
-                    value={couponCode}
-                    onChange={(e) => setCouponCode(e.target.value)}
-                    placeholder="Enter code"
-                    autoComplete="off"
-                  />
-                  <button type="button" className="lfb-btn" disabled={busy} onClick={applyCoupon}>
-                    {busy ? "CHECKING" : "APPLY"}
-                  </button>
-                </div>
-                {couponMsg ? (
-                  <p className="lfb-code-msg" role="status">
-                    {couponMsg}
-                  </p>
-                ) : null}
-              </div>
+              {discountMode.show ? (
+                <form
+                  className="lfb-code"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    setCheckoutMsg("");
+                    void discount.apply();
+                  }}
+                >
+                  <label htmlFor="lfb-coupon-input">Discount code</label>
+                  <div>
+                    <input
+                      id="lfb-coupon-input"
+                      type="text"
+                      value={discount.code}
+                      onChange={(e) => discount.setCode(e.target.value.toUpperCase())}
+                      placeholder="Enter code"
+                      autoCapitalize="characters"
+                      autoComplete="off"
+                      maxLength={40}
+                    />
+                    <button type="submit" className="lfb-btn" disabled={busy || discount.busy || !discount.code.trim()}>
+                      {discount.busy ? "CHECKING" : "APPLY"}
+                    </button>
+                  </div>
+                  {couponStatusMsg ? (
+                    <p className="lfb-code-msg" role={discount.error ? "alert" : "status"}>
+                      {couponStatusMsg}
+                    </p>
+                  ) : null}
+                </form>
+              ) : null}
 
               <div className="lfb-tot">
                 <span>Estimated total</span>
@@ -230,17 +214,21 @@ export function LaFamousBagDrawer() {
                 disabled={busy}
                 onClick={async () => {
                   if (isPreview || isDemo || !stall?.subdomain) {
-                    setCouponMsg("Checkout is disabled in preview mode.");
+                    setCheckoutMsg("Checkout is disabled in preview mode.");
                     return;
                   }
                   setBusy(true);
-                  setCouponMsg("");
+                  setCheckoutMsg("");
                   try {
                     const res = await fetch(`/api/stalls/${encodeURIComponent(stall.subdomain)}/checkout`, {
                       method: "POST",
                       headers: { "Content-Type": "application/json" },
                       body: JSON.stringify({
-                        items: cart.items.map((i) => ({ productId: i.id, quantity: i.quantity || 1 })),
+                        items: cart.items.map((i) => ({
+                          productId: i.id.split("|")[0],
+                          quantity: i.quantity || 1,
+                          ...(i.offerToken ? { offerToken: i.offerToken } : {}),
+                        })),
                         ...(activeService ? { shippingServiceId: activeService.id } : {}),
                         ...(appliedCode ? { discountCode: appliedCode } : {}),
                       }),
@@ -249,10 +237,10 @@ export function LaFamousBagDrawer() {
                     if (res.ok && typeof data?.url === "string") {
                       window.location.href = data.url;
                     } else {
-                      setCouponMsg(typeof data?.error === "string" ? data.error : "Could not start checkout.");
+                      setCheckoutMsg(typeof data?.error === "string" ? data.error : "Could not start checkout.");
                     }
                   } catch {
-                    setCouponMsg("Could not start checkout right now.");
+                    setCheckoutMsg("Could not start checkout right now.");
                   } finally {
                     setBusy(false);
                   }

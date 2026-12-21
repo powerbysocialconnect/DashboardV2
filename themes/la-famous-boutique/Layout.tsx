@@ -109,7 +109,7 @@ function LaFamousInner({ look, props }: { look: StallLook; props: ThemeLayoutPro
         children: [],
       }));
     }
-    return SAMPLE_STALL_CATEGORIES;
+    return [];
   }, [isSample, props.categories, items]);
 
   const name = str(store.name) || LA_FAMOUS_PRESET.sample.stallName;

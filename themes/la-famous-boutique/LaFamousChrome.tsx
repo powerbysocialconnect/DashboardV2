@@ -194,15 +194,16 @@ export function LaFamousHeader({
         </div>
       </div>
 
-      <nav
-        ref={navRef}
-        className="lfb-cats"
-        aria-label="Categories"
-        onMouseLeave={() => {
-          setOpenMegaId(null);
-          openedByHoverRef.current = false;
-        }}
-      >
+      {categories.length > 0 ? (
+        <nav
+          ref={navRef}
+          className="lfb-cats"
+          aria-label="Categories"
+          onMouseLeave={() => {
+            setOpenMegaId(null);
+            openedByHoverRef.current = false;
+          }}
+        >
         <ul>
           {categories.map((node) => {
             const hasKids = node.children.length > 0;
@@ -322,7 +323,8 @@ export function LaFamousHeader({
             />
           </>
         ) : null}
-      </nav>
+        </nav>
+      ) : null}
 
       {menuOpen ? (
         <div

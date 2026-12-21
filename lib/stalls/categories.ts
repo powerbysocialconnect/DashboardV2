@@ -154,7 +154,7 @@ export function stallItemMatchesCategoryFilter(
 export const SAMPLE_SUBCATEGORIES_BY_THEME: Record<string, { main: string; subs: string[] }> = {
   "la-famous-boutique": { main: "Dresses", subs: ["Mini Dresses", "Midi Dresses", "Maxi Dresses", "Occasion Dresses"] },
   "bubblegum-pop": { main: "Tops", subs: ["Baby Tees", "Cropped Knits", "Graphic Tees"] },
-  "editorial-lookbook": { main: "Outerwear", subs: ["Trench Coats", "Blazers", "Knitwear"] },
+  "editorial-lookbook": { main: "Outerwear", subs: ["Trench Coats", "Blazers", "Wool Coats"] },
   "foil-pop": { main: "Bags", subs: ["Mini Bags", "Crossbody", "Totes"] },
   "half-frame": { main: "Cameras", subs: ["35mm SLRs", "Point & Shoot", "Lenses"] },
   "kicks-vault": { main: "Trainers", subs: ["Runners", "High-Tops", "Retro"] },

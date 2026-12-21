@@ -1,12 +1,14 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import type { StallCategoryNode } from "@/lib/stalls/categories";
 import { useStall } from "@/components/themes/stall-kit/StallContext";
 
 export interface RoseReverieHeaderProps {
   announcementEnabled: boolean;
   announcementText: string;
   categories: string[];
+  categoryTree?: StallCategoryNode[];
   activeCategory: string;
   onSelectCategory: (category: string) => void;
   onOpenSearch?: () => void;
@@ -18,6 +20,7 @@ export function RoseReverieHeader({
   announcementEnabled,
   announcementText,
   categories,
+  categoryTree,
   activeCategory,
   onSelectCategory,
   searchQuery = "",
@@ -95,7 +98,22 @@ export function RoseReverieHeader({
     };
   }, [browseOpen]);
 
-  const navCategories = categories;
+  const navTree: StallCategoryNode[] =
+    categoryTree && categoryTree.length > 0
+      ? categoryTree
+      : categories.map((name, i) => ({
+          id: `flat-${i}`,
+          name,
+          slug: name.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+          sortOrder: i + 1,
+          children: [],
+        }));
+  const [openMobileMainId, setOpenMobileMainId] = useState<string | null>(null);
+  const pickValue = (id: string, name: string) =>
+    id.startsWith("sample-") || id.startsWith("flat-") ? name : id;
+  const isSelected = (id: string, name: string) =>
+    activeCategory !== "All" &&
+    (activeCategory.toLowerCase() === id.toLowerCase() || activeCategory.toLowerCase() === name.toLowerCase());
 
   function pickCategory(cat: string) {
     onSelectCategory(cat);
@@ -207,20 +225,43 @@ export function RoseReverieHeader({
                 >
                   All items
                 </button>
-                {navCategories.map((cat, idx) => (
-                  <button
-                    key={cat}
-                    ref={(el) => {
-                      menuItemRefs.current[idx + 1] = el;
-                    }}
-                    type="button"
-                    role="menuitem"
-                    className={`rr-nav-item${activeCategory === cat ? " is-active" : ""}`}
-                    onClick={() => pickCategory(cat)}
-                  >
-                    {cat}
-                  </button>
-                ))}
+                {navTree.map((node) => {
+                  const mainVal = pickValue(node.id, node.name);
+                  const mainActive = isSelected(node.id, node.name);
+                  return (
+                    <React.Fragment key={node.id}>
+                      <button
+                        ref={(el) => {
+                          if (el) menuItemRefs.current.push(el);
+                        }}
+                        type="button"
+                        role="menuitem"
+                        className={`rr-nav-item${mainActive ? " is-active" : ""}`}
+                        onClick={() => pickCategory(mainVal)}
+                      >
+                        {node.name}
+                      </button>
+                      {node.children.map((sub) => {
+                        const subVal = pickValue(sub.id, sub.name);
+                        const subActive = isSelected(sub.id, sub.name);
+                        return (
+                          <button
+                            key={sub.id}
+                            ref={(el) => {
+                              if (el) menuItemRefs.current.push(el);
+                            }}
+                            type="button"
+                            role="menuitem"
+                            className={`rr-nav-item rr-nav-subitem${subActive ? " is-active" : ""}`}
+                            onClick={() => pickCategory(subVal)}
+                          >
+                            {sub.name}
+                          </button>
+                        );
+                      })}
+                    </React.Fragment>
+                  );
+                })}
               </div>
             ) : null}
           </div>
@@ -266,11 +307,47 @@ export function RoseReverieHeader({
             <button type="button" className="rr-mobile-link" onClick={() => pickCategory("All")}>
               All items
             </button>
-            {navCategories.map((cat) => (
-              <button key={cat} type="button" className="rr-mobile-link" onClick={() => pickCategory(cat)}>
-                {cat}
-              </button>
-            ))}
+            {navTree.map((node) => {
+              const hasKids = node.children.length > 0;
+              const expanded = openMobileMainId === node.id;
+              const mainVal = pickValue(node.id, node.name);
+              return (
+                <div key={node.id} className="rr-mobile-group">
+                  <div className="rr-mobile-row">
+                    <button type="button" className="rr-mobile-link" onClick={() => pickCategory(mainVal)}>
+                      {node.name}
+                    </button>
+                    {hasKids ? (
+                      <button
+                        type="button"
+                        className="rr-mobile-toggle"
+                        aria-expanded={expanded}
+                        aria-label={`${expanded ? "Collapse" : "Expand"} ${node.name}`}
+                        onClick={() => setOpenMobileMainId(expanded ? null : node.id)}
+                      >
+                        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d={expanded ? "m4 10 4-4 4 4" : "m4 6 4 4 4-4"} />
+                        </svg>
+                      </button>
+                    ) : null}
+                  </div>
+                  {hasKids && expanded ? (
+                    <div className="rr-mobile-subs">
+                      {node.children.map((sub) => (
+                        <button
+                          key={sub.id}
+                          type="button"
+                          className="rr-mobile-link rr-mobile-sublink"
+                          onClick={() => pickCategory(pickValue(sub.id, sub.name))}
+                        >
+                          {sub.name}
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+              );
+            })}
             <a href={`${homeHref}#rr-seller`} className="rr-mobile-link" onClick={() => setMenuOpen(false)}>
               About the stall
             </a>

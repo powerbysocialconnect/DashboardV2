@@ -315,6 +315,7 @@ export function RoseReverieHome({
         announcementEnabled={announcementEnabled}
         announcementText={announcementText}
         categories={navCategories}
+        categoryTree={categoryTree}
         activeCategory={activeCategory}
         onSelectCategory={setActiveCategory}
         searchQuery={searchQuery}
@@ -449,6 +450,60 @@ export function RoseReverieHome({
             <span className="rr-eyebrow">Browse items</span>
             {catalogHeading ? <h2 className="rr-section-title">{catalogHeading}</h2> : null}
           </div>
+          {categoryTree.length > 0 ? (
+            <div className="rr-catalog-tabs" role="group" aria-label="Item categories">
+              <button
+                type="button"
+                className={`rr-catalog-tab${activeCategory === "All" ? " is-active" : ""}`}
+                aria-pressed={activeCategory === "All"}
+                onClick={() => {
+                  setActiveCategory("All");
+                  setExpandedMainId(null);
+                }}
+              >
+                All
+              </button>
+              {categoryTree.map((node) => {
+                const hasKids = node.children.length > 0;
+                const val = node.id.startsWith("sample-") || node.id.startsWith("flat-") ? node.name : node.id;
+                const isMain =
+                  activeCategory !== "All" &&
+                  (activeCategory.toLowerCase() === node.id.toLowerCase() ||
+                    activeCategory.toLowerCase() === node.name.toLowerCase());
+                const childSelected = node.children.some(
+                  (c) =>
+                    activeCategory.toLowerCase() === c.id.toLowerCase() ||
+                    activeCategory.toLowerCase() === c.name.toLowerCase()
+                );
+                const isExpanded = expandedNode?.id === node.id;
+                return (
+                  <button
+                    key={node.id}
+                    type="button"
+                    className={`rr-catalog-tab${isMain || childSelected ? " is-active" : ""}${hasKids ? " has-subs" : ""}`}
+                    aria-pressed={isMain || childSelected}
+                    aria-expanded={hasKids ? isExpanded : undefined}
+                    onClick={() => {
+                      if (hasKids) {
+                        setActiveCategory(val);
+                        setExpandedMainId(isExpanded && isMain ? null : node.id);
+                      } else {
+                        setActiveCategory(val);
+                        setExpandedMainId(null);
+                      }
+                    }}
+                  >
+                    <span>{node.name}</span>
+                    {hasKids ? (
+                      <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d={isExpanded ? "M3 7.5L6 4.5l3 3" : "M3 4.5l3 3 3-3"} />
+                      </svg>
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
           <StallSubcategoryStrip
             node={expandedNode}
             activeFilter={activeCategory}

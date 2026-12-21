@@ -170,7 +170,7 @@ export function StallDomainBuyCard({
   orders?: DomainOrderStatus[];
   activeOrderId?: string | null;
   cancelledReturn?: boolean;
-  onFocusConnect: (prefillDomain?: string) => void;
+  onFocusConnect?: (prefillDomain?: string) => void;
   onChanged: () => void | Promise<void>;
 }) {
   const [query, setQuery] = useState("");
@@ -523,13 +523,15 @@ export function StallDomainBuyCard({
               <p className="pc-sd-hint" style={{ margin: 0 }}>
                 {searchData.unsupported[0].message}
               </p>
-              <button
-                type="button"
-                className="pc-sd-btn pc-sd-group"
-                onClick={() => onFocusConnect(searchData.query)}
-              >
-                Connect a domain you own
-              </button>
+              {lane !== "stall" && onFocusConnect ? (
+                <button
+                  type="button"
+                  className="pc-sd-btn pc-sd-group"
+                  onClick={() => onFocusConnect(searchData.query)}
+                >
+                  Connect a domain you own
+                </button>
+              ) : null}
             </div>
           ) : null}
         </div>

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { connectDomain, listStoreDomains } from "@/lib/domains/service";
+import { listStoreDomains } from "@/lib/domains/service";
 import { domainFail, openDomainStall, openDomainStore } from "@/lib/stalls/domainRoute";
 import { domainPurchaseOn } from "@/lib/stalls/domains";
 import { listDomainOrderViews } from "@/lib/stalls/domainPurchase";
@@ -27,16 +27,19 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ id: stri
   }
 }
 
-/** Connect your own domain: Plus and Pro only, checked here on the server. */
-export async function POST(request: NextRequest, props: { params: Promise<{ id: string }> }) {
+/** Connecting your own domain is disabled for stalls: stall owners buy domains through PixeoCommerce. */
+export async function POST(_request: NextRequest, props: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await props.params;
-    const opened = await openDomainStall(id, { requireAllowed: true });
+    const opened = await openDomainStall(id, { requireAllowed: false });
     if ("error" in opened) return opened.error;
-    const body = await request.json().catch(() => ({}));
-    const domain = typeof body?.domain === "string" ? body.domain : "";
-    const domains = await connectDomain(opened.store.id, domain, opened.access.user.id, "self");
-    return NextResponse.json({ domains }, { status: 201 });
+    return NextResponse.json(
+      {
+        error: "Custom domains for stalls can only be bought through PixeoCommerce.",
+        code: "SELF_CONNECT_DISABLED",
+      },
+      { status: 403 }
+    );
   } catch (err) {
     return domainFail(err);
   }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -83,13 +83,11 @@ export default function StallDomainPage() {
   const current = getStallPlanLimits(stall.planName);
   const [state, setState] = useState<DomainState | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [input, setInput] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(
     null,
   );
   const [removing, setRemoving] = useState<DomainRow | null>(null);
-  const connectInputRef = useRef<HTMLInputElement | null>(null);
   const searchParams = useSearchParams();
   const activeOrderId = searchParams.get("order");
   const cancelledReturn = searchParams.get("cancelled") === "1";
@@ -141,7 +139,6 @@ export default function StallDomainPage() {
         });
       } else {
         if (okText) setMessage({ ok: true, text: okText });
-        if (method === "POST" && path === "") setInput("");
         await load();
       }
     } catch {
@@ -192,56 +189,12 @@ export default function StallDomainPage() {
                 </p>
               ) : null}
             </section>
-          ) : (
-            <section className="pc-sd-card">
-              <h2>Connect a domain you own</h2>
-              <p className="pc-sd-hint">
-                Type the address you bought, such as stall.yourname.com. We show
-                you the DNS records to add at the company you bought it from.
-              </p>
-              <form
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  if (input.trim())
-                    void call(
-                      "",
-                      "POST",
-                      "connect",
-                      { domain: input.trim() },
-                      "Domain added. Add the DNS records below.",
-                    );
-                }}
-              >
-                <label className="pc-sd-field">
-                  <span>Domain</span>
-                  <input
-                    ref={connectInputRef}
-                    value={input}
-                    onChange={(e) => setInput(e.target.value)}
-                    placeholder="stall.yourname.com"
-                    inputMode="url"
-                    autoCapitalize="none"
-                    autoCorrect="off"
-                    spellCheck={false}
-                    maxLength={253}
-                    required
-                  />
-                </label>
-                <button
-                  type="submit"
-                  className="pc-sd-btn is-primary pc-sd-group"
-                  disabled={busy !== null || !input.trim()}
-                >
-                  {busy === "connect" ? "Adding..." : "Connect domain"}
-                </button>
-              </form>
-              {state.gifted ? (
-                <p className="pc-sd-hint">
-                  Your plan is a gift from PixeoCommerce, and this is included.
-                </p>
-              ) : null}
-            </section>
-          )}
+          ) : state.gifted ? (
+            <p className="pc-sd-hint">
+              Your plan is a gift from PixeoCommerce, and custom domains are
+              included.
+            </p>
+          ) : null}
 
           {domains.map((row) => {
             const st = statusOf(row);
@@ -376,18 +329,11 @@ export default function StallDomainPage() {
           {locked ? null : (
             <StallDomainBuyCard
               baseUrl={base}
+              lane="stall"
               purchaseAvailable={state.purchaseAvailable}
               orders={state.orders}
               activeOrderId={activeOrderId}
               cancelledReturn={cancelledReturn}
-              onFocusConnect={(prefill) => {
-                if (prefill) setInput(prefill);
-                connectInputRef.current?.focus();
-                connectInputRef.current?.scrollIntoView({
-                  behavior: "smooth",
-                  block: "center",
-                });
-              }}
               onChanged={load}
             />
           )}

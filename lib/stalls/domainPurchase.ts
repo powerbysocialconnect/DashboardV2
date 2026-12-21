@@ -248,7 +248,15 @@ export async function searchDomains(
   const asked = parsed.tld && isStallDomainTld(parsed.tld) ? parsed.tld : null;
   const unsupported =
     parsed.tld && !asked
-      ? [{ tld: parsed.tld, message: `We do not sell .${parsed.tld} here. Buy it from any registrar, then connect it to your ${lane}.` }]
+      ? [
+          {
+            tld: parsed.tld,
+            message:
+              lane === "stall"
+                ? `We do not sell .${parsed.tld} for stalls. Choose one of .com, .co.uk, .uk, .shop or .store instead.`
+                : `We do not sell .${parsed.tld} here. Buy it from any registrar, then connect it to your ${lane}.`,
+          },
+        ]
       : [];
   const tlds: string[] = asked
     ? [asked, ...STALL_DOMAIN_DEFAULT_TLDS.filter((t) => t !== asked)]

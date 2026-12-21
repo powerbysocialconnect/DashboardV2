@@ -153,7 +153,8 @@ test("search: any listed ending, taken here and unconfirmed are marked, unsuppor
   assert.ok(shop.available && !shop.availabilityConfirmed && shop.unavailableReason === "unconfirmed");
   const odd = await searchDomains(t.db.admin, { probe: free }, "mybrand.xyzzy");
   assert.equal(odd.unsupported.length, 1);
-  assert.match(odd.unsupported[0].message, /connect/);
+  assert.match(odd.unsupported[0].message, /for stalls/);
+  assert.doesNotMatch(odd.unsupported[0].message, /connect/);
 });
 
 test("buy: needs terms, valid contact, a listed ending, the shown price, and a free name", async () => {

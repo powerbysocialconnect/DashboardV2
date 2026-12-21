@@ -125,12 +125,15 @@ export async function applyPlanDowngrade(
 // ---------------------------------------------------------------------------
 
 
+import { isCustomStallTheme } from "./themeShop";
+
 export const STALL_FALLBACK_THEME = "replay-rack";
 const PRO_ONLY_TIER = 2;
 
 /**
  * What the storefront renders.
  * - A stall that left Pro while on a Pro-only theme shows the free default; the saved row is never written.
+ * - Custom stall themes are exempt so an allow-listed stall keeps rendering on any plan.
  * - On Basic and Plus stalls (including existing ones), the announcement bar section is hidden while
  *   keeping its saved text intact for an upgrade to Pro.
  */
@@ -142,7 +145,7 @@ export function renderableStallThemeConfig<
   const isStall = STALL_THEME_CODES.has(code) || isStallPlanName(planName);
   let next: T = config;
 
-  if (STALL_THEME_CODES.has(code) && THEME_REQUIRED_TIER[code] === PRO_ONLY_TIER && !canUseTheme(planName, code)) {
+  if (!isCustomStallTheme(code) && STALL_THEME_CODES.has(code) && THEME_REQUIRED_TIER[code] === PRO_ONLY_TIER && !canUseTheme(planName, code)) {
     next = {
       ...config,
       theme_code: STALL_FALLBACK_THEME,

@@ -1,3 +1,8 @@
+import {
+  DEFAULT_STALL_THEME_CATALOG,
+  isCustomStallTheme,
+  isVisibleInStallThemeShop,
+} from "@/lib/stalls/themeShop";
 import { getThemeAccess, type ThemeAccess, type ThemePlanRequirement } from "./plans";
 
 /** One row of the `templates` table, reduced to what theme access needs. */
@@ -88,10 +93,21 @@ export function buildThemeAccessMap(
   requirements: Record<string, ThemePlanRequirement>,
   themes: Array<{ code: string; websiteOnly?: boolean }>,
   currentThemeCode?: string | null,
-  headless?: boolean
+  headless?: boolean,
+  storeId?: string | null
 ): Record<string, ThemeAccess> {
   const map: Record<string, ThemeAccess> = {};
+  const current = (currentThemeCode || "").toLowerCase().trim();
   for (const theme of themes) {
+    const code = theme.code.toLowerCase().trim();
+    if (isCustomStallTheme(code)) {
+      const offer = DEFAULT_STALL_THEME_CATALOG[code];
+      const allowed = isVisibleInStallThemeShop(offer, storeId) || (Boolean(current) && current === code);
+      map[theme.code] = allowed
+        ? { allowed: true, requiredPlan: null }
+        : { allowed: false, requiredPlan: null };
+      continue;
+    }
     map[theme.code] = getThemeAccess(planSlug, theme.code, requirements[theme.code], theme.websiteOnly, currentThemeCode, headless);
   }
   return map;

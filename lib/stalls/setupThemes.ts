@@ -1,5 +1,6 @@
 import { canUseTheme, STALL_THEME_CODES } from "@/lib/billing/plans";
 import type { StallPlanTier } from "@/lib/stalls/plans";
+import { isCustomStallTheme } from "@/lib/stalls/themeShop";
 import { getAllThemes } from "@/lib/themes/registry";
 
 export interface StallSetupTheme {
@@ -33,6 +34,7 @@ export function getStallSetupThemes(
   const targetPlanSlug = `stall-${tier}`;
 
   const released = getAllThemes()
+    .filter((theme) => !isCustomStallTheme(theme.code))
     .filter((theme) => theme.stallOnly === true || STALL_THEME_CODES.has(theme.code))
     .filter((theme) => canUseTheme(targetPlanSlug, theme.code))
     .map<StallSetupTheme>((theme) => {

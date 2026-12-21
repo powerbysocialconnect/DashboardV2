@@ -15,7 +15,7 @@
 import type { StallPlanTier } from "./plans";
 import type { StallThemeTierPrice } from "./stripePrices";
 
-export type StallThemeKind = "starter" | "paid" | "pro_only";
+export type StallThemeKind = "starter" | "paid" | "pro_only" | "custom";
 
 export interface StallThemeOffer {
   code: string;
@@ -24,6 +24,8 @@ export interface StallThemeOffer {
   priceTier: StallThemeTierPrice | null;
   /** Free on Plus (and Pro). Paid themes only. */
   includedInPlus: boolean;
+  /** For kind="custom": exact stall store IDs allowed to view and apply this theme. */
+  customForStoreIds?: readonly string[];
 }
 
 /** Built-in catalogue. Rows in stall_theme_catalog override a paid theme's level and plan inclusion. */
@@ -50,6 +52,14 @@ export const DEFAULT_STALL_THEME_CATALOG: Readonly<Record<string, StallThemeOffe
   "noir-editorial": { code: "noir-editorial", kind: "pro_only", priceTier: null, includedInPlus: false },
   // Foil Pop: Pro-only Y2K accessories theme.
   "foil-pop": { code: "foil-pop", kind: "pro_only", priceTier: null, includedInPlus: false },
+  // La Famous Boutique: private custom stall theme, locked to the founder's stall only.
+  "la-famous-boutique": {
+    code: "la-famous-boutique",
+    kind: "custom",
+    priceTier: null,
+    includedInPlus: false,
+    customForStoreIds: ["9b5469b4-ddaf-4f41-b3de-b7ace2b74e54"],
+  },
 };
 
 /** A row of public.stall_theme_catalog. */
@@ -70,8 +80,8 @@ export function mergeStallThemeCatalog(
   for (const row of rows ?? []) {
     const code = (row?.theme_code || "").toLowerCase().trim();
     const base = catalog[code];
-    // Only themes we know can be re-priced; starters stay free whatever a row says.
-    if (!base || base.kind === "starter") continue;
+    // Only themes we know can be re-priced; starters and custom stall themes stay locked whatever a row says.
+    if (!base || base.kind === "starter" || base.kind === "custom") continue;
     if (row.pro_only === true) {
       catalog[code] = { code, kind: "pro_only", priceTier: null, includedInPlus: false };
     } else if (row.price_tier && PRICE_TIERS.has(row.price_tier)) {
@@ -111,6 +121,24 @@ export interface StallThemeAccess {
   freeOn: "Plus" | "Pro" | null;
 }
 
+export function isCustomStallTheme(
+  code: string | null | undefined,
+  catalog: Readonly<Record<string, StallThemeOffer>> = DEFAULT_STALL_THEME_CATALOG
+): boolean {
+  const offer = catalog[(code || "").toLowerCase().trim()];
+  return offer?.kind === "custom";
+}
+
+export function isVisibleInStallThemeShop(
+  offer: StallThemeOffer,
+  storeId?: string | null
+): boolean {
+  if (offer.kind !== "custom") return true;
+  const id = (storeId || "").toLowerCase().trim();
+  if (!id || !offer.customForStoreIds?.length) return false;
+  return offer.customForStoreIds.some((allowed) => allowed.toLowerCase().trim() === id);
+}
+
 export function resolveStallThemeAccess(input: {
   tier: StallPlanTier;
   themeCode: string | null | undefined;
@@ -119,10 +147,19 @@ export function resolveStallThemeAccess(input: {
   owned: ReadonlySet<string>;
   /** The theme the stall uses now, if any. */
   currentCode?: string | null;
+  /** The stall store ID, required to unlock custom themes locked to specific stalls. */
+  storeId?: string | null;
 }): StallThemeAccess {
   const code = (input.themeCode || "").toLowerCase().trim();
   const offer = input.catalog[code];
   if (!offer) return { allowed: false, state: "unknown", priceTier: null, freeOn: null };
+
+  if (offer.kind === "custom") {
+    if (isVisibleInStallThemeShop(offer, input.storeId)) {
+      return { allowed: true, state: "included", priceTier: null, freeOn: null };
+    }
+    return { allowed: false, state: "unknown", priceTier: null, freeOn: null };
+  }
 
   if (offer.kind === "starter") return { allowed: true, state: "starter", priceTier: null, freeOn: null };
   if (input.tier === "pro") return { allowed: true, state: "included", priceTier: null, freeOn: null };

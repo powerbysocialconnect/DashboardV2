@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { listAdminThemes, type HeadlessTemplateRow } from "../lib/themes/adminThemeList";
 import { getAllThemes } from "../lib/themes/registry";
+import { isCustomStallTheme } from "../lib/stalls/themeShop";
 
 function template(id: string, theme_code: string, is_active: boolean): HeadlessTemplateRow {
   return {
@@ -20,7 +21,10 @@ test("shows every registry theme and uses only the active Core details", () => {
   const core = themes.find(({ theme_code }) => theme_code === "core")!;
   const glowing = themes.find(({ theme_code }) => theme_code === "glowing")!;
 
-  assert.deepEqual(themes.map(({ theme_code }) => theme_code), getAllThemes().map(({ code }) => code));
+  assert.deepEqual(
+    themes.map(({ theme_code }) => theme_code),
+    getAllThemes().filter(({ code }) => !isCustomStallTheme(code)).map(({ code }) => code)
+  );
   assert.equal(core.name, "Core");
   assert.equal(core.row, activeCore);
   assert.equal(core.description, activeCore.description);

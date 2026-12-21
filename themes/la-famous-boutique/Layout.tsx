@@ -1,0 +1,256 @@
+"use client";
+
+import { isLiveEmptyStall, showsExampleContent } from "@/components/themes/stall-kit/liveEmpty";
+import React, { useMemo } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { ThemeFrame, useStoreLink, useStorefront, type ThemeLayoutProps } from "@/components/themes/shared/ThemeFrame";
+import { getThemeByCode } from "@/lib/themes/registry";
+import { productPath } from "@/lib/products/handle";
+import { toStallItem, type StallItemData } from "@/lib/stalls/item";
+import { resolveStallLook, stallSectionBackground, STALL_MAIN_COLOUR_KEYS, type StallLook } from "@/lib/stalls/look";
+import type { PublicStallInfo } from "@/lib/stalls/publicStall";
+import { type StallCartItem } from "@/components/themes/stall-kit/StallCartDrawer";
+import { StallProvider, useStallCart, useStallPostageChoice, type StallContextValue } from "@/components/themes/stall-kit/StallContext";
+import type { SectionRecord } from "@/components/themes/stall-kit/StallHome";
+import "@/components/themes/stall-kit/stall.css";
+import { LA_FAMOUS_PRESET, LFB_SAMPLE_PRODUCTS } from "./definition";
+import { LaFamousBagDrawer } from "./LaFamousBagDrawer";
+import { LaFamousHome } from "./LaFamousHome";
+import { LaFamousItemPage } from "./LaFamousItemPage";
+import "./la-famous.css";
+
+const NO_SECTION: SectionRecord = {};
+const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+
+function sampleCartItems(): StallCartItem[] {
+  return (LA_FAMOUS_PRESET.sample.cartItems ?? []).map((c) => ({
+    id: c.id,
+    name: c.name,
+    pricePounds: c.price,
+    postagePounds: c.postage,
+    image: c.image,
+    meta: c.meta,
+    quantity: 1,
+  }));
+}
+
+function sampleItemToStall(id?: string | null): { item: StallItemData; soldOutSizes: string[]; colours: Array<{ name: string; hex: string }> } {
+  const found =
+    LFB_SAMPLE_PRODUCTS.find((p) => p.id === (id || "").toLowerCase()) ??
+    LFB_SAMPLE_PRODUCTS.find((p) => p.id === "sienna") ??
+    LFB_SAMPLE_PRODUCTS[0];
+  return {
+    item: {
+      id: found.id,
+      handle: found.id,
+      title: found.title,
+      category: found.category,
+      pricePounds: found.price,
+      wasPounds: null,
+      postagePounds: 3.95,
+      postageService: "UK Standard",
+      stock: 10,
+      oneOfOne: false,
+      acceptOffers: false,
+      digital: false,
+      pinned: true,
+      sizes: found.sizes,
+      colours: found.colours.map((c) => c.name),
+      size: "S",
+      condition: "New",
+      facts: [],
+      description: found.details,
+      photos: found.gallery ?? [found.image],
+    },
+    soldOutSizes: found.soldOutSizes ?? [],
+    colours: found.colours,
+  };
+}
+
+function LaFamousInner({ look, props }: { look: StallLook; props: ThemeLayoutProps }) {
+  const pathname = usePathname();
+  const search = useSearchParams();
+  const buildLink = useStoreLink();
+  const { sections, subdomain } = useStorefront();
+  const isPreview = Boolean(props.isPreview);
+  const store = (props.store ?? {}) as unknown as Record<string, unknown>;
+  const stall = (store.stall ?? null) as PublicStallInfo | null;
+  const settings = (props.settings ?? {}) as Record<string, unknown>;
+
+  const list = sections as unknown as SectionRecord[];
+  const byId = useMemo(() => new Map(list.map((s) => [String(s?.id ?? ""), s])), [list]);
+  const sec = (id: string) => byId.get(id) ?? NO_SECTION;
+
+  const items = useMemo(() => {
+    if (!stall) return [];
+    const names = new Map((props.categories ?? []).map((c) => [String(c.id), c.name]));
+    return (props.products ?? []).map((p) => toStallItem(p, names));
+  }, [stall, props.products, props.categories]);
+
+  const isLiveEmpty = isLiveEmptyStall({ stall, isPreview, itemCount: items.length });
+  const isSample = showsExampleContent({ stall, isPreview, itemCount: items.length });
+
+  const name = str(store.name) || LA_FAMOUS_PRESET.sample.stallName;
+  const location = stall?.location ?? LA_FAMOUS_PRESET.sample.location;
+  const avatar = str(store.logo_url) || LA_FAMOUS_PRESET.sample.avatarImage;
+
+  const previewHref = (view: string, id?: string) => {
+    const params = new URLSearchParams(search?.toString() ?? "");
+    for (const key of ["pf", "page", "item"]) params.delete(key);
+    if (view) params.set("pf", view);
+    if (id) params.set("item", id);
+    const query = params.toString();
+    return `/theme-preview/${LA_FAMOUS_PRESET.code}${query ? `?${query}` : ""}`;
+  };
+
+  const itemHref = (item: StallItemData) =>
+    isPreview ? previewHref("product", item.id) : buildLink(productPath({ id: item.id, handle: item.handle }));
+  const sampleHref = (id: string) => previewHref("product", id);
+
+  const view = isPreview ? search?.get("pf") || search?.get("page") || "" : "";
+  const cartView = view === "cart" || view === "cart-empty";
+  const startItems = useMemo(
+    () => (isPreview && view !== "cart-empty" ? sampleCartItems() : []),
+    [isPreview, view]
+  );
+  const cart = useStallCart(isPreview ? null : `pixeo-stall-cart-${subdomain}`, startItems, cartView);
+  const postageChoice = useStallPostageChoice(isPreview ? null : `pixeo-stall-postage-${subdomain}`);
+
+  const context: StallContextValue = {
+    storeId: !isPreview && store.id ? String(store.id) : null,
+    look,
+    stall,
+    name,
+    location,
+    avatar,
+    homeHref: isPreview ? previewHref("") : buildLink("/"),
+    isPreview,
+    isSample,
+    isLiveEmpty,
+    isDemo: false,
+    hideBranding: true,
+    reportLabel: "Report stall",
+    lookbook: false,
+    postage: {
+      services: stall ? stall.shipping?.services ?? [] : LA_FAMOUS_PRESET.sample.shippingServices ?? [],
+      freeOverMinor: stall?.shipping?.freeOverMinor ?? null,
+      ...postageChoice,
+    },
+    sectionStyle: (id) => stallSectionBackground(sec(id), look) as React.CSSProperties | undefined,
+    cart,
+  };
+
+  const productSlug = useMemo(() => {
+    if (!pathname) return null;
+    const match = pathname.match(/\/product\/([^/?#]+)/i);
+    if (!match?.[1]) return null;
+    try {
+      return decodeURIComponent(match[1]).toLowerCase();
+    } catch {
+      return match[1].toLowerCase();
+    }
+  }, [pathname]);
+
+  const liveProduct = useMemo(() => {
+    if (isPreview || !productSlug || items.length === 0) return null;
+    return items.find((i) => i.handle.toLowerCase() === productSlug || i.id.toLowerCase() === productSlug) ?? null;
+  }, [isPreview, productSlug, items]);
+
+  let page: React.ReactNode;
+  if (view === "product" || cartView) {
+    const picked = sampleItemToStall(search?.get("item"));
+    const similar = LFB_SAMPLE_PRODUCTS.filter((p) => p.id !== picked.item.id)
+      .slice(0, 3)
+      .map((p) => ({
+        id: p.id,
+        title: p.title,
+        pricePounds: p.price,
+        image: p.image,
+        href: sampleHref(p.id),
+      }));
+    page = (
+      <LaFamousItemPage
+        item={picked.item}
+        soldOutSizes={picked.soldOutSizes}
+        colours={picked.colours}
+        similarItems={similar}
+        sec={sec}
+        itemHref={itemHref}
+      />
+    );
+  } else if (liveProduct) {
+    const similar = items
+      .filter((i) => i.id !== liveProduct.id)
+      .slice(0, 3)
+      .map((i) => ({
+        id: i.id,
+        title: i.title,
+        pricePounds: i.pricePounds,
+        image: i.photos[0] ?? "",
+        href: itemHref(i),
+      }));
+    page = (
+      <LaFamousItemPage
+        item={liveProduct}
+        similarItems={similar}
+        sec={sec}
+        itemHref={itemHref}
+      />
+    );
+  } else if (props.children) {
+    page = props.children;
+  } else {
+    page = (
+      <LaFamousHome
+        items={items}
+        sec={sec}
+        itemHref={itemHref}
+        sampleHref={sampleHref}
+      />
+    );
+  }
+
+  const extraVars = {
+    ...(look.vars as React.CSSProperties),
+    ...(typeof settings["la-famous-boutique_pickedColor"] === "string" && settings["la-famous-boutique_pickedColor"]
+      ? { "--lfb-picked-token": settings["la-famous-boutique_pickedColor"] }
+      : {}),
+    ...(typeof settings["la-famous-boutique_campaignColor"] === "string" && settings["la-famous-boutique_campaignColor"]
+      ? { "--lfb-campaign-token": settings["la-famous-boutique_campaignColor"] }
+      : {}),
+    ...(typeof settings["la-famous-boutique_bannerKickerColor"] === "string" && settings["la-famous-boutique_bannerKickerColor"]
+      ? { "--lfb-kicker-token": settings["la-famous-boutique_bannerKickerColor"] }
+      : {}),
+  } as React.CSSProperties;
+
+  return (
+    <StallProvider value={context}>
+      <div className="pc-stall-root lfb-root" data-stall-theme="la-famous-boutique" style={extraVars} {...look.attrs}>
+        {page}
+        <LaFamousBagDrawer />
+      </div>
+    </StallProvider>
+  );
+}
+
+export default function LaFamousLayout(props: ThemeLayoutProps) {
+  const themeDef = getThemeByCode(LA_FAMOUS_PRESET.code);
+  const look = useMemo(
+    () => (themeDef ? resolveStallLook(themeDef, (props.settings ?? {}) as Record<string, unknown>) : null),
+    [themeDef, props.settings]
+  );
+  const settings = useMemo(
+    () => ({
+      ...props.settings,
+      ...(look ? Object.fromEntries(STALL_MAIN_COLOUR_KEYS.map((k) => [k, look.colours[k]])) : {}),
+      colorMode: look?.mode,
+    }),
+    [props.settings, look]
+  );
+  if (!look) return null;
+  return (
+    <ThemeFrame {...props} settings={settings as ThemeLayoutProps["settings"]}>
+      <LaFamousInner look={look} props={props} />
+    </ThemeFrame>
+  );
+}

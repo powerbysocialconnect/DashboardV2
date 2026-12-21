@@ -1,4 +1,5 @@
 import type { HeadlessTemplate } from "@/types/database";
+import { isCustomStallTheme } from "@/lib/stalls/themeShop";
 import { getAllThemes } from "./registry";
 
 export type HeadlessTemplateRow = HeadlessTemplate;
@@ -19,7 +20,7 @@ export interface AdminTheme {
 }
 
 export function listAdminThemes(rows: HeadlessTemplateRow[]): AdminTheme[] {
-  const definitions = getAllThemes();
+  const definitions = getAllThemes().filter((theme) => !isCustomStallTheme(theme.code));
   const installedCodes = new Set(definitions.map((theme) => theme.code));
 
   const installed = definitions.map((theme): AdminTheme => {
@@ -41,7 +42,7 @@ export function listAdminThemes(rows: HeadlessTemplateRow[]): AdminTheme[] {
   });
 
   const uninstalled = rows
-    .filter((row) => !installedCodes.has(row.theme_code.trim().toLowerCase()))
+    .filter((row) => !isCustomStallTheme(row.theme_code) && !installedCodes.has(row.theme_code.trim().toLowerCase()))
     .map((row): AdminTheme => ({ ...row, key: row.id, installed: false, row }));
 
   return [...installed, ...uninstalled];

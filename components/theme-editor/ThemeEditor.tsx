@@ -1,6 +1,7 @@
 "use client";
 
 import { STALL_WORDS, siteWords } from "@/lib/dashboard/siteWords";
+import { DEFAULT_STALL_THEME_CATALOG, isCustomStallTheme, isVisibleInStallThemeShop } from "@/lib/stalls/themeShop";
 import { applySectionFieldEdit } from "@/lib/themes/sampleClaims";
 import React, { useEffect, useRef, useState, useCallback, useMemo, useReducer } from "react";
 import Link from "next/link";
@@ -1961,12 +1962,16 @@ export function ThemeEditor({
                   <SelectContent>
                     {allThemes
                       // The owner sees only the lane their plan opens, plus the theme the site already uses.
-                      .filter(
-                        (t) =>
-                          mode !== "merchant" ||
-                          t.code === themeCode ||
-                          isThemeShownForPlan(planSlug, t.code, t.websiteOnly, savedThemeCode, headless)
-                      )
+                      .filter((t) => {
+                        if (mode !== "merchant") return true;
+                        if (t.code === themeCode || t.code === savedThemeCode) return true;
+                        if (!isThemeShownForPlan(planSlug, t.code, t.websiteOnly, savedThemeCode, headless)) return false;
+                        if (isCustomStallTheme(t.code)) {
+                          const offer = DEFAULT_STALL_THEME_CATALOG[t.code.toLowerCase().trim()];
+                          return offer ? isVisibleInStallThemeShop(offer, storeId) : false;
+                        }
+                        return true;
+                      })
                       .map((t) => {
                       const access = editorThemeAccess(themeAccess, planSlug, t.code, t.websiteOnly, savedThemeCode, headless);
                       const locked = mode === "merchant" && !access.allowed;

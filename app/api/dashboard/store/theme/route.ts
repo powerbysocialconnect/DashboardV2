@@ -59,7 +59,7 @@ export async function GET() {
       .select("theme_code")
       .eq("store_id", store.id)
       .maybeSingle();
-    const themes = await loadThemeAccessMap(entitlements.planSlug, savedConfig?.theme_code, isHeadlessStore(store));
+    const themes = await loadThemeAccessMap(entitlements.planSlug, savedConfig?.theme_code, isHeadlessStore(store), store.id);
 
     return NextResponse.json({ planSlug: entitlements.planSlug, themes });
   } catch {

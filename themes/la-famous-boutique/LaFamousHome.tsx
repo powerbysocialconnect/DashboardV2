@@ -1,0 +1,376 @@
+"use client";
+
+import React, { useMemo, useState } from "react";
+import type { StallItemData } from "@/lib/stalls/item";
+import { normalizeStallCurrency } from "@/lib/stalls/currencies";
+import { formatStallMoney, poundsToPence } from "@/lib/stalls/pricing";
+import { useStall } from "@/components/themes/stall-kit/StallContext";
+import type { SectionRecord } from "@/components/themes/stall-kit/StallHome";
+import {
+  LA_FAMOUS_PRESET,
+  LFB_SAMPLE_COLLECTIONS,
+  LFB_SAMPLE_LOOKS,
+  LFB_SAMPLE_PRODUCTS,
+} from "./definition";
+import { LaFamousFooter, LaFamousHeader } from "./LaFamousChrome";
+import { LaFamousQuickShop, type LfbQuickShopItem } from "./LaFamousQuickShop";
+import { LfbIcon } from "./icons";
+
+const BASE = "/themes/la-famous-boutique";
+const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+const bool = (v: unknown, fallback = true) => (typeof v === "boolean" ? v : fallback);
+
+export interface LaFamousHomeProps {
+  items: StallItemData[];
+  sec: (id: string) => SectionRecord;
+  itemHref: (item: StallItemData) => string;
+  sampleHref: (id: string) => string;
+}
+
+interface CardView {
+  id: string;
+  title: string;
+  category: string;
+  pricePounds: number;
+  postagePounds: number;
+  image: string;
+  colour: string;
+  sizes: string[];
+  soldOutSizes?: string[];
+  href: string;
+}
+
+export function LaFamousHome({ items, sec, itemHref, sampleHref }: LaFamousHomeProps) {
+  const { stall, name, isSample, homeHref } = useStall();
+  const currency = normalizeStallCurrency(stall?.currency);
+  const [activeCategory, setActiveCategory] = useState("Dresses");
+  const [wishlist, setWishlist] = useState<Set<string>>(() => new Set());
+  const [quickItem, setQuickItem] = useState<LfbQuickShopItem | null>(null);
+
+  const annSec = sec("announcement_bar");
+  const hdrSec = sec("header");
+  const profSec = sec("profile");
+  const catSec = sec("catalog");
+  const promoSec = sec("promo_banner");
+  const hypeSec = sec("hype_row");
+  const collSec = sec("collections_edit");
+  const looksSec = sec("irl_looks");
+  const ftSec = sec("footer");
+
+  const logoLight = str(hdrSec.logo) || `${BASE}/logo/lafamous-editorial-serif-light.svg`;
+  const logoDark = str(hdrSec.logoDark) || `${BASE}/logo/lafamous-editorial-serif-dark.svg`;
+
+  const allCards: CardView[] = useMemo(() => {
+    if (isSample || items.length === 0) {
+      return LFB_SAMPLE_PRODUCTS.map((p) => ({
+        id: p.id,
+        title: p.title,
+        category: p.category,
+        pricePounds: p.price,
+        postagePounds: 3.95,
+        image: p.image,
+        colour: p.colours[0]?.name ?? "",
+        sizes: p.sizes,
+        soldOutSizes: p.soldOutSizes,
+        href: sampleHref(p.id),
+      }));
+    }
+    return items.map((it) => ({
+      id: it.id,
+      title: it.title,
+      category: it.category,
+      pricePounds: it.pricePounds,
+      postagePounds: it.postagePounds,
+      image: it.photos[0] ?? "",
+      colour: it.colours[0] ?? "",
+      sizes: it.sizes.length > 0 ? it.sizes : it.size ? [it.size] : [],
+      soldOutSizes: it.stock <= 0 ? it.sizes : [],
+      href: itemHref(it),
+    }));
+  }, [isSample, items, itemHref, sampleHref]);
+
+  const categories = useMemo(() => {
+    if (isSample || items.length === 0) return LA_FAMOUS_PRESET.sample.categories;
+    const list = [...new Set(items.map((i) => i.category).filter(Boolean))];
+    return list.length > 0 ? list : ["All"];
+  }, [isSample, items]);
+
+  const arrivalsCount = (() => {
+    const n = Number(str(catSec.count));
+    return n === 8 || n === 12 ? n : 4;
+  })();
+
+  const newArrivals = useMemo(() => allCards.slice(0, arrivalsCount), [allCards, arrivalsCount]);
+
+  const hypeCards = useMemo(() => {
+    const hypeIds = (str(hypeSec.productIds) || "mila,vera,lola,valentina")
+      .split(",")
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean);
+    const map = new Map(allCards.map((c) => [c.id.toLowerCase(), c]));
+    const picked = hypeIds.map((id) => map.get(id)).filter((c): c is CardView => Boolean(c));
+    return picked.length > 0 ? picked.slice(0, 4) : allCards.slice(4, 8);
+  }, [allCards, hypeSec]);
+
+  const collections = useMemo(() => [
+    { label: str(collSec.tile1Label) || LFB_SAMPLE_COLLECTIONS[0].label, image: str(collSec.tile1Image) || LFB_SAMPLE_COLLECTIONS[0].image, link: str(collSec.tile1Link) || LFB_SAMPLE_COLLECTIONS[0].link },
+    { label: str(collSec.tile2Label) || LFB_SAMPLE_COLLECTIONS[1].label, image: str(collSec.tile2Image) || LFB_SAMPLE_COLLECTIONS[1].image, link: str(collSec.tile2Link) || LFB_SAMPLE_COLLECTIONS[1].link },
+    { label: str(collSec.tile3Label) || LFB_SAMPLE_COLLECTIONS[2].label, image: str(collSec.tile3Image) || LFB_SAMPLE_COLLECTIONS[2].image, link: str(collSec.tile3Link) || LFB_SAMPLE_COLLECTIONS[2].link },
+    { label: str(collSec.tile4Label) || LFB_SAMPLE_COLLECTIONS[3].label, image: str(collSec.tile4Image) || LFB_SAMPLE_COLLECTIONS[3].image, link: str(collSec.tile4Link) || LFB_SAMPLE_COLLECTIONS[3].link },
+  ], [collSec]);
+
+  const looks = useMemo(() => [
+    { image: str(looksSec.look1Image) || LFB_SAMPLE_LOOKS[0].image, alt: str(looksSec.look1Alt) || LFB_SAMPLE_LOOKS[0].alt, productId: str(looksSec.look1ProductId) || LFB_SAMPLE_LOOKS[0].productId },
+    { image: str(looksSec.look2Image) || LFB_SAMPLE_LOOKS[1].image, alt: str(looksSec.look2Alt) || LFB_SAMPLE_LOOKS[1].alt, productId: str(looksSec.look2ProductId) || LFB_SAMPLE_LOOKS[1].productId },
+    { image: str(looksSec.look3Image) || LFB_SAMPLE_LOOKS[2].image, alt: str(looksSec.look3Alt) || LFB_SAMPLE_LOOKS[2].alt, productId: str(looksSec.look3ProductId) || LFB_SAMPLE_LOOKS[2].productId },
+    { image: str(looksSec.look4Image) || LFB_SAMPLE_LOOKS[3].image, alt: str(looksSec.look4Alt) || LFB_SAMPLE_LOOKS[3].alt, productId: str(looksSec.look4ProductId) || LFB_SAMPLE_LOOKS[3].productId },
+  ], [looksSec]);
+
+  const toggleWish = (id: string) => {
+    setWishlist((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const formatPrice = (pounds: number) => formatStallMoney(poundsToPence(pounds), currency);
+
+  const searchHits = (query: string) => {
+    const q = query.toLowerCase();
+    return allCards
+      .filter((c) => c.title.toLowerCase().includes(q) || c.category.toLowerCase().includes(q))
+      .map((c) => ({
+        id: c.id,
+        title: c.title,
+        priceLabel: formatPrice(c.pricePounds),
+        image: c.image,
+        href: c.href,
+      }));
+  };
+
+  const heroDesktop = str(profSec.bannerImage) || `${BASE}/img/homepage/hero-desktop.jpg`;
+  const heroPhone = str(profSec.heroPhoneImage) || `${BASE}/img/homepage/hero-mobile.jpg`;
+  const promoDesktop = str(promoSec.image) || `${BASE}/img/promo-banner/make-an-entrance-1440.webp`;
+  const promoPhone = str(promoSec.phoneImage) || `${BASE}/img/promo-banner/make-an-entrance-390.webp`;
+  const instaUrl = str(looksSec.instagramUrl);
+  const sizeGuideText = str(catSec.sizeGuideText);
+
+  const renderCard = (card: CardView) => {
+    const wished = wishlist.has(card.id);
+    return (
+      <article key={card.id} className="lfb-card">
+        <div className="lfb-card-m">
+          <a href={card.href}>
+            <img src={card.image} alt={card.title} />
+          </a>
+          <button
+            type="button"
+            className="lfb-card-w"
+            aria-pressed={wished}
+            aria-label={wished ? `Remove ${card.title} from saved` : `Save ${card.title}`}
+            onClick={() => toggleWish(card.id)}
+          >
+            <LfbIcon name={wished ? "heart-full" : "heart"} />
+          </button>
+          <button
+            type="button"
+            className="lfb-card-q"
+            onClick={() => setQuickItem(card)}
+          >
+            SELECT A SIZE
+          </button>
+        </div>
+        <a href={card.href} className="lfb-card-t">
+          {card.title}
+        </a>
+        <p className="lfb-card-p">{formatPrice(card.pricePounds)}</p>
+      </article>
+    );
+  };
+
+  return (
+    <div id="top">
+      <LaFamousHeader
+        logoLight={logoLight}
+        announcementOn={annSec.enabled !== false}
+        announcementText={str(annSec.text)}
+        announcementLink={str(annSec.link)}
+        tabLabel={str(hdrSec.tabLabel) || "WOMEN"}
+        searchPlaceholder={str(hdrSec.searchPlaceholder) || "Search dresses, sets and more"}
+        categories={categories}
+        activeCategory={activeCategory}
+        onSelectCategory={setActiveCategory}
+        showPromoAd={bool(hdrSec.showPromoAd, true)}
+        promoImageUrl={str(hdrSec.promoImageUrl) || `${BASE}/img/navigation/dresses-promo.jpg`}
+        promoHeading={str(hdrSec.promoHeading) || "The Occasion Edit"}
+        promoLabel={str(hdrSec.promoLabel) || "Shop Dresses"}
+        promoLink={str(hdrSec.promoLink) || "#lfb-arrivals"}
+        promoAlt={str(hdrSec.promoAlt) || "Champagne satin dress on a rose backdrop"}
+        searchHits={searchHits}
+        homeHref={homeHref}
+        stallName={name}
+      />
+
+      <main className="lfb-main">
+        {/* 1. Hero */}
+        {profSec.enabled !== false ? (
+          <section className="lfb-hero" data-pc-section="profile">
+            <picture>
+              <source media="(min-width: 900px)" srcSet={heroDesktop} />
+              <img src={heroPhone} alt={str(profSec.heroAlt) || name} />
+            </picture>
+            <div className="lfb-hero-in">
+              <p className="lfb-hero-e">{str(profSec.heroEyebrow) || "THE EVENING COLLECTION"}</p>
+              <h1>{str(profSec.heroTitle) || "After hours"}</h1>
+              <p className="lfb-hero-s">{str(profSec.heroSubtitle) || "Satin, draping and late-night plans."}</p>
+              <a
+                href={str(profSec.heroCtaLink) || "#lfb-arrivals"}
+                className="lfb-btn lfb-btn-line lfb-btn-arrow lfb-hero-c"
+              >
+                <LfbIcon name="arrow-right" />
+                <span>{str(profSec.heroCta) || "Shop the Evening Edit"}</span>
+              </a>
+            </div>
+          </section>
+        ) : null}
+
+        {/* 2. Strip */}
+        {bool(profSec.stripEnabled, true) ? (
+          <div className="lfb-strip">
+            <div>
+              <p>{str(profSec.stripText) || "DRESS FOR THE OCCASION"}</p>
+              <a href={str(profSec.stripCtaLink) || "#lfb-arrivals"} className="lfb-lk">
+                {str(profSec.stripCta) || "EXPLORE DRESSES"}
+              </a>
+            </div>
+          </div>
+        ) : null}
+
+        {/* 3. New Arrivals */}
+        {catSec.enabled !== false ? (
+          <section id="lfb-arrivals" className="lfb-sec lfb-na" data-pc-section="catalog">
+            <div className="lfb-sec-h">
+              <h2>{str(catSec.heading) || "New Arrivals"}</h2>
+              <a href={str(catSec.linkUrl) || "#lfb-arrivals"} className="lfb-lk">
+                {str(catSec.linkLabel) || "VIEW ALL"}
+              </a>
+            </div>
+            <div className="lfb-cards lfb-rail">
+              {newArrivals.map(renderCard)}
+            </div>
+          </section>
+        ) : null}
+
+        {/* 4–7. Locked-order sections dispatched by type */}
+        {(["lfb_promo_banner", "lfb_hype_row", "lfb_collections_edit", "lfb_irl_looks"] as const).map((type) => {
+          switch (type) {
+            case "lfb_promo_banner":
+              if (promoSec.enabled === false) return null;
+              return (
+                <section key={type} className="lfb-ban" data-pc-section="promo_banner">
+                  <picture>
+                    <source media="(min-width: 600px)" srcSet={promoDesktop} />
+                    <img
+                      src={promoPhone}
+                      alt={str(promoSec.alt) || "Four models in black and charcoal playsuits on a grey studio backdrop"}
+                    />
+                  </picture>
+                  <div className="lfb-ban-in">
+                    <p className="lfb-ban-k">{str(promoSec.kicker) || "The going-out edit"}</p>
+                    <h2>
+                      <span>{str(promoSec.headline) || "MAKE AN"}</span>
+                      <span className="lfb-ban-i">{str(promoSec.headlineItalic) || "ENTRANCE."}</span>
+                    </h2>
+                    <p className="lfb-ban-b">{str(promoSec.body) || "Statement fits for wherever the night goes."}</p>
+                    <a href={str(promoSec.ctaLink) || "#lfb-hype"} className="lfb-btn lfb-btn-promo lfb-btn-arrow">
+                      <LfbIcon name="arrow-right" />
+                      <span>{str(promoSec.cta) || "Shop the edit"}</span>
+                    </a>
+                  </div>
+                </section>
+              );
+            case "lfb_hype_row":
+              if (hypeSec.enabled === false || hypeCards.length === 0) return null;
+              return (
+                <section key={type} id="lfb-hype" className="lfb-sec lfb-hype" data-pc-section="hype_row">
+                  <div className="lfb-sec-h">
+                    <h2>{str(hypeSec.heading) || "Shop the Hype"}</h2>
+                  </div>
+                  <div className="lfb-cards lfb-two">
+                    {hypeCards.map(renderCard)}
+                  </div>
+                </section>
+              );
+            case "lfb_collections_edit":
+              if (collSec.enabled === false) return null;
+              return (
+                <section key={type} className="lfb-sec lfb-coll" data-pc-section="collections_edit">
+                  <div className="lfb-sec-h">
+                    <h2>{str(collSec.heading) || "The collection edit"}</h2>
+                  </div>
+                  <div className="lfb-tiles">
+                    {collections.map((tile) => (
+                      <a key={tile.label} href={tile.link} className="lfb-tile">
+                        <img src={tile.image} alt={tile.label} />
+                        <span className="lfb-tile-l">
+                          <span>{tile.label}</span>
+                          <LfbIcon name="arrow-right" />
+                        </span>
+                      </a>
+                    ))}
+                  </div>
+                </section>
+              );
+            case "lfb_irl_looks":
+              if (looksSec.enabled === false) return null;
+              return (
+                <section key={type} id="lfb-looks" className="lfb-sec lfb-looks" data-pc-section="irl_looks">
+                  <div className="lfb-sec-h">
+                    <h2>{str(looksSec.heading) || "Spotted: IRL Looks You Love"}</h2>
+                  </div>
+                  <ul className="lfb-look-r">
+                    {looks.map((look) => {
+                      const target =
+                        allCards.find((c) => c.id.toLowerCase() === look.productId.toLowerCase()) ?? allCards[0];
+                      return (
+                        <li key={look.image}>
+                          <img src={look.image} alt={look.alt} />
+                          {target ? (
+                            <button type="button" className="lfb-chip" onClick={() => setQuickItem(target)}>
+                              <span className="lfb-plus" aria-hidden="true" />
+                              <span>Shop the Look</span>
+                            </button>
+                          ) : null}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  {instaUrl ? (
+                    <div className="lfb-insta">
+                      <a href={instaUrl} className="lfb-lk" target="_blank" rel="noopener noreferrer">
+                        {str(looksSec.instagramLabel) || "Follow us on Instagram @lafamousboutique"}
+                      </a>
+                    </div>
+                  ) : null}
+                </section>
+              );
+          }
+        })}
+      </main>
+
+      <LaFamousFooter
+        logoDark={logoDark}
+        stallName={name}
+        groups={[
+          { heading: str(ftSec.group1Heading) || "HELP", links: ["Contact", "Delivery", "Returns"] },
+          { heading: str(ftSec.group2Heading) || "ABOUT", links: ["Our story", "Instagram", "Size guide"] },
+          { heading: str(ftSec.group3Heading) || "EXPLORE", links: ["New In", "Dresses", "Occasion"] },
+        ]}
+      />
+
+      <LaFamousQuickShop item={quickItem} sizeGuideText={sizeGuideText} onClose={() => setQuickItem(null)} />
+    </div>
+  );
+}

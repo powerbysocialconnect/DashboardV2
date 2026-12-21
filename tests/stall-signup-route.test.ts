@@ -8,6 +8,7 @@ import {
   sanitizeCallbackNextPath,
 } from "@/lib/auth/callbackNext";
 import { getStallSetupThemes } from "@/lib/stalls/setupThemes";
+import { isCustomStallTheme } from "@/lib/stalls/themeShop";
 import { canUseTheme, STALL_THEME_CODES } from "@/lib/billing/plans";
 import { getAllThemes } from "@/lib/themes/registry";
 
@@ -101,7 +102,9 @@ test("sanitizeCallbackNextPath continues to reject bad paths", () => {
 });
 
 test("getStallSetupThemes derives from theme registry and canUseTheme, keeping Basic-only selectable for non-admins", () => {
-  const releasedStallThemes = getAllThemes().filter((t) => t.stallOnly === true || STALL_THEME_CODES.has(t.code));
+  const releasedStallThemes = getAllThemes().filter(
+    (t) => (t.stallOnly === true || STALL_THEME_CODES.has(t.code)) && !isCustomStallTheme(t.code)
+  );
   const basicAllowedCodes = releasedStallThemes
     .filter((t) => canUseTheme("stall-basic", t.code))
     .map((t) => t.code)

@@ -915,6 +915,8 @@ export const THEME_REQUIRED_TIER: Record<string, 0 | 1 | 2> = {
   "rose-reverie": 2,
   "noir-editorial": 2,
   "foil-pop": 2,
+  // Custom stall theme: locked to store 9b5469b4-ddaf-4f41-b3de-b7ace2b74e54 in themeShop.ts.
+  "la-famous-boutique": 2,
 };
 
 /**
@@ -998,7 +1000,7 @@ export const STORE_THEME_CODES: ReadonlySet<string> = new Set([
 ]);
 
 /** Codes of the stall themes (third lane: Stall owners and admins only). */
-export const STALL_THEME_CODES: ReadonlySet<string> = new Set(["replay-rack", "static-fm", "poppy-pink", "kicks-vault", "half-frame", "mochi-cat", "bubblegum-pop", "sneaker-flare", "velvet-blush", "editorial-lookbook", "still-kiln", "rose-reverie", "noir-editorial", "foil-pop"]);
+export const STALL_THEME_CODES: ReadonlySet<string> = new Set(["replay-rack", "static-fm", "poppy-pink", "kicks-vault", "half-frame", "mochi-cat", "bubblegum-pop", "sneaker-flare", "velvet-blush", "editorial-lookbook", "still-kiln", "rose-reverie", "noir-editorial", "foil-pop", "la-famous-boutique"]);
 
 /** The lane a theme belongs to. */
 export function getThemeLane(

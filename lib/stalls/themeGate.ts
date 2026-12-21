@@ -33,8 +33,21 @@ export async function stallThemeGate(
     catalog,
     owned,
     currentCode,
+    storeId: store.id,
   });
   if (access.allowed) return { handled: true, allowed: true };
+  if (access.state === "unknown") {
+    return {
+      handled: true,
+      allowed: false,
+      body: {
+        error: "Theme not found.",
+        requiresUpgrade: false,
+        buyable: false,
+        code: "THEME_NOT_AVAILABLE",
+      },
+    };
+  }
   if (access.state === "pro_only") {
     return {
       handled: true,

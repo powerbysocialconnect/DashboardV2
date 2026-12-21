@@ -522,6 +522,8 @@ export function NoirEditorialHome({
       {/* ─── Ticker Strip (editable, pauseable, reduced-motion safe) ──────── */}
       {(() => {
         if (!tickerEnabled || !tickerText) return null;
+        const tickerCopies = Math.min(32, Math.max(12, Math.ceil(180 / Math.max(4, tickerText.length))));
+        const tickerLabel = tickerText.toUpperCase();
         switch ("stall_ticker_strip") {
           case "stall_ticker_strip":
             return (
@@ -536,9 +538,20 @@ export function NoirEditorialHome({
                 aria-label={tickerPaused ? `Resume scrolling banner: ${tickerText}` : `Pause scrolling banner: ${tickerText}`}
               >
                 <div className="ne-ticker-track">
-                  {Array.from({ length: 8 }).map((_, i) => (
-                    <span key={i}>{tickerText.toUpperCase()}</span>
-                  ))}
+                  <div className="ne-ticker-group">
+                    {Array.from({ length: tickerCopies }).map((_, i) => (
+                      <span key={`a-${i}`} className="ne-ticker-item">
+                        {tickerLabel}
+                      </span>
+                    ))}
+                  </div>
+                  <div className="ne-ticker-group" aria-hidden="true">
+                    {Array.from({ length: tickerCopies }).map((_, i) => (
+                      <span key={`b-${i}`} className="ne-ticker-item">
+                        {tickerLabel}
+                      </span>
+                    ))}
+                  </div>
                 </div>
               </button>
             );

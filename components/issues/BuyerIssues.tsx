@@ -57,7 +57,7 @@ export function BuyerIssues({ orderId, token, kind, onChanged }: { orderId: stri
   if (!data) {
     return (
       <section className="pc-is pc-is-card" id="problem" aria-busy={!error}>
-        <h2 style={{ fontSize: 16 }}>Problems with this order</h2>
+        <h2>Problems with this order</h2>
         {error ? <p className="pc-is-error" role="alert">{error}</p> : <p className="pc-is-mute" role="status">Loading...</p>}
       </section>
     );

@@ -275,7 +275,7 @@ function IssueDetail({ role, base, id, canDecideHint, onClose, onChanged }: { ro
                   ) : null}
                   {chosen && r.isStall && chosen.deductionMinor !== null ? (
                     <p className="pc-is-mute">
-                      {role === "seller" ? "Taken from your payout" : "Taken from the seller's payout"}: {money(chosen.deductionMinor, cur)}. The buyer gets {money(chosen.refundMinor, cur)}.
+                      {role === "seller" ? "Taken from your payout" : "Taken from the seller's payout"}: {money(chosen.deductionMinor, cur)}. The buyer gets {money(chosen.refundMinor, cur)}.{chosen.refundMinor > chosen.deductionMinor ? ` The other ${money(chosen.refundMinor - chosen.deductionMinor, cur)} comes from PixeoCommerce\u2019s share of the sale, not from ${role === "seller" ? "you" : "the seller"}.` : ""}
                     </p>
                   ) : null}
                   {!r.isStall ? <p className="pc-is-mute">This refund is paid from your own Stripe account.</p> : null}

@@ -937,33 +937,45 @@ function FieldInput({
         overrideKey && rawOverrides && typeof rawOverrides === "object" && !Array.isArray(rawOverrides)
           ? (rawOverrides as Record<string, string>)
           : undefined;
+      const shownCount = Number(
+        typeof contextValues.count === "string" ? contextValues.count.trim() : contextValues.count
+      );
+      const hasOverflow =
+        Number.isFinite(shownCount) && shownCount > 0 && selectedIds.length > shownCount;
       return (
-        <ProductPicker
-          liveWord={liveSiteNoun(themeCode)}
-          mode="multi"
-          products={products}
-          selectedIds={selectedIds}
-          onChange={(ids) => onChange(ids)}
-          categoryId={selectedCategoryId}
-          categories={categories}
-          limit={maxLimit}
-          enforceLimit={typeof field.max === "number" && field.max > 0}
-          photoOverrides={photoOverrides}
-          onPhotoOverrideChange={
-            overrideKey && onSiblingChange
-              ? (productId, url) => {
-                  const next = { ...(photoOverrides ?? {}) };
-                  if (url) next[productId] = url;
-                  else delete next[productId];
-                  onSiblingChange(overrideKey, next);
-                }
-              : undefined
-          }
-          currency={currency}
-          productsEndpoint={productsEndpoint}
-          uploadEndpoint={uploadEndpoint}
-          onProductCreated={onProductCreated}
-        />
+        <div className="space-y-1.5">
+          <ProductPicker
+            liveWord={liveSiteNoun(themeCode)}
+            mode="multi"
+            products={products}
+            selectedIds={selectedIds}
+            onChange={(ids) => onChange(ids)}
+            categoryId={selectedCategoryId}
+            categories={categories}
+            limit={maxLimit}
+            enforceLimit={typeof field.max === "number" && field.max > 0}
+            photoOverrides={photoOverrides}
+            onPhotoOverrideChange={
+              overrideKey && onSiblingChange
+                ? (productId, url) => {
+                    const next = { ...(photoOverrides ?? {}) };
+                    if (url) next[productId] = url;
+                    else delete next[productId];
+                    onSiblingChange(overrideKey, next);
+                  }
+                : undefined
+            }
+            currency={currency}
+            productsEndpoint={productsEndpoint}
+            uploadEndpoint={uploadEndpoint}
+            onProductCreated={onProductCreated}
+          />
+          {hasOverflow ? (
+            <p className="text-[11px] text-[#7A6A58]" role="status">
+              You chose {selectedIds.length} items, so only the first {shownCount} will show. Change Items shown to show more.
+            </p>
+          ) : null}
+        </div>
       );
     }
 

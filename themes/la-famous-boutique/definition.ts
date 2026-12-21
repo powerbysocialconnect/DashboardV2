@@ -409,7 +409,9 @@ if (profileSec) {
 const catalogSec = laFamousTheme.editableSections?.find((s) => s.id === "catalog");
 if (catalogSec) {
   catalogSec.label = "New Arrivals";
-  catalogSec.helpTip = { text: "Shows your newest items automatically. Choose how many below." };
+  catalogSec.helpTip = { text: "Shows your newest items automatically, or choose your own." };
+  // La Famous Boutique does not render category tabs inside New Arrivals.
+  catalogSec.fields = catalogSec.fields.filter((f) => f.key !== "showCategoryTabs");
   for (const f of catalogSec.fields) {
     if (f.key === "heading") {
       f.defaultValue = "New Arrivals";
@@ -417,6 +419,14 @@ if (catalogSec) {
     }
   }
   catalogSec.fields.push(
+    {
+      key: "productIds",
+      label: "Choose items (optional)",
+      type: "product_multi",
+      max: 12,
+      defaultValue: [],
+      hint: "Your picks show first, in your order. Newest items fill any spaces left. Leave empty to show your newest items automatically.",
+    },
     {
       key: "count",
       label: "Items shown",
@@ -431,8 +441,8 @@ if (catalogSec) {
     { key: "linkLabel", label: "View all label", type: "text", defaultValue: "VIEW ALL" },
     { key: "linkUrl", label: "View all link", type: "url", defaultValue: "/shop" },
     { key: "newTagLabel", label: "Product NEW tag label", type: "text", defaultValue: "NEW" },
-    { key: "sizeGuideText", label: "Size guide text (leave blank to hide link)", type: "text", defaultValue: "" },
-    { key: "makeOfferLabel", label: "Make an offer button label", type: "text", defaultValue: "Make an offer" }
+    { key: "sizeGuideText", label: "Item page: size guide text (leave blank to hide link)", type: "text", defaultValue: "" },
+    { key: "makeOfferLabel", label: "Item page: make an offer button label", type: "text", defaultValue: "Make an offer" }
   );
 }
 

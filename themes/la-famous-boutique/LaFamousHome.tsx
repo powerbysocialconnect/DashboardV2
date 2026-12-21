@@ -22,6 +22,7 @@ import {
   resolveArrivalsViewAllHref,
   resolveHypeCards,
   resolveLookAction,
+  resolveNewArrivalCards,
   sortNewestFirst,
 } from "./hypeAndLooks";
 import { LaFamousFooter, LaFamousHeader, resolveLaFamousInstagramUrl } from "./LaFamousChrome";
@@ -137,10 +138,11 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref, car
 
   const arrivalsCount = parseArrivalsCount(catSec.count);
 
-  const newArrivals = useMemo(
-    () => allCards.slice(0, arrivalsCount),
-    [allCards, arrivalsCount]
+  const arrivalsState = useMemo(
+    () => resolveNewArrivalCards(allCards, catSec.productIds, arrivalsCount),
+    [allCards, catSec.productIds, arrivalsCount]
   );
+  const newArrivals = arrivalsState.cards;
 
   const hypeState = useMemo(
     () =>

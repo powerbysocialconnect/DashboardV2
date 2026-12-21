@@ -178,7 +178,7 @@ export function LaFamousCartPage({
                           <button
                             type="button"
                             aria-label="Increase quantity"
-                            disabled={item.oneOfOne || qty >= 10}
+                            disabled={item.oneOfOne || qty >= (typeof item.stock === "number" ? Math.min(10, item.stock) : 10)}
                             onClick={() => cart.setQuantity(item.id, qty + 1)}
                           >
                             +

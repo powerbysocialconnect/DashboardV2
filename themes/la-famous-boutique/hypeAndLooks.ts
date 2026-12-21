@@ -199,12 +199,66 @@ export function resolveLookAction<T extends { id: string; handle?: string | null
   return { kind: "none" };
 }
 
+export const LFB_ARRIVALS_MAX = 12;
+
 /**
  * Normalizes the New Arrivals item count to 4, 8, or 12 (default 4).
  */
 export function parseArrivalsCount(raw: unknown): 4 | 8 | 12 {
   const n = Number(typeof raw === "string" ? raw.trim() : raw);
   return n === 8 || n === 12 ? n : 4;
+}
+
+/**
+ * Resolves the cards shown in New Arrivals.
+ * - Empty picks: returns the newest items up to `count` (unchanged default).
+ * - With picks: owner's live picks show first in their exact order (no duplicates,
+ *   hidden/deleted skipped), then newest items not already picked fill any spaces
+ *   left up to `count`.
+ * - `overflowCount` reports how many live picks exceed `count`.
+ */
+export function resolveNewArrivalCards<T extends { id: string }>(
+  allCards: readonly T[],
+  rawIds: unknown,
+  count: unknown
+): { cards: T[]; isAutomatic: boolean; overflowCount: number } {
+  const limit = parseArrivalsCount(count);
+  const rawList: string[] = Array.isArray(rawIds)
+    ? rawIds.filter((v): v is string => typeof v === "string")
+    : typeof rawIds === "string"
+      ? rawIds.split(",")
+      : [];
+
+  const byId = new Map(allCards.map((c) => [c.id.toLowerCase(), c]));
+  const seen = new Set<string>();
+  const picked: T[] = [];
+  for (const entry of rawList) {
+    const trimmed = entry.trim();
+    if (!trimmed) continue;
+    const lower = trimmed.toLowerCase();
+    if (seen.has(lower)) continue;
+    const match = byId.get(lower);
+    if (!match) continue;
+    seen.add(lower);
+    picked.push(match);
+    if (picked.length >= LFB_ARRIVALS_MAX) break;
+  }
+
+  if (picked.length === 0) {
+    return { cards: allCards.slice(0, limit), isAutomatic: true, overflowCount: 0 };
+  }
+
+  const overflowCount = Math.max(0, picked.length - limit);
+  const out: T[] = picked.slice(0, limit);
+  if (out.length < limit) {
+    for (const card of allCards) {
+      if (seen.has(card.id.toLowerCase())) continue;
+      seen.add(card.id.toLowerCase());
+      out.push(card);
+      if (out.length >= limit) break;
+    }
+  }
+  return { cards: out, isAutomatic: false, overflowCount };
 }
 
 function parseTimestamp(value?: string): number | null {

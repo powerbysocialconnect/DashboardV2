@@ -1931,6 +1931,12 @@
     background: #ffffff;
   }
 
+  /* The category list is centred, so paint its white across the full row width. */
+  .lfb-root .lfb-cats > ul {
+    box-shadow: 0 0 0 100vmax #ffffff;
+    clip-path: inset(0 -100vmax);
+  }
+
   .lfb-hero img {
     aspect-ratio: 1440 / 565;
     min-height: 500px;

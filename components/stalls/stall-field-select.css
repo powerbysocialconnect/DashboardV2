@@ -1,0 +1,68 @@
+/* Styled dropdown for stall screens. Self-contained so it also works in the portal and on admin pages. */
+.pc-fs-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 10px;
+  border: 1px solid #dfdbd5;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #171715;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+  box-shadow: none;
+}
+.pc-fs-trigger > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pc-fs-trigger[data-placeholder] { color: #6b675f; }
+.pc-fs-trigger:hover { border-color: #b9b4ab; }
+.pc-fs-trigger:focus,
+.pc-fs-trigger:focus-visible,
+.pc-fs-trigger[data-state="open"] {
+  outline: none;
+  box-shadow: none;
+  border-color: #171715;
+}
+.pc-fs-trigger:disabled { background: #f0eeea; color: #595650; border-color: #dfdbd5; cursor: not-allowed; }
+.pc-fs-chevron { flex: none; color: #595650; transition: transform 0.15s ease; }
+.pc-fs-trigger[data-state="open"] .pc-fs-chevron { transform: rotate(180deg); }
+
+.pc-fs-content {
+  z-index: 200;
+  min-width: var(--radix-select-trigger-width);
+  max-height: min(320px, var(--radix-select-content-available-height));
+  overflow: hidden;
+  border: 1px solid #171715;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #171715;
+  font-family: inherit;
+  box-shadow: 0 10px 28px rgba(23, 23, 21, 0.14);
+}
+.pc-fs-viewport { padding: 4px; width: 100%; }
+.pc-fs-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.35;
+  cursor: pointer;
+  outline: none;
+  user-select: none;
+}
+.pc-fs-item[data-highlighted] { background: #f3f0ec; }
+.pc-fs-item[data-state="checked"] { font-weight: 650; }
+.pc-fs-check { display: inline-flex; color: #9d5267; }

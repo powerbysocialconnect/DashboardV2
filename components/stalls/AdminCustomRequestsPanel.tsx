@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { StallFieldSelect } from "@/components/stalls/StallFieldSelect";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -97,13 +98,7 @@ function RequestCard({ row, onSaved, onError }: { row: Row; onSaved: (r: Row) =>
         <div className="space-y-3">
           <label className="block space-y-1 text-sm">
             <span className="font-medium">Status</span>
-            <select value={status} onChange={(e) => setStatus(e.target.value as Status)} className={FIELD}>
-              {STATUSES.map((s) => (
-                <option key={s} value={s}>
-                  {STATUS_LABEL[s]}
-                </option>
-              ))}
-            </select>
+            <StallFieldSelect value={status} onValueChange={(v) => setStatus(v as Status)} aria-label="Status" options={STATUSES.map((s) => ({ value: s, label: STATUS_LABEL[s] }))} />
           </label>
           <label className="block space-y-1 text-sm">
             <span className="font-medium">Notes (only admins see these)</span>

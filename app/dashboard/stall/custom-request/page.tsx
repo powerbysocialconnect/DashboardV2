@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { StallFieldSelect } from "@/components/stalls/StallFieldSelect";
 import { DashIcon } from "@/components/stalls/StallIcon";
 import { StallLoadState, StallMessage, StallPageHead } from "@/components/stalls/StallDashboardShell";
 import { useActiveStall, useStallData } from "@/components/stalls/useActiveStall";
@@ -192,16 +193,7 @@ export default function StallCustomRequestPage() {
                   </label>
                   <label className="pc-sd-field">
                     <span>Budget</span>
-                    <select value={budget} onChange={(e) => setBudget(e.target.value)} required>
-                      <option value="" disabled>
-                        Choose a range
-                      </option>
-                      {budgets.map((b) => (
-                        <option key={b} value={b}>
-                          {b}
-                        </option>
-                      ))}
-                    </select>
+                    <StallFieldSelect value={budget} onValueChange={setBudget} placeholder="Choose a range" required aria-label="Budget" options={budgets.map((b) => ({ value: b, label: b }))} />
                   </label>
                   <label className="pc-sd-field">
                     <span>When do you need it? (optional)</span>

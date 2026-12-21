@@ -121,15 +121,23 @@ export function useStallPostageChoice(storageKey: string | null) {
   return { selectedId, select };
 }
 
+/** The live /cart address: the stall opens with its bag open. */
+export function isStallCartRoute(pathname: string | null | undefined): boolean {
+  return /\/cart\/?$/i.test(pathname ?? "");
+}
+
 /** One cart per stall, kept in the buyer's browser. Previews pass no key, so nothing is kept. */
 export function useStallCart(storageKey: string | null, startItems: StallCartItem[], startOpen: boolean): StallCart {
   const [items, setItems] = useState<StallCartItem[]>(startItems);
-  const [open, setOpen] = useState(startOpen);
+  const [open, setOpen] = useState(startOpen && !storageKey);
 
   useEffect(() => {
     // Saved carts only exist in the browser, so they load after the first paint.
-    if (storageKey) setItems(readCart(storageKey));
-  }, [storageKey]);
+    if (!storageKey) return;
+    setItems(readCart(storageKey));
+    // Opened together with its items, so a full bag never shows as empty first.
+    if (startOpen) setOpen(true);
+  }, [storageKey, startOpen]);
 
   const change = useCallback(
     (next: (prev: StallCartItem[]) => StallCartItem[]) =>

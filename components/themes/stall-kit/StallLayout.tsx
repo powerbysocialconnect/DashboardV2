@@ -10,7 +10,7 @@ import { toStallItem, type StallItemData } from "@/lib/stalls/item";
 import { resolveStallLook, stallSectionBackground, STALL_MAIN_COLOUR_KEYS, type StallLook } from "@/lib/stalls/look";
 import type { PublicStallInfo } from "@/lib/stalls/publicStall";
 import { StallCartDrawer, type StallCartItem } from "./StallCartDrawer";
-import { StallProvider, useStallCart, useStallPostageChoice, type StallContextValue } from "./StallContext";
+import { StallProvider, isStallCartRoute, useStallCart, useStallPostageChoice, type StallContextValue } from "./StallContext";
 import { StallHome, type SectionRecord } from "./StallHome";
 import { StallItemPage } from "./StallItemPage";
 import { StallShopPage } from "./StallShopPage";
@@ -175,7 +175,7 @@ function StallInner({ preset, look, props }: StallInnerProps) {
   const showShopPage = view === "shop" || (!isPreview && isShopRoute);
   const cartView = view === "cart" || view === "cart-empty";
   const startItems = useMemo(() => (view === "cart" ? sampleCartItems(preset) : []), [view, preset]);
-  const cart = useStallCart(isPreview ? null : `pixeo-stall-cart-${subdomain}`, startItems, cartView);
+  const cart = useStallCart(isPreview ? null : `pixeo-stall-cart-${subdomain}`, startItems, cartView || (!isPreview && isStallCartRoute(pathname)));
 
   const postageChoice = useStallPostageChoice(isPreview ? null : `pixeo-stall-postage-${subdomain}`);
 

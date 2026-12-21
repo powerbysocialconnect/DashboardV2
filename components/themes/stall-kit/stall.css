@@ -1309,6 +1309,10 @@
   overflow-y: auto;
 }
 
+.pc-stall-drawer:focus {
+  outline: none;
+}
+
 .pc-stall-root[data-stall-bg-style="pattern"] .pc-stall-drawer {
   background-image: var(--stall-pattern);
   background-size: var(--stall-pattern-size);

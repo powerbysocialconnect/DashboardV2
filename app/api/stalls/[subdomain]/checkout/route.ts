@@ -22,6 +22,9 @@ import {
   evaluateStallDiscount,
   lookupStallDiscount,
   normalizeStallDiscountCode,
+  publicStallDiscountFailure,
+  STALL_DISCOUNT_BELOW_MINIMUM_ERROR,
+  stripeMinimumChargeMinor,
   releaseStallDiscountSlot,
   reserveStallDiscountSlot,
   resolveStallSaleUnitMinor,
@@ -319,10 +322,8 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
       activeReservedCount,
     });
     if (!evalRes.valid) {
-      return NextResponse.json(
-        { error: evalRes.error, code: evalRes.reason },
-        { status: evalRes.reason === "PRO_REQUIRED" ? 403 : 400 }
-      );
+      const failure = publicStallDiscountFailure(evalRes);
+      return NextResponse.json({ error: failure.error, code: failure.reason }, { status: 400 });
     }
     appliedDiscount = {
       id: evalRes.discount.id,
@@ -406,6 +407,15 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
     buyerProtectionOn,
     appliedDiscount?.discountMinor ?? 0
   );
+
+  // Stripe Checkout refuses a payment below its minimum (e.g. a 100% code with free postage and
+  // Buyer Protection off). Refuse before reserving the code so nothing is held.
+  if (appliedDiscount && totals.totalPence < stripeMinimumChargeMinor(currency)) {
+    return NextResponse.json(
+      { error: STALL_DISCOUNT_BELOW_MINIMUM_ERROR, code: "DISCOUNT_BELOW_MINIMUM_CHARGE" },
+      { status: 400 }
+    );
+  }
 
   // A signed-in buyer gets their email filled in and the order saved to them. Guests are untouched, and a
   // problem looking this up never stops a sale.

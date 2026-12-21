@@ -335,7 +335,10 @@ describe("Stall Pro perks API routes, checkout, webhook & downgrade", () => {
       { params: Promise.resolve({ subdomain: "pottery-stall" }) }
     );
     assert.equal(usedRes.status, 400);
-    assert.equal((await usedRes.json()).code, "LIMIT_REACHED");
+    // Public routes collapse "can't be used" reasons so visitors can't probe which codes exist.
+    const usedBody = await usedRes.json();
+    assert.equal(usedBody.code, "INVALID_CODE");
+    assert.equal(usedBody.error, "This discount code can't be used on this order.");
     assert.equal(state.stripeCreateCalls, 0);
 
     // 3. Offer + discount code (no stacking)

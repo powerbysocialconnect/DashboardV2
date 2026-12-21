@@ -10,7 +10,10 @@ import {
   evaluateStallDiscount,
   lookupStallDiscount,
   normalizeStallDiscountCode,
+  publicStallDiscountFailure,
   resolveStallSaleUnitMinor,
+  STALL_DISCOUNT_BELOW_MINIMUM_ERROR,
+  stripeMinimumChargeMinor,
   type StallSaleRow,
 } from "@/lib/stalls/discounts";
 
@@ -139,7 +142,8 @@ export async function POST(
   });
 
   if (!result.valid) {
-    return NextResponse.json({ valid: false, reason: result.reason, error: result.error });
+    const failure = publicStallDiscountFailure(result);
+    return NextResponse.json({ valid: false, reason: failure.reason, error: failure.error });
   }
 
   const currency = currencyForCountry(store.country || "GB");
@@ -154,6 +158,14 @@ export async function POST(
     store.buyer_protection_enabled !== false,
     result.discountMinor
   );
+
+  if (totals.totalPence < stripeMinimumChargeMinor(currency)) {
+    return NextResponse.json({
+      valid: false,
+      reason: "DISCOUNT_BELOW_MINIMUM_CHARGE",
+      error: STALL_DISCOUNT_BELOW_MINIMUM_ERROR,
+    });
+  }
 
   return NextResponse.json({
     valid: true,

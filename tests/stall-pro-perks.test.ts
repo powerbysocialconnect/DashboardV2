@@ -15,6 +15,11 @@ import {
   type StallDiscountRow,
   type StallSaleRow,
 } from "../lib/stalls/discounts";
+import {
+  publicStallDiscountFailure,
+  STALL_DISCOUNT_GENERIC_ERROR,
+  stripeMinimumChargeMinor,
+} from "../lib/stalls/discounts";
 import { renderableStallThemeConfig } from "../lib/stalls/downgrade";
 import { stallAnnouncementBarRefusal } from "../lib/themes/themeConfigService";
 
@@ -333,5 +338,29 @@ describe("Announcement bar Pro gate (render + save)", () => {
       { announcement_bar: { enabled: false, text: "" } }
     );
     assert.equal(proAllowed, null);
+  });
+});
+
+describe("Sage should-fixes on f1b63868", () => {
+  it("collapses public code failures to one message, keeping the min-spend hint", () => {
+    for (const reason of ["PRO_REQUIRED", "INVALID_CODE", "INACTIVE", "NOT_YET_ACTIVE", "EXPIRED", "LIMIT_REACHED"] as const) {
+      const out = publicStallDiscountFailure({ valid: false, reason, error: "internal detail" });
+      assert.equal(out.reason, "INVALID_CODE");
+      assert.equal(out.error, STALL_DISCOUNT_GENERIC_ERROR);
+    }
+    const minSpend = publicStallDiscountFailure({ valid: false, reason: "MIN_SPEND_NOT_MET", error: "Spend at least 20.00" });
+    assert.equal(minSpend.reason, "MIN_SPEND_NOT_MET");
+    assert.equal(minSpend.error, "Spend at least 20.00");
+  });
+
+  it("flags a 100% code with free postage and Buyer Protection off as below the Stripe minimum", () => {
+    const totals = calculateStallOrderTotals([{ pricePence: 1000, quantity: 1 }], 0, "GBP", false, 1000);
+    assert.equal(totals.totalPence, 0);
+    assert.ok(totals.totalPence < stripeMinimumChargeMinor("GBP"));
+    // Buyer Protection on a zero subtotal is also zero, so the same guard covers that case.
+    const withBp = calculateStallOrderTotals([{ pricePence: 1000, quantity: 1 }], 0, "GBP", true, 1000);
+    assert.ok(withBp.totalPence < stripeMinimumChargeMinor("GBP"));
+    const halfOff = calculateStallOrderTotals([{ pricePence: 1000, quantity: 1 }], 0, "GBP", false, 500);
+    assert.ok(halfOff.totalPence >= stripeMinimumChargeMinor("GBP"));
   });
 });

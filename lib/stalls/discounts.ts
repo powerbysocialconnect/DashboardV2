@@ -71,6 +71,32 @@ export type StallDiscountValidationResult =
       error: string;
     };
 
+/**
+ * Public (buyer-facing) view of a failed code check. Every "this code can't be used" reason
+ * collapses to one message so a visitor can't probe which codes exist, are switched off or
+ * have expired. Only the minimum-spend hint stays specific because the buyer can act on it.
+ */
+export const STALL_DISCOUNT_GENERIC_ERROR = "This discount code can't be used on this order.";
+
+export function publicStallDiscountFailure(
+  result: Extract<StallDiscountValidationResult, { valid: false }>
+): { reason: "INVALID_CODE" | "MIN_SPEND_NOT_MET"; error: string } {
+  if (result.reason === "MIN_SPEND_NOT_MET") {
+    return { reason: "MIN_SPEND_NOT_MET", error: result.error };
+  }
+  return { reason: "INVALID_CODE", error: STALL_DISCOUNT_GENERIC_ERROR };
+}
+
+/** Smallest card payment Stripe Checkout accepts per stall currency (minor units). */
+const STRIPE_MIN_CHARGE_MINOR: Record<string, number> = { GBP: 30, USD: 50, EUR: 50 };
+
+export function stripeMinimumChargeMinor(currency: string): number {
+  return STRIPE_MIN_CHARGE_MINOR[currency.toUpperCase()] ?? 50;
+}
+
+export const STALL_DISCOUNT_BELOW_MINIMUM_ERROR =
+  "This code brings the total below the smallest card payment we can take. Add another item to use it.";
+
 const CODE_RE = /^[A-Z0-9_-]{2,40}$/;
 
 export function normalizeStallDiscountCode(raw: unknown): string {

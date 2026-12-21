@@ -73,10 +73,12 @@ test("demo pages are noindex, need no login and touch no database", () => {
 });
 
 test("the demos host is a reserved platform subdomain, not a store lookup", () => {
-  const src = readFileSync("proxy.ts", "utf8");
-  const block = src.match(/PLATFORM_RESERVED_SUBDOMAINS = new Set\(\[([\s\S]*?)\]\)/);
+  const routing = readFileSync("lib/stores/routing.ts", "utf8");
+  const block = routing.match(/PLATFORM_RESERVED_SUBDOMAINS = new Set\(\[([\s\S]*?)\]\)/);
   assert.ok(block);
   assert.match(block[1], /"demos"/);
+  const proxy = readFileSync("proxy.ts", "utf8");
+  assert.match(proxy, /isPlatformControlPlaneHost/);
 });
 
 test("a Plus theme chip reads Plus / Pro; Free and Pro keep their name", () => {

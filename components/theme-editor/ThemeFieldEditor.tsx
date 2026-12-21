@@ -1351,7 +1351,10 @@ export function SectionFieldGroup({
       !isOwnerHiddenField(field) &&
       isFieldVisibleByCondition(field, values)
   );
-  const { main, more } = splitPartFields(visible, MAX_VISIBLE_PART_CONTROLS - (showToggle ? 1 : 0));
+  const { main, more } = splitPartFields(
+    visible,
+    section.showAllFields ? visible.length : MAX_VISIBLE_PART_CONTROLS - (showToggle ? 1 : 0)
+  );
 
   const focusHere = focus && focus.sectionId === section.id ? focus : null;
   const [moreOpen, setMoreOpen] = React.useState(false);
@@ -1512,6 +1515,7 @@ export function SectionFieldGroup({
           onCategoryCreated={onCategoryCreated}
           onProductCreated={onProductCreated}
           onChange={(v) => onChange(field.key, v)}
+          onSiblingChange={field.photoOverrideKey ? onChange : undefined}
         />
         {field.buttonColour && (
           <ButtonColourControl

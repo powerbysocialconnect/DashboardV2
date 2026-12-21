@@ -176,6 +176,8 @@ export interface ThemeSectionDefinition {
   fields: ThemeFieldDefinition[];
   /** If true, the admin editor shows an Enable/Disable toggle. Defaults to true. */
   supportsToggle?: boolean;
+  /** When true, show all visible fields in the main panel instead of folding extras into "More options". */
+  showAllFields?: boolean;
   /** Default enabled state when no stored value exists. Defaults to true. */
   defaultEnabled?: boolean;
   /** Whether the owner can move this part up or down in the list. Defaults to true for body parts. */

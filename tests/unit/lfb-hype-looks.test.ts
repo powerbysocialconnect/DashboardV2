@@ -87,4 +87,20 @@ describe("La Famous irl_looks helpers", () => {
     });
     assert.deepEqual(resolveLookAction("", "noir", LIVE_CARDS, { isSample: false }), { kind: "none" });
   });
+
+  it("matches product handles when editor preview cards use query-string hrefs", () => {
+    const previewCards = [
+      {
+        id: "uuid-vera",
+        handle: "vera-blazer-dress",
+        title: "Vera Blazer Dress",
+        image: "/img/vera.jpg",
+        href: "/theme-preview/la-famous-boutique?pf=item&item=uuid-vera",
+        sold: false,
+      },
+    ];
+    const res = resolveLookAction("/product/vera-blazer-dress", "", previewCards, { isSample: false });
+    assert.equal(res.kind, "quick_shop");
+    if (res.kind === "quick_shop") assert.equal(res.card.id, "uuid-vera");
+  });
 });

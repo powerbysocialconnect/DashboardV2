@@ -490,6 +490,7 @@ if (laFamousTheme.editableSections) {
       label: "The collection edit",
       helpTip: { text: "4 collection tiles across on desktop, 2x2 on phone." },
       supportsToggle: true,
+      showAllFields: true,
       defaultEnabled: true,
       reorderable: false,
       fields: [
@@ -516,6 +517,7 @@ if (laFamousTheme.editableSections) {
       label: "Spotted: IRL Looks",
       helpTip: { text: "4 edge-to-edge portrait looks with quick-shop triggers." },
       supportsToggle: true,
+      showAllFields: true,
       defaultEnabled: true,
       reorderable: false,
       fields: [

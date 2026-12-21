@@ -723,6 +723,20 @@ export function resolveStallImageSpec(
     return STALL_IMAGE_SPECS.itemPhoto;
   }
 
+  if (sectionId === "irl_looks" || /^look\d+image$/i.test(key)) {
+    return {
+      ...STALL_IMAGE_SPECS.itemPhoto,
+      recommendedWidth: 960,
+      recommendedHeight: 1200,
+      minWidth: 480,
+      minHeight: 600,
+      aspectLabel: "4:5 portrait",
+      targetRatio: 4 / 5,
+      minRatio: 0.55,
+      maxRatio: 1.0,
+      cropNote: "Shown as a portrait card in Spotted: IRL Looks. Keep the subject centred.",
+    };
+  }
   if (key.includes("logo") || key.includes("avatar")) return STALL_IMAGE_SPECS.avatar;
   if (key.includes("banner") || key.includes("hero")) return STALL_IMAGE_SPECS.banner;
   return STALL_IMAGE_SPECS.itemPhoto;

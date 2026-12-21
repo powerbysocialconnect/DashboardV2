@@ -682,7 +682,7 @@ export function LinkPicker({
             </span>
           </span>
           <span className="flex shrink-0 items-center gap-1.5">
-            {hasValue && showTypePill && (
+            {hasValue && showTypePill && !isStall && (
               <span className="inline-flex rounded-full border border-border bg-muted px-1.5 py-0.5 text-[10px] font-medium leading-none text-foreground/80">
                 {LINK_TYPE_LABELS[effectiveType]}
               </span>

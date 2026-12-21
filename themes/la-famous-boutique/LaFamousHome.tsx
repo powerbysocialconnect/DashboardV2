@@ -35,6 +35,7 @@ export interface LaFamousHomeProps {
 
 interface CardView {
   id: string;
+  handle?: string | null;
   title: string;
   category: string;
   categoryId?: string | null;
@@ -98,6 +99,7 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref, car
     }
     return items.map((it) => ({
       id: it.id,
+      handle: it.handle,
       title: it.title,
       category: it.category,
       categoryId: it.categoryId ?? null,

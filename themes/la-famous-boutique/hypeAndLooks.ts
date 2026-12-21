@@ -127,7 +127,7 @@ export type LookAction<T> =
   | { kind: "href"; href: string }
   | { kind: "none" };
 
-function matchCardByHref<T extends { id: string; href: string }>(
+function matchCardByHref<T extends { id: string; handle?: string | null; href: string }>(
   href: string,
   allCards: T[]
 ): T | null {
@@ -143,6 +143,7 @@ function matchCardByHref<T extends { id: string; href: string }>(
     return (
       allCards.find((c) => {
         if (c.id.toLowerCase() === key) return true;
+        if (c.handle && c.handle.trim().toLowerCase() === key) return true;
         const cardMatch = c.href.trim().toLowerCase().match(/^\/(?:product|products)\/([^/?#]+)/);
         return cardMatch ? decodeURIComponent(cardMatch[1]).toLowerCase() === key : false;
       }) ?? null
@@ -158,7 +159,7 @@ function matchCardByHref<T extends { id: string; href: string }>(
  * - Category (`/shop?cat=...`) or All products (`/shop`): navigates to that href.
  * - Empty, sample ID on a real stall, or removed product: returns `{ kind: "none" }`.
  */
-export function resolveLookAction<T extends { id: string; href: string; sold?: boolean }>(
+export function resolveLookAction<T extends { id: string; handle?: string | null; href: string; sold?: boolean }>(
   rawLink: unknown,
   legacyProductId: unknown,
   allCards: T[],

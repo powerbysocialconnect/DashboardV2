@@ -5,6 +5,7 @@ import Link from "next/link";
 import { WishlistButton } from "@/components/themes/shared/Wishlist";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { formatPrice } from "@/lib/currency";
+import { productPath } from "@/lib/products/handle";
 
 const IMG = "/themes/it-girl";
 
@@ -241,8 +242,9 @@ export function ItGirlProductRowSection({
         )}
         <div className="ig-product-grid">
           {list.map((p: any, idx: number) => {
-            const prodKey = p.handle || p.id || p.slug;
-            const href = prodKey ? getStoreLink(`/product/${prodKey}`) : getStoreLink("/collections/all");
+            const href = p.handle || p.id
+              ? getStoreLink(productPath({ id: String(p.id || ""), handle: p.handle || null }))
+              : getStoreLink("/collections/all");
             const img = p.image_url || p.image || p.image_urls?.[0] || p.images?.[0] || `${IMG}/products/rosie-satin-mini.jpg`;
             const priceVal = typeof p.price === "number" ? p.price : Number(p.price || 0);
             const swatchHex = p.swatchHex || p.color || "";

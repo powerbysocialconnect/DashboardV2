@@ -170,7 +170,7 @@ function IssueDetail({ role, base, id, canDecideHint, onClose, onChanged }: { ro
   const taxPart = gapMinor - feeMinor;
   const both = feeMinor > 0 && taxPart > 0;
   const gapParts = [feeMinor > 0 ? `the Buyer Protection fee${both ? ` (${money(feeMinor, cur)})` : ""}` : "", taxPart > 0 ? `tax${both ? ` (${money(taxPart, cur)})` : ""}` : ""].filter(Boolean);
-  const gapNote = gapMinor > 0 ? ` The other ${money(gapMinor, cur)} is ${gapParts.join(" and ")}, which PixeoCommerce refunds itself, not ${role === "seller" ? "from you" : "from the seller"}.` : "";
+  const gapNote = gapMinor > 0 ? ` The other ${money(gapMinor, cur)} is ${gapParts.join(" and ")}, paid back by PixeoCommerce, not ${role === "seller" ? "from you" : "from the seller"}.` : "";
   const refundBody = pick === "custom" ? { amountMinor: customMinor } : pick === "full" || sameAsFull ? "full" : "requested";
 
   async function send(action: "reply" | "approve" | "reject" | "advise") {

@@ -107,6 +107,36 @@ export function buildBuyerPagesUrl(
   return `${origin}${normalizedPath}`;
 }
 
+/**
+ * Hydration-safe link target for buyer pages (e.g. "/buying") rendered on components
+ * shared between the control-plane host and stall hosts (such as the BuyerTop logo).
+ * Returns external=true when `currentHost` is unknown (SSR / first paint) or on another
+ * origin, so callers render a plain `<a>` to the buyer origin instead of a relative `<Link>`
+ * that 404s on a stall host. Once mounted on the buyer origin itself, returns the relative
+ * path with external=false so Next.js client navigation keeps working.
+ */
+export function resolveBuyerPagesLink(
+  path: string,
+  currentHost?: string | null,
+  options?: { rootDomain?: string; appUrl?: string; protocol?: string }
+): { href: string; external: boolean } {
+  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  const fullUrl = buildBuyerPagesUrl(normalizedPath, currentHost, options);
+  const cleanCurrent = String(currentHost ?? "").trim().replace(/^https?:\/\//i, "").replace(/\/.*$/, "").toLowerCase();
+  if (!cleanCurrent) {
+    return { href: fullUrl, external: true };
+  }
+  try {
+    const targetHost = new URL(fullUrl).host.toLowerCase();
+    if (targetHost === cleanCurrent) {
+      return { href: normalizedPath, external: false };
+    }
+  } catch {
+    // Fall through to full URL.
+  }
+  return { href: fullUrl, external: true };
+}
+
 export function isPlatformDomainHost(host: string, rootDomain: string): boolean {
   const cleanHost = host.split(":")[0].toLowerCase();
   const cleanRoot = rootDomain.toLowerCase();

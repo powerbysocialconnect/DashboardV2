@@ -1,8 +1,9 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { resolveBuyerPagesLink } from "@/lib/stores/routing";
 import { BuyIcon } from "./BuyIcon";
 import { buyFonts } from "./fonts";
 import "./buyer.css";
@@ -14,13 +15,35 @@ const PAGES = [
 ] as const;
 
 export function BuyerTop({ children }: { children?: ReactNode }) {
+  const [currentHost, setCurrentHost] = useState<string | null>(null);
+  const [currentProtocol, setCurrentProtocol] = useState<string | undefined>(undefined);
+  useEffect(() => {
+    setCurrentHost(window.location.host);
+    setCurrentProtocol(window.location.protocol);
+  }, []);
+
+  const logoLink = resolveBuyerPagesLink("/buying", currentHost, {
+    protocol: currentProtocol,
+  });
+  const logoContent = (
+    <>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/pixeo-mark.png" alt="" width={28} height={30} />
+      <span>PixeoCommerce.</span>
+    </>
+  );
+
   return (
     <header className="pc-buy-top">
-      <Link href="/buying" className="pc-buy-brand">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/pixeo-mark.png" alt="" width={28} height={30} />
-        <span>PixeoCommerce.</span>
-      </Link>
+      {logoLink.external ? (
+        <a href={logoLink.href} className="pc-buy-brand">
+          {logoContent}
+        </a>
+      ) : (
+        <Link href={logoLink.href} className="pc-buy-brand">
+          {logoContent}
+        </Link>
+      )}
       {children}
     </header>
   );

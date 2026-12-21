@@ -5,6 +5,7 @@ import {
   buildBuyerPagesUrl,
   getBuyerPagesOrigin,
   isPlatformControlPlaneHost,
+  resolveBuyerPagesLink,
 } from "../lib/stores/routing";
 import {
   deriveOrderBuyerToken,
@@ -88,6 +89,41 @@ test("getBuyerPagesOrigin and buildBuyerPagesUrl always point to dashboard.<root
     getBuyerPagesOrigin("localhost:3000", { ...opts, protocol: "http:" }),
     "http://localhost:3000"
   );
+});
+
+test("resolveBuyerPagesLink avoids stall-host 404s and stays relative on buyer origin", () => {
+  const opts = { rootDomain: "pixeocommerce.com", appUrl: "" };
+  // SSR / before hydration: always external absolute URL so server and initial client match.
+  assert.deepEqual(resolveBuyerPagesLink("/buying", null, opts), {
+    href: "https://dashboard.pixeocommerce.com/buying",
+    external: true,
+  });
+  // Stall hosts (production, custom domain, local subdomain): external absolute URL.
+  assert.deepEqual(resolveBuyerPagesLink("/buying", "lafamousboutique-test.pixeocommerce.com", opts), {
+    href: "https://dashboard.pixeocommerce.com/buying",
+    external: true,
+  });
+  assert.deepEqual(resolveBuyerPagesLink("/buying", "lafamous.co.uk", opts), {
+    href: "https://dashboard.pixeocommerce.com/buying",
+    external: true,
+  });
+  assert.deepEqual(resolveBuyerPagesLink("/buying", "lafamousboutique-test.localhost:5432", { ...opts, protocol: "http:" }), {
+    href: "http://localhost:5432/buying",
+    external: true,
+  });
+  // Buyer-pages origins: relative path so Next.js client navigation keeps working.
+  assert.deepEqual(resolveBuyerPagesLink("/buying", "dashboard.pixeocommerce.com", opts), {
+    href: "/buying",
+    external: false,
+  });
+  assert.deepEqual(resolveBuyerPagesLink("/buying", "localhost:5432", { ...opts, protocol: "http:" }), {
+    href: "/buying",
+    external: false,
+  });
+  assert.deepEqual(resolveBuyerPagesLink("/buying", "preview-xyz.vercel.app", opts), {
+    href: "/buying",
+    external: false,
+  });
 });
 
 test("deriveOrderBuyerToken is deterministic, secret-gated, and hash-verifiable", () => {

@@ -811,20 +811,38 @@
 .ne-ticker-track {
   display: flex;
   width: max-content;
-  gap: 48px;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.14em;
+  will-change: transform;
   animation: ne-marquee var(--ne-ticker-speed, 24s) linear infinite;
+}
+
+.ne-ticker-group {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.ne-ticker-item {
+  flex-shrink: 0;
+  white-space: nowrap;
+  padding-right: 48px;
 }
 
 .ne-ticker.is-paused .ne-ticker-track {
   animation-play-state: paused;
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .ne-ticker:hover .ne-ticker-track {
+    animation-play-state: paused;
+  }
+}
+
 @keyframes ne-marquee {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
 }
 
 @media (prefers-reduced-motion: reduce) {

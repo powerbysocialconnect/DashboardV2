@@ -114,17 +114,23 @@ export function LogoStripSection({ section }: { section: PageSection & Record<st
           <div className="relative overflow-hidden">
             <style>{`@keyframes pxcLogoMarquee { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }`}</style>
             <div
-              className="flex w-max items-center gap-10 md:gap-14 hover:[animation-play-state:paused] motion-reduce:w-full motion-reduce:flex-wrap motion-reduce:justify-center motion-reduce:animate-none"
+              className="flex w-max items-center hover:[animation-play-state:paused] motion-reduce:w-full motion-reduce:animate-none"
               style={{ animation: "pxcLogoMarquee 24s linear infinite" }}
             >
-              {filled.map((item) => (
-                <LogoSlot key={item.id} item={item} grayscale={data.grayscale} getStoreLink={getStoreLink} />
-              ))}
-              {filled.map((item) => (
-                <div key={`dup-${item.id}`} aria-hidden="true" className="motion-reduce:hidden">
-                  <LogoSlot item={{ ...item, link: "" }} grayscale={data.grayscale} getStoreLink={getStoreLink} />
-                </div>
-              ))}
+              <div className="flex shrink-0 items-center motion-reduce:w-full motion-reduce:flex-wrap motion-reduce:justify-center">
+                {filled.map((item) => (
+                  <div key={item.id} className="shrink-0 pr-10 md:pr-14">
+                    <LogoSlot item={item} grayscale={data.grayscale} getStoreLink={getStoreLink} />
+                  </div>
+                ))}
+              </div>
+              <div aria-hidden="true" className="flex shrink-0 items-center motion-reduce:hidden">
+                {filled.map((item) => (
+                  <div key={`dup-${item.id}`} className="shrink-0 pr-10 md:pr-14">
+                    <LogoSlot item={{ ...item, link: "" }} grayscale={data.grayscale} getStoreLink={getStoreLink} />
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         ) : (

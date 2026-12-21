@@ -5,6 +5,8 @@ import { activeStoreFilter, getActiveStoreTarget } from "@/lib/dashboard/activeS
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
+import { IssueInbox } from "@/components/issues/IssueInbox";
+import { issueCall } from "@/components/issues/api";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -104,6 +106,15 @@ export default function OrdersPage() {
   const [shipError, setShipError] = useState("");
   // An admin reads a client's orders; only the store owner can change them.
   const [viewOnly, setViewOnly] = useState(false);
+  const [tab, setTab] = useState<"orders" | "requests">("orders");
+  const [openRequests, setOpenRequests] = useState(0);
+
+  useEffect(() => {
+    if (!storeId) return;
+    issueCall<{ requests: unknown[] }>(`/api/dashboard/stores/${storeId}/issues?open=1`)
+      .then((j) => setOpenRequests(j.requests.length))
+      .catch(() => setOpenRequests(0));
+  }, [storeId, tab]);
 
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
 
@@ -314,6 +325,34 @@ export default function OrdersPage() {
     );
   }
 
+  const tabs = (
+    <div className="flex gap-2" role="tablist" aria-label="Orders and requests">
+      <Button type="button" role="tab" aria-selected={tab === "orders"} variant={tab === "orders" ? "default" : "outline"} onClick={() => setTab("orders")}>
+        Orders
+      </Button>
+      <Button type="button" role="tab" aria-selected={tab === "requests"} variant={tab === "requests" ? "default" : "outline"} onClick={() => setTab("requests")}>
+        Refund requests{openRequests ? ` (${openRequests})` : ""}
+      </Button>
+    </div>
+  );
+
+  if (tab === "requests") {
+    return (
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Orders</h1>
+          <p className="text-muted-foreground">Problems and refund requests from your customers</p>
+        </div>
+        {tabs}
+        <Card>
+          <CardContent className="pt-6">
+            {storeId ? <IssueInbox role="seller" base={`/api/dashboard/stores/${storeId}/issues`} /> : null}
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <div>
@@ -322,6 +361,7 @@ export default function OrdersPage() {
           View and manage your store orders
         </p>
       </div>
+      {tabs}
 
       <Card>
         <CardContent className="pt-6">

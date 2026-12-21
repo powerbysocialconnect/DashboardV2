@@ -14,6 +14,7 @@ import {
   type StallSellerType,
 } from "@/components/stalls/StallSellerTypeFields";
 import { useActiveStall, useStallData, type ActiveStall } from "@/components/stalls/useActiveStall";
+import { ReturnDaysSetting } from "@/components/issues/ReturnDaysSetting";
 import { StallConfirm } from "@/components/stalls/StallSheet";
 import { useDraft } from "@/components/stalls/useDraft";
 import type { StallBusinessContact } from "@/lib/stalls/businessContact";
@@ -149,6 +150,11 @@ function SettingsForm({ stall, saved, countryLocked }: { stall: ActiveStall; sav
           onSellerType={(sellerType) => set({ sellerType })}
           onContact={(contact) => set({ contact })}
         />
+        <section className="pc-sd-card">
+          <h2>Returns</h2>
+          <p className="pc-sd-hint">How long buyers can send an order back because they changed their mind.</p>
+          <ReturnDaysSetting storeId={stall.id} />
+        </section>
         <div className="pc-sd-savebar" data-save-bar>
           <StallMessage message={message} />
           <button

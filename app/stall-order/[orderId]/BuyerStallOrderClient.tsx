@@ -7,6 +7,7 @@ import { BuyIcon, ItemPhoto } from "@/components/stalls/buyer/BuyIcon";
 import { BuyerPlainFrame } from "@/components/stalls/buyer/BuyerFrame";
 import { orderStatus, shortOrderId } from "@/components/stalls/buyer/orderStatus";
 import { StallSheet } from "@/components/stalls/StallSheet";
+import { BuyerIssues } from "@/components/issues/BuyerIssues";
 import { SaveOrderToAccount } from "@/components/stalls/chat/SaveOrderToAccount";
 import { buildTrackingUrl } from "@/lib/commerce/carriers";
 import { formatStallMoney, type StallCurrency } from "@/lib/stalls/currencies";
@@ -107,8 +108,6 @@ export default function BuyerStallOrderPage({
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
 
-  const [problemOpen, setProblemOpen] = useState(false);
-  const [problemReason, setProblemReason] = useState("");
   const [withdrawOpen, setWithdrawOpen] = useState(false);
   const [withdrawReason, setWithdrawReason] = useState("");
 
@@ -149,7 +148,7 @@ export default function BuyerStallOrderPage({
     void load();
   }, [load]);
 
-  async function submitAction(action: "confirm" | "problem" | "withdrawal", reason?: string) {
+  async function submitAction(action: "confirm" | "withdrawal", reason?: string) {
     setBusy(true);
     setError("");
     setNotice("");
@@ -161,13 +160,10 @@ export default function BuyerStallOrderPage({
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Could not update order.");
-      setProblemOpen(false);
       setWithdrawOpen(false);
       setNotice(
         action === "confirm"
           ? "Thanks for confirming. Payment has been released to the seller."
-          : action === "problem"
-          ? "We have paused the seller's payout while our team reviews your report."
           : "Your EU 14-day withdrawal request has been logged and the payout is paused."
       );
       await load();
@@ -246,7 +242,7 @@ export default function BuyerStallOrderPage({
     const paused = order.payoutStatus === "frozen" || order.payoutStatus === "disputed";
     const refunded = order.paymentStatus === "refunded";
     const posted = order.fulfillmentStatus === "shipped" || order.fulfillmentStatus === "delivered";
-    const canAct = !released && !paused && (order.canConfirmAllGood || order.canReportProblem || order.canWithdrawEu);
+    const canAct = !released && !paused && (order.canConfirmAllGood || order.canWithdrawEu);
     const trackingUrl = buildTrackingUrl(order.shippingCarrier, order.trackingNumber);
     const message = contactHref ? (
       <Link href={contactHref} className="pc-buy-btn pc-buy-message">
@@ -344,7 +340,7 @@ export default function BuyerStallOrderPage({
               </h2>
               <p className="pc-buy-text">
                 {paused
-                  ? `Payment is paused while our team looks into your report${order.problemReason ? `: "${order.problemReason}"` : "."}`
+                  ? `Payment is paused while your request is open.`
                   : released
                     ? "Payment has been released to the seller."
                     : refunded
@@ -365,11 +361,6 @@ export default function BuyerStallOrderPage({
                     {digital ? "Confirm it works" : "Confirm it arrived"}
                   </button>
                 ) : null}
-                {canAct && order.canReportProblem ? (
-                  <button type="button" className="pc-buy-btn" disabled={busy} onClick={() => setProblemOpen(true)}>
-                    Report a problem
-                  </button>
-                ) : null}
                 {message}
                 {canAct && order.canWithdrawEu ? (
                   <button type="button" className="pc-buy-btn" disabled={busy} onClick={() => setWithdrawOpen(true)}>
@@ -378,6 +369,10 @@ export default function BuyerStallOrderPage({
                 ) : null}
               </div>
             </section>
+
+            {order.paymentStatus === "paid" || order.paymentStatus === "refunded" ? (
+              <BuyerIssues orderId={order.id} token={token || undefined} kind={data?.stall?.trader ? "business" : "private"} onChanged={() => void load()} />
+            ) : null}
           </div>
 
           <div>
@@ -464,38 +459,6 @@ export default function BuyerStallOrderPage({
       ) : (
         details(order)
       )}
-
-      <StallSheet open={problemOpen} onClose={() => setProblemOpen(false)} title="Report a problem">
-        <div className="pc-buy-stack">
-          <p>
-            {hasBp
-              ? "Reporting a problem freezes the held payment while our team reviews your claim."
-              : "Reporting a problem pauses the seller payout while our team reviews your report."}
-          </p>
-          <label className="pc-buy-field">
-            <span>What happened?</span>
-            <textarea
-              rows={4}
-              value={problemReason}
-              onChange={(e) => setProblemReason(e.target.value)}
-              placeholder="Item not received, damaged, or not as described"
-            />
-          </label>
-          {problemOpen && error ? (
-            <p className="pc-buy-error" role="alert">
-              {error}
-            </p>
-          ) : null}
-          <button
-            type="button"
-            className="pc-buy-btn is-primary is-wide"
-            disabled={busy}
-            onClick={() => void submitAction("problem", problemReason)}
-          >
-            Pause payment and report
-          </button>
-        </div>
-      </StallSheet>
 
       <StallSheet open={withdrawOpen} onClose={() => setWithdrawOpen(false)} title="EU 14-day withdrawal">
         <div className="pc-buy-stack">

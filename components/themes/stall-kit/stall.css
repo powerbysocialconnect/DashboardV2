@@ -1491,7 +1491,7 @@
   box-shadow: none;
 }
 
-.pc-stall-root :is(a, button, input, select):focus-visible {
+.pc-stall-root :is(a, button):focus-visible {
   outline: 3px solid var(--stall-accent);
   outline-offset: 2px;
 }

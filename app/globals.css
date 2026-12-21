@@ -245,7 +245,14 @@ textarea,
   }
 }
 
-/* Fields never turn blue or yellow when the browser fills them in. */
+/* ==================================================================
+   Typing fields: ONE rule set (founder rule, 21 Dec 2026).
+   Part 1 is the dashboard and editor fields (shared Input, Textarea, Select, LinkPicker).
+   Part 2 is every storefront theme, stall, buyer and chat root. Part 2 is scoped to those
+   roots and uses !important, so it wins inside them; Part 1 keeps the rest of the app.
+   ================================================================== */
+
+/* Part 1: dashboard and editor. Fields never turn blue or yellow when the browser fills them in. */
 input:-webkit-autofill:not([type=checkbox]):not([type=radio]),
 input:-webkit-autofill:not([type=checkbox]):not([type=radio]):hover,
 textarea:-webkit-autofill {
@@ -257,4 +264,100 @@ input:-webkit-autofill:not([type=checkbox]):not([type=radio]):focus,
 textarea:-webkit-autofill:focus {
   -webkit-text-fill-color: hsl(var(--foreground));
   box-shadow: inset 0 0 0 1px hsl(var(--foreground)), 0 0 0 1000px hsl(var(--background)) inset;
+}
+
+/* Part 2: storefront themes. */
+/* ------------------------------------------------------------------
+   Typing fields on every store, stall and website theme (founder rule, 21 Dec 2026).
+   - No outline or floating ring on text fields: the field's own border takes the
+     field text (theme ink) colour, with an inset 1px shadow.
+   - Inputs inside a framed search wrapper stay borderless; the wrapper changes its
+     border on :focus-within.
+   - Browser autofill keeps the field own background and text colour (no blue or yellow fill).
+   - Chrome's clear "x" and search decoration are hidden (the theme has its own close).
+   - Buttons and links keep their keyboard focus ring.
+   Scope: theme roots only, so the dashboard and admin keep their own styles.
+   ------------------------------------------------------------------ */
+[data-pc-theme] { --pc-field-ink: var(--pc-text); }
+.pc-stall-root { --pc-field-ink: var(--stall-ink); }
+.pc-buy { --pc-field-ink: var(--buy-ink); }
+.pc-chat, .pc-chat-sheet, .pc-msg, .pc-desk-wrap { --pc-field-ink: var(--chat-ink, var(--stall-ink, #111)); }
+
+:is([data-pc-theme], .pc-stall-root, .pc-buy, .pc-chat, .pc-chat-sheet, .pc-msg, .pc-desk-wrap)
+  :where(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="file"]):not([type="color"]):not([type="submit"]):not([type="button"]):not([type="image"]),
+    textarea,
+    select
+  ):is(:focus, :focus-visible) {
+  outline: none !important;
+  outline-offset: 0 !important;
+  border-color: currentColor !important;
+  box-shadow: inset 0 0 0 1px currentColor !important;
+}
+
+/* Search inputs and borderless inputs: no ring or shadow of their own. A full-screen search that
+   draws its frame as an underline keeps that border; it only takes the ink colour above. */
+:is([data-pc-theme], .pc-stall-root, .pc-buy, .pc-chat, .pc-chat-sheet, .pc-msg, .pc-desk-wrap)
+  :is(input[type="search"], input.border-0, input.bg-transparent):is(:focus, :focus-visible) {
+  box-shadow: none !important;
+  outline: none !important;
+}
+/* Inputs inside a framed search bar: the bar shows focus, the input stays borderless. */
+:is([data-pc-theme], .pc-stall-root, .pc-buy, .pc-chat, .pc-chat-sheet, .pc-msg, .pc-desk-wrap)
+  :is(.search-bar-inner, .mobile-search, .hd__search, [class*="search-field" i], [class*="search-box" i], .sw-field)
+  :is(input, textarea):is(:focus, :focus-visible) {
+  border: 0 !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+:is([data-pc-theme], .pc-stall-root, .pc-buy)
+  :is(form, div, label, span):has(> :is(input[type="search"], input.border-0, input.bg-transparent)):focus-within {
+  border-color: currentColor !important;
+  outline: none !important;
+}
+
+/* No browser clear "x", magnifier or results decoration inside search fields. */
+:is([data-pc-theme], .pc-stall-root, .pc-buy, .pc-chat, .pc-msg) input[type="search"] {
+  -webkit-appearance: none;
+  appearance: none;
+}
+:is([data-pc-theme], .pc-stall-root, .pc-buy, .pc-chat, .pc-msg) input[type="search"]::-webkit-search-cancel-button,
+:is([data-pc-theme], .pc-stall-root, .pc-buy, .pc-chat, .pc-msg) input[type="search"]::-webkit-search-decoration,
+:is([data-pc-theme], .pc-stall-root, .pc-buy, .pc-chat, .pc-msg) input[type="search"]::-webkit-search-results-button,
+:is([data-pc-theme], .pc-stall-root, .pc-buy, .pc-chat, .pc-msg) input[type="search"]::-webkit-search-results-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
+
+/* Autofill keeps the field own background and text colour, never Chrome blue or yellow.
+   The 9999s transition stops Chrome painting its fill; text uses the theme text colour
+   (or the section text colour on coloured sections), so dark fields stay dark. */
+:is([data-pc-theme], .pc-stall-root, .pc-buy, .pc-chat, .pc-chat-sheet, .pc-msg, .pc-desk-wrap)
+  :is(input, textarea, select):is(:-webkit-autofill, :-webkit-autofill:hover, :-webkit-autofill:focus, :-webkit-autofill:active) {
+  -webkit-text-fill-color: currentColor !important;
+  caret-color: currentColor;
+  -webkit-box-shadow: none !important;
+  box-shadow: none !important;
+  transition: background-color 9999s ease-out 0s, color 9999s ease-out 0s;
+}
+:is([data-pc-theme], .pc-stall-root, .pc-buy, .pc-chat, .pc-chat-sheet, .pc-msg, .pc-desk-wrap)
+  :is(input, textarea, select):is(:-webkit-autofill:focus):not([type="search"]) {
+  -webkit-box-shadow: inset 0 0 0 1px currentColor !important;
+}
+
+/* Windows high contrast: a field still needs a visible focus mark there. */
+@media (forced-colors: active) {
+  :is([data-pc-theme], .pc-stall-root, .pc-buy, .pc-chat, .pc-chat-sheet, .pc-msg, .pc-desk-wrap) :is(input, textarea, select):focus-visible {
+    outline: 2px solid Highlight !important;
+  }
+}
+
+/* Password gate field: same autofill rule as the themes. */
+input[data-gate-field]:-webkit-autofill,
+input[data-gate-field]:-webkit-autofill:hover,
+input[data-gate-field]:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--gate-ink) !important;
+  -webkit-box-shadow: 0 0 0 1000px var(--gate-paper, #fff) inset !important;
+  caret-color: var(--gate-ink);
 }

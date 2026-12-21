@@ -771,7 +771,7 @@
 
 /* ─── Focus Visible ─────────────────────────────────────────────────────────── */
 
-.pc-stall-root[data-stall-theme="velvet-blush"] :is(a, button, input, select):focus-visible {
+.pc-stall-root[data-stall-theme="velvet-blush"] :is(a, button):focus-visible {
   outline: 2px solid var(--vb-wine);
   outline-offset: 2px;
 }

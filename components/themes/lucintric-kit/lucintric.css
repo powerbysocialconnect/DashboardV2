@@ -2295,7 +2295,7 @@
 }
 
 /* Keyboard focus on everything these pages add */
-[data-pc-theme="lucintric"] :is(.lc-shop, .lc-pdp, .lc-cart, .lc-contact, .lc-drawer, .lc-picker) :is(a, button, summary, select, input, textarea):focus-visible {
+[data-pc-theme="lucintric"] :is(.lc-shop, .lc-pdp, .lc-cart, .lc-contact, .lc-drawer, .lc-picker) :is(a, button, summary):focus-visible {
   outline: 2px solid var(--pc-text);
   outline-offset: 2px;
 }

@@ -935,8 +935,7 @@
 }
 
 [data-pc-theme="plumber"] .bp-input:focus {
-  outline: 2px solid var(--bp-ink);
-  outline-offset: 1px;
+  border-color: var(--bp-ink);
 }
 
 [data-pc-theme="plumber"] .bp-quote-error {

@@ -837,7 +837,7 @@
 
 /* ─── Focus Visible ─────────────────────────────────────────────────────────── */
 
-.pc-stall-root[data-stall-theme="sneaker-flare"] :is(a, button, input, select):focus-visible {
+.pc-stall-root[data-stall-theme="sneaker-flare"] :is(a, button):focus-visible {
   outline: 2px solid var(--sf-cobalt);
   outline-offset: 2px;
 }

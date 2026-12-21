@@ -305,7 +305,7 @@
 [data-pc-theme="pegandgable"] .pg-search { position: fixed; right: 0; bottom: 0; left: 0; z-index: 50; overflow-y: auto; overscroll-behavior: contain; background: var(--pc-bg); }
 [data-pc-theme="pegandgable"] .pg-search > .pg-page { min-height: 60%; padding-top: 63px; padding-bottom: 72px; }
 [data-pc-theme="pegandgable"] .pg-search-field { display: flex; align-items: center; gap: 13px; height: 51px; margin-top: 40px; padding-left: 14px; border: 1px solid var(--pg-rule); }
-[data-pc-theme="pegandgable"] .pg-search-field:focus-within { outline: 2px solid var(--pc-accent); }
+[data-pc-theme="pegandgable"] .pg-search-field:focus-within { border-color: var(--pc-text); }
 [data-pc-theme="pegandgable"] .pg-search-field > svg { width: 19px; height: 19px; flex: none; }
 [data-pc-theme="pegandgable"] .pg-search-field input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; color: var(--pc-text); font-size: 18px; }
 [data-pc-theme="pegandgable"] .pg-search-field input::-webkit-search-cancel-button { display: none; }

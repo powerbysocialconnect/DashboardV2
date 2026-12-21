@@ -161,6 +161,26 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
   const [notice, setNotice] = useState<{ place: string; text: string } | null>(null);
   const address = `https://${link}`;
   const navRef = React.useRef<HTMLDivElement | null>(null);
+  const subcatWrapRef = React.useRef<HTMLDivElement | null>(null);
+
+  React.useEffect(() => {
+    if (!expandedMainId) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setExpandedMainId(null);
+    };
+    const onClick = (e: MouseEvent) => {
+      const target = e.target as Node | null;
+      if (target && subcatWrapRef.current && !subcatWrapRef.current.contains(target)) {
+        setExpandedMainId(null);
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onClick);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onClick);
+    };
+  }, [expandedMainId]);
 
   React.useEffect(() => {
     if (!navOpen) return;
@@ -638,7 +658,7 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
         </div>
         {lookbook && str(s.note) ? <p className="pc-stall-catalog-note">{str(s.note)}</p> : null}
         {s.showCategoryTabs !== false && categoryTree.length > 0 ? (
-          <div className="pc-stall-cats-wrap">
+          <div ref={subcatWrapRef} className="pc-stall-cats-wrap">
             <div className="pc-stall-tabs" role="group" aria-label="Item categories">
               <button
                 type="button"

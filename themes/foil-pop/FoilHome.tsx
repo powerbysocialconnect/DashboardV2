@@ -67,6 +67,26 @@ export function FoilHome({ preset, items, sections, sec, pick, header, link, ite
   const [sampleNotice, setSampleNotice] = useState(false);
   const { notice, setNotice, copy, share } = useShareLink();
   const [noticeAt, setNoticeAt] = useState("");
+  const subcatWrapRef = React.useRef<HTMLDivElement | null>(null);
+
+  React.useEffect(() => {
+    if (!expandedMainId) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setExpandedMainId(null);
+    };
+    const onClick = (e: MouseEvent) => {
+      const target = e.target as Node | null;
+      if (target && subcatWrapRef.current && !subcatWrapRef.current.contains(target)) {
+        setExpandedMainId(null);
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onClick);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onClick);
+    };
+  }, [expandedMainId]);
   const address = `https://${link}`;
   const real = Boolean(stall);
 
@@ -354,7 +374,7 @@ export function FoilHome({ preset, items, sections, sec, pick, header, link, ite
         <div className="fp-items-head">
           {itemsHeading ? <h2>{itemsHeading}</h2> : null}
           {catalog.showCategoryTabs !== false && categoryTree.length ? (
-            <div style={{ display: "flex", flexDirection: "column", gap: 8, width: "100%" }}>
+            <div ref={subcatWrapRef} style={{ display: "flex", flexDirection: "column", gap: 8, width: "100%" }}>
               <div className="fp-chips" role="group" aria-label="Categories">
                 <button
                   type="button"

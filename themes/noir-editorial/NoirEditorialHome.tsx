@@ -103,6 +103,26 @@ export function NoirEditorialHome({
   const [reportOpen, setReportOpen] = useState(false);
   const [tickerPaused, setTickerPaused] = useState(false);
   const [notice, setNotice] = useState<{ place: string; text: string } | null>(null);
+  const subcatWrapRef = React.useRef<HTMLDivElement | null>(null);
+
+  React.useEffect(() => {
+    if (!expandedMainId) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setExpandedMainId(null);
+    };
+    const onClick = (e: MouseEvent) => {
+      const target = e.target as Node | null;
+      if (target && subcatWrapRef.current && !subcatWrapRef.current.contains(target)) {
+        setExpandedMainId(null);
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onClick);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onClick);
+    };
+  }, [expandedMainId]);
 
   const address = `https://${link}`;
   const profileSec = sec("profile");
@@ -451,7 +471,7 @@ export function NoirEditorialHome({
         data-editor-section={isPreview ? "catalog" : undefined}
         style={sectionStyle("catalog")}
       >
-        <div className="ne-catalog-head">
+        <div ref={subcatWrapRef} className="ne-catalog-head">
           <div className="ne-rule-title">
             <span className="ne-rule" />
             {catalogHeading ? <h2 className="ne-catalog-title">{catalogHeading}</h2> : null}

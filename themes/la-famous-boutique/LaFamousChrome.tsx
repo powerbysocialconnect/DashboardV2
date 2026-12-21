@@ -22,6 +22,8 @@ export interface LfbHeaderProps {
   announcementOn: boolean;
   announcementText: string;
   announcementLink?: string;
+  announcementBg?: string;
+  announcementTextColor?: string;
   tabLabel: string;
   searchPlaceholder: string;
   categories: StallCategoryNode[];
@@ -49,6 +51,8 @@ export function LaFamousHeader({
   announcementOn,
   announcementText,
   announcementLink,
+  announcementBg,
+  announcementTextColor,
   tabLabel,
   searchPlaceholder,
   categories,
@@ -145,7 +149,11 @@ export function LaFamousHeader({
           <a
             href={announcementLink}
             className="lfb-ann"
-            style={{ display: "block" }}
+            style={{
+              display: "block",
+              ...(announcementBg ? { background: announcementBg } : {}),
+              ...(announcementTextColor ? { color: announcementTextColor } : {}),
+            }}
             data-pc-section="announcement_bar"
             data-editor-section={isPreview ? "announcement_bar" : undefined}
           >
@@ -154,6 +162,14 @@ export function LaFamousHeader({
         ) : (
           <div
             className="lfb-ann"
+            style={
+              announcementBg || announcementTextColor
+                ? {
+                    ...(announcementBg ? { background: announcementBg } : {}),
+                    ...(announcementTextColor ? { color: announcementTextColor } : {}),
+                  }
+                : undefined
+            }
             data-pc-section="announcement_bar"
             data-editor-section={isPreview ? "announcement_bar" : undefined}
           >

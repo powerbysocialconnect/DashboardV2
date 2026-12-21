@@ -1,8 +1,9 @@
 import { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getStorefrontCatalog, getStorefrontRequest, storefrontNoIndex } from "@/lib/storefront/storefrontRequest";
 import { listSaleProducts } from "@/lib/menus/saleCheck";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
+import { isStallStore } from "@/lib/stalls/plans";
 import { ThemeShell } from "@/components/themes/ThemeRenderer";
 import { PageViewSlot } from "@/components/themes/shared/pageViews";
 import { themeDrawsPage } from "@/lib/themes/pageViewThemes";
@@ -46,6 +47,22 @@ export default async function CollectionPage(props: CollectionPageProps) {
   const access = await getStorefrontRequest(params.subdomain);
   if (!access?.client) return null;
   if (isSiteModeStore(access.store)) notFound();
+  if (isStallStore(access.store)) {
+    const slug = params.collection.trim();
+    if (!slug || slug.toLowerCase() === "all" || slug.toLowerCase() === SALE_SLUG) {
+      redirect("/shop");
+    }
+    const { data: rawCat } = await access.client
+      .from("categories")
+      .select("id, active")
+      .eq("store_id", access.store.id)
+      .ilike("slug", slug)
+      .maybeSingle();
+    if (rawCat && rawCat.active !== false && rawCat.id) {
+      redirect(`/shop?cat=${encodeURIComponent(rawCat.id)}`);
+    }
+    redirect("/shop");
+  }
   const storefront = await getStorefrontCatalog(params.subdomain);
   if (!storefront) notFound();
   const supabase = access.client;

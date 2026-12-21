@@ -233,6 +233,71 @@ describe("resolveThemeConfigLinks", () => {
     const starterResolved = await resolveThemeConfigLinks(mockAdmin, "store-1", "Starter", sections);
     assert.equal(starterResolved.tiles.items[4].url, "");
   });
+
+  it("resolves stall category links to /shop?cat= and deleted/inactive targets to /shop while leaving shops on /collections/", async () => {
+    const sections = {
+      announcement_bar: {
+        link: { type: "category", id: "cat-live", url: "/shop?cat=cat-live", label: "Dresses" },
+      },
+      tiles: {
+        items: [
+          { url: { type: "category", id: "cat-hidden", url: "/shop?cat=cat-hidden", label: "Hidden" } },
+          { url: { type: "category", id: "cat-deleted", url: "/shop?cat=cat-deleted", label: "Deleted" } },
+          { url: { type: "product", id: "prod-live", url: "/product/old-handle", label: "Dress" } },
+          { url: { type: "product", id: "prod-deleted", url: "/product/gone", label: "Gone" } },
+        ],
+      },
+    };
+
+    const mockAdmin = {
+      from(table: string) {
+        return {
+          select() {
+            return {
+              eq() {
+                return {
+                  in: async () => {
+                    if (table === "categories") {
+                      return {
+                        data: [
+                          { id: "cat-live", slug: "dresses", active: true },
+                          { id: "cat-hidden", slug: "hidden", active: false },
+                        ],
+                      };
+                    }
+                    if (table === "products") {
+                      return {
+                        data: [
+                          { id: "prod-live", handle: "silk-dress", active: true, status: "active", visibility: "visible" },
+                        ],
+                      };
+                    }
+                    return { data: [] };
+                  },
+                };
+              },
+            };
+          },
+        };
+      },
+    } as never;
+
+    const stallResolved = await resolveThemeConfigLinks(mockAdmin, "store-1", "Stall Basic", sections, {
+      isStall: true,
+    });
+    assert.equal(stallResolved.announcement_bar.link, "/shop?cat=cat-live");
+    assert.deepEqual(
+      stallResolved.tiles.items.map((i) => i.url),
+      ["/shop", "/shop", "/product/silk-dress", "/shop"]
+    );
+
+    const shopResolved = await resolveThemeConfigLinks(mockAdmin, "store-1", "Pro", sections);
+    assert.equal(shopResolved.announcement_bar.link, "/collections/dresses");
+    assert.deepEqual(
+      shopResolved.tiles.items.map((i) => i.url),
+      ["", "", "/product/silk-dress", ""]
+    );
+  });
 });
 
 describe("mergeBuiltInAndCustomPages", () => {

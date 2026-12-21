@@ -63,7 +63,8 @@ export function collectStructuredLinkRefs(root: unknown): CollectedLinkRefs {
 /** Resolves a single StructuredLinkValue against live target maps. Returns "" if target is missing/hidden/unpublished. */
 export function resolveStructuredLinkAgainstLive(
   link: StructuredLinkValue,
-  live: LiveLinkTargets
+  live: LiveLinkTargets,
+  options?: { isStall?: boolean }
 ): string {
   const id = typeof link.id === "string" ? link.id.trim() : "";
 
@@ -76,10 +77,10 @@ export function resolveStructuredLinkAgainstLive(
     return live.pages.get(id) ?? "";
   }
   if (link.type === "category") {
-    return live.categories.get(id) ?? "";
+    return live.categories.get(id) ?? (options?.isStall ? "/shop" : "");
   }
   if (link.type === "product") {
-    return live.products.get(id) ?? "";
+    return live.products.get(id) ?? (options?.isStall ? "/shop" : "");
   }
   if (link.type === "post") {
     return live.posts.get(id) ?? "";
@@ -88,15 +89,19 @@ export function resolveStructuredLinkAgainstLive(
 }
 
 /** Pure recursive replacement of StructuredLinkValue objects using preloaded live target maps. */
-export function applyLiveLinkTargets<T>(root: T, live: LiveLinkTargets): T {
+export function applyLiveLinkTargets<T>(
+  root: T,
+  live: LiveLinkTargets,
+  options?: { isStall?: boolean }
+): T {
   if (isStructuredLinkValue(root)) {
-    const resolved = resolveStructuredLinkAgainstLive(root, live);
+    const resolved = resolveStructuredLinkAgainstLive(root, live, options);
     return (isSafeLinkUrl(resolved) ? resolved : "") as unknown as T;
   }
   if (Array.isArray(root)) {
     let changed = false;
     const next = root.map((item) => {
-      const out = applyLiveLinkTargets(item, live);
+      const out = applyLiveLinkTargets(item, live, options);
       if (out !== item) changed = true;
       return out;
     });
@@ -107,7 +112,7 @@ export function applyLiveLinkTargets<T>(root: T, live: LiveLinkTargets): T {
     let changed = false;
     const out: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(rec)) {
-      const next = applyLiveLinkTargets(v, live);
+      const next = applyLiveLinkTargets(v, live, options);
       if (next !== v) changed = true;
       out[k] = next;
     }
@@ -119,7 +124,7 @@ export function applyLiveLinkTargets<T>(root: T, live: LiveLinkTargets): T {
 /**
  * Resolves all StructuredLinkValue references in a store's theme sections to current
  * live URLs (following renamed slugs/handles) and drops links to deleted, hidden,
- * unpublished, or draft targets (resolving them to "").
+ * unpublished, or draft targets (resolving them to "", or "/shop" for stalls).
  *
  * Fast-paths with zero DB queries when no structured link references are present.
  */
@@ -127,19 +132,25 @@ export async function resolveThemeConfigLinks<T>(
   admin: SupabaseClient,
   storeId: string,
   planName: string | null | undefined,
-  sections: T
+  sections: T,
+  options?: { isStall?: boolean }
 ): Promise<T> {
+  const isStall = Boolean(options?.isStall);
   const refs = collectStructuredLinkRefs(sections);
   const totalRefs = refs.page.size + refs.category.size + refs.product.size + refs.post.size;
 
   // Fast path: still flatten any custom/fixed StructuredLinkValue objects (no DB query needed).
   if (totalRefs === 0) {
-    return applyLiveLinkTargets(sections, {
-      pages: new Map(),
-      categories: new Map(),
-      products: new Map(),
-      posts: new Map(),
-    });
+    return applyLiveLinkTargets(
+      sections,
+      {
+        pages: new Map(),
+        categories: new Map(),
+        products: new Map(),
+        posts: new Map(),
+      },
+      { isStall }
+    );
   }
 
   const hasBlog = planHasBlog(planName);
@@ -201,7 +212,7 @@ export async function resolveThemeConfigLinks<T>(
   }>) {
     const slug = row.slug?.trim();
     if (row.active !== false && slug) {
-      live.categories.set(row.id, `/collections/${slug}`);
+      live.categories.set(row.id, isStall ? `/shop?cat=${encodeURIComponent(row.id)}` : `/collections/${slug}`);
     }
   }
 
@@ -243,5 +254,5 @@ export async function resolveThemeConfigLinks<T>(
     }
   }
 
-  return applyLiveLinkTargets(sections, live);
+  return applyLiveLinkTargets(sections, live, { isStall });
 }

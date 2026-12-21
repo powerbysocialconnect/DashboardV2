@@ -345,14 +345,20 @@ const announcementSec = laFamousTheme.editableSections?.find((s) => s.id === "an
 if (announcementSec) {
   announcementSec.defaultEnabled = true;
   announcementSec.supportsToggle = true;
-  for (const f of announcementSec.fields) {
-    if (f.key === "text") {
-      f.defaultValue = "FREE UK DELIVERY ON ORDERS OVER £75";
-      f.liveValue = "";
-      f.isDemo = true;
-    }
+  announcementSec.fields = announcementSec.fields
+    .filter((f) => f.key !== "linkLabel" && f.key !== "linkUrl" && f.key !== "link")
+    .map((f) =>
+      f.key === "text"
+        ? { ...f, defaultValue: "FREE UK DELIVERY ON ORDERS OVER £75", liveValue: "", isDemo: true }
+        : f
+    );
+  const textIdx = announcementSec.fields.findIndex((f) => f.key === "text");
+  const linkField = { key: "link", label: "Link to", type: "url" as const, defaultValue: "" };
+  if (textIdx >= 0) {
+    announcementSec.fields.splice(textIdx + 1, 0, linkField);
+  } else {
+    announcementSec.fields.push(linkField);
   }
-  announcementSec.fields.push({ key: "link", label: "Announcement link", type: "url", defaultValue: "" });
 }
 
 const headerSec = laFamousTheme.editableSections?.find((s) => s.id === "header");

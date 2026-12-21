@@ -85,7 +85,9 @@ export function LaFamousShopPage({
         logoLight={logoLight}
         announcementOn={annSec.enabled !== false}
         announcementText={str(annSec.text)}
-        announcementLink={str(annSec.link)}
+        announcementLink={str(annSec.link) || str(annSec.linkUrl)}
+        announcementBg={str(annSec.backgroundColor) || undefined}
+        announcementTextColor={str(annSec.textColor) || undefined}
         tabLabel={str(hdrSec.tabLabel) || "WOMEN"}
         searchPlaceholder={str(hdrSec.searchPlaceholder) || "Search dresses, sets and more"}
         categories={categories}

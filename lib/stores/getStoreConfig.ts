@@ -242,13 +242,15 @@ export async function getStoreConfig(
             adminClient,
             store.id,
             adminStoreMeta?.current_plan_name ?? null,
-            resolved.sections as Record<string, Record<string, unknown>>
+            resolved.sections as Record<string, Record<string, unknown>>,
+            { isStall: Boolean(themeDef.stallOnly) }
           ),
           resolveThemeConfigLinks(
             adminClient,
             store.id,
             adminStoreMeta?.current_plan_name ?? null,
-            sanitized.sections as Record<string, Record<string, unknown>>
+            sanitized.sections as Record<string, Record<string, unknown>>,
+            { isStall: Boolean(themeDef.stallOnly) }
           ),
         ]);
 

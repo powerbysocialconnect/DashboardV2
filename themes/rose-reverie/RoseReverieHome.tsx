@@ -5,6 +5,7 @@ import type { StallItemData } from "@/lib/stalls/item";
 import {
   assignSampleSubcategories,
   buildStallThemeCategoryTree,
+  resolveStallEmptyFilter,
   stallItemMatchesCategoryFilter,
 } from "@/lib/stalls/categories";
 import { normalizeStallCurrency } from "@/lib/stalls/currencies";
@@ -557,7 +558,34 @@ export function RoseReverieHome({
           })}
         </div>
         {shownCards.length === 0 ? (
-          <p className="rr-empty">No items match right now.</p>
+          (() => {
+            const empty = resolveStallEmptyFilter(activeCategory, categoryTree);
+            return (
+              <div className="rr-empty" role="status" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
+                <p style={{ margin: 0 }}>
+                  {trimmedQuery ? "No items match right now." : `No items in ${empty.label} yet.`}
+                </p>
+                {activeCategory !== "All" || trimmedQuery ? (
+                  <button
+                    type="button"
+                    className="rr-clear-filter"
+                    onClick={() => {
+                      if (trimmedQuery) {
+                        setSearchQuery("");
+                      } else if (empty.resetValue) {
+                        setActiveCategory(empty.resetValue);
+                      } else {
+                        setActiveCategory("All");
+                        setExpandedMainId(null);
+                      }
+                    }}
+                  >
+                    {trimmedQuery ? "Clear search" : empty.resetLabel}
+                  </button>
+                ) : null}
+              </div>
+            );
+          })()
         ) : null}
       </section>
 

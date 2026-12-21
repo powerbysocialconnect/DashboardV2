@@ -5,6 +5,7 @@ import type { StallItemData } from "@/lib/stalls/item";
 import {
   assignSampleSubcategories,
   buildStallThemeCategoryTree,
+  resolveStallEmptyFilter,
   stallItemMatchesCategoryFilter,
 } from "@/lib/stalls/categories";
 import { DEMO_STALL_NOTE, useStall } from "@/components/themes/stall-kit/StallContext";
@@ -445,7 +446,32 @@ export function FoilHome({ preset, items, sections, sec, pick, header, link, ite
             );
           })}
         </div>
-        {shown.length === 0 ? <p className="fp-empty">No items in this group yet.</p> : null}
+        {shown.length === 0 ? (
+          (() => {
+            const empty = resolveStallEmptyFilter(active, categoryTree);
+            return (
+              <div className="fp-empty" role="status">
+                <p>No items in {empty.label} yet.</p>
+                {active ? (
+                  <button
+                    type="button"
+                    style={{ background: "none", border: 0, padding: "6px 2px", font: "inherit", fontWeight: 600, color: "inherit", textDecoration: "underline", textUnderlineOffset: 3, cursor: "pointer" }}
+                    onClick={() => {
+                      if (empty.resetValue) {
+                        setCategory(empty.resetValue);
+                      } else {
+                        setCategory("");
+                        setExpandedMainId(null);
+                      }
+                    }}
+                  >
+                    {empty.resetLabel}
+                  </button>
+                ) : null}
+              </div>
+            );
+          })()
+        ) : null}
       </section>
     ),
 

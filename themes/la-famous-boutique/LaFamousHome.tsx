@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import type { StallItemData } from "@/lib/stalls/item";
-import { stallItemMatchesCategoryFilter, type StallCategoryNode } from "@/lib/stalls/categories";
+import { resolveStallEmptyFilter, stallItemMatchesCategoryFilter, type StallCategoryNode } from "@/lib/stalls/categories";
 import { normalizeStallCurrency } from "@/lib/stalls/currencies";
 import { formatStallMoney, poundsToPence } from "@/lib/stalls/pricing";
 import { useStall } from "@/components/themes/stall-kit/StallContext";
@@ -295,9 +295,24 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref }: L
               {newArrivals.length > 0 ? (
                 newArrivals.map(renderCard)
               ) : (
-                <p style={{ padding: "12px 0", color: "var(--lfb-muted)" }}>
-                  No items in {activeCategoryLabel || "this category"} yet.
-                </p>
+                (() => {
+                  const empty = resolveStallEmptyFilter(activeCategory, categories);
+                  return (
+                    <div role="status" style={{ padding: "12px 0", color: "var(--lfb-muted)", display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 8 }}>
+                      <p style={{ margin: 0 }}>No items in {empty.label} yet.</p>
+                      {activeCategory ? (
+                        <button
+                          type="button"
+                          className="lfb-lk"
+                          style={{ background: "none", border: 0, cursor: "pointer", padding: 0 }}
+                          onClick={() => setActiveCategory(empty.resetValue)}
+                        >
+                          {empty.resetLabel}
+                        </button>
+                      ) : null}
+                    </div>
+                  );
+                })()
               )}
             </div>
           </section>

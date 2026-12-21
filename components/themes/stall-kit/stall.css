@@ -2446,3 +2446,31 @@
 :is(.pc-stall-root, .fp-root) .pc-stall-discount-form .pc-stall-btn {
   border-radius: min(var(--stall-radius, 8px), 8px) !important;
 }
+
+.pc-stall-empty {
+  padding: 36px 16px;
+  text-align: center;
+  color: var(--stall-mute);
+  font-family: var(--stall-body);
+  font-size: 15px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.pc-stall-empty p {
+  margin: 0;
+}
+
+.pc-stall-empty-reset {
+  background: none;
+  border: 0;
+  padding: 4px 2px;
+  color: var(--stall-ink);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}

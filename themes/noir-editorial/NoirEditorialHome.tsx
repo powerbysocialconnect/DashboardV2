@@ -5,6 +5,7 @@ import type { StallItemData } from "@/lib/stalls/item";
 import {
   assignSampleSubcategories,
   buildStallThemeCategoryTree,
+  resolveStallEmptyFilter,
   stallItemMatchesCategoryFilter,
 } from "@/lib/stalls/categories";
 import { normalizeStallCurrency } from "@/lib/stalls/currencies";
@@ -515,35 +516,63 @@ export function NoirEditorialHome({
           <StallSubcategoryStrip node={expandedNode} activeFilter={activeCategory} onSelect={setActiveCategory} />
         </div>
 
-        <div className="ne-grid">
-          {shownCards.map((c) => {
-            const inner = (
-              <>
-                <div className="ne-card-media">
-                  <StallPhoto src={c.image} alt={c.title} />
-                  {c.badge ? <span className={`ne-badge${c.sold ? " is-sold" : ""}`}>{c.badge}</span> : null}
+        {shownCards.length > 0 ? (
+          <div className="ne-grid">
+            {shownCards.map((c) => {
+              const inner = (
+                <>
+                  <div className="ne-card-media">
+                    <StallPhoto src={c.image} alt={c.title} />
+                    {c.badge ? <span className={`ne-badge${c.sold ? " is-sold" : ""}`}>{c.badge}</span> : null}
+                  </div>
+                  <h3 className="ne-card-title">{c.title}</h3>
+                  {isLiveEmpty ? null : <NoirPriceBlock price={c.price} postage={c.postage} />}
+                  {c.colour ? (
+                    <p className="ne-card-colour">
+                      <span className={`ne-colour-dot${colourDotClass(c.colour)}`} aria-hidden="true" />
+                      <span>{c.colour}</span>
+                    </p>
+                  ) : null}
+                </>
+              );
+              return c.href ? (
+                <a key={c.key} href={c.href} className="ne-card">
+                  {inner}
+                </a>
+              ) : (
+                <div key={c.key} className="ne-card">
+                  {inner}
                 </div>
-                <h3 className="ne-card-title">{c.title}</h3>
-                {isLiveEmpty ? null : <NoirPriceBlock price={c.price} postage={c.postage} />}
-                {c.colour ? (
-                  <p className="ne-card-colour">
-                    <span className={`ne-colour-dot${colourDotClass(c.colour)}`} aria-hidden="true" />
-                    <span>{c.colour}</span>
-                  </p>
+              );
+            })}
+          </div>
+        ) : (
+          (() => {
+            const empty = resolveStallEmptyFilter(activeCategory, categoryTree);
+            return (
+              <div role="status" style={{ padding: "36px 16px", textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: 10 }}>
+                <p className="ne-card-title" style={{ margin: 0, opacity: 0.78 }}>No items in {empty.label} yet.</p>
+                {activeCategory !== "All" ? (
+                  <button
+                    type="button"
+                    className="ne-cat-link"
+                    style={{ textDecoration: "underline", textUnderlineOffset: 3 }}
+                    onClick={() => {
+                      if (empty.resetValue) {
+                        setActiveCategory(empty.resetValue);
+                      } else {
+                        setActiveCategory("All");
+                        setExpandedMainId(null);
+                      }
+                    }}
+                  >
+                    {empty.resetLabel}
+                  </button>
                 ) : null}
-              </>
-            );
-            return c.href ? (
-              <a key={c.key} href={c.href} className="ne-card">
-                {inner}
-              </a>
-            ) : (
-              <div key={c.key} className="ne-card">
-                {inner}
               </div>
             );
-          })}
-        </div>
+          })()
+        )}
       </section>
 
       {/* ─── Second Campaign Banner (1600×520 upload slot) ────────────────── */}

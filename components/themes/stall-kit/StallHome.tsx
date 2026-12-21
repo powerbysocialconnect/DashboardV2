@@ -6,6 +6,7 @@ import type { StallItemData } from "@/lib/stalls/item";
 import {
   assignSampleSubcategories,
   buildStallThemeCategoryTree,
+  resolveStallEmptyFilter,
   stallItemMatchesCategoryFilter,
 } from "@/lib/stalls/categories";
 import { sanitizeHex } from "@/lib/stalls/social";
@@ -738,7 +739,34 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
             ) : null}
           </div>
         ) : null}
-        <div className="pc-stall-grid">{shown.map(card)}</div>
+        {shown.length > 0 ? (
+          <div className="pc-stall-grid">{shown.map(card)}</div>
+        ) : (
+          (() => {
+            const empty = resolveStallEmptyFilter(activeCategory, categoryTree);
+            return (
+              <div className="pc-stall-empty" role="status">
+                <p>No items in {empty.label} yet.</p>
+                {activeCategory !== "All" ? (
+                  <button
+                    type="button"
+                    className="pc-stall-empty-reset"
+                    onClick={() => {
+                      if (empty.resetValue) {
+                        setCategory(empty.resetValue);
+                      } else {
+                        setCategory("All");
+                        setExpandedMainId(null);
+                      }
+                    }}
+                  >
+                    {empty.resetLabel}
+                  </button>
+                ) : null}
+              </div>
+            );
+          })()
+        )}
       </section>
     );
   }

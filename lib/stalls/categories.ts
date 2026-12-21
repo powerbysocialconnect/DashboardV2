@@ -153,20 +153,20 @@ export function stallItemMatchesCategoryFilter(
  */
 export const SAMPLE_SUBCATEGORIES_BY_THEME: Record<string, { main: string; subs: string[] }> = {
   "la-famous-boutique": { main: "Dresses", subs: ["Mini Dresses", "Midi Dresses", "Maxi Dresses", "Occasion Dresses"] },
-  "bubblegum-pop": { main: "Tops", subs: ["Baby Tees", "Cropped Knits", "Graphic Tees"] },
-  "editorial-lookbook": { main: "Outerwear", subs: ["Trench Coats", "Blazers", "Wool Coats"] },
-  "foil-pop": { main: "Bags", subs: ["Mini Bags", "Crossbody", "Totes"] },
-  "half-frame": { main: "Cameras", subs: ["35mm SLRs", "Point & Shoot", "Lenses"] },
-  "kicks-vault": { main: "Trainers", subs: ["Runners", "High-Tops", "Retro"] },
-  "mochi-cat": { main: "Plush", subs: ["Mini Plush", "Keychains", "Cushions"] },
-  "noir-editorial": { main: "Dresses", subs: ["Slip Dresses", "Evening", "Midi"] },
-  "poppy-pink": { main: "Dresses", subs: ["Sundresses", "Party", "Midi"] },
-  "replay-rack": { main: "Jackets", subs: ["Denim", "Leather", "Bombers"] },
-  "rose-reverie": { main: "Dresses", subs: ["Silk Midi", "Wrap", "Occasion"] },
-  "sneaker-flare": { main: "Trainers", subs: ["Court", "Trail", "Basketball"] },
-  "static-fm": { main: "Vinyl", subs: ["Indie", "Electronic", "Classic"] },
-  "still-kiln": { main: "Ceramics", subs: ["Mugs", "Bowls", "Vases"] },
-  "velvet-blush": { main: "Jewellery", subs: ["Necklaces", "Rings", "Earrings"] },
+  "bubblegum-pop": { main: "Jewellery", subs: ["Hoops", "Rings", "Statement Earrings"] },
+  "editorial-lookbook": { main: "Outerwear", subs: ["Field Jackets"] },
+  "foil-pop": { main: "Accessories", subs: ["Sunglasses", "Hair Clips", "Rings"] },
+  "half-frame": { main: "Cameras", subs: ["Compacts", "Point & Shoot"] },
+  "kicks-vault": { main: "Runners", subs: ["Track", "Everyday"] },
+  "mochi-cat": { main: "Charms", subs: ["Charm Sets", "Key Charms"] },
+  "noir-editorial": { main: "Dresses", subs: ["Midi Dresses"] },
+  "poppy-pink": { main: "Dried flowers", subs: ["Stems", "Posies", "Wreaths"] },
+  "replay-rack": { main: "Tops", subs: ["Football shirts", "Tees"] },
+  "rose-reverie": { main: "Accessories", subs: ["Bags", "Shoes", "Jewellery"] },
+  "sneaker-flare": { main: "Running", subs: ["Road", "Trail"] },
+  "static-fm": { main: "Extras", subs: ["Totes", "Caps"] },
+  "still-kiln": { main: "Tableware", subs: ["Mugs", "Bowls", "Plates", "Cups"] },
+  "velvet-blush": { main: "Accessories", subs: ["Bags", "Jewellery", "Scarves"] },
 };
 
 const slugify = (s: string) =>
@@ -291,4 +291,32 @@ export function splitCategorySelection(
     }
   }
   return { mainId: "", subId: "" };
+}
+
+/**
+ * Resolves the label and recovery link for an empty category/subcategory filter state.
+ * When a subcategory is empty, offers "Show all <Parent>" pointing back at its parent.
+ */
+export function resolveStallEmptyFilter(
+  filter: string,
+  tree: readonly StallCategoryNode[]
+): { label: string; resetLabel: string; resetValue: string } {
+  const raw = str(filter);
+  const f = raw.toLowerCase();
+  if (!f || f === "all") {
+    return { label: "this stall", resetLabel: "Show all items", resetValue: "" };
+  }
+  for (const node of tree) {
+    if (node.id.toLowerCase() === f || node.slug.toLowerCase() === f || node.name.toLowerCase() === f) {
+      return { label: node.name, resetLabel: "Show all items", resetValue: "" };
+    }
+    const child = node.children.find(
+      (c) => c.id.toLowerCase() === f || c.slug.toLowerCase() === f || c.name.toLowerCase() === f
+    );
+    if (child) {
+      const parentVal = node.id.startsWith("sample-") || node.id.startsWith("flat-") ? node.name : node.id;
+      return { label: child.name, resetLabel: `Show all ${node.name}`, resetValue: parentVal };
+    }
+  }
+  return { label: raw, resetLabel: "Show all items", resetValue: "" };
 }

@@ -10,6 +10,7 @@ import { StallSheet } from "@/components/stalls/StallSheet";
 import { BuyerIssues } from "@/components/issues/BuyerIssues";
 import { SaveOrderToAccount } from "@/components/stalls/chat/SaveOrderToAccount";
 import { buildTrackingUrl } from "@/lib/commerce/carriers";
+import { clearStallBagOnce, isOrderPaidForBagClear } from "@/lib/stalls/clearBagAfterOrder";
 import { formatStallMoney, type StallCurrency } from "@/lib/stalls/currencies";
 import { BUYER_PROTECTION_LEGAL_NOTE } from "@/lib/stalls/pricing";
 import "@/components/stalls/stall-dashboard.css";
@@ -99,6 +100,7 @@ export default function BuyerStallOrderPage({
   const searchParams = useSearchParams();
   const orderId = params?.orderId || "";
   const token = searchParams.get("token") || "";
+  const paidParam = searchParams.get("paid");
 
   const [data, setData] = useState<BuyerOrderData | null>(null);
   const [fallbackStall, setFallbackStall] = useState<{ name: string; subdomain: string } | null>(null);
@@ -180,8 +182,59 @@ export default function BuyerStallOrderPage({
   // Orders keep the fee they were charged. A stall where Buyer Protection was off charged none, and
   // its order page makes no protection claim.
   const hasBp = (order?.buyerProtectionFeeMinor ?? 0) > 0;
-  const stallHref = stallInfo?.subdomain ? `/store/${stallInfo.subdomain}` : null;
+  const onStoreHost =
+    typeof window !== "undefined" &&
+    !["localhost", "127.0.0.1", "www.pixeocommerce.com", "pixeocommerce.com"].includes(
+      window.location.hostname.toLowerCase()
+    );
+  const stallHref = stallInfo?.subdomain ? (onStoreHost ? "/" : `/store/${stallInfo.subdomain}`) : null;
   const contactHref = messageHref ?? stallHref;
+
+  // Clear this stall's saved bag once per paid order return (never on refresh after starting a new bag).
+  useEffect(() => {
+    if (!order || !stallInfo?.subdomain || paidParam !== "1") return;
+    if (!isOrderPaidForBagClear(order)) return;
+    clearStallBagOnce({
+      storage: typeof window !== "undefined" ? window.localStorage : null,
+      orderId,
+      subdomain: stallInfo.subdomain,
+      paidParam,
+      order,
+    });
+  }, [order, stallInfo?.subdomain, orderId, paidParam]);
+
+  // If the webhook is a few seconds late on a paid=1 return, poll briefly until the order becomes paid.
+  useEffect(() => {
+    if (paidParam !== "1" || !order || isOrderPaidForBagClear(order)) return;
+    if (order.status !== "pending") return;
+    let cancelled = false;
+    let tries = 0;
+    const maxTries = 15;
+    const timer = window.setInterval(async () => {
+      tries += 1;
+      try {
+        const res = await fetch(
+          `/api/stalls/orders/${encodeURIComponent(orderId)}?token=${encodeURIComponent(token)}`
+        );
+        if (!res.ok) return;
+        const json = (await res.json()) as BuyerOrderData;
+        if (cancelled) return;
+        if (json?.order) {
+          setData(json);
+          if (isOrderPaidForBagClear(json.order) || json.order.status !== "pending" || tries >= maxTries) {
+            window.clearInterval(timer);
+          }
+        }
+      } catch {
+        // Retry on next tick up to maxTries.
+      }
+      if (tries >= maxTries) window.clearInterval(timer);
+    }, 2000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [paidParam, order, orderId, token]);
 
   // "Confirm it arrived" in the orders list lands on that question, which only shows once the order loads.
   const loaded = Boolean(order);

@@ -113,7 +113,9 @@ export function shouldBypassCanonicalRedirect(pathname: string): boolean {
     pathname.startsWith("/api/") ||
     pathname.startsWith("/auth/") ||
     pathname.startsWith("/_next/") ||
-    pathname.startsWith("/favicon")
+    pathname.startsWith("/favicon") ||
+    pathname === "/stall-order" ||
+    pathname.startsWith("/stall-order/")
   );
 }
 

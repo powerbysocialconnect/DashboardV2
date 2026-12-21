@@ -568,7 +568,26 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
     }
   }
 
-  const origin = req.nextUrl.origin || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3017";
+  const rawForwardedHost = req.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
+  const rawHost = req.headers.get("host")?.trim();
+  const visitorHost = rawForwardedHost || rawHost || "";
+  const visitorCleanHost = visitorHost.split(":")[0].toLowerCase();
+  const rootDomain = (process.env.NEXT_PUBLIC_ROOT_DOMAIN || "pixeocommerce.com").toLowerCase();
+  const forwardedProto = req.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
+  const proto = forwardedProto || req.nextUrl.protocol.replace(/:$/, "") || "https";
+  const origin = visitorHost
+    ? `${proto}://${visitorHost}`
+    : req.nextUrl.origin || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3017";
+  const isControlPlaneHost =
+    !visitorCleanHost ||
+    visitorCleanHost === "localhost" ||
+    visitorCleanHost === "127.0.0.1" ||
+    visitorCleanHost === rootDomain ||
+    visitorCleanHost === `www.${rootDomain}` ||
+    (visitorCleanHost.endsWith(".vercel.app") && visitorCleanHost.split(".").length <= 3);
+  const cancelUrl = isControlPlaneHost
+    ? `${origin}/store/${store.subdomain}?checkout=cancelled`
+    : `${origin}/?checkout=cancelled`;
   const discountedLines = allocateDiscountToStripeLines(resolvedLines, totals.discountPence);
   const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [
     ...discountedLines.map((l) => {
@@ -661,7 +680,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
         : {}),
     },
     success_url: `${origin}/stall-order/${order.id}?token=${buyerAccessToken}&paid=1`,
-    cancel_url: `${origin}/store/${store.subdomain}?checkout=cancelled`,
+    cancel_url: cancelUrl,
   };
 
   let session: Stripe.Checkout.Session;

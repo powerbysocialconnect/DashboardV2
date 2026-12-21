@@ -102,3 +102,9 @@ test("stripe webhook route reads STRIPE_PLATFORM_WEBHOOK_SECRET and namespaces d
   assert.doesNotMatch(src, /\bevent_id:\s*event\.id\b/);
   assert.doesNotMatch(src, /\.eq\("event_id",\s*event\.id\)/);
 });
+
+test("handleStallCheckoutCompleted does not use .or() with nested and() on order claim update", () => {
+  const webhooksPath = path.join(process.cwd(), "lib/stalls/webhooks.ts");
+  const src = fs.readFileSync(webhooksPath, "utf8");
+  assert.doesNotMatch(src, /\.or\("payment_status\.eq\.pending,and\(/);
+});

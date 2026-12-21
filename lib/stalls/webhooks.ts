@@ -266,47 +266,68 @@ export async function handleStallCheckoutCompleted(
   const totalMajor =
     typeof session.amount_total === "number" ? session.amount_total / 100 : undefined;
 
-  // Must-Fix 6: Atomic conditional claim (.eq('payment_status', 'pending')) — continue only if a row comes back.
-  const { data: claimed, error: claimError } = await supabase
+  // Must-Fix 6: Atomic conditional claim — use plain .eq() filters instead of
+  // .or("...,and(...)") because PostgREST generates an invalid `orders.payment_status`
+  // reference on UPDATE when .or() contains a nested and().
+  const paidUpdate = {
+    status: "paid",
+    payment_status: "paid",
+    payout_status: "held",
+    stripe_payment_intent_id: paymentIntentId,
+    tax_minor: taxMinor,
+    tax: taxMinor / 100,
+    ...(totalMajor !== undefined ? { total: totalMajor } : {}),
+    buyer_country: buyerCountry,
+    buyer_state: buyerState,
+    address: shippingAddr
+      ? {
+          name:
+            session.collected_information?.shipping_details?.name ||
+            session.customer_details?.name ||
+            null,
+          email: session.customer_details?.email || null,
+          ...shippingAddr,
+        }
+      : session.customer_details
+      ? {
+          name: session.customer_details.name || null,
+          email: session.customer_details.email || null,
+        }
+      : null,
+    fulfillment_status: isDigitalOnly ? "delivered" : "unfulfilled",
+    ...(isDigitalOnly ? { delivered_at: now.toISOString() } : {}),
+    ...(releaseAt ? { release_at: releaseAt.toISOString() } : {}),
+    updated_at: now.toISOString(),
+  };
+
+  let { data: claimed, error: claimError } = await supabase
     .from("orders")
-    .update({
-      status: "paid",
-      payment_status: "paid",
-      payout_status: "held",
-      stripe_payment_intent_id: paymentIntentId,
-      tax_minor: taxMinor,
-      tax: taxMinor / 100,
-      ...(totalMajor !== undefined ? { total: totalMajor } : {}),
-      buyer_country: buyerCountry,
-      buyer_state: buyerState,
-      address: shippingAddr
-        ? {
-            name:
-              session.collected_information?.shipping_details?.name ||
-              session.customer_details?.name ||
-              null,
-            email: session.customer_details?.email || null,
-            ...shippingAddr,
-          }
-        : session.customer_details
-        ? {
-            name: session.customer_details.name || null,
-            email: session.customer_details.email || null,
-          }
-        : null,
-      fulfillment_status: isDigitalOnly ? "delivered" : "unfulfilled",
-      ...(isDigitalOnly ? { delivered_at: now.toISOString() } : {}),
-      ...(releaseAt ? { release_at: releaseAt.toISOString() } : {}),
-      updated_at: now.toISOString(),
-    })
+    .update(paidUpdate)
     .eq("id", orderId)
-    .or("payment_status.eq.pending,and(payment_status.eq.paid,payout_status.eq.pending)")
+    .eq("payment_status", "pending")
     .select("id")
     .maybeSingle();
 
   if (claimError) {
     console.error(`[stall-webhook] Failed to claim order ${orderId} as paid:`, claimError.message);
     throw new Error(`Failed to claim stall order ${orderId} as paid: ${claimError.message}`);
+  }
+
+  if (!claimed) {
+    const retryClaim = await supabase
+      .from("orders")
+      .update(paidUpdate)
+      .eq("id", orderId)
+      .eq("payment_status", "paid")
+      .eq("payout_status", "pending")
+      .select("id")
+      .maybeSingle();
+
+    if (retryClaim.error) {
+      console.error(`[stall-webhook] Failed to claim order ${orderId} as paid:`, retryClaim.error.message);
+      throw new Error(`Failed to claim stall order ${orderId} as paid: ${retryClaim.error.message}`);
+    }
+    claimed = retryClaim.data;
   }
 
   const offerId = session.metadata?.offer_id || (order.offer_id as string | null) || null;

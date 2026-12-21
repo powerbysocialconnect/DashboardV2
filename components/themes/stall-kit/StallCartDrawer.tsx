@@ -14,6 +14,7 @@ import { DEMO_STALL_NOTE, useStall } from "./StallContext";
 import { LookbookCartBody } from "./StallLookbook";
 import { StallIcon } from "./StallIcons";
 import { StallPhoto } from "./StallParts";
+import { buildStallCheckoutBody } from "./discountMode";
 import { StallDiscountBox, useStallDiscount, useStallDiscountMode } from "./StallDiscount";
 
 export interface StallCartItem {
@@ -159,17 +160,15 @@ function OpenCartDrawer() {
       const res = await fetch(`/api/stalls/${encodeURIComponent(stall.subdomain)}/checkout`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          items: items.map((it) => ({
-            productId: it.id.split("|")[0],
-            quantity: it.quantity,
-            offerToken: it.offerToken,
-          })),
-          shippingServiceId: selectedService?.id,
-          buyerCountry: stall.countryCode,
-          digitalWaiverAccepted: hasDigital ? digitalWaiver : false,
-          ...(discount.applied ? { discountCode: discount.applied.code } : {}),
-        }),
+        body: JSON.stringify(
+          buildStallCheckoutBody({
+            items,
+            shippingServiceId: selectedService?.id,
+            buyerCountry: stall.countryCode,
+            digitalWaiverAccepted: hasDigital ? digitalWaiver : false,
+            discountCode: discount.applied?.code,
+          })
+        ),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Could not start checkout.");

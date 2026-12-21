@@ -13,6 +13,7 @@ import { computeCartPostageMinor } from "@/lib/stalls/shipping";
 import { DEMO_STALL_NOTE, useStall } from "@/components/themes/stall-kit/StallContext";
 import { StallPhoto } from "@/components/themes/stall-kit/StallParts";
 import { StallDiscountBox, useStallDiscount, useStallDiscountMode } from "@/components/themes/stall-kit/StallDiscount";
+import { buildStallCheckoutBody } from "@/components/themes/stall-kit/discountMode";
 import { FoilPostage } from "./FoilItemPage";
 import { FoilAvatar, FoilIcon } from "./FoilParts";
 
@@ -118,13 +119,15 @@ function OpenCart({ text }: { text: FoilCartText }) {
       const res = await fetch(`/api/stalls/${encodeURIComponent(stall.subdomain)}/checkout`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          items: items.map((i) => ({ productId: i.id.split("|")[0], quantity: i.quantity, offerToken: i.offerToken })),
-          shippingServiceId: service?.id,
-          buyerCountry: stall.countryCode,
-          digitalWaiverAccepted: hasDigital ? waiver : false,
-          ...(discount.applied ? { discountCode: discount.applied.code } : {}),
-        }),
+        body: JSON.stringify(
+          buildStallCheckoutBody({
+            items,
+            shippingServiceId: service?.id,
+            buyerCountry: stall.countryCode,
+            digitalWaiverAccepted: hasDigital ? waiver : false,
+            discountCode: discount.applied?.code,
+          })
+        ),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Could not start checkout.");

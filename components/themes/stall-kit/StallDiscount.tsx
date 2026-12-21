@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type StallCurrency } from "@/lib/stalls/currencies";
 import { formatStallMoney } from "@/lib/stalls/pricing";
 import { useStall } from "./StallContext";
+import { discountBoxMode } from "./discountMode";
 
 export interface DiscountCartItem {
   id: string;
@@ -19,17 +20,10 @@ export interface AppliedDiscount {
 /** Shown in the editor preview, samples and demos, where no code is ever checked. */
 export const CODE_PREVIEW_NOTE = "Discount codes work on the live stall. Nothing is applied here.";
 
-/**
- * Where the code box shows, and whether it talks to the server.
- * `show`: live Pro stalls, the editor preview of a Pro stall, and demo or sample carts.
- * `live`: only a real Pro stall outside any preview. Everywhere else the box is a placeholder.
- */
+/** Where the code box shows, and whether it talks to the server (see discountMode.ts). */
 export function useStallDiscountMode() {
   const { stall, isPreview, isSample, isDemo } = useStall();
-  const proStall = Boolean(stall?.discountCodes);
-  const live = proStall && !isPreview && !isSample && !isDemo;
-  const show = isDemo || live || (stall ? proStall : isSample || isPreview);
-  return { show, live };
+  return discountBoxMode({ stall, isPreview, isSample, isDemo });
 }
 
 const OFFER_MESSAGE = "This code can't be used with an accepted offer";

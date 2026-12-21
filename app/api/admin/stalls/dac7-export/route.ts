@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { domainErrorResponse, requireAdminUser } from "@/lib/domains/auth";
+import { dac7SellerClassification, sellerKindLabel } from "@/lib/stalls/sellerKind";
 
 const DAC7_SALES_THRESHOLD = 30;
 const DAC7_EUR_THRESHOLD = 2000;
@@ -51,7 +52,7 @@ export async function GET(request: NextRequest) {
 
     const { data: stalls, error: stallsErr } = await admin
       .from("stores")
-      .select("id, name, subdomain, owner_id, seller_type, business_contact")
+      .select("id, name, subdomain, owner_id, seller_type, trader_kind, business_contact")
       .eq("lane", "stall");
 
     if (stallsErr) {
@@ -64,6 +65,7 @@ export async function GET(request: NextRequest) {
       subdomain: string | null;
       owner_id: string;
       seller_type: string | null;
+      trader_kind: string | null;
       business_contact: unknown;
     };
     type Dac7ProfileRow = { id: string; email: string | null; full_name: string | null };
@@ -164,6 +166,9 @@ export async function GET(request: NextRequest) {
       stall_name: string;
       subdomain: string;
       seller_type: string;
+      trader_kind: string;
+      seller_kind_label: string;
+      dac7_classification: string;
       seller_name: string;
       seller_email: string;
       country: string;
@@ -207,6 +212,9 @@ export async function GET(request: NextRequest) {
           stall_name: s.name ?? "",
           subdomain: s.subdomain ?? "",
           seller_type: s.seller_type ?? "private",
+          trader_kind: s.trader_kind ?? "",
+          seller_kind_label: sellerKindLabel(s.seller_type, s.trader_kind),
+          dac7_classification: dac7SellerClassification(s.seller_type, s.trader_kind),
           seller_name: String(biz.businessName || owner?.full_name || ""),
           seller_email: String(biz.email || owner?.email || ""),
           country: String(biz.country || "GB"),
@@ -235,6 +243,9 @@ export async function GET(request: NextRequest) {
       "stall_name",
       "subdomain",
       "seller_type",
+      "trader_kind",
+      "seller_kind_label",
+      "dac7_classification",
       "seller_name",
       "seller_email",
       "country",

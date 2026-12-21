@@ -26,7 +26,7 @@ export async function GET(request: NextRequest) {
         admin
           .from("stores")
           .select(
-            "id, name, subdomain, owner_id, seller_type, current_plan_name, plan_source, gifted_until, gifted_by, gift_note, unlimited_items, unlimited_items_by, unlimited_items_at, buyer_protection_enabled, buyer_protection_by, buyer_protection_at, stall_open, stall_paused, stall_closed_reason, stall_closed_at, payouts_frozen, auto_flagged, auto_flag_reason, auto_flagged_at, created_at"
+            "id, name, subdomain, owner_id, seller_type, trader_kind, current_plan_name, plan_source, gifted_until, gifted_by, gift_note, unlimited_items, unlimited_items_by, unlimited_items_at, buyer_protection_enabled, buyer_protection_by, buyer_protection_at, stall_open, stall_paused, stall_closed_reason, stall_closed_at, payouts_frozen, auto_flagged, auto_flag_reason, auto_flagged_at, created_at"
           )
           .eq("lane", "stall")
           .order("created_at", { ascending: false })
@@ -56,6 +56,7 @@ export async function GET(request: NextRequest) {
       subdomain: string | null;
       owner_id: string;
       seller_type: string | null;
+      trader_kind: string | null;
       current_plan_name: string | null;
       plan_source: string | null;
       gifted_until: string | null;

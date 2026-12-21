@@ -580,18 +580,41 @@ export async function handleStallConnectAccountUpdated(
 
   const { data: store } = await supabase
     .from("stores")
-    .select("id")
+    .select("id, seller_type, trader_kind, trader_verified_at, trader_business_name, trader_business_address, business_contact")
     .eq("stripe_account_id", account.id)
     .maybeSingle();
 
   if (!store) return false;
 
+  const chargesEnabled = Boolean(account.charges_enabled);
+  const payoutsEnabled = Boolean(account.payouts_enabled);
+  const detailsSubmitted = Boolean(account.details_submitted);
+  const ready = chargesEnabled && payoutsEnabled;
+  const biz = (store.business_contact && typeof store.business_contact === "object"
+    ? store.business_contact
+    : {}) as Record<string, unknown>;
+
+  const autoVerifyIndividual =
+    ready && store.seller_type === "trader" && store.trader_kind === "individual" && !store.trader_verified_at;
+
   await supabase
     .from("stores")
     .update({
-      stripe_charges_enabled: Boolean(account.charges_enabled),
-      stripe_payouts_enabled: Boolean(account.payouts_enabled),
-      stripe_details_submitted: Boolean(account.details_submitted),
+      stripe_charges_enabled: chargesEnabled,
+      stripe_payouts_enabled: payoutsEnabled,
+      stripe_details_submitted: detailsSubmitted,
+      stripe_connected: ready,
+      ...(autoVerifyIndividual
+        ? {
+            trader_verified_at: new Date().toISOString(),
+            ...(!store.trader_business_name && typeof biz.businessName === "string" && biz.businessName.trim()
+              ? { trader_business_name: biz.businessName.trim() }
+              : {}),
+            ...(!store.trader_business_address && typeof biz.address === "string" && biz.address.trim()
+              ? { trader_business_address: biz.address.trim() }
+              : {}),
+          }
+        : {}),
       updated_at: new Date().toISOString(),
     })
     .eq("id", store.id);

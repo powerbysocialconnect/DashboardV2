@@ -3,6 +3,7 @@ import { assertStoreOwnerOrAdmin } from "@/lib/themes/themeEditorAccess";
 import { getStallPlanLimits, isStallStore } from "@/lib/stalls/plans";
 import { validateStallSlug } from "@/lib/stalls/slug";
 import { parseBusinessContact } from "@/lib/stalls/businessContact";
+import { parseSellerPair } from "@/lib/stalls/sellerKind";
 import { COUNTRY_LOCKED_MESSAGE, countryChangeChangesCurrency, stallHasOrders } from "@/lib/stalls/countryLock";
 import { parseStallCountry } from "@/lib/stalls/places/countries";
 import { currencyForCountry } from "@/lib/stalls/currencies";
@@ -31,7 +32,7 @@ export async function GET(
     access.admin
       .from("stores")
       .select(
-        "id, name, subdomain, lane, current_plan_name, seller_type, business_contact, stall_open, stall_location, stall_bio, stall_social_config, logo_url, branding, country"
+        "id, name, subdomain, lane, current_plan_name, seller_type, trader_kind, business_contact, stall_open, stall_location, stall_bio, stall_social_config, logo_url, branding, country"
       )
       .eq("id", storeId)
       .single(),
@@ -78,7 +79,7 @@ export async function PATCH(
   const body = await request.json().catch(() => ({}));
   const { data: current } = await access.admin
     .from("stores")
-    .select("id, owner_id, lane, branding, current_plan_name, subdomain, seller_type, business_contact, stall_shipping_config, country")
+    .select("id, owner_id, lane, branding, current_plan_name, subdomain, seller_type, trader_kind, business_contact, stall_shipping_config, country")
     .eq("id", storeId)
     .single();
 
@@ -93,10 +94,12 @@ export async function PATCH(
       typeof body.subdomain === "string" && body.subdomain.trim() !== current.subdomain;
     const changingSellerType =
       body.seller_type !== undefined && body.seller_type !== current.seller_type;
+    const changingTraderKind =
+      body.trader_kind !== undefined && body.trader_kind !== current.trader_kind;
     const changingBusinessContact =
       body.business_contact !== undefined &&
       JSON.stringify(body.business_contact ?? null) !== JSON.stringify(current.business_contact ?? null);
-    if (changingSubdomain || changingSellerType || changingBusinessContact) {
+    if (changingSubdomain || changingSellerType || changingTraderKind || changingBusinessContact) {
       return NextResponse.json(
         { error: "Only the stall owner can change the stall link or trader legal details." },
         { status: 403 }
@@ -158,12 +161,24 @@ export async function PATCH(
   if (typeof body.stall_bio === "string") {
     patch.stall_bio = body.stall_bio.trim().slice(0, 400) || null;
   }
-  if (!isNonOwner && (body.seller_type === "private" || body.seller_type === "trader")) {
-    patch.seller_type = body.seller_type;
-    if (body.seller_type === "private") {
+  if (!isNonOwner && (body.seller_type !== undefined || body.trader_kind !== undefined)) {
+    const nextSellerType = body.seller_type !== undefined ? body.seller_type : current.seller_type;
+    const nextTraderKind =
+      nextSellerType === "private"
+        ? body.trader_kind === undefined
+          ? null
+          : body.trader_kind
+        : body.trader_kind !== undefined
+          ? body.trader_kind
+          : current.trader_kind;
+    const pair = parseSellerPair(nextSellerType, nextTraderKind);
+    if (!pair.ok) return NextResponse.json({ error: pair.error }, { status: 400 });
+    patch.seller_type = pair.seller_type;
+    patch.trader_kind = pair.trader_kind;
+    if (pair.seller_type === "private") {
       patch.business_contact = null;
     } else {
-      const contact = parseBusinessContact(body.business_contact);
+      const contact = parseBusinessContact(body.business_contact, pair.trader_kind);
       if (!contact.ok) return NextResponse.json({ error: contact.error }, { status: 400 });
       patch.business_contact = contact.contact;
     }
@@ -253,7 +268,7 @@ export async function PATCH(
     .update(patch)
     .eq("id", storeId)
     .select(
-      "id, name, subdomain, lane, current_plan_name, seller_type, business_contact, stall_open, stall_location, stall_bio, stall_social_config, country"
+      "id, name, subdomain, lane, current_plan_name, seller_type, trader_kind, business_contact, stall_open, stall_location, stall_bio, stall_social_config, country"
     )
     .single();
 

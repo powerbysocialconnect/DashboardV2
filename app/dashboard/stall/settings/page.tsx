@@ -11,8 +11,9 @@ import { parseKnownCountry, parseStallCountry } from "@/lib/stalls/places/countr
 import {
   EMPTY_BUSINESS_CONTACT,
   StallSellerTypeFields,
-  type StallSellerType,
+  type StallSellerChoice,
 } from "@/components/stalls/StallSellerTypeFields";
+import { choiceToSellerPair, sellerPairToChoice } from "@/lib/stalls/sellerKind";
 import { useActiveStall, useStallData, type ActiveStall } from "@/components/stalls/useActiveStall";
 import { ReturnDaysSetting } from "@/components/issues/ReturnDaysSetting";
 import { StallConfirm } from "@/components/stalls/StallSheet";
@@ -28,6 +29,7 @@ type StoreSettings = {
   country: string | null;
   stall_bio: string | null;
   seller_type: string | null;
+  trader_kind?: string | null;
   business_contact: Partial<StallBusinessContact> | null;
 };
 
@@ -40,7 +42,7 @@ function SettingsForm({ stall, saved, countryLocked }: { stall: ActiveStall; sav
     country: parseKnownCountry(saved.country) ?? "",
     location: saved.stall_location ?? "",
     bio: saved.stall_bio ?? "",
-    sellerType: (saved.seller_type === "trader" ? "trader" : "private") as StallSellerType,
+    sellerChoice: sellerPairToChoice(saved.seller_type, saved.trader_kind) as StallSellerChoice | null,
     contact: { ...EMPTY_BUSINESS_CONTACT, ...saved.business_contact } as StallBusinessContact,
   });
   const { value: form, update: set } = draft;
@@ -66,12 +68,16 @@ function SettingsForm({ stall, saved, countryLocked }: { stall: ActiveStall; sav
           ...(!countryLocked && parseStallCountry(form.country) ? { country: form.country } : {}),
           stall_location: form.location,
           stall_bio: form.bio,
-          ...(stall.coOwner
+          ...(stall.coOwner || !form.sellerChoice
             ? {}
-            : {
-                seller_type: form.sellerType,
-                business_contact: form.sellerType === "trader" ? form.contact : null,
-              }),
+            : (() => {
+                const pair = choiceToSellerPair(form.sellerChoice);
+                return {
+                  seller_type: pair.seller_type,
+                  trader_kind: pair.trader_kind,
+                  business_contact: pair.seller_type === "trader" ? form.contact : null,
+                };
+              })()),
         }),
       });
       const json = await res.json().catch(() => ({}));
@@ -152,9 +158,9 @@ function SettingsForm({ stall, saved, countryLocked }: { stall: ActiveStall; sav
       <div className="pc-sd-column">
         {stall.coOwner ? null : (
           <StallSellerTypeFields
-            sellerType={form.sellerType}
+            sellerChoice={form.sellerChoice}
             contact={form.contact}
-            onSellerType={(sellerType) => set({ sellerType })}
+            onSellerChoice={(sellerChoice) => set({ sellerChoice })}
             onContact={(contact) => set({ contact })}
           />
         )}

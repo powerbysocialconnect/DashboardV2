@@ -1,65 +1,81 @@
 "use client";
 
 import type { StallBusinessContact } from "@/lib/stalls/businessContact";
+import type { StallSellerChoice, StallSellerType, StallTraderKind } from "@/lib/stalls/sellerKind";
 
-export type StallSellerType = "private" | "trader";
+export type { StallSellerChoice, StallSellerType, StallTraderKind };
 
 export const EMPTY_BUSINESS_CONTACT: StallBusinessContact = { businessName: "", email: "", phone: "", address: "" };
 
-const FIELDS: Array<{
+const SELLER_OPTIONS: ReadonlyArray<readonly [Exclude<StallSellerChoice, "company">, string, string]> = [
+  ["private", "Clearing out my own stuff", "Not a business, selling second-hand or spare items"],
+  ["individual", "Sole trader / Side hustle", "Selling as yourself to make a profit"],
+];
+
+const INDIVIDUAL_FIELDS: Array<{
   key: keyof StallBusinessContact;
   label: string;
   type: string;
   required: boolean;
   autoComplete: string;
 }> = [
-  { key: "businessName", label: "Business name", type: "text", required: true, autoComplete: "organization" },
-  { key: "email", label: "Business email", type: "email", required: true, autoComplete: "email" },
-  { key: "phone", label: "Business phone (optional)", type: "tel", required: false, autoComplete: "tel" },
+  { key: "businessName", label: "Your name or trading name", type: "text", required: true, autoComplete: "name" },
+  { key: "email", label: "Email", type: "email", required: true, autoComplete: "email" },
+  { key: "phone", label: "Phone (optional)", type: "tel", required: false, autoComplete: "tel" },
 ];
 
-/** Private or Business seller, with the contact details the law asks business sellers to show. */
+/**
+ * Two plain choices for stalls: personal clear-out vs sole trader / side hustle.
+ * Registered companies belong on a full PixeoCommerce website or store, not a quick-selling stall.
+ */
 export function StallSellerTypeFields({
-  sellerType,
+  sellerChoice,
   contact,
-  onSellerType,
+  onSellerChoice,
   onContact,
 }: {
-  sellerType: StallSellerType;
+  sellerChoice: StallSellerChoice | null;
   contact: StallBusinessContact;
-  onSellerType: (type: StallSellerType) => void;
+  onSellerChoice: (choice: StallSellerChoice) => void;
   onContact: (contact: StallBusinessContact) => void;
 }) {
+  const showContact = sellerChoice === "individual" || sellerChoice === "company" || sellerChoice === null;
+
   return (
     <section className="pc-sd-card">
       <h2>Who is selling?</h2>
       <p className="pc-sd-hint">
-        Business sellers must show a &ldquo;Business seller&rdquo; badge and contact details on their stall.
+        Sole traders must show contact details on their stall. Verification happens automatically when you connect
+        Stripe.
       </p>
-      <div className="pc-sd-group" role="radiogroup" aria-label="Seller type">
-        {(
-          [
-            ["private", "Private seller", "Selling your own things"],
-            ["trader", "Business seller", "Buying or making things to sell"],
-          ] as const
-        ).map(([value, label, help]) => (
-          <label key={value} className={`pc-sd-option${sellerType === value ? " is-selected" : ""}`}>
+      <div className="pc-sd-group" role="radiogroup" aria-label="Who is selling?">
+        {SELLER_OPTIONS.map(([value, label, help]) => (
+          <label key={value} className={`pc-sd-option${sellerChoice === value ? " is-selected" : ""}`}>
             <span>
               {label}
               <small>{help}</small>
             </span>
             <input
               type="radio"
-              name="stall-seller-type"
-              checked={sellerType === value}
-              onChange={() => onSellerType(value)}
+              name="stall-seller-choice"
+              checked={sellerChoice === value}
+              onChange={() => onSellerChoice(value)}
             />
           </label>
         ))}
       </div>
-      {sellerType === "trader" ? (
+      <p className="pc-sd-hint">
+        Running a registered company? Use a full PixeoCommerce website or store instead — stalls are built for quick
+        selling.
+      </p>
+      {sellerChoice === null ? (
+        <p className="pc-sd-hint" role="alert">
+          Pick one of the options above before saving seller changes.
+        </p>
+      ) : null}
+      {showContact ? (
         <div className="pc-sd-group">
-          {FIELDS.map((field) => (
+          {INDIVIDUAL_FIELDS.map((field) => (
             <label key={field.key} className="pc-sd-field">
               <span>{field.label}</span>
               <input
@@ -72,7 +88,7 @@ export function StallSellerTypeFields({
             </label>
           ))}
           <label className="pc-sd-field">
-            <span>Business address</span>
+            <span>Address</span>
             <textarea
               required
               autoComplete="street-address"
@@ -80,7 +96,7 @@ export function StallSellerTypeFields({
               onChange={(e) => onContact({ ...contact, address: e.target.value })}
             />
           </label>
-          <p className="pc-sd-hint">Buyers see these details on your stall.</p>
+          <p className="pc-sd-hint">Buyers see these details on your stall. No company number is required.</p>
         </div>
       ) : null}
     </section>

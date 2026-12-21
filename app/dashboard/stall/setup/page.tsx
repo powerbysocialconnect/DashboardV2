@@ -11,8 +11,9 @@ import { StallPlaceField } from "@/components/stalls/StallPlaceField";
 import {
   EMPTY_BUSINESS_CONTACT,
   StallSellerTypeFields,
-  type StallSellerType,
+  type StallSellerChoice,
 } from "@/components/stalls/StallSellerTypeFields";
+import { choiceToSellerPair } from "@/lib/stalls/sellerKind";
 import { useDraft } from "@/components/stalls/useDraft";
 import { switchActiveSite } from "@/lib/dashboard/activeStore";
 import { parseStallPlanParam, STALL_PLAN_LIMITS } from "@/lib/stalls/plans";
@@ -26,7 +27,7 @@ const EMPTY_FORM = {
   slug: "",
   slugTouched: false,
   themeCode: "replay-rack",
-  sellerType: "private" as StallSellerType,
+  sellerChoice: "private" as StallSellerChoice | null,
   contact: EMPTY_BUSINESS_CONTACT,
   /** Empty until the seller picks one; the browser's region is used until then. */
   country: "",
@@ -44,7 +45,14 @@ function StallSetup() {
   const wanted = parseStallPlanParam(useSearchParams()?.get("plan"));
   const themeParam = parseStallThemeParam(useSearchParams()?.get("theme") ?? null);
   const { value: form, update, markSaved } = useDraft("setup", EMPTY_FORM);
-  const { name, slug, themeCode, sellerType, contact, location } = form;
+  const { name, slug, themeCode, contact, location } = form;
+  // Backward compat for any older saved draft that only had `sellerType` (no silent default for "trader").
+  const sellerChoice: StallSellerChoice | null =
+    form.sellerChoice !== undefined
+      ? form.sellerChoice
+      : (form as { sellerType?: string }).sellerType === "trader"
+        ? null
+        : "private";
   const browserCountry = useBrowserCountry();
   const country = form.country || browserCountry;
   const [slugFree, setSlugFree] = useState(false);
@@ -89,9 +97,14 @@ function StallSetup() {
   async function create(event: React.FormEvent) {
     event.preventDefault();
     if (atStallLimit) return;
+    if (!sellerChoice) {
+      setError("Choose whether you are an individual seller or a business.");
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
+      const pair = choiceToSellerPair(sellerChoice);
       const res = await fetch("/api/dashboard/stalls", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -100,10 +113,11 @@ function StallSetup() {
           slug,
           themeCode: effectiveThemeCode,
           plan: wanted ?? "basic",
-          sellerType,
+          sellerType: pair.seller_type,
+          traderKind: pair.trader_kind,
           country,
           location,
-          businessContact: sellerType === "trader" ? contact : null,
+          businessContact: pair.seller_type === "trader" ? contact : null,
         }),
       });
       const json = await res.json().catch(() => ({}));
@@ -191,9 +205,9 @@ function StallSetup() {
             </div>
           </section>
           <StallSellerTypeFields
-            sellerType={sellerType}
+            sellerChoice={sellerChoice}
             contact={contact}
-            onSellerType={(type) => update({ sellerType: type })}
+            onSellerChoice={(choice) => update({ sellerChoice: choice })}
             onContact={(next) => update({ contact: next })}
           />
         </div>

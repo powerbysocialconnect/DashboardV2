@@ -26,6 +26,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { STALL_REPORT_REASONS } from "@/lib/stalls/moderation";
 import { getStallPlanLimits, type StallPlanTier } from "@/lib/stalls/plans";
+import { sellerKindLabel } from "@/lib/stalls/sellerKind";
 import "@/components/stalls/stall-dashboard.css";
 
 interface AdminStallRow {
@@ -36,6 +37,7 @@ interface AdminStallRow {
   owner_email: string | null;
   owner_name: string | null;
   seller_type: string | null;
+  trader_kind?: string | null;
   current_plan_name: string | null;
   plan_source: string | null;
   gifted_until: string | null;
@@ -113,6 +115,9 @@ interface Dac7Row {
   stall_name: string;
   subdomain: string;
   seller_type: string;
+  trader_kind?: string;
+  seller_kind_label?: string;
+  dac7_classification?: string;
   seller_email: string;
   currency: string;
   completed_orders_count: number;
@@ -620,7 +625,7 @@ export default function AdminStallsPage() {
                           <td className="px-4 py-3">
                             <div className="font-semibold text-slate-900">{s.name}</div>
                             <div className="text-xs text-slate-500">
-                              {s.subdomain ? `${s.subdomain}.pixeocommerce.com` : "No link"} · {s.owner_email || "No email"}
+                              {s.subdomain ? `${s.subdomain}.pixeocommerce.com` : "No link"} · {s.owner_email || "No email"} · {sellerKindLabel(s.seller_type, s.trader_kind)}
                             </div>
                           </td>
                           <td className="px-4 py-3">
@@ -800,7 +805,9 @@ export default function AdminStallsPage() {
                           <p className="truncate text-xs text-slate-500">
                             {s.subdomain ? `${s.subdomain}.pixeocommerce.com` : "No link"}
                           </p>
-                          <p className="truncate text-xs text-slate-500">{s.owner_email || "No email"}</p>
+                          <p className="truncate text-xs text-slate-500">
+                            {s.owner_email || "No email"} · {sellerKindLabel(s.seller_type, s.trader_kind)}
+                          </p>
                         </div>
                         <span
                           className={`shrink-0 rounded-md px-2.5 py-1 text-xs font-semibold ${
@@ -1205,7 +1212,8 @@ export default function AdminStallsPage() {
                   <div>
                     <strong className="text-slate-900">{row.stall_name}</strong>
                     <div className="text-xs text-slate-500">
-                      {row.seller_email || "No email"} · {row.seller_type}
+                      {row.seller_email || "No email"} · {row.seller_kind_label || sellerKindLabel(row.seller_type, row.trader_kind)}
+                      {row.dac7_classification === "missing" ? " · DAC7 type missing" : row.dac7_classification ? ` · DAC7: ${row.dac7_classification}` : ""}
                     </div>
                   </div>
                   <div className="text-right text-xs text-slate-700">

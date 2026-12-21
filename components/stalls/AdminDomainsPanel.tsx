@@ -58,6 +58,7 @@ export interface AdminDomainOrderRow {
   amount_paid_minor: number;
   currency: string;
   status: AdminDomainOrderStatus;
+  availability?: "available" | "unconfirmed";
   contact: AdminDomainContact | null;
   admin_note: string | null;
   refunded: boolean;
@@ -413,6 +414,11 @@ export function AdminDomainsPanel({
                       >
                         {meta.label}
                       </span>
+                      {ord.availability === "unconfirmed" ? (
+                        <span className="rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-900">
+                          availability not confirmed
+                        </span>
+                      ) : null}
                       <span
                         className="rounded-full border border-slate-300 bg-white px-2.5 py-0.5 text-xs font-semibold capitalize text-slate-800"
                         data-testid="domain-lane"

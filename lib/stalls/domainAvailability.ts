@@ -2,15 +2,22 @@
  * Best-effort "is this name free?" for domains we register by hand. Queries each registry's own RDAP server
  * directly (no rdap.org redirector), resolving base URLs from IANA's bootstrap file (cached 24h) with a
  * hard-coded fallback map for our 5 stall endings.
- *   200 = taken, 404 = available, anything else or timeout (~4s) = unconfirmed.
+ *   200 = taken, 404 = available, anything else or timeout (~4s; 8s + 1 retry for .shop) = unconfirmed.
+ * For .shop only, when RDAP fails (GMO rate-limits aggressively with 429), we fall back to a Cloudflare
+ * DNS-over-HTTPS NS query: if NS records exist, the name is "taken"; anything else stays "unconfirmed"
+ * (DNS alone never returns "available").
  * Never a promise: the screen says "we confirm after you pay, and refund in full if we cannot register it".
  */
 export type Availability = "available" | "taken" | "unconfirmed";
 export type AvailabilityProbe = (domain: string) => Promise<Availability>;
 
 const IANA_BOOTSTRAP_URL = "https://data.iana.org/rdap/dns.json";
+const CLOUDFLARE_DOH_URL = "https://cloudflare-dns.com/dns-query";
 const BOOTSTRAP_TTL_MS = 24 * 60 * 60_000;
 const REGISTRY_TIMEOUT_MS = 4000;
+const SHOP_REGISTRY_TIMEOUT_MS = 8000;
+const SHOP_RETRY_DELAY_MS = 200;
+const DOH_TIMEOUT_MS = 4000;
 const BOOTSTRAP_TIMEOUT_MS = 3000;
 
 /** Verified from https://data.iana.org/rdap/dns.json on 21 Dec 2026. */
@@ -96,36 +103,88 @@ export async function getRdapServers(
   return current?.map ?? FALLBACK_RDAP_SERVERS;
 }
 
+async function queryRdapOnce(
+  fetchImpl: typeof fetch,
+  url: string,
+  timeoutMs: number
+): Promise<Availability> {
+  try {
+    const res = await fetchImpl(url, {
+      method: "GET",
+      redirect: "follow",
+      signal: AbortSignal.timeout(timeoutMs),
+      headers: {
+        Accept: "application/rdap+json, application/json",
+        "User-Agent": "PixeoCommerce-DomainCheck/1.0 (+https://www.pixeocommerce.com)",
+      },
+    });
+    if (res.status === 200) return "taken";
+    if (res.status === 404) return "available";
+    return "unconfirmed";
+  } catch {
+    return "unconfirmed";
+  }
+}
+
+/**
+ * DNS-over-HTTPS NS fallback for .shop only.
+ * Returns "taken" when Status === 0 and at least one NS record (type 2) is returned.
+ * Never returns "available" from DNS alone.
+ */
+async function probeShopViaDoh(fetchImpl: typeof fetch, domain: string): Promise<Availability> {
+  try {
+    const url = `${CLOUDFLARE_DOH_URL}?name=${encodeURIComponent(domain)}&type=NS`;
+    const res = await fetchImpl(url, {
+      method: "GET",
+      signal: AbortSignal.timeout(DOH_TIMEOUT_MS),
+      headers: { Accept: "application/dns-json" },
+    });
+    if (!res.ok) return "unconfirmed";
+    const json = (await res.json()) as {
+      Status?: unknown;
+      Answer?: Array<{ type?: unknown }>;
+    };
+    if (json.Status === 0 && Array.isArray(json.Answer) && json.Answer.some((a) => a?.type === 2)) {
+      return "taken";
+    }
+    return "unconfirmed";
+  } catch {
+    return "unconfirmed";
+  }
+}
+
 export function createRdapProbe(opts?: {
   fetchImpl?: typeof fetch;
   now?: () => number;
   timeoutMs?: number;
+  shopTimeoutMs?: number;
+  shopRetryDelayMs?: number;
   cacheRef?: { current: BootstrapCache | null };
 }): AvailabilityProbe {
   const fetchImpl = opts?.fetchImpl ?? fetch;
   const now = opts?.now ?? Date.now;
   const timeoutMs = opts?.timeoutMs ?? REGISTRY_TIMEOUT_MS;
+  const shopTimeoutMs = opts?.shopTimeoutMs ?? SHOP_REGISTRY_TIMEOUT_MS;
+  const shopRetryDelayMs = opts?.shopRetryDelayMs ?? SHOP_RETRY_DELAY_MS;
   return async (domain: string): Promise<Availability> => {
     const clean = domain.trim().toLowerCase();
+    const isShop = clean.endsWith(".shop");
     const servers = await getRdapServers(fetchImpl, now(), opts?.cacheRef);
     const base = resolveRdapBase(clean, servers);
     if (!base) return "unconfirmed";
-    try {
-      const res = await fetchImpl(`${base}domain/${encodeURIComponent(clean)}`, {
-        method: "GET",
-        redirect: "follow",
-        signal: AbortSignal.timeout(timeoutMs),
-        headers: {
-          Accept: "application/rdap+json, application/json",
-          "User-Agent": "PixeoCommerce-DomainCheck/1.0 (+https://www.pixeocommerce.com)",
-        },
-      });
-      if (res.status === 200) return "taken";
-      if (res.status === 404) return "available";
-      return "unconfirmed";
-    } catch {
-      return "unconfirmed";
+    const url = `${base}domain/${encodeURIComponent(clean)}`;
+    const perAttemptTimeout = isShop ? shopTimeoutMs : timeoutMs;
+    let result = await queryRdapOnce(fetchImpl, url, perAttemptTimeout);
+    if (isShop && result === "unconfirmed") {
+      if (shopRetryDelayMs > 0) {
+        await new Promise((resolve) => setTimeout(resolve, shopRetryDelayMs));
+      }
+      result = await queryRdapOnce(fetchImpl, url, perAttemptTimeout);
     }
+    if (isShop && result === "unconfirmed") {
+      return probeShopViaDoh(fetchImpl, clean);
+    }
+    return result;
   };
 }
 

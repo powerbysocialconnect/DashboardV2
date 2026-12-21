@@ -55,7 +55,6 @@ export function LaFamousHome({ items, sec, itemHref, sampleHref }: LaFamousHomeP
   const hypeSec = sec("hype_row");
   const collSec = sec("collections_edit");
   const looksSec = sec("irl_looks");
-  const ftSec = sec("footer");
 
   const logoLight = str(hdrSec.logo) || `${BASE}/logo/lafamous-editorial-serif-light.svg`;
   const logoDark = str(hdrSec.logoDark) || `${BASE}/logo/lafamous-editorial-serif-dark.svg`;
@@ -360,15 +359,7 @@ export function LaFamousHome({ items, sec, itemHref, sampleHref }: LaFamousHomeP
         })}
       </main>
 
-      <LaFamousFooter
-        logoDark={logoDark}
-        stallName={name}
-        groups={[
-          { heading: str(ftSec.group1Heading) || "HELP", links: ["Contact", "Delivery", "Returns"] },
-          { heading: str(ftSec.group2Heading) || "ABOUT", links: ["Our story", "Instagram", "Size guide"] },
-          { heading: str(ftSec.group3Heading) || "EXPLORE", links: ["New In", "Dresses", "Occasion"] },
-        ]}
-      />
+      <LaFamousFooter logoDark={logoDark} stallName={name} />
 
       <LaFamousQuickShop item={quickItem} sizeGuideText={sizeGuideText} onClose={() => setQuickItem(null)} />
     </div>

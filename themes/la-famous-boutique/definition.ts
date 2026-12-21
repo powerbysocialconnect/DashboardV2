@@ -505,14 +505,5 @@ if (laFamousTheme.editableSections) {
   }
 }
 
-const footerSec = laFamousTheme.editableSections?.find((s) => s.id === "footer");
-if (footerSec) {
-  footerSec.fields.push(
-    { key: "group1Heading", label: "Column 1 heading", type: "text", defaultValue: "HELP" },
-    { key: "group2Heading", label: "Column 2 heading", type: "text", defaultValue: "ABOUT" },
-    { key: "group3Heading", label: "Column 3 heading", type: "text", defaultValue: "EXPLORE" }
-  );
-}
-
 export const theme = laFamousTheme;
 export default laFamousTheme;

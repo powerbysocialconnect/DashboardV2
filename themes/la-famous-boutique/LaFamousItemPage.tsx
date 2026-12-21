@@ -42,7 +42,6 @@ export function LaFamousItemPage({
   const annSec = sec("announcement_bar");
   const hdrSec = sec("header");
   const catSec = sec("catalog");
-  const ftSec = sec("footer");
 
   const photos = item.photos.length > 0 ? item.photos : [`${BASE}/img/product-page/sienna-front.jpg`];
   const [photoIdx, setPhotoIdx] = useState(0);
@@ -351,15 +350,7 @@ export function LaFamousItemPage({
         </button>
       </div>
 
-      <LaFamousFooter
-        logoDark={logoDark}
-        stallName={name}
-        groups={[
-          { heading: str(ftSec.group1Heading) || "HELP", links: ["Contact", "Delivery", "Returns"] },
-          { heading: str(ftSec.group2Heading) || "ABOUT", links: ["Our story", "Instagram", "Size guide"] },
-          { heading: str(ftSec.group3Heading) || "EXPLORE", links: ["New In", "Dresses", "Occasion"] },
-        ]}
-      />
+      <LaFamousFooter logoDark={logoDark} stallName={name} />
     </div>
   );
 }

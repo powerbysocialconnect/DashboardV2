@@ -319,11 +319,9 @@ export function LaFamousHeader({
 export function LaFamousFooter({
   logoDark,
   stallName,
-  groups,
 }: {
   logoDark: string;
   stallName: string;
-  groups: Array<{ heading: string; links: string[] }>;
 }) {
   return (
     <footer className="lfb-ft">
@@ -331,29 +329,7 @@ export function LaFamousFooter({
         <a href="#top" className="lfb-logo lfb-ft-logo" aria-label={stallName}>
           <img src={logoDark} alt={stallName} />
         </a>
-        <div className="lfb-ft-links">
-          {groups.map((g) => (
-            <div key={g.heading}>
-              <h2>{g.heading}</h2>
-              <ul>
-                {g.links.map((label) => (
-                  <li key={label}>
-                    <a href="#lfb-arrivals" className="lfb-lk">
-                      {label}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-        <p className="lfb-ft-short">
-          Help<span className="lfb-sl">  ·  </span>About<span className="lfb-sl">  ·  </span>Instagram
-        </p>
         <div className="lfb-ft-legal">
-          <p>
-            Privacy<span className="lfb-sl">  ·  </span>Terms<span className="lfb-sl">  ·  </span>Returns
-          </p>
           <p>&copy; {new Date().getFullYear()} {stallName}</p>
         </div>
       </div>

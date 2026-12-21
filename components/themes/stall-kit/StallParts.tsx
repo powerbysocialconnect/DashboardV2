@@ -266,7 +266,7 @@ function StallPriceBody({
             </span>{" "}
           </>
         ) : null}
-        <span>+ {stallPostageLabel(postage, digital, currency)}</span>
+        <span>{postage > 0 ? "+ " : ""}{stallPostageLabel(postage, digital, currency)}</span>
       </p>
     </div>
   );

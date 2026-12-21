@@ -43,13 +43,14 @@ function messageFor(reason: unknown, fallback: unknown): string {
 export function useStallDiscount({
   subdomain,
   items,
-  postageMinor,
+  shippingServiceId,
   enabled,
   live = true,
 }: {
   subdomain: string | undefined;
   items: DiscountCartItem[];
-  postageMinor: number;
+  /** The postage the buyer picked. The server prices it, after the code. */
+  shippingServiceId?: string;
   /** Show the box at all. */
   enabled: boolean;
   /** Check codes on the server. False in the editor preview, samples and demos. */
@@ -63,8 +64,8 @@ export function useStallDiscount({
   const run = useRef(0);
 
   const key = useMemo(
-    () => JSON.stringify(items.map((i) => [i.id, i.quantity, i.offerToken ?? ""]).concat([[postageMinor]] as never)),
-    [items, postageMinor]
+    () => JSON.stringify(items.map((i) => [i.id, i.variantId ?? "", i.quantity, i.offerToken ?? ""]).concat([[shippingServiceId ?? ""]])),
+    [items, shippingServiceId]
   );
 
   const check = useCallback(
@@ -89,7 +90,7 @@ export function useStallDiscount({
               quantity: it.quantity,
               ...(it.offerToken ? { offerToken: it.offerToken } : {}),
             })),
-            postageMinor,
+            ...(shippingServiceId ? { shippingServiceId } : {}),
           }),
         });
         const json = await res.json().catch(() => ({}));
@@ -111,7 +112,7 @@ export function useStallDiscount({
         if (id === run.current && !quiet) setBusy(false);
       }
     },
-    [subdomain, items, postageMinor, live]
+    [subdomain, items, shippingServiceId, live]
   );
 
   // The cart changed after a code was applied: ask again, so the discount follows the new total.

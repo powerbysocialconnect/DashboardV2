@@ -12,6 +12,7 @@ import {
   stallHeadlinePrice,
   stallPostageLabel,
 } from "@/lib/stalls/pricing";
+import { stallCardPostageMajor } from "@/lib/stalls/shipping";
 import { DEMO_STALL_NOTE, useStall } from "./StallContext";
 import { StallContactSheet, type ContactMode } from "./StallContactSheet";
 import { StallArrowRight, StallIcon } from "./StallIcons";
@@ -41,7 +42,7 @@ export interface StallItemPageProps {
 const EMPTY_REVIEWS: StallItemReview[] = [];
 
 export function StallItemPage({ item, moreItems, reviews: initialReviews = EMPTY_REVIEWS, acceptedOffer = null }: StallItemPageProps) {
-  const { look, stall, name, location, homeHref, isSample, isPreview, isDemo, storeId, cart, lookbook } = useStall();
+  const { look, stall, name, location, homeHref, isSample, isPreview, isDemo, storeId, cart, postage, lookbook } = useStall();
   const [reviews, setReviews] = useState<StallItemReview[]>(initialReviews);
   const [canReview, setCanReview] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
@@ -130,7 +131,9 @@ export function StallItemPage({ item, moreItems, reviews: initialReviews = EMPTY
   // variant it was agreed for, here and in the cart.
   const choice = useStallVariant(item, { acceptedOffer, onPhoto: showSlide });
   const { pricePounds, wasPounds, sold, stockLabel, from, offer: heldOffer } = choice.view;
-  const totals = calculateSingleItemTotals(pricePounds, item.postagePounds, currency, bpOn);
+  // The same cheapest postage as the item's card. The buyer picks a service in the cart.
+  const postagePounds = stallCardPostageMajor({ ...item, pricePounds }, postage ?? stall?.shipping);
+  const totals = calculateSingleItemTotals(pricePounds, postagePounds, currency, bpOn);
   const photos = choice.view.photos.length > 0 ? choice.view.photos : [""];
   const facts = [
     ...item.facts,
@@ -264,8 +267,11 @@ export function StallItemPage({ item, moreItems, reviews: initialReviews = EMPTY
               ) : null}
             </div>
             <div className="pc-stall-total-label">
-              {bpOn ? "incl. Buyer Protection " : ""}
-              <b>+ {stallPostageLabel(item.postagePounds, item.digital, currency)}</b>
+              {bpOn ? `incl. Buyer Protection${postagePounds > 0 ? " " : ", "}` : ""}
+              <b>
+                {postagePounds > 0 ? "+ " : ""}
+                {stallPostageLabel(postagePounds, item.digital, currency)}
+              </b>
             </div>
             {bpOn ? (
               <>
@@ -293,7 +299,7 @@ export function StallItemPage({ item, moreItems, reviews: initialReviews = EMPTY
                 Postage
                 {item.postageService ? <small>{item.postageService}</small> : null}
               </span>
-              <b>{formatStallMoney(totals.postagePence, currency)}</b>
+              <b>{totals.postagePence === 0 && !item.digital ? "Free" : formatStallMoney(totals.postagePence, currency)}</b>
             </div>
             <div className="pc-stall-price-line is-total">
               <span>Total with postage</span>

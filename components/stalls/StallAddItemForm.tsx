@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { StallItemMeter } from "@/components/stalls/StallItemMeter";
 import { StallPhotos } from "@/components/stalls/StallPhotos";
@@ -62,6 +63,7 @@ export interface StallSavedItem {
   pinned: boolean | null;
   postage_price: number | null;
   postage_service: string | null;
+  free_postage?: boolean | null;
   item_preset?: string | null;
   item_facts?: StallItemFact[] | null;
   item_option_photos?: unknown;
@@ -93,6 +95,7 @@ interface FormValues {
   oneOfOne: boolean;
   postage: string;
   postageService: string;
+  freePostage: boolean;
   acceptOffers: boolean;
   pinned: boolean;
 }
@@ -122,6 +125,7 @@ const EMPTY: FormValues = {
   oneOfOne: true,
   postage: "",
   postageService: "",
+  freePostage: false,
   acceptOffers: true,
   pinned: false,
 };
@@ -153,6 +157,7 @@ function fromSaved(item: StallSavedItem): FormValues {
     oneOfOne: item.one_of_one === true,
     postage: pounds(Number(item.postage_price) || 0),
     postageService: item.postage_service ?? "",
+    freePostage: item.free_postage === true,
     acceptOffers: item.accept_offers !== false,
     pinned: item.pinned === true,
   };
@@ -246,7 +251,8 @@ export function StallAddItemForm({
   const presetCategory = matchPresetCategory(form.preset, categoryTree.length > 0 ? categoryTree : categories.map((name) => ({ name })));
   const canCreatePreset = Boolean(preset.category) && !presetCategory;
   const sellingPrice = (limits.allowSalePrice && readPounds(form.now)) || readPounds(form.price);
-  const postage = digital ? 0 : readPounds(form.postage);
+  const freePostage = limits.freePostageRules && form.freePostage;
+  const postage = digital || freePostage ? 0 : readPounds(form.postage);
   const totals = calculateSingleItemTotals(sellingPrice, postage, currency, buyerProtection);
   const receives = poundsToPence(sellingPrice) + poundsToPence(postage);
   const atLimit = !item && !unlimitedItems && existingItemCount >= limits.maxItems;
@@ -318,6 +324,8 @@ export function StallAddItemForm({
           oneOfOne: form.oneOfOne && !stockPerOption,
           postagePrice: moneyOrNull(form.postage),
           postageService: form.postageService,
+          // Not sent on a plan without the offer: what was saved stays.
+          ...(limits.freePostageRules ? { freePostage: !digital && form.freePostage } : {}),
           sizeOptions: limits.allowOptions ? oldList("Size") : [],
           colourOptions: limits.allowOptions ? oldList("Colour") : [],
           // Not sent on a plan without options: what was saved stays.
@@ -592,17 +600,41 @@ export function StallAddItemForm({
           {digital ? null : (
             <section className="pc-sd-card">
               <h2>Postage</h2>
+              <label className="pc-sd-toggle">
+                <span>
+                  Free postage on this item
+                  {limits.freePostageRules ? <small>Buyers pay nothing for Standard postage. Express keeps its price.</small> : null}
+                </span>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  disabled={!limits.freePostageRules}
+                  checked={form.freePostage}
+                  aria-describedby={limits.freePostageRules ? undefined : "item-free-postage-lock"}
+                  onChange={(e) => update({ freePostage: e.target.checked })}
+                />
+              </label>
+              {limits.freePostageRules ? null : (
+                <p id="item-free-postage-lock" className="pc-sd-lock-note">
+                  <span>
+                    <Link href="/dashboard/stall/plan">Free postage offers come with Plus and Pro</Link>
+                    {form.freePostage ? ". Your saved choice comes back when you upgrade." : null}
+                  </span>
+                </p>
+              )}
               <div className="pc-sd-field-pair">
-                <label className="pc-sd-field">
-                  <span>Postage price</span>
-                  <input
-                    type="text"
-                    inputMode="decimal"
-                    value={form.postage}
-                    onChange={(e) => update({ postage: e.target.value })}
-                    placeholder={`${currencySymbol(currency)}0.00`}
-                  />
-                </label>
+                {freePostage ? null : (
+                  <label className="pc-sd-field">
+                    <span>Postage price</span>
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      value={form.postage}
+                      onChange={(e) => update({ postage: e.target.value })}
+                      placeholder={`${currencySymbol(currency)}0.00`}
+                    />
+                  </label>
+                )}
               <label className="pc-sd-field">
                 <span>Postage service</span>
                 <input

@@ -508,6 +508,7 @@
 .fp-root .fp-drawer .pc-stall-discount:has(> p:first-child:not(.pc-stall-discount-error):not(.pc-stall-discount-note)) .pc-stall-link-btn { min-height: 32px; }
 .fp-root .fp-waiver { display: flex; gap: 10px; margin-top: 14px; font-size: 13px; }
 .fp-root .fp-waiver input { width: 20px; height: 20px; flex: none; accent-color: var(--stall-accent); }
+.fp-root .fp-postage-note { margin: 16px 0 0; font-size: 15px; font-weight: 800; line-height: 1.4; }
 .fp-root .fp-totals { display: flex; flex-direction: column; gap: 7px; margin-top: 16px; }
 .fp-root .fp-totals div { display: flex; justify-content: space-between; gap: 16px; }
 .fp-root .fp-totals dt small { display: block; font-size: 12px; color: var(--stall-mute); }

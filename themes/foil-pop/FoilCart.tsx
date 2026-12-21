@@ -9,7 +9,7 @@ import {
   formatStallMoney,
   poundsToPence,
 } from "@/lib/stalls/pricing";
-import { computeCartPostageMinor } from "@/lib/stalls/shipping";
+import { stallBagPostage } from "@/lib/stalls/shipping";
 import { DEMO_STALL_NOTE, useStall } from "@/components/themes/stall-kit/StallContext";
 import { StallPhoto } from "@/components/themes/stall-kit/StallParts";
 import { StallDiscountBox, useStallDiscount, useStallDiscountMode } from "@/components/themes/stall-kit/StallDiscount";
@@ -71,28 +71,26 @@ function OpenCart({ text }: { text: FoilCartText }) {
   const hasDigital = items.some((i) => i.digital === true);
   const hasPhysical = items.some((i) => i.digital !== true);
   const count = items.reduce((sum, i) => sum + Math.max(1, i.quantity), 0);
-  const subtotal = items.reduce((sum, i) => sum + poundsToPence(i.pricePounds) * Math.max(1, i.quantity), 0);
   const services = hasPhysical ? postage?.services ?? [] : [];
-  const service = services.find((s) => s.id === postage?.selectedId) ?? services[0] ?? null;
 
   const orderLines = items.map((i) => ({
     pricePence: poundsToPence(i.pricePounds),
     quantity: i.quantity,
-    postagePence: i.digital ? 0 : poundsToPence(i.postagePounds),
   }));
-  const postageFor = (chosen: typeof service) =>
-    !hasPhysical ? 0 : chosen ? computeCartPostageMinor(chosen, subtotal, postage?.freeOverMinor ?? null) : undefined;
   // The server works the discount out; the cart only shows it. Checkout checks the code again.
   const discountMode = useStallDiscountMode();
   const discount = useStallDiscount({
     subdomain: stall?.subdomain,
-    items: items.map((i) => ({ id: i.id, quantity: i.quantity, offerToken: i.offerToken })),
-    postageMinor: calculateStallOrderTotals(orderLines, postageFor(service), currency, bpOn).postagePence,
+    items: items.map((i) => ({ id: i.id, variantId: i.variantId, quantity: i.quantity, offerToken: i.offerToken })),
+    shippingServiceId: postage?.selectedId,
     enabled: discountMode.show,
     live: discountMode.live,
   });
+  const discountMinor = discount.applied?.discountMinor ?? 0;
+  const bag = stallBagPostage(items, postage, discountMinor, currency);
+  const service = bag.service;
   const totalsWith = (chosen: typeof service) =>
-    calculateStallOrderTotals(orderLines, postageFor(chosen), currency, bpOn, discount.applied?.discountMinor ?? 0);
+    calculateStallOrderTotals(orderLines, bag.priceOf(chosen), currency, bpOn, discountMinor);
   const totals = totalsWith(service);
   const other = services.find((s) => s.id !== service?.id) ?? null;
 
@@ -131,7 +129,7 @@ function OpenCart({ text }: { text: FoilCartText }) {
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Could not start checkout.");
-      if (json.url) window.location.href = json.url;
+      if (json.url) window.location.assign(json.url);
     } catch (e) {
       setMessage(e instanceof Error ? e.message : "Could not start checkout.");
     } finally {
@@ -207,7 +205,12 @@ function OpenCart({ text }: { text: FoilCartText }) {
             </ul>
 
             {services.length ? (
-              <FoilPostage name="fp-cart-postage" heading={text.postageHeading} selectedId={service?.id ?? ""} onSelect={(id) => postage?.select(id)} subtotalMinor={subtotal} />
+              <FoilPostage name="fp-cart-postage" heading={text.postageHeading} selectedId={service?.id ?? ""} onSelect={(id) => postage?.select(id)} priceOf={bag.priceOf} />
+            ) : null}
+            {bag.note ? (
+              <p className="fp-postage-note" role="status">
+                {bag.note}
+              </p>
             ) : null}
 
             {hasDigital ? (
@@ -244,7 +247,7 @@ function OpenCart({ text }: { text: FoilCartText }) {
               ) : null}
               <div>
                 <dt>Postage</dt>
-                <dd>{formatStallMoney(totals.postagePence, currency)}</dd>
+                <dd>{hasPhysical && totals.postagePence === 0 ? "Free" : formatStallMoney(totals.postagePence, currency)}</dd>
               </div>
               <div className="is-total">
                 <dt>Total</dt>

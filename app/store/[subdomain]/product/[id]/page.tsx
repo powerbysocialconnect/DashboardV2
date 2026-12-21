@@ -18,6 +18,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { ThemeShell } from "@/components/themes/ThemeRenderer";
 import { STALL_THEME_CODES } from "@/lib/billing/plans";
 import { toStallItem } from "@/lib/stalls/item";
+import { stallCardPostageMajor } from "@/lib/stalls/shipping";
 import { StallItemPage } from "@/components/themes/stall-kit/StallItemPage";
 import { getAcceptedOfferByToken } from "@/lib/stalls/offers";
 import ProductDetailView from "./ProductDetailView";
@@ -167,14 +168,14 @@ export default async function ProductPage(props: PageProps) {
       .sort((a, b) => Number(Number(a.stock ?? 1) <= 0) - Number(Number(b.stock ?? 1) <= 0))
       .slice(0, 3)
       .map((p) => {
-        const i = toStallItem(p, names, saleContext);
+        const i = toStallItem(p, names, saleContext, liveStall);
         return {
           id: p.id,
           title: p.name,
           image: i.photos[0] ?? "",
           href: `${prefix}${productPath(p)}`,
           price: i.pricePounds,
-          postage: i.postagePounds,
+          postage: stallCardPostageMajor(i, liveStall?.shipping),
           was: i.wasPounds,
           digital: i.digital,
           ...(i.sale ? { sale: i.sale } : {}),
@@ -201,7 +202,7 @@ export default async function ProductPage(props: PageProps) {
         posts={[]}
       >
         <StallItemPage
-          item={toStallItem(product, names, saleContext)}
+          item={toStallItem(product, names, saleContext, liveStall)}
           moreItems={otherProducts}
           acceptedOffer={
             accepted && typeof offer === "string"

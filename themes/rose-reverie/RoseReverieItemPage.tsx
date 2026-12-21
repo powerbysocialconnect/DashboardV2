@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import type { StallItemData } from "@/lib/stalls/item";
 import { normalizeStallCurrency } from "@/lib/stalls/currencies";
-import { computeCartPostageMinor } from "@/lib/stalls/shipping";
+import { stallBagPostage } from "@/lib/stalls/shipping";
 import {
   calculateStallOrderTotals,
   formatStallMoney,
@@ -131,8 +131,14 @@ export function RoseReverieItemPage({
   const hasSavedServices = Boolean(postage?.services && postage.services.length > 0);
   const [localServiceId, setLocalServiceId] = useState(serviceOptions[0].id);
   const selectedServiceId = hasSavedServices ? (postage?.selectedId ?? "") : localServiceId;
-  const activeService =
-    serviceOptions.find((s) => s.id === selectedServiceId) ?? serviceOptions[0];
+  // The same sum as the cart. With no saved services the item's own postage stands in as Standard.
+  const bag = stallBagPostage(
+    [{ ...item, pricePounds: effectivePricePounds, quantity: 1 }],
+    { services: serviceOptions, freeOverMinor: postage?.freeOverMinor, selectedId: selectedServiceId },
+    0,
+    currency
+  );
+  const activeService = bag.service ?? serviceOptions[0];
 
   const [detailsOpen, setDetailsOpen] = useState(true);
   const [contactMode, setContactMode] = useState<ContactMode | null>(null);
@@ -143,17 +149,13 @@ export function RoseReverieItemPage({
   const headline = stallHeadlinePrice(effectivePricePounds, currency, bpEnabled);
   const totals = calculateStallOrderTotals(
     [{ pricePence: poundsToPence(effectivePricePounds), quantity: 1 }],
-    activeService.priceMinor,
+    bag.postageMinor,
     currency,
     bpEnabled
   );
 
   const postageLabel = activeService.serviceName.toLowerCase();
-  const minPostageMinor = Math.min(
-    ...serviceOptions.map((s) =>
-      computeCartPostageMinor(s, poundsToPence(effectivePricePounds), postage?.freeOverMinor ?? null)
-    )
-  );
+  const minPostageMinor = Math.min(...serviceOptions.map(bag.priceOf));
   const categoryLabel =
     item.category.toLowerCase() === "dresses"
       ? "Dresses & sets"
@@ -186,6 +188,8 @@ export function RoseReverieItemPage({
       quantity: 1,
       oneOfOne: item.oneOfOne,
       stock: item.stock,
+      digital: item.digital,
+      freePostage: item.freePostage,
     });
     // Add to cart never changes the postage choice; the buyer's choice is already saved on change.
     cart.setOpen(true);
@@ -261,7 +265,7 @@ export function RoseReverieItemPage({
               </strong>
               {bpEnabled ? <span className="rr-price-note">incl. Buyer Protection</span> : null}
               <span className="rr-price-note">
-                Postage from {formatStallMoney(minPostageMinor, currency)}
+                {minPostageMinor > 0 ? `Postage from ${formatStallMoney(minPostageMinor, currency)}` : "Free postage"}
               </span>
               <span className="rr-price-note">Item price {headline.formattedItem}</span>
             </div>
@@ -346,7 +350,7 @@ export function RoseReverieItemPage({
                         <span>{svc.serviceName}</span>
                       </span>
                       <span className="rr-postage-price">
-                        {formatStallMoney(svc.priceMinor, currency)}
+                        {bag.priceOf(svc) === 0 ? "Free" : formatStallMoney(bag.priceOf(svc), currency)}
                       </span>
                     </label>
                   );
@@ -498,7 +502,7 @@ export function RoseReverieItemPage({
                         <span className="rr-price-note">incl. Buyer Protection</span>
                       ) : null}
                       <span className="rr-price-note">
-                        Postage from {formatStallMoney(poundsToPence(m.postage), currency)}
+                        {m.postage > 0 ? `Postage from ${formatStallMoney(poundsToPence(m.postage), currency)}` : "Free postage"}
                       </span>
                       <span className="rr-price-note">Item price {mh.formattedItem}</span>
                     </div>
@@ -542,9 +546,7 @@ export function RoseReverieItemPage({
         mode={contactMode}
         onClose={() => setContactMode(null)}
         item={
-          hasVariants
-            ? { ...choice.contactItem, postagePounds: activeService.priceMinor / 100 }
-            : { ...item, postagePounds: activeService.priceMinor / 100 }
+          hasVariants ? choice.contactItem : item
         }
         onResume={hasVariants ? choice.selectVariant : undefined}
       />

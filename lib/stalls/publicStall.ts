@@ -42,7 +42,10 @@ export interface PublicStallInfo {
   countryCode: string;
   currency: StallCurrency;
   checkoutReady: boolean;
+  /** freeOverMinor is null here while the plan does not include free postage rules. */
   shipping: StallShippingConfig;
+  /** True on Plus and Pro. False pauses "free postage on this item" everywhere; the saved setting stays. */
+  freePostageRules: boolean;
   /** Admin switch. false means no Buyer Protection fee and no Buyer Protection wording for this stall. */
   buyerProtection: boolean;
   /** Pro stall-wide sales that are on right now. Empty on Basic and Plus, and when none is running. */
@@ -157,7 +160,8 @@ export async function loadPublicStall(admin: SupabaseClient, storeId: string): P
     countryCode,
     currency,
     checkoutReady,
-    shipping,
+    shipping: limits.freePostageRules ? shipping : { ...shipping, freeOverMinor: null },
+    freePostageRules: limits.freePostageRules,
     buyerProtection: row.buyer_protection_enabled !== false,
     sales,
     discountCodes: stallHasFeature(row.current_plan_name, "discountCodes"),

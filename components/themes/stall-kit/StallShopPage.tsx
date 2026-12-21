@@ -9,6 +9,7 @@ import {
 } from "@/lib/stalls/categories";
 import { normalizeStallCurrency } from "@/lib/stalls/currencies";
 import { formatStallMoney, poundsToPence } from "@/lib/stalls/pricing";
+import { stallItemFreePostage } from "@/lib/stalls/shipping";
 import { useStall } from "./StallContext";
 import { StallSaleBadge } from "./StallParts";
 
@@ -39,7 +40,7 @@ export function StallShopPage({
   className = "",
   renderCard,
 }: StallShopPageProps) {
-  const { stall, homeHref, isPreview } = useStall();
+  const { stall, postage, homeHref, isPreview } = useStall();
   const currency = normalizeStallCurrency(stall?.currency);
   const [selectedCat, setSelectedCat] = useState(initialCategory);
   const [sort, setSort] = useState<StallShopSort>("newest");
@@ -251,6 +252,9 @@ export function StallShopPage({
                         <s className="pc-stall-was">{formatStallMoney(poundsToPence(item.wasPounds), currency)}</s>
                       ) : null}
                     </p>
+                    {!sold && stallItemFreePostage(item, postage ?? stall?.shipping) ? (
+                      <p className="pc-stall-shop-postage">Free postage</p>
+                    ) : null}
                   </div>
                 </a>
               );

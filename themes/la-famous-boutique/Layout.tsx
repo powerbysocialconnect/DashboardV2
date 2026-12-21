@@ -93,7 +93,7 @@ function LaFamousInner({ look, props }: { look: StallLook; props: ThemeLayoutPro
   const items = useMemo(() => {
     if (!stall) return [];
     const names = new Map((props.categories ?? []).map((c) => [String(c.id), c.name]));
-    return (props.products ?? []).map((p) => toStallItem(p, names));
+    return (props.products ?? []).map((p) => toStallItem(p, names, undefined, stall));
   }, [stall, props.products, props.categories]);
 
   const isLiveEmpty = isLiveEmptyStall({ stall, isPreview, itemCount: items.length });
@@ -148,7 +148,7 @@ function LaFamousInner({ look, props }: { look: StallLook; props: ThemeLayoutPro
     () => (isPreview && view !== "cart-empty" ? sampleCartItems() : []),
     [isPreview, view]
   );
-  const cart = useStallCart(isPreview ? null : `pixeo-stall-cart-${subdomain}`, startItems, false);
+  const cart = useStallCart(isPreview ? null : `pixeo-stall-cart-${subdomain}`, startItems, false, items);
   const postageChoice = useStallPostageChoice(isPreview ? null : `pixeo-stall-postage-${subdomain}`);
 
   const context: StallContextValue = {

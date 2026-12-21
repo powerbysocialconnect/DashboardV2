@@ -1128,6 +1128,14 @@
   margin-top: 3px;
 }
 
+.pc-stall-postage-note {
+  margin: 14px 0 0;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--stall-ink);
+}
+
 .pc-stall-price-line {
   display: flex;
   justify-content: space-between;
@@ -2664,6 +2672,12 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 28px 20px;
   }
+}
+
+.pc-stall-shop-postage {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: inherit;
 }
 
 .pc-stall-shop-more {

@@ -84,7 +84,7 @@ function RoseReverieInner({ look, props }: { look: StallLook; props: ThemeLayout
   const items = useMemo(() => {
     if (!stall) return [];
     const names = new Map((props.categories ?? []).map((c) => [String(c.id), c.name]));
-    return (props.products ?? []).map((p) => toStallItem(p, names));
+    return (props.products ?? []).map((p) => toStallItem(p, names, undefined, stall));
   }, [stall, props.products, props.categories]);
   // A live stall with no items keeps the example photos and layout, but never example prices, names or links.
   const isLiveEmpty = isLiveEmptyStall({ stall, isPreview, itemCount: items.length });
@@ -125,7 +125,7 @@ function RoseReverieInner({ look, props }: { look: StallLook; props: ThemeLayout
     () => (isPreview && view !== "cart-empty" ? sampleCartItems() : []),
     [isPreview, view]
   );
-  const cart = useStallCart(isPreview ? null : `pixeo-stall-cart-${subdomain}`, startItems, cartView || (!isPreview && isStallCartRoute(pathname)));
+  const cart = useStallCart(isPreview ? null : `pixeo-stall-cart-${subdomain}`, startItems, cartView || (!isPreview && isStallCartRoute(pathname)), items);
   const postageChoice = useStallPostageChoice(isPreview ? null : `pixeo-stall-postage-${subdomain}`);
 
   const context: StallContextValue = {

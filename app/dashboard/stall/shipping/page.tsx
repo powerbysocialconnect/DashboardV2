@@ -2,6 +2,7 @@
 
 import { COUNTRY_LOCKED_MESSAGE } from "@/lib/stalls/countryLock";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { StallPageHead } from "@/components/stalls/StallDashboardShell";
 import { StallSheet } from "@/components/stalls/StallSheet";
 import { useActiveStall } from "@/components/stalls/useActiveStall";
@@ -48,6 +49,7 @@ export default function StallShippingPage() {
   const [selectedServices, setSelectedServices] = useState<SellerShippingService[]>([]);
   const [priceDrafts, setPriceDrafts] = useState<Record<string, string>>({});
   const [freeOverMajor, setFreeOverMajor] = useState("");
+  const freeOffers = getStallPlanLimits(stall.planName).freePostageRules;
 
   // "Other courier" bottom sheet state
   const [otherOpen, setOtherOpen] = useState(false);
@@ -232,20 +234,24 @@ export default function StallShippingPage() {
       setError("Fix the highlighted postage prices above the maximum cap before saving.");
       return;
     }
+    // "£1,200.50" and "12,50" both read as money.
+    const typed = freeOverMajor.replace(/[£$€\s]/g, "").replace(/,(\d{1,2})$/, ".$1").replace(/,/g, "");
+    if (freeOffers && typed && !(Number(typed) >= 0)) {
+      setError("Enter the free postage amount as a number, such as 50.00.");
+      return;
+    }
     setSaving(true);
     setError("");
     setSavedNotice("");
     setWarnings([]);
     try {
-      const freeOverMinor = freeOverMajor.trim()
-        ? Math.round(Number(freeOverMajor) * 100)
-        : null;
       const res = await fetch(`/api/dashboard/stores/${stall.id}/stall-shipping`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           countryCode,
-          freeOverMinor,
+          // Not sent on Basic: the saved amount stays for when the owner upgrades.
+          ...(freeOffers ? { freeOverMinor: typed ? Math.round(Number(typed) * 100) : null } : {}),
           services: selectedServices,
         }),
       });
@@ -334,23 +340,42 @@ export default function StallShippingPage() {
               </span>
             ) : null}
           </label>
-          <label className="pc-sd-field">
-            <span>Free Standard postage over ({sym}) — optional</span>
-            <input
-              type="text"
-              inputMode="decimal"
-              placeholder="e.g. 50.00"
-              value={freeOverMajor}
-              onChange={(e) => setFreeOverMajor(e.target.value)}
-              style={{ fontSize: 16, minHeight: 44 }}
-            />
-          </label>
         </div>
         <p className="pc-sd-hint" style={{ marginTop: 10 }}>
           Tracked services release payouts {TRACKED_AUTO_RELEASE_DAYS} days after delivery (or when the buyer
           taps &ldquo;All good&rdquo;). Untracked services release on &ldquo;All good&rdquo; or{" "}
           {UNTRACKED_AUTO_RELEASE_DAYS} days after dispatch.
         </p>
+      </section>
+
+      <section className={`pc-sd-card${freeOffers ? "" : " pc-sd-offer-locked"}`} style={{ marginBottom: 16 }}>
+        <h2>Free postage</h2>
+        <label className="pc-sd-field" style={{ maxWidth: 380, marginTop: 12 }}>
+          <span>Free Standard postage when a buyer spends ({sym})</span>
+          <input
+            type="text"
+            inputMode="decimal"
+            placeholder="e.g. 50.00"
+            value={freeOverMajor}
+            disabled={!freeOffers}
+            aria-describedby="free-postage-hint"
+            onChange={(e) => setFreeOverMajor(e.target.value)}
+            style={{ fontSize: 16, minHeight: 44 }}
+          />
+        </label>
+        {freeOffers ? (
+          <p id="free-postage-hint" className="pc-sd-hint" style={{ marginTop: 10 }}>
+            Counts the items in the bag after any discount code. Express keeps its price. Leave empty for no offer. To
+            give free postage on one item, open that item.
+          </p>
+        ) : (
+          <p id="free-postage-hint" className="pc-sd-lock-note">
+            <span>
+              <Link href="/dashboard/stall/plan">Free postage offers come with Plus and Pro</Link>
+              {freeOverMajor ? ". Your saved amount comes back when you upgrade." : null}
+            </span>
+          </p>
+        )}
       </section>
 
       {loading ? (

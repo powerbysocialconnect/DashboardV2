@@ -285,48 +285,174 @@ export function parseStallShippingConfig(
   };
 }
 
-/**
- * Effective postage in minor units for a buyer cart choosing a service, applying freeOverMinor.
- */
-export function computeCartPostageMinor(
-  service: SellerShippingService,
-  itemSubtotalMinor: number,
-  freeOverMinor: number | null
-): number {
-  if (
-    freeOverMinor !== null &&
-    freeOverMinor > 0 &&
-    itemSubtotalMinor >= freeOverMinor &&
-    service.speed === "Standard"
-  ) {
-    return 0;
-  }
-  return Math.max(0, Math.round(service.priceMinor));
+export interface StallPostageLine {
+  digital?: boolean;
+  /** "Free postage on this item". Callers only pass true while the stall's plan includes it. */
+  freePostage?: boolean;
+  /** The item's own postage price. Only used by a stall with no saved services. */
+  postageMinor: number;
+}
+
+/** What decides the postage of a stall: its saved services and the spend that makes Standard free. */
+export interface StallPostageRules {
+  services?: SellerShippingService[];
+  /** Null when the owner set none, or their plan does not include it. */
+  freeOverMinor?: number | null;
+}
+
+const isPhysical = (line: StallPostageLine) => line.digital !== true;
+
+/** Standard postage is free: every item that needs posting is free, or the spend is reached. */
+function isStandardFree(lines: StallPostageLine[], subtotalMinor: number, freeOverMinor: number | null | undefined): boolean {
+  return (
+    lines.filter(isPhysical).every((line) => line.freePostage === true) ||
+    (typeof freeOverMinor === "number" && freeOverMinor > 0 && subtotalMinor >= freeOverMinor)
+  );
 }
 
 /**
- * Cheapest postage in major units (e.g. pounds) for an item card, "more items" row, or pinned item.
- * When the stall has saved postage services, returns the cheapest effective cost using
- * computeCartPostageMinor (so the free-over rule applies to Standard services).
- * Falls back to the item's own postage_price only when no services are saved.
- * Digital items always return 0.
+ * The postage of one order, in minor units. Cards, item pages, bags, offers and checkout all use this, so the
+ * price a buyer sees is the price they pay. Free postage is for Standard only; Express keeps its price.
+ */
+export function stallPostageMinor(order: {
+  lines: StallPostageLine[];
+  /** The buyer's choice, or null when the seller has saved no services. */
+  service: SellerShippingService | null;
+  /** Item prices after any discount code, before postage and Buyer Protection. */
+  subtotalMinor: number;
+  freeOverMinor: number | null | undefined;
+}): number {
+  const { lines, service, subtotalMinor, freeOverMinor } = order;
+  if (!lines.some(isPhysical)) return 0;
+  const standardFree = isStandardFree(lines, subtotalMinor, freeOverMinor);
+  if (service) return service.speed === "Standard" && standardFree ? 0 : Math.max(0, Math.round(service.priceMinor));
+  if (standardFree) return 0;
+  return lines.reduce(
+    (most, line) => (isPhysical(line) && !line.freePostage ? Math.max(most, Math.round(line.postageMinor) || 0) : most),
+    0
+  );
+}
+
+export type StallFreePostageState =
+  | { kind: "none" }
+  /** Spend this much more and Standard postage is free. */
+  | { kind: "more"; missingMinor: number }
+  | { kind: "got" };
+
+/** Where a bag stands with the seller's free postage offers. "none" while no offer applies. */
+export function stallFreePostageState(order: {
+  lines: StallPostageLine[];
+  services: SellerShippingService[];
+  subtotalMinor: number;
+  freeOverMinor: number | null | undefined;
+}): StallFreePostageState {
+  const { lines, services, subtotalMinor, freeOverMinor } = order;
+  if (!lines.some(isPhysical)) return { kind: "none" };
+  // Free postage is Standard postage, so a stall that only sends Express has none to give.
+  if (services.length > 0 && !services.some((s) => s.speed === "Standard")) return { kind: "none" };
+  if (isStandardFree(lines, subtotalMinor, freeOverMinor)) return { kind: "got" };
+  // Nothing to spend towards when Standard postage costs nothing already.
+  const standard = services.filter((s) => s.speed === "Standard");
+  const cheapest = Math.min(
+    ...(standard.length > 0 ? standard : [null]).map((service) => stallPostageMinor({ lines, service, subtotalMinor, freeOverMinor }))
+  );
+  return freeOverMinor && cheapest > 0 ? { kind: "more", missingMinor: freeOverMinor - subtotalMinor } : { kind: "none" };
+}
+
+/**
+ * The service an order goes with: the buyer's own pick, else Standard while it is free, else the seller's first one.
+ * Null when nothing needs posting or the seller has saved no services.
+ */
+export function chooseStallService(
+  order: Parameters<typeof stallFreePostageState>[0],
+  selectedId: unknown
+): SellerShippingService | null {
+  const { lines, services } = order;
+  if (!lines.some(isPhysical)) return null;
+  const picked = services.find((s) => s.id === selectedId);
+  if (picked) return picked;
+  const free = stallFreePostageState(order).kind === "got" ? services.find((s) => s.speed === "Standard") : null;
+  return free ?? services[0] ?? null;
+}
+
+/** A bag line as the carts keep it. */
+export interface StallBagLine {
+  pricePounds: number;
+  postagePounds: number;
+  quantity: number;
+  digital?: boolean;
+  freePostage?: boolean;
+}
+
+/** Everything a bag shows about postage, worked out the way checkout does. */
+export function stallBagPostage(
+  items: StallBagLine[],
+  postage: (StallPostageRules & { selectedId?: string }) | null | undefined,
+  discountMinor: number,
+  currency: StallCurrency
+) {
+  const services = postage?.services ?? [];
+  const freeOverMinor = postage?.freeOverMinor ?? null;
+  const lines = items.map((i) => ({
+    digital: i.digital,
+    freePostage: i.freePostage,
+    postageMinor: Math.round((Number(i.postagePounds) || 0) * 100),
+  }));
+  const itemsMinor = items.reduce((sum, i) => sum + Math.round(i.pricePounds * 100) * Math.max(1, i.quantity), 0);
+  const subtotalMinor = Math.max(0, itemsMinor - Math.max(0, discountMinor));
+  const priceOf = (chosen: SellerShippingService | null) =>
+    stallPostageMinor({ lines, service: chosen, subtotalMinor, freeOverMinor });
+  const state = stallFreePostageState({ lines, services, subtotalMinor, freeOverMinor });
+  const service = chooseStallService({ lines, services, subtotalMinor, freeOverMinor }, postage?.selectedId);
+  const note =
+    state.kind === "more"
+      ? `Spend ${formatStallMoney(state.missingMinor, currency)} more for free postage`
+      : state.kind === "none"
+        ? ""
+        : service && service.speed !== "Standard"
+          ? "Choose Standard for free postage"
+          : "You've got free postage";
+  return { service, postageMinor: priceOf(service), priceOf, state, note };
+}
+
+/**
+ * Cheapest postage in major units (e.g. pounds) for one item: its card, its row under another item, an offer.
+ * With saved services it is the cheapest of them; without, the item's own postage price. Free rules included.
  */
 export function stallCardPostageMajor(
-  item: { pricePounds: number; postagePounds: number; digital?: boolean },
-  postage?: { services?: SellerShippingService[]; freeOverMinor?: number | null } | null
+  item: { pricePounds: number; postagePounds: number; digital?: boolean; freePostage?: boolean },
+  postage?: StallPostageRules | null
 ): number {
-  if (item.digital) return 0;
   const services = postage?.services ?? [];
-  if (services.length === 0) return Math.max(0, Number(item.postagePounds) || 0);
-  const itemMinor = Math.max(0, Math.round((Number(item.pricePounds) || 0) * 100));
-  const freeOverMinor = postage?.freeOverMinor ?? null;
-  let minMinor = Infinity;
-  for (const svc of services) {
-    const cost = computeCartPostageMinor(svc, itemMinor, freeOverMinor);
-    if (cost < minMinor) minMinor = cost;
-  }
-  return Number.isFinite(minMinor) ? minMinor / 100 : Math.max(0, Number(item.postagePounds) || 0);
+  const priceOf = (service: SellerShippingService | null) =>
+    stallPostageMinor({
+      lines: [
+        {
+          digital: item.digital,
+          freePostage: item.freePostage,
+          postageMinor: Math.round((Number(item.postagePounds) || 0) * 100),
+        },
+      ],
+      service,
+      subtotalMinor: Math.max(0, Math.round((Number(item.pricePounds) || 0) * 100)),
+      freeOverMinor: postage?.freeOverMinor,
+    });
+  return (services.length > 0 ? Math.min(...services.map(priceOf)) : priceOf(null)) / 100;
 }
+
+/** Free postage is on for this one item: the seller marked it free, or its price reaches the spend. */
+export function stallItemFreePostage(
+  item: { pricePounds: number; postagePounds: number; digital?: boolean; freePostage?: boolean },
+  postage: StallPostageRules | null | undefined
+): boolean {
+  return stallBagPostage([{ ...item, quantity: 1 }], postage, 0, "GBP").state.kind === "got";
+}
+
+/** Cheapest postage in major units when this item sells for an offered amount. */
+export const stallOfferPostageMajor = (
+  item: { postagePounds: number; digital?: boolean; freePostage?: boolean; postage?: StallPostageRules },
+  amountPence: number
+): number => stallCardPostageMajor({ ...item, pricePounds: amountPence / 100 }, item.postage);
 
 export function readStallShippingConfig(
   raw: unknown,

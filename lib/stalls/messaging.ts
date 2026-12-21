@@ -7,8 +7,9 @@ import type { ThemeConfigData } from "@/lib/themes/types";
 import { isUuid } from "@/lib/products/handle";
 import { resolveStallLook, type StallLook } from "./look";
 import { isStallBlocked } from "./moderation";
-import { isStallStore } from "./plans";
+import { getStallPlanLimits, isStallStore } from "./plans";
 import { calculateSingleItemTotals, poundsToPence } from "./pricing";
+import { readStallShippingConfig, stallOfferPostageMajor, type StallPostageRules } from "./shipping";
 import { readStallVariants, resolveStallLineVariant, STALL_VARIANT_SELECT } from "./variants";
 import { formatStallMoney, stallCurrencyOf, type StallCurrency } from "./currencies";
 import {
@@ -58,6 +59,11 @@ export interface ChatItem {
   handle: string | null;
   pricePounds: number;
   postagePounds: number;
+  digital: boolean;
+  /** "Free postage on this item", only while the stall's plan includes it. */
+  freePostage: boolean;
+  /** The stall's saved services and its spend for free postage. Postage follows the offered amount. */
+  postage: StallPostageRules;
   image: string;
   size: string;
   condition: string;
@@ -161,7 +167,7 @@ export async function loadStallLook(admin: SupabaseClient, storeId: string): Pro
   return resolveStallLook(theme, mergeThemeConfigWithDefaults(theme, sanitized).tokens as Record<string, unknown>);
 }
 
-const ITEM_COLUMNS = `id, name, handle, price, compare_at_price, postage_price, image_url, image_urls, size_label, condition, stock, active, one_of_one, accept_offers, ${STALL_VARIANT_SELECT}`;
+const ITEM_COLUMNS = `id, name, handle, price, compare_at_price, postage_price, image_url, image_urls, size_label, condition, stock, active, one_of_one, accept_offers, item_type, free_postage, ${STALL_VARIANT_SELECT}`;
 
 /** "Linen dress (Clay / S)", used in chats, offers and their emails. */
 export const chatItemTitle = (title: string, variantLabel?: string | null) =>
@@ -181,22 +187,34 @@ interface ItemRow {
   active: boolean | null;
   one_of_one: boolean | null;
   accept_offers: boolean | null;
+  item_type: string | null;
+  free_postage: boolean | null;
 }
 
 export async function loadChatItems(admin: SupabaseClient, storeId: string, ids: string[]) {
   const wanted = [...new Set(ids.filter((id) => isUuid(id)))];
   const found = new Map<string, ChatItem & { row: ItemRow }>();
   if (wanted.length === 0) return found;
-  const { data, error } = await admin.from("products").select(ITEM_COLUMNS).eq("store_id", storeId).in("id", wanted);
-  if (error) throw error;
+  const [{ data, error }, { data: stall, error: stallError }] = await Promise.all([
+    admin.from("products").select(ITEM_COLUMNS).eq("store_id", storeId).in("id", wanted),
+    admin.from("stores").select("current_plan_name, country, stall_shipping_config").eq("id", storeId).maybeSingle(),
+  ]);
+  if (error || stallError) throw error || stallError;
+  const freeRules = getStallPlanLimits(stall?.current_plan_name).freePostageRules;
+  const shipping = readStallShippingConfig(stall?.stall_shipping_config, stall?.country || "GB");
+  const postage = { services: shipping.services, freeOverMinor: freeRules ? shipping.freeOverMinor : null };
   for (const row of (data ?? []) as unknown as ItemRow[]) {
     const stock = Number(row.stock ?? 1);
+    const digital = row.item_type === "digital";
     found.set(row.id, {
       id: row.id,
       title: row.name,
       handle: row.handle,
       pricePounds: Number(row.price) || 0,
-      postagePounds: Number(row.postage_price) || 0,
+      postagePounds: digital ? 0 : Number(row.postage_price) || 0,
+      digital,
+      freePostage: freeRules && !digital && row.free_postage === true,
+      postage,
       image: (Array.isArray(row.image_urls) ? row.image_urls[0] : "") || row.image_url || "",
       size: row.size_label || "",
       condition: row.condition || "",
@@ -506,7 +524,7 @@ export function offerFacts(
   currency: StallCurrency = "GBP",
   buyerProtection = true
 ): [string, string][] {
-  const totals = calculateSingleItemTotals(amountPence / 100, item.postagePounds, currency, buyerProtection);
+  const totals = calculateSingleItemTotals(amountPence / 100, stallOfferPostageMajor(item, amountPence), currency, buyerProtection);
   const money = (minor: number) => formatStallMoney(minor, currency);
   return [
     ["Item price now", money(poundsToPence(item.pricePounds))],

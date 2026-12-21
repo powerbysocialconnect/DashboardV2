@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { assertStoreOwnerOrAdmin } from "@/lib/themes/themeEditorAccess";
-import { getStallPlanLimits, isStallStore, stallItemCap, validateStallItemForPlan } from "@/lib/stalls/plans";
+import { getStallPlanLimits, isStallStore, stallHasFeature, stallItemCap, validateStallItemForPlan } from "@/lib/stalls/plans";
 import { validateStallDigitalFilePath } from "@/lib/stalls/moneyRules";
 import {
   DIGITAL_NOT_READY,
@@ -20,7 +20,7 @@ import {
 type Props = { params: Promise<{ id: string }> };
 
 const ITEM_COLUMNS =
-  "id, name, handle, price, compare_at_price, category, category_id, description, image_url, image_urls, stock, status, active, condition, size_label, sizes, colors, item_type, one_of_one, accept_offers, pinned, postage_price, postage_service, created_at, updated_at, updated_by, item_preset, item_facts, item_option_photos, " +
+  "id, name, handle, price, compare_at_price, category, category_id, description, image_url, image_urls, stock, status, active, condition, size_label, sizes, colors, item_type, one_of_one, accept_offers, pinned, postage_price, postage_service, free_postage, created_at, updated_at, updated_by, item_preset, item_facts, item_option_photos, " +
   STALL_VARIANT_SELECT;
 
 const fail = (error: string, status: number, code?: string) =>
@@ -36,6 +36,13 @@ async function openStall(storeId: string, access: Awaited<ReturnType<typeof asse
     .maybeSingle();
   if (!store || !isStallStore(store)) return { error: fail("This is not a stall.", 404) } as const;
   return { access, store } as const;
+}
+
+/** The columns to save. Free postage on an item is a paid extra: other plans keep whatever was saved before. */
+function itemColumns(item: Parameters<typeof stallItemColumns>[0], planName: string | null | undefined) {
+  const columns: Record<string, unknown> = stallItemColumns(item);
+  if (!stallHasFeature(planName, "freePostageRules")) delete columns.free_postage;
+  return columns;
 }
 
 type Admin = Extract<Awaited<ReturnType<typeof openStall>>, { store: unknown }>["access"]["admin"];
@@ -212,7 +219,7 @@ export async function POST(request: NextRequest, props: Props) {
       handle: `${handleFromName(item.name)}-${crypto.randomUUID().slice(0, 6)}`,
       category_id: category.id,
       updated_by: access.user.id,
-      ...stallItemColumns(item),
+      ...itemColumns(item, store.current_plan_name),
       category: category.name ?? item.category,
     })
     .select(ITEM_COLUMNS)
@@ -335,7 +342,7 @@ export async function PATCH(request: NextRequest, props: Props) {
     if (item.itemType === "digital" && !item.draft) return fail(DIGITAL_NOT_READY, 400, "DIGITAL_NOT_READY");
     const category = await saveCategory(access.admin, storeId, item.category, body?.categoryId);
     if (!category.ok) return fail("We could not save the category. Please try again.", 500);
-    patch = { ...stallItemColumns(item), category: category.name ?? item.category, category_id: category.id };
+    patch = { ...itemColumns(item, store.current_plan_name), category: category.name ?? item.category, category_id: category.id };
     if (item.variants && (item.variants.variants.length > 0 || hasVariants)) {
       if (!(await saveVariants(access.admin, itemId, item.variants))) return fail(VARIANTS_NOT_SAVED, 500);
     }

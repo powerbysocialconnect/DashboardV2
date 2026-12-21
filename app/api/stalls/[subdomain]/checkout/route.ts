@@ -38,7 +38,8 @@ import {
 } from "@/lib/stalls/pricing";
 import { checkStallRateLimit, extractClientIp } from "@/lib/stalls/rateLimit";
 import {
-  computeCartPostageMinor,
+  chooseStallService,
+  stallPostageMinor,
   isDomesticShippingAllowed,
   readStallShippingConfig,
   resolveShippingCaps,
@@ -145,7 +146,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
     admin
       .from("products")
       .select(
-        `id, name, price, compare_at_price, category_id, stock, status, item_type, one_of_one, postage_price, postage_service, image_url, digital_file_path, ${STALL_VARIANT_SELECT}`
+        `id, name, price, compare_at_price, category_id, stock, status, item_type, one_of_one, postage_price, postage_service, free_postage, image_url, digital_file_path, ${STALL_VARIANT_SELECT}`
       )
       .eq("store_id", store.id)
       .in("id", productIds),
@@ -172,6 +173,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
     one_of_one: boolean | null;
     postage_price: number | null;
     postage_service: string | null;
+    free_postage: boolean | null;
     image_url: string | null;
     digital_file_path: string | null;
   }
@@ -238,6 +240,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
     unitMinor: number;
     postageMinor: number;
     digital: boolean;
+    freePostage: boolean;
     imageUrl: string | null;
     meta: string;
   }> = [];
@@ -307,6 +310,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
       unitMinor,
       postageMinor: isDigital ? 0 : poundsToPence(Number(product.postage_price ?? 0)),
       digital: isDigital,
+      freePostage: limits.freePostageRules && !isDigital && product.free_postage === true,
       imageUrl: variant.image ?? product.image_url ?? null,
       meta: variant.label || [item.size ? `Size ${item.size}` : "", item.colour || ""].filter(Boolean).join(" · "),
     });
@@ -397,9 +401,15 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
     hardCapMinor: r.hard_cap_minor,
   }));
 
-  const selectedService = hasPhysical
-    ? shippingConfig.services.find((s) => s.id === body.shippingServiceId) ?? shippingConfig.services[0] ?? null
-    : null;
+  // The same sum the bag shows: saved prices, the seller's rules and the real discount. With no saved services
+  // it is the highest postage of the items that are not free.
+  const postageOrder = {
+    lines: resolvedLines,
+    services: shippingConfig.services,
+    subtotalMinor: itemSubtotalMinor - (appliedDiscount?.discountMinor ?? 0),
+    freeOverMinor: limits.freePostageRules ? shippingConfig.freeOverMinor : null,
+  };
+  const selectedService = chooseStallService(postageOrder, body.shippingServiceId);
 
   let postageMinor = 0;
   let shippingServiceName: string | null = null;
@@ -407,12 +417,8 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
   let shippingTracked = true;
 
   if (hasPhysical) {
+    const rawPostage = stallPostageMinor({ ...postageOrder, service: selectedService });
     if (selectedService) {
-      const rawPostage = computeCartPostageMinor(
-        selectedService,
-        itemSubtotalMinor,
-        shippingConfig.freeOverMinor
-      );
       const caps = resolveShippingCaps(
         sellerCountry,
         selectedService.carrierName,
@@ -425,8 +431,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
       shippingSpeed = selectedService.speed;
       shippingTracked = selectedService.tracked;
     } else {
-      // Fallback to highest item-level postage when seller has not saved carrier list yet, clamped to Standard hard cap.
-      const rawFallback = resolvedLines.reduce((m, l) => Math.max(m, l.postageMinor), 0);
+      // No carrier list saved yet: clamped to the Standard hard cap.
       const fallbackCaps = resolveShippingCaps(
         sellerCountry,
         "Other",
@@ -434,7 +439,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
         "Standard",
         capOverrides
       );
-      postageMinor = Math.min(rawFallback, fallbackCaps.hardCapMinor);
+      postageMinor = Math.min(rawPostage, fallbackCaps.hardCapMinor);
       shippingServiceName = "Standard domestic postage";
       shippingSpeed = "Standard";
       shippingTracked = true;

@@ -64,6 +64,7 @@ export interface StallChoiceCartLine {
   oneOfOne: boolean;
   stock: number;
   digital: boolean;
+  freePostage?: boolean;
   offerToken?: string;
   offerExpiresAt?: string;
 }
@@ -187,6 +188,7 @@ export function stallCartLine(item: StallItemData, selection: StallSelection, vi
     // An offer is for one item.
     stock: view.offer ? 1 : view.stock,
     digital: item.digital,
+    ...(item.freePostage ? { freePostage: true } : {}),
     ...(view.offer ? { offerToken: view.offer.token, offerExpiresAt: view.offer.expiresAt } : {}),
   };
 }

@@ -3,8 +3,8 @@
 import React, { useState } from "react";
 import type { StallItemData } from "@/lib/stalls/item";
 import { normalizeStallCurrency } from "@/lib/stalls/currencies";
-import { formatStallMoney, poundsToPence } from "@/lib/stalls/pricing";
-import { computeCartPostageMinor } from "@/lib/stalls/shipping";
+import { formatStallMoney } from "@/lib/stalls/pricing";
+import { stallBagPostage, type SellerShippingService } from "@/lib/stalls/shipping";
 import { DEMO_STALL_NOTE, useStall } from "@/components/themes/stall-kit/StallContext";
 import { StallContactSheet, type ContactMode } from "@/components/themes/stall-kit/StallContactSheet";
 import { StallPhoto } from "@/components/themes/stall-kit/StallParts";
@@ -38,15 +38,15 @@ export interface FoilItemText {
   offerLabel: string;
 }
 
-/** The seller's postage services as radio cards. In the cart, free-over-amount rules apply. */
-export function FoilPostage({ name, heading, selectedId, onSelect, subtotalMinor }: { name: string; heading: string; selectedId: string; onSelect: (id: string) => void; subtotalMinor?: number }) {
+/** The seller's postage services as radio cards, priced for this item or bag. */
+export function FoilPostage({ name, heading, selectedId, onSelect, priceOf }: { name: string; heading: string; selectedId: string; onSelect: (id: string) => void; priceOf: (service: SellerShippingService) => number }) {
   const { stall, postage } = useStall();
   const currency = normalizeStallCurrency(stall?.currency);
   return (
     <fieldset className="fp-postage">
       <legend className="fp-kicker">{heading || <span className="fp-sr">Postage</span>}</legend>
       {(postage?.services ?? []).map((s) => {
-        const cost = subtotalMinor === undefined ? s.priceMinor : computeCartPostageMinor(s, subtotalMinor, postage?.freeOverMinor ?? null);
+        const cost = priceOf(s);
         return (
           <label key={s.id} className={s.id === selectedId ? "is-selected" : undefined}>
             <input type="radio" name={name} checked={s.id === selectedId} onChange={() => onSelect(s.id)} />
@@ -75,6 +75,7 @@ export function FoilItemPage({
   text: FoilItemText;
 }) {
   const { name, location, avatar, homeHref, stall, cart, postage, isDemo } = useStall();
+  const currency = normalizeStallCurrency(stall?.currency);
   const hasVariants = Boolean(item.variants?.length && item.options?.length);
   const [photo, setPhoto] = useState(0);
   const choice = useStallVariant(item, { onPhoto: (idx) => setPhoto(idx) });
@@ -89,13 +90,13 @@ export function FoilItemPage({
   const { notice, setNotice, share } = useShareLink();
 
   const services = item.digital ? [] : postage?.services ?? [];
-  const service = services.find((s) => s.id === postage?.selectedId) ?? services[0] ?? null;
   const sold = hasVariants ? choice.view.sold : item.stock <= 0;
   const effectivePricePounds = hasVariants ? choice.view.pricePounds : item.pricePounds;
   const effectiveWasPounds = hasVariants ? choice.view.wasPounds : item.wasPounds;
-  // Same free-over-amount rule as the cart.
-  const itemMinor = poundsToPence(effectivePricePounds);
-  const postagePounds = service ? computeCartPostageMinor(service, itemMinor, postage?.freeOverMinor ?? null) / 100 : item.postagePounds;
+  // The same sum as the cart. While an offer is on, the price line says so whichever service is picked below.
+  const bag = stallBagPostage([{ ...item, pricePounds: effectivePricePounds, quantity: 1 }], postage, 0, currency);
+  const service = bag.service;
+  const postagePounds = bag.state.kind === "got" ? 0 : bag.postageMinor / 100;
   const inCart = item.oneOfOne && cart.items.some((i) => i.id.split("|")[0] === item.id);
   const at = Math.min(photo, Math.max(0, photos.length - 1));
   const choices = [
@@ -127,6 +128,7 @@ export function FoilItemPage({
       oneOfOne: item.oneOfOne,
       stock: item.stock,
       digital: item.digital,
+      freePostage: item.freePostage,
     });
     cart.setOpen(true);
   };
@@ -228,7 +230,7 @@ export function FoilItemPage({
               </section>
             ) : null}
 
-            {services.length ? <FoilPostage name="fp-item-postage" heading={text.postageHeading} selectedId={service?.id ?? ""} onSelect={(id) => postage?.select(id)} subtotalMinor={itemMinor} /> : null}
+            {services.length ? <FoilPostage name="fp-item-postage" heading={text.postageHeading} selectedId={service?.id ?? ""} onSelect={(id) => postage?.select(id)} priceOf={bag.priceOf} /> : null}
 
             <button type="button" className="fp-btn fp-btn-main fp-btn-wide" onClick={add} disabled={sold} aria-label={!sold && !inCart && !text.addLabel ? "Add to cart" : undefined}>
               <FoilIcon name="bag" />
@@ -297,7 +299,7 @@ export function FoilItemPage({
       <StallContactSheet
         mode={contact}
         onClose={() => setContact(null)}
-        item={hasVariants ? { ...choice.contactItem, postagePounds } : { ...item, postagePounds }}
+        item={hasVariants ? choice.contactItem : item}
         onResume={hasVariants ? choice.selectVariant : undefined}
       />
       <StallReportSheet open={reporting} onClose={() => setReporting(false)} productId={item.id} title={text.reportItemLabel || "Report item"} />

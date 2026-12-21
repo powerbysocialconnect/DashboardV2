@@ -9,7 +9,7 @@ import {
   formatStallMoney,
   poundsToPence,
 } from "@/lib/stalls/pricing";
-import { computeCartPostageMinor } from "@/lib/stalls/shipping";
+import { stallBagPostage } from "@/lib/stalls/shipping";
 import { DEMO_STALL_NOTE, useStall } from "./StallContext";
 import { LookbookCartBody } from "./StallLookbook";
 import { StallIcon } from "./StallIcons";
@@ -31,6 +31,8 @@ export interface StallCartItem {
   /** How many the seller has. */
   stock?: number;
   digital?: boolean;
+  /** "Free postage on this item", as the item page read it from the stall. */
+  freePostage?: boolean;
   /** Set when the price is an accepted offer; checkout checks it again on the server. */
   offerToken?: string;
   offerExpiresAt?: string;
@@ -52,19 +54,13 @@ function OpenCartDrawer() {
   const services = postage?.services ?? stall?.shipping?.services ?? [];
   const freeOverMinor = postage ? postage.freeOverMinor : stall?.shipping?.freeOverMinor ?? null;
 
-  const [selectedServiceId, setSelectedServiceId] = useState<string>(services[0]?.id ?? "");
+  const [selectedServiceId, setSelectedServiceId] = useState("");
   const [digitalWaiver, setDigitalWaiver] = useState(false);
   const [checkoutBusy, setCheckoutBusy] = useState(false);
   const [checkoutMessage, setCheckoutMessage] = useState("");
   const panelRef = useRef<HTMLElement | null>(null);
   const { setOpen, setQuantity: onUpdateQty, remove: onRemove } = cart;
   const onClose = useCallback(() => setOpen(false), [setOpen]);
-
-  useEffect(() => {
-    if (!selectedServiceId && services[0]?.id) {
-      setSelectedServiceId(services[0].id);
-    }
-  }, [selectedServiceId, services]);
 
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
@@ -96,43 +92,25 @@ function OpenCartDrawer() {
   const hasDigital = items.some((i) => i.digital === true);
   const hasPhysical = items.some((i) => i.digital !== true);
   const totalItemCount = items.reduce((sum, it) => sum + Math.max(1, it.quantity), 0);
-  const subtotalMinor = items.reduce(
-    (sum, it) => sum + poundsToPence(it.pricePounds) * Math.max(1, it.quantity),
-    0
-  );
-
-  const selectedService = hasPhysical
-    ? services.find((s) => s.id === (postage ? postage.selectedId : selectedServiceId)) ?? services[0] ?? null
-    : null;
-
-  const overridePostage = hasPhysical
-    ? selectedService
-      ? computeCartPostageMinor(selectedService, subtotalMinor, freeOverMinor)
-      : undefined
-    : 0;
+  const selectedId = postage ? postage.selectedId : selectedServiceId;
 
   const orderLines = items.map((it) => ({
     pricePence: poundsToPence(it.pricePounds),
     quantity: it.quantity,
-    postagePence: it.digital ? 0 : poundsToPence(it.postagePounds),
   }));
-  const baseTotals = calculateStallOrderTotals(orderLines, overridePostage, currency, bpOn);
   // The server works the discount out; the cart only shows it. Checkout checks the code again.
   const discountMode = useStallDiscountMode();
   const discount = useStallDiscount({
     subdomain: stall?.subdomain,
     items: items.map((it) => ({ id: it.id, variantId: it.variantId, quantity: it.quantity, offerToken: it.offerToken })),
-    postageMinor: baseTotals.postagePence,
+    shippingServiceId: selectedId,
     enabled: discountMode.show,
     live: discountMode.live,
   });
-  const totals = calculateStallOrderTotals(
-    orderLines,
-    overridePostage,
-    currency,
-    bpOn,
-    discount.applied?.discountMinor ?? 0
-  );
+  const discountMinor = discount.applied?.discountMinor ?? 0;
+  const bag = stallBagPostage(items, { services, freeOverMinor, selectedId }, discountMinor, currency);
+  const selectedService = bag.service;
+  const totals = calculateStallOrderTotals(orderLines, bag.postageMinor, currency, bpOn, discountMinor);
   const discountBox = <StallDiscountBox state={discount} currency={currency} />;
 
   async function startCheckout() {
@@ -174,7 +152,7 @@ function OpenCartDrawer() {
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Could not start checkout.");
       if (json.url) {
-        window.location.href = json.url;
+        window.location.assign(json.url);
       }
     } catch (e) {
       setCheckoutMessage(e instanceof Error ? e.message : "Could not start checkout.");
@@ -249,7 +227,8 @@ function OpenCartDrawer() {
             totals={totals}
             currency={currency}
             service={selectedService}
-            subtotalMinor={subtotalMinor}
+            priceOf={bag.priceOf}
+            postageNote={bag.note}
             hasPhysical={hasPhysical}
             waiver={hasDigital ? { accepted: digitalWaiver, set: setDigitalWaiver } : null}
             busy={checkoutBusy}
@@ -332,7 +311,7 @@ function OpenCartDrawer() {
                   Choose postage ({stall?.countryCode || "GB"} domestic only)
                 </div>
                 {services.map((svc) => {
-                  const eff = computeCartPostageMinor(svc, subtotalMinor, freeOverMinor);
+                  const eff = bag.priceOf(svc);
                   return (
                     <label
                       key={svc.id}
@@ -368,6 +347,12 @@ function OpenCartDrawer() {
                   );
                 })}
               </section>
+            ) : null}
+
+            {bag.note ? (
+              <p className="pc-stall-postage-note" role="status">
+                {bag.note}
+              </p>
             ) : null}
 
             {hasDigital ? (
@@ -412,7 +397,7 @@ function OpenCartDrawer() {
               ) : null}
               <div className="pc-stall-drawer-line">
                 <dt>Postage</dt>
-                <dd>{formatStallMoney(totals.postagePence, currency)}</dd>
+                <dd>{hasPhysical && totals.postagePence === 0 ? "Free" : formatStallMoney(totals.postagePence, currency)}</dd>
               </div>
               {bpOn ? (
                 <div className="pc-stall-drawer-line">

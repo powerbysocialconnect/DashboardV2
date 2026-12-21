@@ -24,6 +24,8 @@ export interface StallItemData {
   /** Set while a stall-wide sale lowers this price. The badge and the end date come from here. */
   sale?: StallSaleMark;
   postagePounds: number;
+  /** "Free postage on this item", only while the stall's plan includes it. */
+  freePostage?: boolean;
   postageService: string;
   stock: number;
   oneOfOne: boolean;
@@ -62,7 +64,9 @@ const amount = (value: unknown) => {
 export function toStallItem(
   row: object,
   categoryNames?: Map<string, string>,
-  saleContext?: { sales: readonly PublicStallSale[]; asOf: string }
+  saleContext?: { sales: readonly PublicStallSale[]; asOf: string },
+  /** The stall the item is in. Without it the item never shows free postage. */
+  stall?: { freePostageRules?: boolean } | null
 ): StallItemData {
   const p = row as Row;
   let price = amount(p.price);
@@ -120,6 +124,7 @@ export function toStallItem(
     wasPounds: was > price ? was : null,
     ...(sale ? { sale } : {}),
     postagePounds: p.item_type === "digital" ? 0 : amount(p.postage_price),
+    ...(!digital && stall?.freePostageRules === true && p.free_postage === true ? { freePostage: true } : {}),
     postageService: text(p.postage_service),
     stock: Number.isFinite(stock) ? Math.max(0, Math.floor(stock)) : 0,
     oneOfOne: p.one_of_one === true,

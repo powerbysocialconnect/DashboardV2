@@ -123,7 +123,7 @@ function StallInner({ preset, look, props }: StallInnerProps) {
     if (!stall) return [];
     const names = new Map((props.categories ?? []).map((c) => [String(c.id), c.name]));
     const saleContext = stall && (stall.sales?.length ?? 0) > 0 ? { sales: stall.sales, asOf: stall.salesAsOf } : undefined;
-    return (props.products ?? []).map((p) => toStallItem(p, names, saleContext));
+    return (props.products ?? []).map((p) => toStallItem(p, names, saleContext, stall));
   }, [stall, props.products, props.categories]);
   // A live stall with no items keeps the example look, but never example prices, names or links.
   const isLiveEmpty = isLiveEmptyStall({ stall, isPreview, itemCount: items.length });
@@ -177,7 +177,7 @@ function StallInner({ preset, look, props }: StallInnerProps) {
   const showShopPage = view === "shop" || (!isPreview && isShopRoute);
   const cartView = view === "cart" || view === "cart-empty";
   const startItems = useMemo(() => (view === "cart" ? sampleCartItems(preset) : []), [view, preset]);
-  const cart = useStallCart(isPreview ? null : `pixeo-stall-cart-${subdomain}`, startItems, cartView || (!isPreview && isStallCartRoute(pathname)));
+  const cart = useStallCart(isPreview ? null : `pixeo-stall-cart-${subdomain}`, startItems, cartView || (!isPreview && isStallCartRoute(pathname)), items);
 
   const postageChoice = useStallPostageChoice(isPreview ? null : `pixeo-stall-postage-${subdomain}`);
 

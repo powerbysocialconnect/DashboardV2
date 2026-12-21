@@ -5,6 +5,7 @@ import type { StallItemData } from "@/lib/stalls/item";
 import type { StallCategoryNode } from "@/lib/stalls/categories";
 import { normalizeStallCurrency } from "@/lib/stalls/currencies";
 import { formatStallMoney, poundsToPence } from "@/lib/stalls/pricing";
+import { stallItemFreePostage } from "@/lib/stalls/shipping";
 import { DEMO_STALL_NOTE, useStall } from "@/components/themes/stall-kit/StallContext";
 import { StallContactSheet } from "@/components/themes/stall-kit/StallContactSheet";
 import { StallSaleBadge } from "@/components/themes/stall-kit/StallParts";
@@ -35,7 +36,7 @@ export function LaFamousShopPage({
   cartHref,
   initialCategory = "",
 }: LaFamousShopPageProps) {
-  const { stall, name, isDemo, homeHref, isSample, isPreview } = useStall();
+  const { stall, postage, name, isDemo, homeHref, isSample, isPreview } = useStall();
   const currency = normalizeStallCurrency(stall?.currency);
   const [messaging, setMessaging] = useState(false);
   const [demoNotice, setDemoNotice] = useState("");
@@ -163,6 +164,7 @@ export function LaFamousShopPage({
                   </s>
                 ) : null}
               </p>
+              {!sold && stallItemFreePostage(item, postage) ? <p className="lfb-free-post">Free postage</p> : null}
             </article>
           )}
         />

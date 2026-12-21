@@ -89,7 +89,7 @@ function FoilPopInner({ look, props }: { look: StallLook; props: ThemeLayoutProp
   const items = useMemo(() => {
     if (!stall) return [];
     const names = new Map((props.categories ?? []).map((c) => [String(c.id), c.name]));
-    return (props.products ?? []).map((p) => toStallItem(p, names));
+    return (props.products ?? []).map((p) => toStallItem(p, names, undefined, stall));
   }, [stall, props.products, props.categories]);
   const isSample = items.length === 0;
   // A live stall with no items keeps its demo photo only; see FoilHome.
@@ -129,7 +129,7 @@ function FoilPopInner({ look, props }: { look: StallLook; props: ThemeLayoutProp
   const showShopPage = view === "shop" || (!isPreview && isShopRoute);
   const cartView = view === "cart" || view === "cart-empty";
   const startItems = useMemo(() => (view === "cart" ? sampleCartItems() : []), [view]);
-  const cart = useStallCart(isPreview ? null : `pixeo-stall-cart-${subdomain}`, startItems, cartView || (!isPreview && isStallCartRoute(pathname)));
+  const cart = useStallCart(isPreview ? null : `pixeo-stall-cart-${subdomain}`, startItems, cartView || (!isPreview && isStallCartRoute(pathname)), items);
   const postageChoice = useStallPostageChoice(isPreview ? null : `pixeo-stall-postage-${subdomain}`);
 
   // ── Which item page, if any ──────────────────────────────────────────────

@@ -984,6 +984,12 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+  margin: 0 0 17px;
+}
+
+/* The wrapper owns the space above the item grid, so the sub row never touches the cards. */
+.pc-stall-cats-wrap > .pc-stall-tabs {
+  margin: 0;
 }
 
 .pc-stall-subtabs {
@@ -1005,8 +1011,33 @@
   color: var(--stall-ink);
   background: var(--stall-base);
   border: 1px solid var(--stall-line);
-  border-radius: var(--stall-pic-radius, 4px);
+  border-radius: 999px;
   outline: none;
+}
+
+/* Sub chips use the same corner style as the theme's own tabs. */
+.pc-stall-root[data-stall-btn="rounded"] .pc-stall-subtab,
+.pc-stall-root[data-stall-btn="outline"] .pc-stall-subtab {
+  border-radius: 8px;
+}
+
+.pc-stall-root[data-stall-btn="square"] .pc-stall-subtab {
+  border-radius: 2px;
+}
+
+.pc-stall-root[data-stall-btn="soft"] .pc-stall-subtab {
+  border-radius: 10px;
+}
+
+.pc-stall-root[data-stall-btn="hard-shadow"] .pc-stall-subtab {
+  border-radius: 5px;
+}
+
+.pc-stall-subtab:focus,
+.pc-stall-subtab:focus-visible {
+  outline: none;
+  box-shadow: none;
+  border-color: var(--stall-ink);
 }
 
 .pc-stall-subtab.is-active {

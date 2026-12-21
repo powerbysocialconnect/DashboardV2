@@ -6,16 +6,19 @@ import { useStall } from "@/components/themes/stall-kit/StallContext";
 import { StallVariantPicker, useStallVariant } from "@/components/themes/stall-kit/StallVariantPicker";
 import { normalizeStallCurrency } from "@/lib/stalls/currencies";
 import { formatStallMoney, poundsToPence } from "@/lib/stalls/pricing";
+import { formatLfbCardPrice, formatLfbSizeMeta } from "./hypeAndLooks";
 import { LfbIcon } from "./icons";
 
 export interface LfbQuickShopItem {
   id: string;
   title: string;
   pricePounds: number;
+  priceFrom?: boolean;
   postagePounds: number;
   image: string;
   colour: string;
   sizes: string[];
+  sizeLabel?: string;
   soldOutSizes?: string[];
   href: string;
   /** Full item data when the item has colour/size variants. */
@@ -121,12 +124,15 @@ export function LaFamousQuickShop({
 
   const hasVariants = Boolean(item.stallItem?.variants?.length && item.stallItem?.options?.length);
   const soldOut = new Set(item.soldOutSizes ?? []);
-  const priceLabel = formatStallMoney(poundsToPence(item.pricePounds), currency);
+  const sizeHeading = item.sizeLabel?.trim() || "Size";
+  const priceLabel = formatLfbCardPrice(item.pricePounds, item.priceFrom, (p) =>
+    formatStallMoney(poundsToPence(p), currency)
+  );
 
   function handleAdd() {
     if (!item) return;
     if (item.sizes.length > 0 && !size) {
-      setError("Select a size");
+      setError(`Pick a ${sizeHeading.toLowerCase()} first.`);
       return;
     }
     cart.add({
@@ -135,7 +141,7 @@ export function LaFamousQuickShop({
       pricePounds: item.pricePounds,
       postagePounds: item.postagePounds,
       image: item.image,
-      meta: [item.colour, size ? `Size ${size}` : ""].filter(Boolean).join(" / "),
+      meta: [item.colour, formatLfbSizeMeta(size, sizeHeading)].filter(Boolean).join(" / "),
       quantity: 1,
     });
     onClose();
@@ -174,7 +180,7 @@ export function LaFamousQuickShop({
               {item.sizes.length > 0 ? (
                 <>
                   <div className="lfb-size-h">
-                    <p>Size{size ? `: ${size}` : ""}</p>
+                    <p>{sizeHeading}{size ? `: ${size}` : ""}</p>
                     {sizeGuideText ? <span className="lfb-lk">Size Guide</span> : null}
                   </div>
                   <div className="lfb-sizes" style={{ "--n": Math.min(item.sizes.length, 6) } as React.CSSProperties}>

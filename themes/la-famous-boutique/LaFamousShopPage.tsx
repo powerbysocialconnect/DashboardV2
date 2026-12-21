@@ -11,7 +11,7 @@ import { StallSaleBadge } from "@/components/themes/stall-kit/StallParts";
 import { StallShopPage } from "@/components/themes/stall-kit/StallShopPage";
 import type { SectionRecord } from "@/components/themes/stall-kit/StallHome";
 import { LFB_SAMPLE_PRODUCTS } from "./definition";
-import { buildStallCategoryHref } from "./hypeAndLooks";
+import { buildStallCategoryHref, formatLfbCardPrice } from "./hypeAndLooks";
 import { LaFamousFooter, LaFamousHeader } from "./LaFamousChrome";
 
 const BASE = "/themes/la-famous-boutique";
@@ -108,7 +108,9 @@ export function LaFamousShopPage({
             .map((p) => ({
               id: p.id,
               title: p.title,
-              priceLabel: formatStallMoney(poundsToPence(p.pricePounds), currency),
+              priceLabel: formatLfbCardPrice(p.pricePounds, p.priceFrom, (pounds) =>
+                formatStallMoney(poundsToPence(pounds), currency)
+              ),
               image: p.photos[0] ?? "",
               href: itemHref(p),
             }))
@@ -152,7 +154,9 @@ export function LaFamousShopPage({
                 {item.title}
               </a>
               <p className="lfb-card-p">
-                {formatStallMoney(poundsToPence(item.pricePounds), currency)}
+                {formatLfbCardPrice(item.pricePounds, item.priceFrom, (pounds) =>
+                  formatStallMoney(poundsToPence(pounds), currency)
+                )}
                 {item.wasPounds && item.wasPounds > item.pricePounds ? (
                   <s className="lfb-card-was">
                     {formatStallMoney(poundsToPence(item.wasPounds), currency)}

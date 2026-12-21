@@ -321,6 +321,50 @@ export function buildStallShopHref(homeHref: string, isPreview: boolean): string
 }
 
 /**
+ * Resolves the selectable sizes for a non-variant La Famous item page.
+ * Live items only show real sizes (`item.sizes`, else `[item.size]` if set, else empty).
+ * Sample demo items fall back to `["XS", "S", "M", "L", "XL"]`.
+ */
+export function resolveLfbItemSizes(
+  item: { sizes?: readonly string[]; size?: string | null },
+  isSample = false
+): string[] {
+  const list = Array.isArray(item.sizes) ? item.sizes.map((s) => s.trim()).filter(Boolean) : [];
+  if (list.length > 0) return list;
+  const single = typeof item.size === "string" ? item.size.trim() : "";
+  if (single) return [single];
+  return isSample ? ["XS", "S", "M", "L", "XL"] : [];
+}
+
+/** Formats the size/storage/shoe-size label for pickers and bag lines. */
+export function formatLfbSizeMeta(size: string | null | undefined, sizeLabel?: string | null): string {
+  const trimmed = typeof size === "string" ? size.trim() : "";
+  if (!trimmed) return "";
+  const label = typeof sizeLabel === "string" && sizeLabel.trim() ? sizeLabel.trim() : "Size";
+  return `${label} ${trimmed}`;
+}
+
+/** Action button label on La Famous cards: options, size, or quick shop. */
+export function resolveLfbCardActionLabel(card: {
+  sizes?: readonly string[];
+  stallItem?: { variants?: readonly unknown[] };
+}): "SELECT OPTIONS" | "SELECT A SIZE" | "QUICK SHOP" {
+  if (card.stallItem?.variants?.length) return "SELECT OPTIONS";
+  if (card.sizes && card.sizes.length > 0) return "SELECT A SIZE";
+  return "QUICK SHOP";
+}
+
+/** Formats a card price, prefixing "From " when variants have different prices. */
+export function formatLfbCardPrice(
+  pricePounds: number,
+  priceFrom: boolean | undefined,
+  format: (pounds: number) => string
+): string {
+  const formatted = format(pricePounds);
+  return priceFrom ? `From ${formatted}` : formatted;
+}
+
+/**
  * Builds a category-filtered `/shop?cat=...` URL (or plain `/shop` when empty)
  * for live stalls or editor previews.
  */

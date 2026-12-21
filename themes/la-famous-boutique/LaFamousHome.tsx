@@ -18,9 +18,11 @@ import {
 import {
   buildStallCategoryHref,
   buildStallShopHref,
+  formatLfbCardPrice,
   parseArrivalsCount,
   resolveArrivalsViewAllHref,
   resolveHypeCards,
+  resolveLfbCardActionLabel,
   resolveLookAction,
   resolveNewArrivalCards,
   sortNewestFirst,
@@ -49,11 +51,13 @@ interface CardView {
   category: string;
   categoryId?: string | null;
   pricePounds: number;
+  priceFrom?: boolean;
   wasPounds?: number | null;
   postagePounds: number;
   image: string;
   colour: string;
   sizes: string[];
+  sizeLabel?: string;
   soldOutSizes?: string[];
   sold?: boolean;
   oneOfOne?: boolean;
@@ -119,11 +123,13 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref, car
       category: it.category,
       categoryId: it.categoryId ?? null,
       pricePounds: it.pricePounds,
+      priceFrom: it.priceFrom,
       wasPounds: it.wasPounds,
       postagePounds: it.postagePounds,
       image: it.photos[0] ?? "",
       colour: it.colours[0] ?? "",
       sizes: it.sizes.length > 0 ? it.sizes : it.size ? [it.size] : [],
+      sizeLabel: it.sizeLabel,
       soldOutSizes: it.stock <= 0 ? it.sizes : [],
       sold: it.stock <= 0,
       oneOfOne: it.oneOfOne,
@@ -206,7 +212,7 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref, car
       .map((c) => ({
         id: c.id,
         title: c.title,
-        priceLabel: formatPrice(c.pricePounds),
+        priceLabel: formatLfbCardPrice(c.pricePounds, c.priceFrom, formatPrice),
         image: c.image,
         href: c.href,
       }));
@@ -288,7 +294,7 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref, car
               className="lfb-card-q"
               onClick={() => setQuickItem(card)}
             >
-              {card.stallItem?.variants?.length ? "SELECT OPTIONS" : "SELECT A SIZE"}
+              {resolveLfbCardActionLabel(card)}
             </button>
           ) : null}
         </div>
@@ -297,7 +303,7 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref, car
         </a>
         <p className="lfb-card-p">
           <StallSaleBadge sale={card.sale} />
-          <span>{formatPrice(card.pricePounds)}</span>
+          <span>{formatLfbCardPrice(card.pricePounds, card.priceFrom, formatPrice)}</span>
           {card.wasPounds && card.wasPounds > card.pricePounds ? (
             <s className="lfb-was-p">{formatPrice(card.wasPounds)}</s>
           ) : null}

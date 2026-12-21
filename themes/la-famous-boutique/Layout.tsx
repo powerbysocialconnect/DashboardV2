@@ -266,6 +266,7 @@ function LaFamousInner({ look, props }: { look: StallLook; props: ThemeLayoutPro
         id: i.id,
         title: i.title,
         pricePounds: i.pricePounds,
+        priceFrom: i.priceFrom,
         image: i.photos[0] ?? "",
         href: itemHref(i),
       }));

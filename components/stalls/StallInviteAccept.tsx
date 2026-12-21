@@ -199,7 +199,7 @@ export function StallInviteAccept() {
           <>
             <h1>You are now a co-owner</h1>
             <p>
-              <strong>{view.stallName}</strong> is ready. You can switch between your stalls from the menu on the left.
+              <strong>{view.stallName}</strong> is ready. You can switch between your stalls from the stall switcher.
             </p>
             <div className="pc-invite-actions">
               <Link href="/dashboard/stall" className="pc-invite-btn is-primary">

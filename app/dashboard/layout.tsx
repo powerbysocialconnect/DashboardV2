@@ -183,10 +183,11 @@ export default function DashboardLayout({
       setAdminEditing(target.mode === "admin");
       setSites(target.mode === "owner" ? target.sites ?? [] : []);
 
-      // A co-owner cannot read the stall table directly: ask the API for the frame fields instead.
+      // Ask the API which role this person has here. A co-owner may not read the stall table directly,
+      // and where they can, the browser answer must still not decide the role.
       let shellStores = stores as unknown[] | null;
       let isCoOwnerHere = false;
-      if ((!shellStores || shellStores.length === 0) && target.mode === "owner" && target.storeId) {
+      if (target.mode === "owner" && target.storeId) {
         const shell = await fetch(`/api/dashboard/stores/${target.storeId}/stall-shell`, { cache: "no-store" })
           .then((res) => (res.ok ? res.json() : null))
           .catch(() => null);
@@ -449,7 +450,7 @@ export default function DashboardLayout({
               linkLabel="Back to stall overview"
             />
           ) : (
-            children
+            stallRedirect ? null : children
           )}
           {isMessagesPage || isThemeEditorPage || adminEditing ? null : (
             <div className="pc-sd-desktop-chat">

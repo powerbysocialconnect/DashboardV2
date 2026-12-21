@@ -77,6 +77,10 @@ export default function StallCoOwnersPage() {
   }
 
   async function invite() {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setMessage({ ok: false, text: "Enter a full email address, like name@example.com." });
+      return;
+    }
     const ok = await send(
       `${base}/invites`,
       { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }) },
@@ -150,6 +154,7 @@ export default function StallCoOwnersPage() {
                 ) : null}
                 <form
                   className="pc-sd-co-invite"
+                  noValidate
                   onSubmit={(e) => {
                     e.preventDefault();
                     void invite();
@@ -257,6 +262,7 @@ export default function StallCoOwnersPage() {
         title="Remove this co-owner?"
         body={`${removing?.email ?? "This person"} will lose access to ${stall.name} straight away.`}
         confirmLabel="Remove co-owner"
+        danger
         onClose={() => setRemoving(null)}
         onConfirm={() => {
           if (!removing) return;
@@ -270,6 +276,7 @@ export default function StallCoOwnersPage() {
         title="Leave this stall?"
         body={`You will lose access to ${stall.name} straight away.`}
         confirmLabel="Leave stall"
+        danger
         onClose={() => setLeaving(false)}
         onConfirm={() => void leave()}
       />

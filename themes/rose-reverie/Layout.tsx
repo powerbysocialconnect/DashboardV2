@@ -16,6 +16,7 @@ import type { SectionRecord } from "@/components/themes/stall-kit/StallHome";
 import "@/components/themes/stall-kit/stall.css";
 import { ROSE_REVERIE_PRESET } from "./definition";
 import { resolveRoseChromeCopy } from "./copy";
+import { StallFooter, StallMasthead } from "@/components/themes/stall-kit/StallParts";
 import { StallShopPage } from "@/components/themes/stall-kit/StallShopPage";
 import { RoseReverieHome } from "./RoseReverieHome";
 import { RoseReverieItemPage } from "./RoseReverieItemPage";
@@ -208,7 +209,15 @@ function RoseReverieInner({ look, props }: { look: StallLook; props: ThemeLayout
     const sectionType = "stall_shop" as const;
     switch (sectionType) {
       case "stall_shop":
-        page = <StallShopPage items={shopItems} categories={context.categories ?? []} itemHref={itemHref} heading={str(shopSec.heading) || "Shop all"} initialCategory={search?.get("cat")?.trim() ?? ""} showSort={shopSec.showSort !== false} pageSize={typeof shopSec.pageSize === "number" && shopSec.pageSize > 0 ? shopSec.pageSize : 24} />;
+        page = (
+          <>
+            <StallMasthead back />
+            <main>
+              <StallShopPage items={shopItems} categories={context.categories ?? []} itemHref={itemHref} heading={str(shopSec.heading) || "Shop all"} initialCategory={search?.get("cat")?.trim() ?? ""} showSort={shopSec.showSort !== false} pageSize={typeof shopSec.pageSize === "number" && shopSec.pageSize > 0 ? shopSec.pageSize : 24} />
+            </main>
+            <StallFooter reportLabel={str(sec("footer").reportLabel) || "Report stall"} />
+          </>
+        );
         break;
     }
   } else if ((cartView || view === "product") && !isLiveEmpty) {

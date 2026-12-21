@@ -13,6 +13,7 @@ import { StallCartDrawer, type StallCartItem } from "./StallCartDrawer";
 import { StallProvider, useStallCart, useStallPostageChoice, type StallContextValue } from "./StallContext";
 import { StallHome, type SectionRecord } from "./StallHome";
 import { StallItemPage } from "./StallItemPage";
+import { StallFooter, StallMasthead } from "./StallParts";
 import { StallShopPage } from "./StallShopPage";
 import { isLiveEmptyStall, showsExampleContent } from "./liveEmpty";
 import type { StallThemePresetOptions } from "./StallThemeDefinition";
@@ -244,15 +245,21 @@ function StallInner({ preset, look, props }: StallInnerProps) {
     switch (sectionType) {
       case "stall_shop":
         page = (
-          <StallShopPage
-            items={shopItems}
-            categories={categoryTree}
-            itemHref={itemHref}
-            heading={str(shopSec.heading) || "Shop all"}
-            initialCategory={search?.get("cat")?.trim() ?? ""}
-            showSort={shopSec.showSort !== false}
-            pageSize={typeof shopSec.pageSize === "number" && shopSec.pageSize > 0 ? shopSec.pageSize : 24}
-          />
+          <>
+            <StallMasthead back />
+            <main>
+              <StallShopPage
+                items={shopItems}
+                categories={categoryTree}
+                itemHref={itemHref}
+                heading={str(shopSec.heading) || "Shop all"}
+                initialCategory={search?.get("cat")?.trim() ?? ""}
+                showSort={shopSec.showSort !== false}
+                pageSize={typeof shopSec.pageSize === "number" && shopSec.pageSize > 0 ? shopSec.pageSize : 24}
+              />
+            </main>
+            <StallFooter reportLabel={str(sec("footer").reportLabel) || "Report stall"} />
+          </>
         );
         break;
     }

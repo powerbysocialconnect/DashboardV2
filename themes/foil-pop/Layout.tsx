@@ -16,6 +16,7 @@ import type { SectionRecord } from "@/components/themes/stall-kit/StallHome";
 import "@/components/themes/stall-kit/stall.css";
 import { FOIL_POP_PRESET } from "./definition";
 import { FoilCart } from "./FoilCart";
+import { StallFooter, StallMasthead } from "@/components/themes/stall-kit/StallParts";
 import { StallShopPage } from "@/components/themes/stall-kit/StallShopPage";
 import { FoilHome } from "./FoilHome";
 import type { FoilHeaderText } from "./FoilHeader";
@@ -248,7 +249,15 @@ function FoilPopInner({ look, props }: { look: StallLook; props: ThemeLayoutProp
     const sectionType = "stall_shop" as const;
     switch (sectionType) {
       case "stall_shop":
-        page = <StallShopPage items={shopItems} categories={context.categories ?? []} itemHref={itemHref} heading={str(shopSec.heading) || "Shop all"} initialCategory={search?.get("cat")?.trim() ?? ""} showSort={shopSec.showSort !== false} pageSize={typeof shopSec.pageSize === "number" && shopSec.pageSize > 0 ? shopSec.pageSize : 24} />;
+        page = (
+          <>
+            <StallMasthead back />
+            <main>
+              <StallShopPage items={shopItems} categories={context.categories ?? []} itemHref={itemHref} heading={str(shopSec.heading) || "Shop all"} initialCategory={search?.get("cat")?.trim() ?? ""} showSort={shopSec.showSort !== false} pageSize={typeof shopSec.pageSize === "number" && shopSec.pageSize > 0 ? shopSec.pageSize : 24} />
+            </main>
+            <StallFooter reportLabel={str(sec("footer").reportLabel) || "Report stall"} />
+          </>
+        );
         break;
     }
   } else if (shownItem || demoItemPage) {

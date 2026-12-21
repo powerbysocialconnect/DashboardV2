@@ -152,7 +152,10 @@ interface CardItem {
 }
 
 export function StallHome({ preset, items, sec, order, pick, link, itemHref, sampleHref }: StallHomeProps) {
-  const { look, stall, name, location, isPreview, isSample, isLiveEmpty = false, isDemo, reportLabel, sectionStyle, lookbook, headerNav, sidebarCategories, categories: ctxCategories } = useStall();
+  const { look, stall, name, location, isPreview, isSample, isLiveEmpty = false, isDemo, reportLabel, sectionStyle, lookbook, headerNav, sidebarCategories, categories: ctxCategories, homeHref } = useStall();
+  const shopHref = isPreview
+    ? `${homeHref}${homeHref.includes("?") ? "&" : "?"}pf=shop`
+    : `${homeHref.replace(/\/$/, "")}/shop`;
   const { sample } = preset;
   const icons = look.iconSet;
   const [category, setCategory] = useState("All");
@@ -892,6 +895,9 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
           </div>
         ) : null}
       </div>
+      <a href={shopHref} className="pc-stall-nav-link">
+        {str(sec("shop_page").navLabel) || "Shop all"}
+      </a>
       <a
         href="#share-stall"
         className="pc-stall-nav-link"

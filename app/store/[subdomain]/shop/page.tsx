@@ -14,7 +14,7 @@ export async function generateMetadata({ params, searchParams }: ShopPageProps):
   const { subdomain } = await params;
   const access = await getStorefrontRequest(subdomain);
   if (!access?.client || access.state === "password_locked") return storefrontNoIndex;
-  const shell = await getStorefrontShell(subdomain);
+  const shell = await getStorefrontShell(subdomain).catch(() => null);
   const shellStall = (shell?.config.store as { stall?: Record<string, unknown> | null } | undefined)?.stall ?? null;
   if (isSiteModeStore(access.store) || !shellStall) {
     return generateSlugMetadata({

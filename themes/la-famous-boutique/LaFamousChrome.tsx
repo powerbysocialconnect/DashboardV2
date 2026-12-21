@@ -40,6 +40,8 @@ export interface LfbHeaderProps {
   onMessageSeller?: () => void;
   messageLabel?: string;
   profileSocials?: unknown;
+  shopHref?: string;
+  shopNavLabel?: string;
 }
 
 export function LaFamousHeader({
@@ -65,8 +67,15 @@ export function LaFamousHeader({
   onMessageSeller,
   messageLabel = "Message us",
   profileSocials,
+  shopHref: shopHrefProp,
+  shopNavLabel = "Shop all",
 }: LfbHeaderProps) {
   const { cart, isPreview, isSample, stall } = useStall();
+  const shopHref =
+    shopHrefProp ||
+    (isPreview
+      ? `${homeHref}${homeHref.includes("?") ? "&" : "?"}pf=shop`
+      : `${homeHref.replace(/\/$/, "")}/shop`);
   const [openMegaId, setOpenMegaId] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [openAccordions, setOpenAccordions] = useState<Set<string>>(() => {
@@ -247,6 +256,15 @@ export function LaFamousHeader({
           }}
         >
         <ul>
+          <li className="lfb-cat">
+            <a
+              href={shopHref}
+              className="lfb-cat-b"
+              style={{ textDecoration: "none" }}
+            >
+              <span>{shopNavLabel}</span>
+            </a>
+          </li>
           {categories.map((node) => {
             const hasKids = node.children.length > 0;
             const isOpen = hasKids && openMegaId === node.id;
@@ -388,19 +406,14 @@ export function LaFamousHeader({
               </button>
             </div>
             <p className="lfb-dr-tab">{tabLabel}</p>
-            {categories.length === 0 ? (
-              <a
-                href="#lfb-arrivals"
-                className="lfb-dr-cat"
-                onClick={() => {
-                  setMenuOpen(false);
-                  onSelectCategory("");
-                }}
-              >
-                <span>Shop all</span>
-                <LfbIcon name="chevron-right" />
-              </a>
-            ) : null}
+            <a
+              href={shopHref}
+              className="lfb-dr-cat"
+              onClick={() => setMenuOpen(false)}
+            >
+              <span>{shopNavLabel}</span>
+              <LfbIcon name="chevron-right" />
+            </a>
             {categories.map((node, idx) => {
               const hasKids = node.children.length > 0;
               const isFirstWithKids = hasKids && categories.findIndex((c) => c.children.length > 0) === idx;

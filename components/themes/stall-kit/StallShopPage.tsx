@@ -112,15 +112,32 @@ export function StallShopPage({
         {showSort ? (
           <label className="pc-stall-shop-sort">
             <span>Sort</span>
-            <select
-              value={sort}
-              aria-label="Sort items"
-              onChange={(e) => setSort(e.target.value as StallShopSort)}
-            >
-              <option value="newest">Newest</option>
-              <option value="price_asc">Price: low to high</option>
-              <option value="price_desc">Price: high to low</option>
-            </select>
+            <span className="pc-stall-shop-sort-wrap">
+              <select
+                value={sort}
+                aria-label="Sort items"
+                onChange={(e) => setSort(e.target.value as StallShopSort)}
+              >
+                <option value="newest">Newest</option>
+                <option value="price_asc">Price: low to high</option>
+                <option value="price_desc">Price: high to low</option>
+              </select>
+              <svg
+                className="pc-stall-shop-sort-chev"
+                width="12"
+                height="12"
+                viewBox="0 0 12 12"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M2.5 4.5L6 8L9.5 4.5"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="square"
+                />
+              </svg>
+            </span>
           </label>
         ) : null}
       </div>

@@ -118,6 +118,7 @@ export function LaFamousShopPage({
         stallName={name}
         profileSocials={profSec.socials}
         messageLabel={str(hdrSec.messageLabel) || "Message us"}
+        shopNavLabel={str(shopSec.navLabel) || "Shop all"}
         onMessageSeller={() => (isDemo ? setDemoNotice(DEMO_STALL_NOTE) : setMessaging(true))}
       />
 

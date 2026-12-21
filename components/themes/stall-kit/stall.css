@@ -2484,12 +2484,20 @@
 
 .pc-stall-shop-head {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
+  flex-direction: column;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
+  gap: 14px;
   padding-bottom: 18px;
   border-bottom: 1px solid var(--stall-line);
+}
+
+@media (min-width: 640px) {
+  .pc-stall-shop-head {
+    flex-direction: row;
+    align-items: flex-end;
+    gap: 16px;
+  }
 }
 
 .pc-stall-shop-back {
@@ -2523,13 +2531,31 @@
   font-size: 13px;
 }
 
+.pc-stall-shop-sort-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
 .pc-stall-shop-sort select {
-  padding: 8px 12px;
+  appearance: none;
+  -webkit-appearance: none;
+  padding: 8px 34px 8px 12px;
   border: 1px solid var(--stall-line);
   background: var(--stall-bg);
   color: var(--stall-ink);
   font: inherit;
   border-radius: 0;
+  cursor: pointer;
+}
+
+.pc-stall-shop-sort-chev {
+  position: absolute;
+  right: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: var(--stall-ink);
 }
 
 .pc-stall-shop-filters,

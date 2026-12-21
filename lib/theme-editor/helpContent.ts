@@ -130,6 +130,9 @@ export type ThemeEditorHelpKey =
   | "section.contact_form"
   | "section.contact_help"
   | "section.contact_faq"
+  | "section.hype_row"
+  | "section.collections_edit"
+  | "section.irl_looks"
   | "panel.theme_settings";
 
 export interface ThemeEditorHelpContent {
@@ -602,6 +605,18 @@ export const THEME_EDITOR_HELP: Record<ThemeEditorHelpKey, ThemeEditorHelpConten
   "section.contact_faq": {
     title: "Contact FAQ",
     text: "Quick answers to common questions on the Contact page.",
+  },
+  "section.hype_row": {
+    title: "Shop the Hype row",
+    text: "Pick up to four featured pieces to highlight in a square-framed row on your home page.",
+  },
+  "section.collections_edit": {
+    title: "Collections edit",
+    text: "Show four curated category tiles with photos, titles, and links to browse your stall.",
+  },
+  "section.irl_looks": {
+    title: "In real life looks",
+    text: "Display four styled lookbook photos below your collections edit.",
   },
   "panel.theme_settings": {
     title: "Theme settings",

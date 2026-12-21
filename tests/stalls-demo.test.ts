@@ -11,6 +11,7 @@ import {
 } from "../lib/stalls/demoStall";
 import { getAllThemes } from "../lib/themes/registry";
 import { getThemeLane } from "../lib/billing/plans";
+import { isCustomStallTheme } from "../lib/stalls/themeShop";
 
 test("tier chip: the plan a theme comes with at no extra cost", () => {
   assert.equal(stallThemeTier({ minPlan: "Stall Basic" }), "Free");
@@ -25,7 +26,7 @@ test("tier chip: the plan a theme comes with at no extra cost", () => {
 test("the switcher lists every registered Stall theme and nothing else, the default first", () => {
   const list = listDemoThemes();
   const stallCodes = getAllThemes()
-    .filter((t) => getThemeLane(t.code, t.websiteOnly, t.stallOnly) === "stall")
+    .filter((t) => getThemeLane(t.code, t.websiteOnly, t.stallOnly) === "stall" && !isCustomStallTheme(t.code))
     .map((t) => t.code)
     .sort();
   assert.deepEqual(list.map((t) => t.code).sort(), stallCodes);

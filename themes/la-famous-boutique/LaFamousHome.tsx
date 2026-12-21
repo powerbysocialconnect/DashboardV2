@@ -102,16 +102,15 @@ export function LaFamousHome({ items, sec, itemHref, sampleHref }: LaFamousHomeP
 
   const newArrivals = useMemo(() => allCards.slice(0, arrivalsCount), [allCards, arrivalsCount]);
 
-  const hypeIds = (str(hypeSec.productIds) || "mila,vera,lola,valentina")
-    .split(",")
-    .map((s) => s.trim().toLowerCase())
-    .filter(Boolean);
-
   const hypeCards = useMemo(() => {
+    const hypeIds = (str(hypeSec.productIds) || "mila,vera,lola,valentina")
+      .split(",")
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean);
     const map = new Map(allCards.map((c) => [c.id.toLowerCase(), c]));
     const picked = hypeIds.map((id) => map.get(id)).filter((c): c is CardView => Boolean(c));
     return picked.length > 0 ? picked.slice(0, 4) : allCards.slice(4, 8);
-  }, [allCards, hypeIds]);
+  }, [allCards, hypeSec]);
 
   const collections = useMemo(() => [
     { label: str(collSec.tile1Label) || LFB_SAMPLE_COLLECTIONS[0].label, image: str(collSec.tile1Image) || LFB_SAMPLE_COLLECTIONS[0].image, link: str(collSec.tile1Link) || LFB_SAMPLE_COLLECTIONS[0].link },

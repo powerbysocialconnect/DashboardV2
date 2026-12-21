@@ -36,41 +36,41 @@
   font: 400 13px/18px var(--lfb-sans);
 }
 
-.lfb-root *,
-.lfb-root *::before,
-.lfb-root *::after {
+:where(.lfb-root) *,
+:where(.lfb-root) *::before,
+:where(.lfb-root) *::after {
   box-sizing: border-box;
 }
 
-.lfb-root h1,
-.lfb-root h2,
-.lfb-root h3,
-.lfb-root p,
-.lfb-root ul,
-.lfb-root dl,
-.lfb-root dd {
+:where(.lfb-root) h1,
+:where(.lfb-root) h2,
+:where(.lfb-root) h3,
+:where(.lfb-root) p,
+:where(.lfb-root) ul,
+:where(.lfb-root) dl,
+:where(.lfb-root) dd {
   margin: 0;
   padding: 0;
   font-weight: 400;
 }
 
-.lfb-root ul {
+:where(.lfb-root) ul {
   list-style: none;
 }
 
-.lfb-root img {
+:where(.lfb-root) img {
   display: block;
   width: 100%;
   object-fit: cover;
   object-position: 50% 0;
 }
 
-.lfb-root a {
+:where(.lfb-root) a {
   color: inherit;
   text-decoration: none;
 }
 
-.lfb-root button {
+:where(.lfb-root) button {
   margin: 0;
   padding: 0;
   border: 0;
@@ -83,7 +83,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-.lfb-root button:disabled {
+:where(.lfb-root) button:disabled {
   cursor: default;
 }
 
@@ -123,6 +123,13 @@
   appearance: none;
   border-radius: 0;
   margin: 0;
+}
+
+.lfb-root input[type="search"]::-webkit-search-decoration,
+.lfb-root input[type="search"]::-webkit-search-cancel-button,
+.lfb-root input[type="search"]::-webkit-search-results-button,
+.lfb-root input[type="search"]::-webkit-search-results-decoration {
+  display: none;
 }
 
 .lfb-root input::placeholder {
@@ -645,8 +652,9 @@
   letter-spacing: 2.1px;
 }
 
-.lfb-hero h1 {
+.lfb-root .lfb-hero h1 {
   margin: 4px 0 0 -2px;
+  color: #ffffff;
   font: 400 53px/58px var(--lfb-serif);
 }
 
@@ -752,7 +760,7 @@
   font: 700 11px/16px var(--lfb-sans);
 }
 
-.lfb-card-p {
+.lfb-root .lfb-card-p {
   margin-top: 5px;
   color: var(--lfb-red);
   font: 700 12px/16px var(--lfb-sans);

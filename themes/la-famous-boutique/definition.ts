@@ -185,10 +185,10 @@ export const LFB_SAMPLE_PRODUCTS: LfbSampleProduct[] = [
 ];
 
 export const LFB_SAMPLE_COLLECTIONS = [
-  { image: `${BASE}/img/collections/edit-1.jpg`, label: "Evening Edit", link: "#lfb-arrivals" },
-  { image: `${BASE}/img/collections/edit-2.jpg`, label: "Weekend Co-ords", link: "#lfb-hype" },
-  { image: `${BASE}/img/collections/edit-3.jpg`, label: "Winter Layers", link: "#lfb-arrivals" },
-  { image: `${BASE}/img/collections/edit-4.jpg`, label: "Party Season", link: "#lfb-looks" },
+  { image: `${BASE}/img/collections/edit-1.jpg`, label: "Evening Edit", link: "/#lfb-arrivals" },
+  { image: `${BASE}/img/collections/edit-2.jpg`, label: "Weekend Co-ords", link: "/#lfb-hype" },
+  { image: `${BASE}/img/collections/edit-3.jpg`, label: "Winter Layers", link: "/#lfb-arrivals" },
+  { image: `${BASE}/img/collections/edit-4.jpg`, label: "Party Season", link: "/#lfb-looks" },
 ];
 
 export const LFB_SAMPLE_LOOKS = [
@@ -358,14 +358,14 @@ const headerSec = laFamousTheme.editableSections?.find((s) => s.id === "header")
 if (headerSec) {
   headerSec.fields.push(
     { key: "logoDark", label: "Footer logo (light on dark)", type: "image", defaultValue: `${BASE}/logo/lafamous-editorial-serif-dark.svg` },
-    { key: "tabLabel", label: "Header tab label", type: "text", defaultValue: "WOMEN", liveValue: "WOMEN" },
-    { key: "searchPlaceholder", label: "Search placeholder", type: "text", defaultValue: "Search dresses, sets and more" },
+    { key: "tabLabel", label: "Header tab label", type: "text", defaultValue: "WOMEN", liveValue: "WOMEN", isSample: true },
+    { key: "searchPlaceholder", label: "Search placeholder", type: "text", defaultValue: "Search dresses, sets and more", isSample: true },
     { key: "showPromoAd", label: "Show Dresses menu promo card", type: "boolean", defaultValue: true },
     { key: "promoImageUrl", label: "Menu promo image", type: "image", defaultValue: `${BASE}/img/navigation/dresses-promo.jpg` },
-    { key: "promoHeading", label: "Menu promo heading", type: "text", defaultValue: "The Occasion Edit" },
-    { key: "promoLabel", label: "Menu promo link label", type: "text", defaultValue: "Shop Dresses" },
-    { key: "promoLink", label: "Menu promo link", type: "url", defaultValue: "#lfb-arrivals" },
-    { key: "promoAlt", label: "Menu promo image description", type: "text", defaultValue: "Champagne satin dress on a rose backdrop" }
+    { key: "promoHeading", label: "Menu promo heading", type: "text", defaultValue: "The Occasion Edit", isSample: true },
+    { key: "promoLabel", label: "Menu promo link label", type: "text", defaultValue: "Shop Dresses", isSample: true },
+    { key: "promoLink", label: "Menu promo link", type: "url", defaultValue: "/#lfb-arrivals" },
+    { key: "promoAlt", label: "Menu promo image description", type: "text", defaultValue: "Champagne satin dress on a rose backdrop", isSample: true }
   );
 }
 
@@ -374,14 +374,14 @@ if (profileSec) {
   profileSec.label = "Hero & strip";
   profileSec.fields.push(
     { key: "heroPhoneImage", label: "Hero phone image (390)", type: "image", defaultValue: `${BASE}/img/homepage/hero-mobile.jpg` },
-    { key: "heroAlt", label: "Hero image description", type: "text", defaultValue: "Model in an off-the-shoulder burgundy dress beside a stone arch" },
-    { key: "heroEyebrow", label: "Hero eyebrow", type: "text", defaultValue: "THE EVENING COLLECTION" },
-    { key: "heroCta", label: "Hero button label", type: "text", defaultValue: "Shop the Evening Edit" },
-    { key: "heroCtaLink", label: "Hero button link", type: "url", defaultValue: "#lfb-arrivals" },
+    { key: "heroAlt", label: "Hero image description", type: "text", defaultValue: "Model in an off-the-shoulder burgundy dress beside a stone arch", isSample: true },
+    { key: "heroEyebrow", label: "Hero eyebrow", type: "text", defaultValue: "THE EVENING COLLECTION", isSample: true },
+    { key: "heroCta", label: "Hero button label", type: "text", defaultValue: "Shop the Evening Edit", isSample: true },
+    { key: "heroCtaLink", label: "Hero button link", type: "url", defaultValue: "/#lfb-arrivals" },
     { key: "stripEnabled", label: "Show strip under hero", type: "boolean", defaultValue: true },
-    { key: "stripText", label: "Strip text", type: "text", defaultValue: "DRESS FOR THE OCCASION" },
-    { key: "stripCta", label: "Strip link label", type: "text", defaultValue: "EXPLORE DRESSES" },
-    { key: "stripCtaLink", label: "Strip link", type: "url", defaultValue: "#lfb-arrivals" }
+    { key: "stripText", label: "Strip text", type: "text", defaultValue: "DRESS FOR THE OCCASION", isSample: true },
+    { key: "stripCta", label: "Strip link label", type: "text", defaultValue: "EXPLORE DRESSES", isSample: true },
+    { key: "stripCtaLink", label: "Strip link", type: "url", defaultValue: "/#lfb-arrivals" }
   );
 }
 
@@ -397,7 +397,7 @@ if (catalogSec) {
   catalogSec.fields.push(
     { key: "count", label: "Items shown (4, 8 or 12)", type: "text", defaultValue: "4" },
     { key: "linkLabel", label: "View all label", type: "text", defaultValue: "VIEW ALL" },
-    { key: "linkUrl", label: "View all link", type: "url", defaultValue: "#lfb-arrivals" },
+    { key: "linkUrl", label: "View all link", type: "url", defaultValue: "/#lfb-arrivals" },
     { key: "newTagLabel", label: "Product NEW tag label", type: "text", defaultValue: "NEW" },
     { key: "sizeGuideText", label: "Size guide text (leave blank to hide link)", type: "text", defaultValue: "" }
   );
@@ -418,13 +418,13 @@ if (laFamousTheme.editableSections) {
       fields: [
         { key: "image", label: "Desktop image (1440)", type: "image" as const, defaultValue: `${BASE}/img/promo-banner/make-an-entrance-1440.webp` },
         { key: "phoneImage", label: "Phone image (390)", type: "image" as const, defaultValue: `${BASE}/img/promo-banner/make-an-entrance-390.webp` },
-        { key: "alt", label: "Image description", type: "text" as const, defaultValue: "Four models in black and charcoal playsuits on a grey studio backdrop" },
-        { key: "kicker", label: "Kicker", type: "text" as const, defaultValue: "The going-out edit" },
-        { key: "headline", label: "Headline line 1", type: "text" as const, defaultValue: "MAKE AN" },
-        { key: "headlineItalic", label: "Headline line 2 (italic)", type: "text" as const, defaultValue: "ENTRANCE." },
-        { key: "body", label: "Body line", type: "text" as const, defaultValue: "Statement fits for wherever the night goes." },
-        { key: "cta", label: "Button label", type: "text" as const, defaultValue: "Shop the edit" },
-        { key: "ctaLink", label: "Button link", type: "url" as const, defaultValue: "#lfb-hype" },
+        { key: "alt", label: "Image description", type: "text" as const, defaultValue: "Four models in black and charcoal playsuits on a grey studio backdrop", isSample: true },
+        { key: "kicker", label: "Kicker", type: "text" as const, defaultValue: "The going-out edit", isSample: true },
+        { key: "headline", label: "Headline line 1", type: "text" as const, defaultValue: "MAKE AN", isSample: true },
+        { key: "headlineItalic", label: "Headline line 2 (italic)", type: "text" as const, defaultValue: "ENTRANCE.", isSample: true },
+        { key: "body", label: "Body line", type: "text" as const, defaultValue: "Statement fits for wherever the night goes.", isSample: true },
+        { key: "cta", label: "Button label", type: "text" as const, defaultValue: "Shop the edit", isSample: true },
+        { key: "ctaLink", label: "Button link", type: "url" as const, defaultValue: "/#lfb-hype" },
       ],
     },
     {
@@ -438,8 +438,8 @@ if (laFamousTheme.editableSections) {
       defaultEnabled: true,
       reorderable: false,
       fields: [
-        { key: "heading", label: "Heading", type: "text" as const, defaultValue: "Shop the Hype" },
-        { key: "productIds", label: "Item IDs (comma separated, up to 4)", type: "text" as const, defaultValue: "mila,vera,lola,valentina" },
+        { key: "heading", label: "Heading", type: "text" as const, defaultValue: "Shop the Hype", isSample: true },
+        { key: "productIds", label: "Item IDs (comma separated, up to 4)", type: "text" as const, defaultValue: "mila,vera,lola,valentina", isSample: true },
       ],
     },
     {
@@ -453,19 +453,19 @@ if (laFamousTheme.editableSections) {
       defaultEnabled: true,
       reorderable: false,
       fields: [
-        { key: "heading", label: "Heading", type: "text" as const, defaultValue: "The collection edit" },
-        { key: "tile1Label", label: "Tile 1 label", type: "text" as const, defaultValue: "Evening Edit" },
+        { key: "heading", label: "Heading", type: "text" as const, defaultValue: "The collection edit", isSample: true },
+        { key: "tile1Label", label: "Tile 1 label", type: "text" as const, defaultValue: "Evening Edit", isSample: true },
         { key: "tile1Image", label: "Tile 1 image", type: "image" as const, defaultValue: `${BASE}/img/collections/edit-1.jpg` },
-        { key: "tile1Link", label: "Tile 1 link", type: "url" as const, defaultValue: "#lfb-arrivals" },
-        { key: "tile2Label", label: "Tile 2 label", type: "text" as const, defaultValue: "Weekend Co-ords" },
+        { key: "tile1Link", label: "Tile 1 link", type: "url" as const, defaultValue: "/#lfb-arrivals" },
+        { key: "tile2Label", label: "Tile 2 label", type: "text" as const, defaultValue: "Weekend Co-ords", isSample: true },
         { key: "tile2Image", label: "Tile 2 image", type: "image" as const, defaultValue: `${BASE}/img/collections/edit-2.jpg` },
-        { key: "tile2Link", label: "Tile 2 link", type: "url" as const, defaultValue: "#lfb-hype" },
-        { key: "tile3Label", label: "Tile 3 label", type: "text" as const, defaultValue: "Winter Layers" },
+        { key: "tile2Link", label: "Tile 2 link", type: "url" as const, defaultValue: "/#lfb-hype" },
+        { key: "tile3Label", label: "Tile 3 label", type: "text" as const, defaultValue: "Winter Layers", isSample: true },
         { key: "tile3Image", label: "Tile 3 image", type: "image" as const, defaultValue: `${BASE}/img/collections/edit-3.jpg` },
-        { key: "tile3Link", label: "Tile 3 link", type: "url" as const, defaultValue: "#lfb-arrivals" },
-        { key: "tile4Label", label: "Tile 4 label", type: "text" as const, defaultValue: "Party Season" },
+        { key: "tile3Link", label: "Tile 3 link", type: "url" as const, defaultValue: "/#lfb-arrivals" },
+        { key: "tile4Label", label: "Tile 4 label", type: "text" as const, defaultValue: "Party Season", isSample: true },
         { key: "tile4Image", label: "Tile 4 image", type: "image" as const, defaultValue: `${BASE}/img/collections/edit-4.jpg` },
-        { key: "tile4Link", label: "Tile 4 link", type: "url" as const, defaultValue: "#lfb-looks" },
+        { key: "tile4Link", label: "Tile 4 link", type: "url" as const, defaultValue: "/#lfb-looks" },
       ],
     },
     {
@@ -479,21 +479,21 @@ if (laFamousTheme.editableSections) {
       defaultEnabled: true,
       reorderable: false,
       fields: [
-        { key: "heading", label: "Heading", type: "text" as const, defaultValue: "Spotted: IRL Looks You Love" },
-        { key: "instagramLabel", label: "Instagram link label", type: "text" as const, defaultValue: "Follow us on Instagram @lafamousboutique" },
+        { key: "heading", label: "Heading", type: "text" as const, defaultValue: "Spotted: IRL Looks You Love", isSample: true },
+        { key: "instagramLabel", label: "Instagram link label", type: "text" as const, defaultValue: "Follow us on Instagram @lafamousboutique", isSample: true },
         { key: "instagramUrl", label: "Instagram URL (blank hides link)", type: "url" as const, defaultValue: "" },
         { key: "look1Image", label: "Look 1 image", type: "image" as const, defaultValue: `${BASE}/img/shop-the-look/look-1.jpg` },
-        { key: "look1Alt", label: "Look 1 description", type: "text" as const, defaultValue: "Black one-shoulder draped mini dress on a city street" },
-        { key: "look1ProductId", label: "Look 1 item ID", type: "text" as const, defaultValue: "noir" },
+        { key: "look1Alt", label: "Look 1 description", type: "text" as const, defaultValue: "Black one-shoulder draped mini dress on a city street", isSample: true },
+        { key: "look1ProductId", label: "Look 1 item ID", type: "text" as const, defaultValue: "noir", isSample: true },
         { key: "look2Image", label: "Look 2 image", type: "image" as const, defaultValue: `${BASE}/img/shop-the-look/look-2.jpg` },
-        { key: "look2Alt", label: "Look 2 description", type: "text" as const, defaultValue: "Red satin slip dress in a velvet booth" },
-        { key: "look2ProductId", label: "Look 2 item ID", type: "text" as const, defaultValue: "ruby" },
+        { key: "look2Alt", label: "Look 2 description", type: "text" as const, defaultValue: "Red satin slip dress in a velvet booth", isSample: true },
+        { key: "look2ProductId", label: "Look 2 item ID", type: "text" as const, defaultValue: "ruby", isSample: true },
         { key: "look3Image", label: "Look 3 image", type: "image" as const, defaultValue: `${BASE}/img/shop-the-look/look-3.jpg` },
-        { key: "look3Alt", label: "Look 3 description", type: "text" as const, defaultValue: "Brown high-neck maxi dress outside a restaurant" },
-        { key: "look3ProductId", label: "Look 3 item ID", type: "text" as const, defaultValue: "maren" },
+        { key: "look3Alt", label: "Look 3 description", type: "text" as const, defaultValue: "Brown high-neck maxi dress outside a restaurant", isSample: true },
+        { key: "look3ProductId", label: "Look 3 item ID", type: "text" as const, defaultValue: "maren", isSample: true },
         { key: "look4Image", label: "Look 4 image", type: "image" as const, defaultValue: `${BASE}/img/shop-the-look/look-4.jpg` },
-        { key: "look4Alt", label: "Look 4 description", type: "text" as const, defaultValue: "Beaded champagne mini dress on a balcony at night" },
-        { key: "look4ProductId", label: "Look 4 item ID", type: "text" as const, defaultValue: "gala" },
+        { key: "look4Alt", label: "Look 4 description", type: "text" as const, defaultValue: "Beaded champagne mini dress on a balcony at night", isSample: true },
+        { key: "look4ProductId", label: "Look 4 item ID", type: "text" as const, defaultValue: "gala", isSample: true },
       ],
     },
   ];

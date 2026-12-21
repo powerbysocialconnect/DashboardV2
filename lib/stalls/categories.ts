@@ -250,6 +250,7 @@ export function assignSampleSubcategories<T extends { category: string }>(
   const mainWithKids = tree.find((n) => n.children.length > 0);
   if (!mainWithKids) return [...cards];
 
+  const mainName = mainWithKids.name.toLowerCase();
   const kidNames = mainWithKids.children.map((c) => c.name);
   const kidSet = new Set(kidNames.map((n) => n.toLowerCase()));
   const alreadyTagged = cards.some((c) => kidSet.has(str(c.category).toLowerCase()));
@@ -257,8 +258,9 @@ export function assignSampleSubcategories<T extends { category: string }>(
 
   let idx = 0;
   return cards.map((card) => {
-    if (idx < kidNames.length) {
-      const subName = kidNames[idx++];
+    if (str(card.category).toLowerCase() === mainName) {
+      const subName = kidNames[idx % kidNames.length];
+      idx++;
       return { ...card, category: subName };
     }
     return card;

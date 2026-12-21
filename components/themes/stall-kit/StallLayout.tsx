@@ -127,8 +127,10 @@ function StallInner({ preset, look, props }: StallInnerProps) {
 
   const categoryTree = useMemo(() => {
     const sampleRows = (sample.items ?? []) as Array<{ category?: string }>;
+    const rawPinnedCat = str(sample.pinnedCategory);
+    const pinnedCat = rawPinnedCat.includes("/") ? rawPinnedCat.split("/").pop()!.trim() : rawPinnedCat;
     const flatNames = isSample
-      ? [sample.pinnedCategory ?? "", ...sampleRows.map((r) => str(r.category))]
+      ? [pinnedCat, ...sampleRows.map((r) => str(r.category))]
       : items.map((i) => i.category);
     return buildStallThemeCategoryTree({
       dbCategories: (props.categories ?? []) as StallCategoryRow[],

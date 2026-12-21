@@ -25,7 +25,7 @@ test("sample mode: La Famous Midi Dresses & Mini Dresses return matching items, 
   assert.deepEqual(allDresses.map((i) => i.id), ["amara", "celine", "vera", "valentina"]);
 });
 
-test("sample mode: editorial-lookbook subcategories no longer collide with top-level Knitwear", () => {
+test("sample mode: assignSampleSubcategories only tags items in the parent main category", () => {
   const rawCards = [
     { id: "jacket", category: "Outerwear" },
     { id: "knit", category: "Knitwear" },
@@ -38,11 +38,23 @@ test("sample mode: editorial-lookbook subcategories no longer collide with top-l
     isSample: true,
   });
   const tagged = assignSampleSubcategories(rawCards, tree);
-  const outerwear = tree.find((n) => n.name === "Outerwear");
-  assert.ok(outerwear && outerwear.children.length === 3);
+  assert.deepEqual(
+    tagged.map((c) => ({ id: c.id, category: c.category })),
+    [
+      { id: "jacket", category: "Trench Coats" },
+      { id: "knit", category: "Knitwear" },
+      { id: "trousers", category: "Trousers" },
+      { id: "loafers", category: "Footwear" },
+    ]
+  );
 
-  for (const sub of outerwear.children) {
-    const matches = tagged.filter((c) => stallItemMatchesCategoryFilter(c, sub.name, tree));
-    assert.ok(matches.length >= 1, `expected >= 1 item in ${sub.name}`);
-  }
+  const trench = tagged.filter((c) => stallItemMatchesCategoryFilter(c, "Trench Coats", tree));
+  const blazers = tagged.filter((c) => stallItemMatchesCategoryFilter(c, "Blazers", tree));
+  const woolCoats = tagged.filter((c) => stallItemMatchesCategoryFilter(c, "Wool Coats", tree));
+  const outerwear = tagged.filter((c) => stallItemMatchesCategoryFilter(c, "Outerwear", tree));
+
+  assert.deepEqual(trench.map((c) => c.id), ["jacket"]);
+  assert.deepEqual(blazers.map((c) => c.id), []);
+  assert.deepEqual(woolCoats.map((c) => c.id), []);
+  assert.deepEqual(outerwear.map((c) => c.id), ["jacket"]);
 });

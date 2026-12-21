@@ -59,3 +59,13 @@ test("the server drops photos that are not on the item, and leaves saved sets al
   assert.ok(basic.ok);
   assert.equal("item_option_photos" in stallItemColumns(basic.item), false);
 });
+
+test("a colour named like a built-in shows photos, not a crash", () => {
+  for (const name of ["constructor", "__proto__"]) {
+    const renamed = JSON.parse(JSON.stringify(row).replaceAll('"Black"', JSON.stringify(name)));
+    const item = toStallItem(renamed);
+    assert.deepEqual(viewStallChoice(item, { Colour: name }).photos, [photos[4]]);
+    const own = JSON.parse(`{"option":"Colour","photos":{"${name}":["${photos[4]}"]}}`);
+    assert.deepEqual(viewStallChoice(toStallItem({ ...renamed, item_option_photos: own }), { Colour: name }).photos, [photos[4]]);
+  }
+});

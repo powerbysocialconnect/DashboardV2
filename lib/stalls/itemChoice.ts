@@ -6,6 +6,7 @@
 import type { StallItemData } from "./item";
 import type { StallSaleMark } from "./saleDisplay";
 import {
+  photosOfValue,
   initialStallSelection,
   isStallValueAvailable,
   pickStallValue,
@@ -95,7 +96,7 @@ function choicePhotos(item: StallItemData, selection: StallSelection, variantIma
   if (sets && picked) {
     const taken = new Set(Object.values(sets.photos).flat());
     const shared = item.photos.filter((src) => !taken.has(src));
-    return { photos: sets.photos[picked] ?? (shared.length > 0 ? shared : item.photos), photoIndex: 0 };
+    return { photos: photosOfValue(sets, picked) ?? (shared.length > 0 ? shared : item.photos), photoIndex: 0 };
   }
   const photos = [...item.photos];
   for (const variant of item.variants ?? []) {

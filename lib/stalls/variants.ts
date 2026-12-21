@@ -71,14 +71,18 @@ export function readStallPhotoSets(raw: unknown, options: StallVariantOption[], 
   const option = options.find((o) => o.name === text(body.option));
   const sent = (body.photos && typeof body.photos === "object" ? body.photos : {}) as Row;
   if (!option) return null;
-  const photos: Record<string, string[]> = {};
+  const photos: Array<[string, string[]]> = [];
   for (const value of option.values) {
     const own = Object.hasOwn(sent, value) ? sent[value] : null;
     const set = Array.isArray(own) ? itemPhotos.filter((src) => own.includes(src)) : [];
-    if (set.length > 0) photos[value] = set;
+    if (set.length > 0) photos.push([value, set]);
   }
-  return Object.keys(photos).length > 0 ? { option: option.name, photos } : null;
+  return photos.length > 0 ? { option: option.name, photos: Object.fromEntries(photos) } : null;
 }
+
+/** A value's own photos. Sellers name values, so "constructor" must not find a built-in. */
+export const photosOfValue = (sets: StallPhotoSets, value: string): string[] | undefined =>
+  Object.hasOwn(sets.photos, value) ? sets.photos[value] : undefined;
 
 /** The item has options, but every one is switched off: nothing can be sold, not even the plain item. */
 export function hasOnlySwitchedOffVariants(product: object): boolean {

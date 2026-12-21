@@ -6,7 +6,7 @@ import type { StallItemValidationInput } from "@/lib/stalls/plans";
 import { isAllowedStallAssetUrl } from "@/lib/stalls/look";
 import { readStallItemFacts, readStallPreset, type StallItemFact, type StallItemPreset } from "@/lib/stalls/itemPresets";
 import { VARIANT_LIMIT, variantKey } from "@/lib/commerce/variantMatrix";
-import { readStallPhotoSets, type StallPhotoSets } from "@/lib/stalls/variants";
+import { photosOfValue, readStallPhotoSets, type StallPhotoSets } from "@/lib/stalls/variants";
 import { isUuid } from "@/lib/products/handle";
 
 export const STALL_ITEM_CONDITIONS = ["New", "Like new", "Very good", "Good", "Fair"] as const;
@@ -91,6 +91,7 @@ function parseVariants(raw: unknown, photos: string[]): { ok: true; value: Stall
   for (const g of rawGroups as Array<Record<string, unknown> | null>) {
     const name = text(g?.name, 40);
     if (!name) return bad("Give every option a name, such as Colour or Size.");
+    if (name in {}) return bad(`"${name}" cannot be used as an option name. Choose another name.`);
     if (groups.some((x) => x.name.toLowerCase() === name.toLowerCase())) return bad(`Two options are called ${name}. Use different names.`);
     const values = (Array.isArray(g?.values) ? g.values : []).map((v) => text((v as { value?: unknown } | null)?.value, 40)).filter(Boolean);
     if (values.length === 0) return bad(`Add at least one choice to ${name}.`);
@@ -131,7 +132,7 @@ function parseVariants(raw: unknown, photos: string[]): { ok: true; value: Stall
     const stock = v?.stock === null || v?.stock === undefined || v.stock === "" ? NaN : Number(v.stock);
     if (!Number.isInteger(stock) || stock < 0 || stock > 9999) return bad(`Enter how many ${label} you have, from 0 to 9,999.`);
     // The cart and the order show the first photo of the colour.
-    const image = photoSets?.photos[options[photoSets.option]]?.[0] ?? text(v?.image_url, 2000);
+    const image = (photoSets && photosOfValue(photoSets, options[photoSets.option])?.[0]) ?? text(v?.image_url, 2000);
     variants.push({
       id: typeof v?.id === "string" && isUuid(v.id) ? v.id : null,
       options,

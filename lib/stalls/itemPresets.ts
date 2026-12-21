@@ -76,7 +76,7 @@ export const STALL_PRESET_CONFIG: Record<StallItemPreset, StallPresetConfig> = {
     category: "Electronics",
     sizeLabel: "Storage",
     facts: ["Brand", "Model", "Colour"],
-    multiLabel: "Comes in more than one colour or storage size",
+    multiLabel: "Comes in more than one colour or storage",
     axes: [
       { name: "Colour", sets: [{ label: "Colours", values: ["Black", "White", "Silver", "Grey", "Gold", "Blue"] }] },
       { name: "Storage", sets: [{ label: "64GB to 1TB", values: ["64GB", "128GB", "256GB", "512GB", "1TB"] }] },
@@ -88,7 +88,7 @@ export const STALL_PRESET_CONFIG: Record<StallItemPreset, StallPresetConfig> = {
     category: null,
     sizeLabel: "Size",
     facts: [],
-    multiLabel: "Comes in more than one version",
+    multiLabel: "Comes in more than one option",
     axes: [],
   },
 };

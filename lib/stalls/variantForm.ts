@@ -11,7 +11,7 @@ import {
   type VariantsState,
 } from "@/components/dashboard/products/variantsData";
 import { MAX_STALL_PRICE } from "@/lib/stalls/itemInput";
-import { readStallPhotoSets, readStallVariants } from "@/lib/stalls/variants";
+import { photosOfValue, readStallPhotoSets, readStallVariants } from "@/lib/stalls/variants";
 
 type SavedRow = {
   product_option_groups?: Array<{ id: string; name: string; position?: number | null; product_option_values?: Array<{ value: string; position?: number | null }> | null }> | null;
@@ -86,7 +86,7 @@ export function stallVariantsFromItem(item: SavedRow | undefined): { state: Vari
     const rows = saved.variants.map((v) =>
       withPhotos(
         { id: v.id, options: v.options, price: raw.get(v.id)?.price ?? null, stock: v.stock, image_url: null, active: true },
-        sets ? sets.photos[v.options[sets.option]] ?? [] : v.image ? [v.image] : []
+        sets ? photosOfValue(sets, v.options[sets.option]) ?? [] : v.image ? [v.image] : []
       )
     );
     return { state: planStallVariants({ groups: [], rows, overLimit: null, stash: {} }, groups), legacy: false };

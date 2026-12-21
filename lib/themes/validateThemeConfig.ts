@@ -7,6 +7,7 @@
 
 import { sanitizeConfirmedSamples } from "./sampleClaims";
 import { cleanSectionStyle, validateSectionStyle } from "./sectionColours";
+import { sanitizePhotoOverridesMap } from "./resolveThemeConfig";
 import { isSafeAssetUrl } from "@/lib/safeAssetUrl";
 import { isSafeLinkUrl, isStructuredLinkValue, normalizeLinkValue } from "@/lib/themes/linkValue";
 import type {
@@ -386,22 +387,7 @@ function validateSections(
       }
 
       if (photoOverrideKeySet.has(key)) {
-        const cleanMap: Record<string, string> = {};
-        if (val && typeof val === "object" && !Array.isArray(val)) {
-          for (const [id, url] of Object.entries(val as Record<string, unknown>)) {
-            const cleanId = id.trim();
-            if (!cleanId || typeof url !== "string") continue;
-            const cleanUrl = url.trim();
-            if (
-              cleanUrl &&
-              ((cleanUrl.startsWith("/") && !cleanUrl.startsWith("//")) ||
-                /^https?:\/\//i.test(cleanUrl))
-            ) {
-              cleanMap[cleanId] = cleanUrl;
-            }
-          }
-        }
-        sanitizedSection[key] = cleanMap;
+        sanitizedSection[key] = sanitizePhotoOverridesMap(val);
         continue;
       }
 
@@ -527,15 +513,28 @@ export function sanitizeStoredConfig(
   const sectionMap = new Map(
     themeDef.editableSections.map((s) => [s.id, new Set(s.fields.map((f) => f.key))])
   );
+  const sectionPhotoOverrideKeys = new Map(
+    themeDef.editableSections.map((s) => [
+      s.id,
+      new Set(
+        s.fields
+          .map((f) => f.photoOverrideKey)
+          .filter((k): k is string => typeof k === "string" && k.length > 0)
+      ),
+    ])
+  );
   const sectionTypes = new Map(themeDef.editableSections.map((s) => [s.id, String(s.type)]));
   const cleanSections: Record<string, ThemeSectionConfigData> = {};
   for (const [sectionId, sectionData] of Object.entries(stored.sections || {})) {
     const fieldKeys = sectionMap.get(sectionId);
     if (!fieldKeys) continue;
+    const overrideKeys = sectionPhotoOverrideKeys.get(sectionId);
     const clean: ThemeSectionConfigData = {};
     for (const [k, v] of Object.entries(sectionData as Record<string, unknown>)) {
       if (k === "enabled" || fieldKeys.has(k)) {
         clean[k] = v;
+      } else if (overrideKeys?.has(k)) {
+        clean[k] = sanitizePhotoOverridesMap(v);
       } else if (k === "sectionStyle") {
         const cleanStyle = cleanSectionStyle(v);
         if (cleanStyle) clean.sectionStyle = cleanStyle;

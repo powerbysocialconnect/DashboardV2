@@ -10,6 +10,12 @@ import {
   resolveLookAction,
   sortNewestFirst,
 } from "../../themes/la-famous-boutique/hypeAndLooks";
+import {
+  mergeThemeConfigWithDefaults,
+  resolveSectionConfig,
+} from "../../lib/themes/resolveThemeConfig";
+import { sanitizeStoredConfig } from "../../lib/themes/validateThemeConfig";
+import { theme as laFamousBoutiqueTheme } from "../../themes/la-famous-boutique/definition";
 
 const LIVE_CARDS = [
   { id: "p-1", title: "Dress 1", image: "/img/1.jpg", href: "/product/dress-1", sold: false },
@@ -53,6 +59,47 @@ describe("La Famous hype_row helpers", () => {
       ["p-3", "p-2"]
     );
     assert.equal(res.cards[1].sold, true);
+  });
+
+  it("preserves photoOverrides through sanitizeStoredConfig, mergeThemeConfigWithDefaults, and resolveSectionConfig into resolveHypeCards", () => {
+    const savedSections = {
+      hype_row: {
+        enabled: true,
+        productIds: ["p-1", "p-2"],
+        photoOverrides: {
+          "p-1": "https://cdn.example.com/swapped-vera.jpg",
+          "bad-proto": "//evil.example/x.jpg",
+          "bad-js": "javascript:alert(1)",
+        },
+      },
+    };
+    const sanitized = sanitizeStoredConfig(laFamousBoutiqueTheme, {
+      tokens: {},
+      sections: savedSections,
+    });
+    assert.deepEqual(sanitized.sections.hype_row.photoOverrides, {
+      "p-1": "https://cdn.example.com/swapped-vera.jpg",
+    });
+
+    const merged = mergeThemeConfigWithDefaults(laFamousBoutiqueTheme, sanitized);
+    const mergedHype = merged.sections.hype_row;
+    assert.deepEqual(mergedHype.photoOverrides, {
+      "p-1": "https://cdn.example.com/swapped-vera.jpg",
+    });
+    const fromMerged = resolveHypeCards(
+      LIVE_CARDS,
+      mergedHype.productIds,
+      mergedHype.photoOverrides,
+      { isSample: false }
+    );
+    assert.equal(fromMerged.cards[0].image, "https://cdn.example.com/swapped-vera.jpg");
+    assert.equal(fromMerged.cards[1].image, "/img/2.jpg");
+
+    const single = resolveSectionConfig(laFamousBoutiqueTheme, "hype_row", savedSections);
+    assert.ok(single);
+    assert.deepEqual(single.photoOverrides, {
+      "p-1": "https://cdn.example.com/swapped-vera.jpg",
+    });
   });
 
   it("applies per-section photo override without mutating the original product card", () => {

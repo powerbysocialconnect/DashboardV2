@@ -21,6 +21,29 @@ import type {
   ResolvedSectionConfig,
 } from "./types";
 
+/**
+ * Validates a sibling photo override map (`{ [itemId]: url }`) identically on save and load.
+ * Rejects protocol-relative `//` URLs and non-http(s) schemes.
+ */
+export function sanitizePhotoOverridesMap(raw: unknown): Record<string, string> {
+  const cleanMap: Record<string, string> = {};
+  if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+    for (const [id, url] of Object.entries(raw as Record<string, unknown>)) {
+      const cleanId = id.trim();
+      if (!cleanId || typeof url !== "string") continue;
+      const cleanUrl = url.trim();
+      if (
+        cleanUrl &&
+        ((cleanUrl.startsWith("/") && !cleanUrl.startsWith("//")) ||
+          /^https?:\/\//i.test(cleanUrl))
+      ) {
+        cleanMap[cleanId] = cleanUrl;
+      }
+    }
+  }
+  return cleanMap;
+}
+
 // ─── Build complete default config from a theme schema ──────────────────────
 
 function resolveFieldDefault(field: ThemeFieldDefinition): unknown {
@@ -198,6 +221,12 @@ export function mergeThemeConfigWithDefaults(
       if (storedVal !== undefined && storedVal !== null) {
         merged[field.key] = storedVal;
       }
+      if (field.photoOverrideKey) {
+        const rawOverrides = (storedSection as Record<string, unknown>)[field.photoOverrideKey];
+        if (rawOverrides !== undefined && rawOverrides !== null) {
+          merged[field.photoOverrideKey] = sanitizePhotoOverridesMap(rawOverrides);
+        }
+      }
     }
 
     const withDemoDefaults = applyOldUntouchedDefaults(
@@ -275,6 +304,12 @@ export function resolveSectionConfig(
     for (const field of sectionDef.fields) {
       if (stored[field.key] !== undefined && stored[field.key] !== null) {
         resolved[field.key] = stored[field.key];
+      }
+      if (field.photoOverrideKey) {
+        const rawOverrides = stored[field.photoOverrideKey];
+        if (rawOverrides !== undefined && rawOverrides !== null) {
+          resolved[field.photoOverrideKey] = sanitizePhotoOverridesMap(rawOverrides);
+        }
       }
     }
     const validConfirmed = sanitizeConfirmedSamples(

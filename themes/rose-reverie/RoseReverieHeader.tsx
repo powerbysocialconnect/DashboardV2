@@ -225,43 +225,42 @@ export function RoseReverieHeader({
                 >
                   All items
                 </button>
-                {navTree.map((node) => {
-                  const mainVal = pickValue(node.id, node.name);
-                  const mainActive = isSelected(node.id, node.name);
-                  return (
-                    <React.Fragment key={node.id}>
-                      <button
-                        ref={(el) => {
-                          if (el) menuItemRefs.current.push(el);
-                        }}
-                        type="button"
-                        role="menuitem"
-                        className={`rr-nav-item${mainActive ? " is-active" : ""}`}
-                        onClick={() => pickCategory(mainVal)}
-                      >
-                        {node.name}
-                      </button>
-                      {node.children.map((sub) => {
-                        const subVal = pickValue(sub.id, sub.name);
-                        const subActive = isSelected(sub.id, sub.name);
-                        return (
-                          <button
-                            key={sub.id}
-                            ref={(el) => {
-                              if (el) menuItemRefs.current.push(el);
-                            }}
-                            type="button"
-                            role="menuitem"
-                            className={`rr-nav-item rr-nav-subitem${subActive ? " is-active" : ""}`}
-                            onClick={() => pickCategory(subVal)}
-                          >
-                            {sub.name}
-                          </button>
-                        );
-                      })}
-                    </React.Fragment>
-                  );
-                })}
+                {(() => {
+                  const flatEntries: Array<{ key: string; label: string; value: string; active: boolean; isSub: boolean }> = [];
+                  for (const node of navTree) {
+                    flatEntries.push({
+                      key: node.id,
+                      label: node.name,
+                      value: pickValue(node.id, node.name),
+                      active: isSelected(node.id, node.name),
+                      isSub: false,
+                    });
+                    for (const sub of node.children) {
+                      flatEntries.push({
+                        key: sub.id,
+                        label: sub.name,
+                        value: pickValue(sub.id, sub.name),
+                        active: isSelected(sub.id, sub.name),
+                        isSub: true,
+                      });
+                    }
+                  }
+                  menuItemRefs.current.length = flatEntries.length + 1;
+                  return flatEntries.map((entry, idx) => (
+                    <button
+                      key={entry.key}
+                      ref={(el) => {
+                        menuItemRefs.current[idx + 1] = el;
+                      }}
+                      type="button"
+                      role="menuitem"
+                      className={`rr-nav-item${entry.isSub ? " rr-nav-subitem" : ""}${entry.active ? " is-active" : ""}`}
+                      onClick={() => pickCategory(entry.value)}
+                    >
+                      {entry.label}
+                    </button>
+                  ));
+                })()}
               </div>
             ) : null}
           </div>

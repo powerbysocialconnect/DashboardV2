@@ -608,7 +608,7 @@ export function LinkPicker({
           aria-haspopup="dialog"
           onClick={() => setOpen((v) => !v)}
           data-testid="link-picker-trigger"
-          className="flex min-h-[36px] w-full min-w-0 items-center justify-between gap-2 rounded-md border border-input bg-background px-2.5 py-1.5 text-left text-xs transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+          className="flex min-h-[36px] w-full min-w-0 items-center justify-between gap-2 rounded-md border border-input bg-background px-2.5 py-1.5 text-left text-xs transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:border-foreground focus-visible:ring-0 focus-visible:shadow-[inset_0_0_0_1px_hsl(var(--foreground))] disabled:cursor-not-allowed disabled:opacity-50"
         >
           <span className="flex min-w-0 flex-1 items-center gap-2">
             {hasValue ? (

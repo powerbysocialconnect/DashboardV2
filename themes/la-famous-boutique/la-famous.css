@@ -1923,6 +1923,14 @@
     background: rgb(14 14 14 / 0.48);
   }
 
+  /* Keep the header bar and category row above the scrim so they stay clickable. */
+  .lfb-root .lfb-hd-bar,
+  .lfb-root .lfb-cats > ul {
+    position: relative;
+    z-index: 16;
+    background: #ffffff;
+  }
+
   .lfb-hero img {
     aspect-ratio: 1440 / 565;
     min-height: 500px;

@@ -25,7 +25,7 @@ export const LFB_SAMPLE_PRODUCTS: LfbSampleProduct[] = [
   {
     id: "amara",
     title: "Amara Ruched Mini Dress",
-    category: "Dresses",
+    category: "Mini Dresses",
     price: 56,
     image: `${BASE}/img/new-arrivals/product-1.jpg`,
     colours: [{ name: "Burgundy", hex: "#4E1424" }],
@@ -49,7 +49,7 @@ export const LFB_SAMPLE_PRODUCTS: LfbSampleProduct[] = [
   {
     id: "celine",
     title: "Celine Satin Maxi Dress",
-    category: "Dresses",
+    category: "Maxi Dresses",
     price: 62,
     image: `${BASE}/img/new-arrivals/product-3.jpg`,
     colours: [{ name: "Buttercream", hex: "#EFDFAE" }],
@@ -62,7 +62,7 @@ export const LFB_SAMPLE_PRODUCTS: LfbSampleProduct[] = [
   {
     id: "margot",
     title: "Margot Halter Mini Dress",
-    category: "Dresses",
+    category: "Mini Dresses",
     price: 48,
     image: `${BASE}/img/new-arrivals/product-4.jpg`,
     colours: [{ name: "Black", hex: "#191717" }],
@@ -85,7 +85,7 @@ export const LFB_SAMPLE_PRODUCTS: LfbSampleProduct[] = [
   {
     id: "vera",
     title: "Vera Blazer Dress",
-    category: "Dresses",
+    category: "Midi Dresses",
     price: 65,
     image: `${BASE}/img/shop-the-hype/product-2.jpg`,
     colours: [{ name: "Red", hex: "#A50D1E" }],
@@ -107,7 +107,7 @@ export const LFB_SAMPLE_PRODUCTS: LfbSampleProduct[] = [
   {
     id: "valentina",
     title: "Valentina Drape Mini",
-    category: "Dresses",
+    category: "Mini Dresses",
     price: 54,
     image: `${BASE}/img/shop-the-hype/product-4.jpg`,
     colours: [{ name: "Pearl", hex: "#CFC6C2" }],
@@ -119,7 +119,7 @@ export const LFB_SAMPLE_PRODUCTS: LfbSampleProduct[] = [
     id: "sienna",
     title: "Sienna Asymmetric Mini Dress",
     shortTitle: "Sienna Asymmetric Mini",
-    category: "Dresses",
+    category: "Occasion Dresses",
     price: 58,
     image: `${BASE}/img/product-page/sienna-front.jpg`,
     gallery: [
@@ -141,7 +141,7 @@ export const LFB_SAMPLE_PRODUCTS: LfbSampleProduct[] = [
   {
     id: "noir",
     title: "Noir Drape Mini Dress",
-    category: "Dresses",
+    category: "Mini Dresses",
     price: 49.95,
     image: `${BASE}/img/shop-the-look/noir-quick-shop.jpg`,
     colours: [{ name: "Black", hex: "#191717" }],
@@ -152,7 +152,7 @@ export const LFB_SAMPLE_PRODUCTS: LfbSampleProduct[] = [
   {
     id: "ruby",
     title: "Ruby Satin Slip Dress",
-    category: "Dresses",
+    category: "Midi Dresses",
     price: 59,
     image: `${BASE}/img/shop-the-look/look-2.jpg`,
     colours: [{ name: "Ruby", hex: "#8E1420" }],
@@ -163,7 +163,7 @@ export const LFB_SAMPLE_PRODUCTS: LfbSampleProduct[] = [
   {
     id: "maren",
     title: "Maren High-Neck Maxi",
-    category: "Dresses",
+    category: "Maxi Dresses",
     price: 64,
     image: `${BASE}/img/shop-the-look/look-3.jpg`,
     colours: [{ name: "Cocoa", hex: "#4F2A22" }],
@@ -174,7 +174,7 @@ export const LFB_SAMPLE_PRODUCTS: LfbSampleProduct[] = [
   {
     id: "gala",
     title: "Gala Beaded Mini Dress",
-    category: "Dresses",
+    category: "Occasion Dresses",
     price: 72,
     image: `${BASE}/img/shop-the-look/look-4.jpg`,
     colours: [{ name: "Champagne", hex: "#C9AC83" }],

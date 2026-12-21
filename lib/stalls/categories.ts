@@ -238,6 +238,33 @@ export function buildStallThemeCategoryTree(options: {
   }));
 }
 
+/**
+ * On sample/preview stalls whose cards don't already carry subcategory names,
+ * round-robin assigns them across the main category's sample subcategories so
+ * every subcategory filter shows at least one matching item out of the box.
+ */
+export function assignSampleSubcategories<T extends { category: string }>(
+  cards: readonly T[],
+  tree: readonly StallCategoryNode[]
+): T[] {
+  const mainWithKids = tree.find((n) => n.children.length > 0);
+  if (!mainWithKids) return [...cards];
+
+  const kidNames = mainWithKids.children.map((c) => c.name);
+  const kidSet = new Set(kidNames.map((n) => n.toLowerCase()));
+  const alreadyTagged = cards.some((c) => kidSet.has(str(c.category).toLowerCase()));
+  if (alreadyTagged) return [...cards];
+
+  let idx = 0;
+  return cards.map((card) => {
+    if (idx < kidNames.length) {
+      const subName = kidNames[idx++];
+      return { ...card, category: subName };
+    }
+    return card;
+  });
+}
+
 /** Given a product's current `categoryId` (or name) and the tree, returns `{ mainId, subId }`. */
 export function splitCategorySelection(
   categoryId: string | null | undefined,

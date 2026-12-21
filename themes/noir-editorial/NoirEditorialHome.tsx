@@ -2,7 +2,11 @@
 
 import React, { useState } from "react";
 import type { StallItemData } from "@/lib/stalls/item";
-import { buildStallThemeCategoryTree, stallItemMatchesCategoryFilter } from "@/lib/stalls/categories";
+import {
+  assignSampleSubcategories,
+  buildStallThemeCategoryTree,
+  stallItemMatchesCategoryFilter,
+} from "@/lib/stalls/categories";
 import { normalizeStallCurrency } from "@/lib/stalls/currencies";
 import { formatStallMoney, poundsToPence, stallHeadlinePrice } from "@/lib/stalls/pricing";
 import { DEMO_STALL_NOTE, useStall } from "@/components/themes/stall-kit/StallContext";
@@ -208,10 +212,14 @@ export function NoirEditorialHome({
         : buildStallThemeCategoryTree({ flatNames: categories, themeCode: preset.code, isSample }),
     [ctxCategories, categories, preset.code, isSample]
   );
+  const displayCards = React.useMemo(
+    () => (isSample && !isLiveEmpty ? assignSampleSubcategories(allCards, categoryTree) : allCards),
+    [isSample, isLiveEmpty, allCards, categoryTree]
+  );
   const shownCards =
     activeCategory === "All"
-      ? allCards
-      : allCards.filter((c) => stallItemMatchesCategoryFilter(c, activeCategory, categoryTree));
+      ? displayCards
+      : displayCards.filter((c) => stallItemMatchesCategoryFilter(c, activeCategory, categoryTree));
   const expandedNode = expandedMainId
     ? categoryTree.find((n) => n.id === expandedMainId && n.children.length > 0) ?? null
     : null;

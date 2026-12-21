@@ -2,7 +2,11 @@
 
 import React, { useState } from "react";
 import type { StallItemData } from "@/lib/stalls/item";
-import { buildStallThemeCategoryTree, stallItemMatchesCategoryFilter } from "@/lib/stalls/categories";
+import {
+  assignSampleSubcategories,
+  buildStallThemeCategoryTree,
+  stallItemMatchesCategoryFilter,
+} from "@/lib/stalls/categories";
 import { DEMO_STALL_NOTE, useStall } from "@/components/themes/stall-kit/StallContext";
 import { StallSubcategoryStrip } from "@/components/themes/stall-kit/StallSubcategoryStrip";
 import { StallContactSheet, type ContactMode } from "@/components/themes/stall-kit/StallContactSheet";
@@ -115,10 +119,14 @@ export function FoilHome({ preset, items, sections, sec, pick, header, link, ite
         : buildStallThemeCategoryTree({ flatNames: header.categories, themeCode: preset.code, isSample }),
     [ctxCategories, header.categories, preset.code, isSample]
   );
+  const displayCards = React.useMemo(
+    () => (isSample && !isLiveEmpty ? assignSampleSubcategories(cards, categoryTree) : cards),
+    [isSample, isLiveEmpty, cards, categoryTree]
+  );
   const active = category;
   const shown = active
-    ? cards.filter((c) => stallItemMatchesCategoryFilter(c, active, categoryTree))
-    : cards;
+    ? displayCards.filter((c) => stallItemMatchesCategoryFilter(c, active, categoryTree))
+    : displayCards;
   const expandedNode = expandedMainId
     ? categoryTree.find((n) => n.id === expandedMainId && n.children.length > 0) ?? null
     : null;

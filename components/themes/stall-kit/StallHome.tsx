@@ -3,7 +3,11 @@
 import type { StallSaleMark } from "@/lib/stalls/saleDisplay";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { StallItemData } from "@/lib/stalls/item";
-import { buildStallThemeCategoryTree, stallItemMatchesCategoryFilter } from "@/lib/stalls/categories";
+import {
+  assignSampleSubcategories,
+  buildStallThemeCategoryTree,
+  stallItemMatchesCategoryFilter,
+} from "@/lib/stalls/categories";
 import { sanitizeHex } from "@/lib/stalls/social";
 import { DEMO_STALL_NOTE, useStall } from "./StallContext";
 import { StallContactSheet } from "./StallContactSheet";
@@ -272,11 +276,15 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
       isSample,
     });
   }, [ctxCategories, cards, preset.code, isSample]);
+  const displayCards = React.useMemo(
+    () => (isSample && !isLiveEmpty ? assignSampleSubcategories(cards, categoryTree) : cards),
+    [isSample, isLiveEmpty, cards, categoryTree]
+  );
   const activeCategory = category || "All";
   const shown =
     activeCategory === "All"
-      ? cards
-      : cards.filter((c) => stallItemMatchesCategoryFilter(c, activeCategory, categoryTree));
+      ? displayCards
+      : displayCards.filter((c) => stallItemMatchesCategoryFilter(c, activeCategory, categoryTree));
   const isNodeSelected = (id: string, nodeName: string) =>
     activeCategory !== "All" &&
     (activeCategory.toLowerCase() === id.toLowerCase() || activeCategory.toLowerCase() === nodeName.toLowerCase());

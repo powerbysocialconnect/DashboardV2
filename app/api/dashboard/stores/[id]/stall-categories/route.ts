@@ -67,7 +67,8 @@ export async function POST(request: NextRequest, props: Props) {
     await assertStoreOwnerOrAdmin(storeId, { area: "Products", detail: "Added a stall category" }, { allowCoOwner: true })
   );
   if ("error" in opened) return opened.error;
-  const { admin } = opened.access;
+  const { access } = opened;
+  const { admin } = access;
 
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   const name = typeof body?.name === "string" ? body.name.trim().slice(0, MAX_STALL_CATEGORY_NAME) : "";
@@ -110,7 +111,7 @@ export async function POST(request: NextRequest, props: Props) {
   if (error || !created) return fail("We could not save this category. Please try again.", 500);
 
   const loaded = await loadTree(admin, storeId);
-  return opened.access.logSaved(
+  return access.logSaved(
     NextResponse.json({ category: created, ...(loaded ?? {}) }, { status: 201 })
   );
 }
@@ -123,7 +124,8 @@ export async function PATCH(request: NextRequest, props: Props) {
     await assertStoreOwnerOrAdmin(storeId, { area: "Products", detail: "Updated a stall category" }, { allowCoOwner: true })
   );
   if ("error" in opened) return opened.error;
-  const { admin } = opened.access;
+  const { access } = opened;
+  const { admin } = access;
 
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
 
@@ -138,7 +140,7 @@ export async function PATCH(request: NextRequest, props: Props) {
         .eq("store_id", storeId);
     }
     const loaded = await loadTree(admin, storeId);
-    return opened.access.logSaved(NextResponse.json(loaded ?? { ok: true }));
+    return access.logSaved(NextResponse.json(loaded ?? { ok: true }));
   }
 
   const catId = typeof body?.id === "string" ? body.id : "";
@@ -166,7 +168,7 @@ export async function PATCH(request: NextRequest, props: Props) {
   await admin.from("products").update({ category: name }).eq("store_id", storeId).eq("category_id", catId);
 
   const loaded = await loadTree(admin, storeId);
-  return opened.access.logSaved(NextResponse.json(loaded ?? { ok: true }));
+  return access.logSaved(NextResponse.json(loaded ?? { ok: true }));
 }
 
 /** DELETE: remove a category (and its subcategories, if any) and unlink items. */
@@ -177,7 +179,8 @@ export async function DELETE(request: NextRequest, props: Props) {
     await assertStoreOwnerOrAdmin(storeId, { area: "Products", detail: "Removed a stall category" }, { allowCoOwner: true })
   );
   if ("error" in opened) return opened.error;
-  const { admin } = opened.access;
+  const { access } = opened;
+  const { admin } = access;
 
   const urlId = request.nextUrl.searchParams.get("categoryId") ?? "";
   const body = urlId ? null : ((await request.json().catch(() => null)) as Record<string, unknown> | null);
@@ -209,5 +212,5 @@ export async function DELETE(request: NextRequest, props: Props) {
   if (error) return fail("We could not delete this category.", 500);
 
   const loaded = await loadTree(admin, storeId);
-  return opened.access.logSaved(NextResponse.json({ ok: true, deleted: allIds.length, ...(loaded ?? {}) }));
+  return access.logSaved(NextResponse.json({ ok: true, deleted: allIds.length, ...(loaded ?? {}) }));
 }

@@ -2,7 +2,11 @@
 
 import React, { useState } from "react";
 import type { StallItemData } from "@/lib/stalls/item";
-import { buildStallThemeCategoryTree, stallItemMatchesCategoryFilter } from "@/lib/stalls/categories";
+import {
+  assignSampleSubcategories,
+  buildStallThemeCategoryTree,
+  stallItemMatchesCategoryFilter,
+} from "@/lib/stalls/categories";
 import { normalizeStallCurrency } from "@/lib/stalls/currencies";
 import { formatStallMoney, poundsToPence, stallHeadlinePrice } from "@/lib/stalls/pricing";
 import { DEMO_STALL_NOTE, useStall } from "@/components/themes/stall-kit/StallContext";
@@ -194,8 +198,12 @@ export function RoseReverieHome({
     );
   }, [expandedMainId, activeCategory, categoryTree]);
 
+  const displayCards = React.useMemo(
+    () => (isSample && !isLiveEmpty ? assignSampleSubcategories(allCards, categoryTree) : allCards),
+    [isSample, isLiveEmpty, allCards, categoryTree]
+  );
   const trimmedQuery = searchQuery.trim().toLowerCase();
-  const shownCards = allCards.filter((c) => {
+  const shownCards = displayCards.filter((c) => {
     const matchCat =
       activeCategory === "All" ||
       stallItemMatchesCategoryFilter(c, activeCategory, categoryTree);

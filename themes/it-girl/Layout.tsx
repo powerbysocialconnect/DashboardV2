@@ -9,6 +9,8 @@ import { ThemePageViewsProvider, type ThemePageViews } from "@/components/themes
 import ItGirlHeader, { ItGirlAnnouncementContext } from "./Header";
 import ItGirlFooter from "./Footer";
 import ItGirlWishlist from "./WishlistPage";
+import ItGirlProductView from "./ProductView";
+import ItGirlCartDrawer from "./CartDrawer";
 import {
   ItGirlCategoriesSection,
   ItGirlFeatureBannerSection,
@@ -30,7 +32,10 @@ const DEFAULT_HOME_SECTIONS = [
   { id: "newsletter", type: "newsletter", enabled: true, heading: "JOIN THE LIST", subheading: "New arrivals and styling notes by email.", buttonLabel: "SIGN UP" },
 ];
 
-const VIEWS: ThemePageViews = { wishlist: ItGirlWishlist };
+const VIEWS: ThemePageViews = {
+  wishlist: ItGirlWishlist,
+  product: ItGirlProductView,
+};
 
 export default function ItGirlThemeLayout(props: ThemeLayoutProps) {
   const { products = [], categories = [], store, sections = [], isPreview, children } = props;
@@ -108,6 +113,7 @@ export default function ItGirlThemeLayout(props: ThemeLayoutProps) {
         sections={frameSections}
         header={ItGirlHeader}
         footer={ItGirlFooter}
+        cartDrawer={ItGirlCartDrawer}
       >
         <ThemePageViewsProvider value={VIEWS}>
           {children ?? activeSections.map(renderSection)}

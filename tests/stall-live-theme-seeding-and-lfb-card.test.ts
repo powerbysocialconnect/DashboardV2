@@ -31,7 +31,27 @@ test("buildDefaultThemeConfig({ live: true }) uses liveValue instead of sample d
   const lfbLive = buildDefaultThemeConfig(laFamousTheme, { live: true });
   assert.equal(lfbLive.sections.header.tabLabel, "");
   assert.equal(lfbLive.sections.announcement_bar.text, "");
+  assert.equal(lfbLive.sections.header.promoHeading, "The Occasion Edit");
+  assert.ok(String(lfbLive.sections.header.promoImageUrl || "").length > 0);
   assert.equal(lfbLive.sections.catalog.heading, "New Arrivals");
+
+  // Buyer-relied-on claim patterns must not seed into live stall scalar fields.
+  const claimPattern =
+    /\b(free\s+(uk\s+)?(delivery|shipping)|orders?\s+over|%\s*off|discount|money[- ]back|guarantee|free\s+returns?|\d+\s+sold|in\s+stock|stars?|\d+(\.\d+)?\/5)\b/i;
+  for (const theme of [laFamousTheme, noirEditorialTheme, roseReverieTheme, foilPopTheme]) {
+    const live = buildDefaultThemeConfig(theme, { live: true });
+    for (const section of theme.editableSections) {
+      for (const field of section.fields) {
+        if (field.type !== "text" && field.type !== "textarea") continue;
+        const val = String(live.sections[section.id]?.[field.key] ?? "");
+        assert.doesNotMatch(
+          val,
+          claimPattern,
+          `${theme.code}.${section.id}.${field.key} leaked a claim value in live mode: "${val}"`
+        );
+      }
+    }
+  }
 
   for (const theme of [laFamousTheme, noirEditorialTheme, roseReverieTheme, foilPopTheme]) {
     const live = buildDefaultThemeConfig(theme, { live: true });

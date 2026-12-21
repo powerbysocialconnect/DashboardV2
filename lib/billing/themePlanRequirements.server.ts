@@ -17,7 +17,8 @@ export async function loadThemePlanRequirements(): Promise<Record<string, ThemeP
 export async function loadThemeAccessMap(
   planSlug: string | null | undefined,
   currentThemeCode?: string | null,
-  headless?: boolean
+  headless?: boolean,
+  storeId?: string | null
 ): Promise<Record<string, ThemeAccess>> {
-  return buildThemeAccessMap(planSlug, await loadThemePlanRequirements(), getAllThemes(), currentThemeCode, headless);
+  return buildThemeAccessMap(planSlug, await loadThemePlanRequirements(), getAllThemes(), currentThemeCode, headless, storeId);
 }

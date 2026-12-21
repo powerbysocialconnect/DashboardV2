@@ -26,6 +26,7 @@ import { applyThemeStarterPages } from "@/lib/themes/applyThemeStarterPages";
 import { applyStallPlanToConfig } from "@/lib/stalls/look";
 import { getStallPlanTier, isStallStore } from "@/lib/stalls/plans";
 import { findStallButtonViolation } from "@/lib/stalls/buttonTiers";
+import { stallThemeGate } from "@/lib/stalls/themeGate";
 
 /**
  * Stalls only: keeps what the stall's plan may change and drops the rest, so an API call cannot give
@@ -88,11 +89,12 @@ export async function loadThemeAccessForPlan(
   admin: SupabaseClient,
   planSlug: string | null | undefined,
   currentThemeCode?: string | null,
-  headless?: boolean
+  headless?: boolean,
+  storeId?: string | null
 ): Promise<{ themeAccess: Record<string, ThemeAccess>; themePlans: Record<string, string | null> }> {
   const themes = getAllThemes();
   const requirements = await readThemePlanRequirements(admin, themes);
-  const themeAccess = buildThemeAccessMap(planSlug, requirements, themes, currentThemeCode, headless);
+  const themeAccess = buildThemeAccessMap(planSlug, requirements, themes, currentThemeCode, headless, storeId);
   const themePlans: Record<string, string | null> = {};
   for (const [code, access] of Object.entries(themeAccess)) {
     themePlans[code] = access.requiredPlan;
@@ -179,7 +181,7 @@ export async function loadStoreThemeEditorPayload(
     resolveStorePlan(store).slug
   );
 
-  const { themeAccess, themePlans } = await loadThemeAccessForPlan(admin, entitlements.planSlug, themeConfig?.theme_code, isHeadlessStore(store));
+  const { themeAccess, themePlans } = await loadThemeAccessForPlan(admin, entitlements.planSlug, themeConfig?.theme_code, isHeadlessStore(store), store.id);
 
   const themeCode = themeConfig?.theme_code || defaultThemeCodeForPlan(entitlements.planSlug);
   const themeDef = getThemeByCode(themeCode) || null;
@@ -327,7 +329,7 @@ export async function saveStoreThemeEditorPayload(
 
   const { data: store } = await admin
     .from("stores")
-    .select("id, owner_id, subdomain, logo_url, current_plan_name, public_status, custom_storefront_url")
+    .select("id, owner_id, subdomain, logo_url, current_plan_name, public_status, custom_storefront_url, lane")
     .eq("id", storeId)
     .maybeSingle();
 
@@ -348,14 +350,26 @@ export async function saveStoreThemeEditorPayload(
       .select("theme_code")
       .eq("store_id", storeId)
       .maybeSingle();
-    const access = getThemeAccess(
-      entitlements.planSlug,
-      themeDef.code,
-      requirements[themeDef.code],
-      Boolean(themeDef.websiteOnly),
-      savedConfig?.theme_code,
-      isHeadlessStore(store)
-    );
+    const stallGate = await stallThemeGate(admin, store, themeDef.code, savedConfig?.theme_code);
+    if (stallGate.handled && !stallGate.allowed) {
+      return {
+        ok: false,
+        status: stallGate.body.code === "THEME_NOT_AVAILABLE" ? 404 : 403,
+        error: stallGate.body.error,
+        requiresUpgrade: stallGate.body.requiresUpgrade,
+        requiredPlan: stallGate.body.requiredPlan,
+      };
+    }
+    const access = stallGate.handled
+      ? { allowed: true as const, requiredPlan: null }
+      : getThemeAccess(
+          entitlements.planSlug,
+          themeDef.code,
+          requirements[themeDef.code],
+          Boolean(themeDef.websiteOnly),
+          savedConfig?.theme_code,
+          isHeadlessStore(store)
+        );
     if (!access.allowed) {
       const requiredPlan = access.requiredPlan || "a higher plan";
       return {
@@ -558,7 +572,7 @@ export async function saveStoreThemeDraftPayload(
 
   const { data: store } = await admin
     .from("stores")
-    .select("id, owner_id, subdomain, logo_url, current_plan_name, public_status, custom_storefront_url")
+    .select("id, owner_id, subdomain, logo_url, current_plan_name, public_status, custom_storefront_url, lane")
     .eq("id", storeId)
     .maybeSingle();
 
@@ -579,14 +593,26 @@ export async function saveStoreThemeDraftPayload(
       .select("theme_code")
       .eq("store_id", storeId)
       .maybeSingle();
-    const access = getThemeAccess(
-      entitlements.planSlug,
-      themeDef.code,
-      requirements[themeDef.code],
-      Boolean(themeDef.websiteOnly),
-      savedConfig?.theme_code,
-      isHeadlessStore(store)
-    );
+    const stallGate = await stallThemeGate(admin, store, themeDef.code, savedConfig?.theme_code);
+    if (stallGate.handled && !stallGate.allowed) {
+      return {
+        ok: false,
+        status: stallGate.body.code === "THEME_NOT_AVAILABLE" ? 404 : 403,
+        error: stallGate.body.error,
+        requiresUpgrade: stallGate.body.requiresUpgrade,
+        requiredPlan: stallGate.body.requiredPlan,
+      };
+    }
+    const access = stallGate.handled
+      ? { allowed: true as const, requiredPlan: null }
+      : getThemeAccess(
+          entitlements.planSlug,
+          themeDef.code,
+          requirements[themeDef.code],
+          Boolean(themeDef.websiteOnly),
+          savedConfig?.theme_code,
+          isHeadlessStore(store)
+        );
     if (!access.allowed) {
       const requiredPlan = access.requiredPlan || "a higher plan";
       return {

@@ -27,6 +27,7 @@ import type { Store } from "@/types/database";
 import { getAllThemes, resolveThemeCode } from "@/lib/themes/registry";
 import type { ThemeDefinition } from "@/lib/themes/types";
 import { getPlan, getThemeAccess, isHeadlessStore, isThemeShownForPlan, type ThemeAccess } from "@/lib/billing/plans";
+import { DEFAULT_STALL_THEME_CATALOG, isCustomStallTheme, isVisibleInStallThemeShop } from "@/lib/stalls/themeShop";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
 import { buildStorefrontUrl } from "@/lib/stores/routing";
 import { useCurrentHost } from "@/lib/stores/useCurrentHost";
@@ -68,9 +69,14 @@ export default function ThemePage() {
   // Only themes of the lane the plan opens are listed; other-lane themes are hidden, not locked.
   const headless = isHeadlessStore(store);
   const notActiveThemes = allThemes.filter((t) => t.code !== activeCode);
-  const otherThemes = notActiveThemes.filter((t) =>
-    isThemeShownForPlan(planSlug, t.code, t.websiteOnly, activeCode, headless)
-  );
+  const otherThemes = notActiveThemes.filter((t) => {
+    if (!isThemeShownForPlan(planSlug, t.code, t.websiteOnly, activeCode, headless)) return false;
+    if (isCustomStallTheme(t.code)) {
+      const offer = DEFAULT_STALL_THEME_CATALOG[t.code.toLowerCase().trim()];
+      return offer ? isVisibleInStallThemeShop(offer, store?.id) : false;
+    }
+    return true;
+  });
   const pageCount = getPageCount(otherThemes.length, OTHER_THEMES_PER_PAGE);
   const currentPage = clampPage(page, otherThemes.length, OTHER_THEMES_PER_PAGE);
   const visibleThemes = pageSlice(otherThemes, currentPage, OTHER_THEMES_PER_PAGE);

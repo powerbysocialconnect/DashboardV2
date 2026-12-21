@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { BuyIcon, ItemPhoto } from "@/components/stalls/buyer/BuyIcon";
@@ -204,37 +204,55 @@ export default function BuyerStallOrderPage({
   }, [order, stallInfo?.subdomain, orderId, paidParam]);
 
   // If the webhook is a few seconds late on a paid=1 return, poll briefly until the order becomes paid.
+  const orderStatusValue = order?.status ?? null;
+  const orderPaymentStatusValue = order?.paymentStatus ?? null;
+  const pollTriesRef = useRef(0);
   useEffect(() => {
-    if (paidParam !== "1" || !order || isOrderPaidForBagClear(order)) return;
-    if (order.status !== "pending") return;
-    let cancelled = false;
-    let tries = 0;
+    pollTriesRef.current = 0;
+  }, [orderId, token, paidParam]);
+  useEffect(() => {
+    if (paidParam !== "1" || !orderStatusValue) return;
+    if (
+      isOrderPaidForBagClear({
+        status: orderStatusValue,
+        paymentStatus: orderPaymentStatusValue,
+      })
+    ) {
+      return;
+    }
+    if (orderStatusValue !== "pending") return;
     const maxTries = 15;
+    if (pollTriesRef.current >= maxTries) return;
+    let cancelled = false;
     const timer = window.setInterval(async () => {
-      tries += 1;
+      pollTriesRef.current += 1;
+      const reachedCap = pollTriesRef.current >= maxTries;
       try {
         const res = await fetch(
           `/api/stalls/orders/${encodeURIComponent(orderId)}?token=${encodeURIComponent(token)}`
         );
-        if (!res.ok) return;
+        if (!res.ok) {
+          if (reachedCap) window.clearInterval(timer);
+          return;
+        }
         const json = (await res.json()) as BuyerOrderData;
         if (cancelled) return;
         if (json?.order) {
           setData(json);
-          if (isOrderPaidForBagClear(json.order) || json.order.status !== "pending" || tries >= maxTries) {
+          if (isOrderPaidForBagClear(json.order) || json.order.status !== "pending" || reachedCap) {
             window.clearInterval(timer);
           }
         }
       } catch {
         // Retry on next tick up to maxTries.
       }
-      if (tries >= maxTries) window.clearInterval(timer);
+      if (reachedCap) window.clearInterval(timer);
     }, 2000);
     return () => {
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [paidParam, order, orderId, token]);
+  }, [paidParam, orderStatusValue, orderPaymentStatusValue, orderId, token]);
 
   // "Confirm it arrived" in the orders list lands on that question, which only shows once the order loads.
   const loaded = Boolean(order);

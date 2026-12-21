@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { getStorefrontRequest } from "@/lib/storefront/storefrontRequest";
 import { loadOrderStatusByToken } from "@/lib/storefront/loadOrderStatus";
 import { storePathPrefix } from "@/lib/blog/storefrontBlog";
+import { BuyerIssues } from "@/components/issues/BuyerIssues";
 import { formatCurrency, formatDate } from "@/lib/utils";
 
 export default async function CustomerOrderStatusPage({
@@ -153,6 +154,8 @@ export default async function CustomerOrderStatusPage({
             )}
           </div>
         </section>
+
+        {order.paymentStatus !== "failed" ? <BuyerIssues orderId={order.id} token={token} kind="store" /> : null}
 
         {order.maskedAddress.length > 0 && (
           <section className="rounded-xl border border-neutral-200 bg-white p-6 space-y-1.5">

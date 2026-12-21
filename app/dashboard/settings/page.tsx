@@ -1,6 +1,7 @@
 "use client";
 
 import { useSiteWords } from "@/components/dashboard/SiteModeContext";
+import { ReturnDaysSetting } from "@/components/issues/ReturnDaysSetting";
 import { UsageMeters } from "@/components/dashboard/UsageMeters";
 import { activeStoreFilter } from "@/lib/dashboard/activeStore";
 import { useEffect, useState } from "react";
@@ -473,6 +474,18 @@ export default function SettingsPage() {
         </div>
         </CardContent>
       </Card>
+
+      {!siteMode && store && (
+        <Card id="returns">
+          <CardHeader>
+            <CardTitle>Returns</CardTitle>
+            <CardDescription>How long customers can send things back if they change their mind.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ReturnDaysSetting storeId={store.id} />
+          </CardContent>
+        </Card>
+      )}
 
       {!siteMode && (
         <Card>

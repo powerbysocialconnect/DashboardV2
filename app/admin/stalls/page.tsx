@@ -18,6 +18,7 @@ import {
   Unlock,
   Wrench,
 } from "lucide-react";
+import { IssueInbox } from "@/components/issues/IssueInbox";
 import { StallSheet } from "@/components/stalls/StallSheet";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -121,7 +122,7 @@ interface Dac7Row {
   qualifies_2000_eur: string;
 }
 
-type TabKey = "stalls" | "reports" | "domains" | "custom" | "themes" | "audit" | "dac7";
+type TabKey = "stalls" | "reports" | "refunds" | "domains" | "custom" | "themes" | "audit" | "dac7";
 type FilterKey = "all" | "setup_booked" | "open" | "closed" | "gifted" | "reported" | "flagged";
 
 const FILTER_OPTIONS: Array<{ key: FilterKey; label: string }> = [
@@ -503,6 +504,7 @@ export default function AdminStallsPage() {
           [
             { key: "stalls", label: `Stalls (${stalls.length})` },
             { key: "reports", label: `Reports${openReportsCount > 0 ? ` (${openReportsCount})` : ""}` },
+            { key: "refunds", label: "Refund requests" },
             { key: "domains", label: `Domains${domainQueue > 0 ? ` (${domainQueue})` : ""}` },
             { key: "custom", label: `Custom requests${customNew > 0 ? ` (${customNew})` : ""}` },
             { key: "themes", label: "Themes" },
@@ -1111,6 +1113,15 @@ export default function AdminStallsPage() {
               </article>
             ))
           )}
+        </section>
+      ) : null}
+
+      {tab === "refunds" ? (
+        <section className="space-y-3">
+          <p className="text-sm text-muted-foreground">
+            Stall requests the seller did not answer in time, or the buyer sent to us, are decided here. Stores decide their own: you can advise both sides.
+          </p>
+          <IssueInbox role="admin" base="/api/admin/issues" />
         </section>
       ) : null}
 

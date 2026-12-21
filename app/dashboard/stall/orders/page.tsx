@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { IssueInbox } from "@/components/issues/IssueInbox";
+import { issueCall } from "@/components/issues/api";
 import { StallPageHead } from "@/components/stalls/StallDashboardShell";
 import { StallSheet } from "@/components/stalls/StallSheet";
 import { useActiveStall } from "@/components/stalls/useActiveStall";
@@ -41,6 +43,8 @@ export default function StallOrdersPage() {
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("all");
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [tab, setTab] = useState<"orders" | "requests">("orders");
+  const [openRequests, setOpenRequests] = useState(0);
 
   // "Mark shipped" bottom sheet
   const [shipOrder, setShipOrder] = useState<StallOrder | null>(null);
@@ -66,6 +70,14 @@ export default function StallOrdersPage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // How many refund requests wait for this stall, for the tab.
+  useEffect(() => {
+    if (!stall.id) return;
+    issueCall<{ requests: unknown[] }>(`/api/dashboard/stores/${stall.id}/issues?open=1`)
+      .then((j) => setOpenRequests(j.requests.length))
+      .catch(() => setOpenRequests(0));
+  }, [stall.id, tab]);
 
   async function runAction(
     orderId: string,
@@ -105,6 +117,19 @@ export default function StallOrdersPage() {
     <>
       <StallPageHead title="Orders" badge={`${stall.name} · ${getStallPlanLimits(stall.planName).shortLabel}`} />
 
+      <div className="pc-sd-tabs" role="tablist" aria-label="Orders and requests" style={{ display: "flex", gap: 8, marginBottom: 16 }}>
+        <button type="button" role="tab" aria-selected={tab === "orders"} className={`pc-sd-btn${tab === "orders" ? " is-primary" : ""}`} style={{ minHeight: 44 }} onClick={() => setTab("orders")}>
+          Orders
+        </button>
+        <button type="button" role="tab" aria-selected={tab === "requests"} className={`pc-sd-btn${tab === "requests" ? " is-primary" : ""}`} style={{ minHeight: 44 }} onClick={() => setTab("requests")}>
+          Refund requests{openRequests ? ` (${openRequests})` : ""}
+        </button>
+      </div>
+
+      {tab === "requests" ? (
+        stall.id ? <IssueInbox role="seller" base={`/api/dashboard/stores/${stall.id}/issues`} /> : null
+      ) : (
+      <>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 16 }}>
         {FILTERS.map((f) => (
           <button
@@ -255,6 +280,8 @@ export default function StallOrdersPage() {
             );
           })}
         </div>
+      )}
+      </>
       )}
 
       <StallSheet

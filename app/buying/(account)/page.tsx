@@ -29,7 +29,6 @@ export default async function BuyingOrdersPage() {
       "id, store_id, created_at, total, currency, products, payment_status, fulfillment_status, payout_status, problem_reported_at, withdrawal_status"
     )
     .eq("buyer_user_id", buyer.userId)
-    .eq("is_stall_order", true)
     .not("payment_status", "in", "(pending,failed)")
     .order("created_at", { ascending: false })
     .limit(100);
@@ -49,7 +48,7 @@ export default async function BuyingOrdersPage() {
     return {
       id: order.id,
       title: products.map((p) => p.name).filter(Boolean).join(", ") || "Order",
-      stall: stalls.get(order.store_id)?.name || "Stall",
+      stall: stalls.get(order.store_id)?.name || "Seller",
       date: new Date(order.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }),
       total: formatStallMoney(
         Math.round(Number(order.total) * 100),
@@ -80,11 +79,11 @@ export default async function BuyingOrdersPage() {
             <BuyIcon name="box" size={22} />
           </span>
           <h2>No orders yet</h2>
-          <p>When you buy from a stall, you’ll find your order here.</p>
+          <p>When you buy from a stall or store, you’ll find your order here.</p>
         </section>
       ) : (
         <>
-          <p className="pc-buy-lede">Track everything you buy from stalls.</p>
+          <p className="pc-buy-lede">Track everything you buy from stalls and stores.</p>
           <OrdersList orders={rows} />
         </>
       )}

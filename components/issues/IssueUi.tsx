@@ -16,6 +16,13 @@ export const XIcon = () => (
     <path d="M18 6 6 18M6 6l12 12" />
   </Svg>
 );
+export const ImageIcon = () => (
+  <Svg>
+    <rect x="3" y="4" width="18" height="16" rx="2" />
+    <circle cx="9" cy="10" r="1.6" />
+    <path d="m21 16-5-5-9 9" />
+  </Svg>
+);
 export const CameraIcon = () => (
   <Svg>
     <path d="M14.5 4h-5L8 6H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3z" />
@@ -171,8 +178,12 @@ export function PhotoPicker({ picked, setPicked, max, disabled }: { picked: Pick
       <div className="pc-is-photos">
         {picked.map((p) => (
           <div key={p.key} className={`pc-is-thumb${p.state === "failed" ? " is-failed" : ""}`}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={p.preview} alt="" />
+            {p.state === "failed" ? (
+              <span className="pc-is-thumb-icon" aria-hidden="true"><ImageIcon /></span>
+            ) : (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={p.preview} alt="" />
+            )}
             {p.state !== "ready" ? (
               <span className="pc-is-thumb-state">
                 {p.state === "preparing" ? "Preparing" : p.state === "uploading" ? "Uploading" : p.state === "done" ? "Sent" : "Failed"}
@@ -193,7 +204,7 @@ export function PhotoPicker({ picked, setPicked, max, disabled }: { picked: Pick
         ) : null}
       </div>
       <input ref={input} type="file" accept="image/*" multiple hidden onChange={(e) => void add(e.target.files)} />
-      {picked.filter((p) => p.state === "failed" && p.error).map((p) => (
+      {picked.filter((p) => p.state === "failed" && p.error && !p.blob).map((p) => (
         <p key={p.key} className="pc-is-error" role="alert">
           {p.name}: {p.error}
         </p>

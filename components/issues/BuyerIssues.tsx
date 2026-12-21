@@ -296,7 +296,7 @@ function RequestForm({ open, onClose, overview, orderId, token, kind, onSent }: 
 
   return (
     <IssueDialog open={open} title="Report a problem" onClose={() => (busy ? undefined : onClose())}>
-      {createdId ? <p className="pc-is-ok" role="status">Your request is sent.</p> : null}
+      {createdId && !error ? <p className="pc-is-ok" role="status">Your request is sent.</p> : null}
       {!createdId ? (
         <>
           {choosable ? (

@@ -67,12 +67,15 @@
 .pc-is-photos { display: flex; flex-wrap: wrap; gap: 8px; }
 .pc-is-photos a, .pc-is-thumb { position: relative; width: 84px; height: 84px; border: 1px solid var(--is-line); border-radius: 2px; background: var(--is-soft); overflow: hidden; display: block; }
 .pc-is-photos img, .pc-is-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pc-is-thumb-icon { position: absolute; inset: 0 0 18px 0; display: grid; place-items: center; color: var(--is-mute, #6b675f); }
+.pc-is-thumb-icon svg { width: 26px; height: 26px; }
 .pc-is-thumb.is-failed { border-color: var(--is-bad); }
 .pc-is-thumb-state { position: absolute; inset: auto 0 0 0; padding: 2px 4px; background: rgba(23,23,21,.78); color: #fff; font-size: 11px; font-weight: 700; text-align: center; }
 .pc-is-thumb.is-failed .pc-is-thumb-state { background: var(--is-bad); }
 .pc-is-thumb-x { position: absolute; top: 3px; right: 3px; width: 24px; height: 24px; display: grid; place-items: center; border: 0; border-radius: 12px; background: rgba(23,23,21,.78); color: #fff; cursor: pointer; padding: 0; }
 .pc-is-add { width: 84px; height: 84px; display: grid; place-items: center; gap: 2px; align-content: center; border: 1px dashed var(--is-edge); border-radius: 2px; background: transparent; color: var(--is-ink); font: 600 12px/1.2 inherit; font-family: inherit; cursor: pointer; padding: 0; }
 .pc-is-add:hover { background: var(--is-soft); }
+.pc-is-add:focus, .pc-is-add:focus-visible { outline: none; box-shadow: none; border-color: var(--is-ink); border-style: solid; }
 
 .pc-is-timeline { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
 .pc-is-timeline li { position: relative; padding: 0 0 14px 22px; min-width: 0; }

@@ -292,8 +292,9 @@ function columns(left: string, right: string): string {
 
 const lines = (values: string[]) => values.map(e).join("<br>");
 
-function shopCard(brand: EmailStoreBrand, palette: EmailPalette): string {
+function shopCard(brand: EmailStoreBrand, palette: EmailPalette, fallbackHelpUrl?: string | null): string {
   const help = safeEmail(brand.helpEmail);
+  const helpActionUrl = help ? `mailto:${help}` : brand.isStall ? safeUrl(fallbackHelpUrl) || safeUrl(brand.storefrontUrl) : null;
   const identity =
     storeMark(brand, palette, true) +
     (safeLogoUrl(brand.logoUrl) ? `<div><strong>${e(brand.name)}</strong></div>` : "") +
@@ -302,8 +303,8 @@ function shopCard(brand: EmailStoreBrand, palette: EmailPalette): string {
     heading(brand.isStall ? "Stall information" : brand.isWebsite ? "Website information" : "Shop information") +
       table(
         `<tr><td class="stack" valign="middle" style="padding-right:10px;">${identity}</td>` +
-          (help
-            ? `<td class="stack stack-follow shop-button" align="right" valign="middle">${button(palette, "Help with order", `mailto:${help}`, 164)}</td>`
+          (helpActionUrl
+            ? `<td class="stack stack-follow shop-button" align="right" valign="middle">${button(palette, "Help with order", helpActionUrl, 164)}</td>`
             : "") +
           `</tr>`
       ),
@@ -510,7 +511,7 @@ export function renderOrderConfirmation(input: ConfirmationInput): RenderedEmail
             : "") +
           (addresses || money ? columns(addresses, money) : `<div style="height:14px;"></div>`) +
           totalBlock(palette, total)
-      ) + shopCard(brand, palette),
+      ) + shopCard(brand, palette, statusUrl),
     footer: storeFooter(brand),
   });
 
@@ -636,6 +637,7 @@ export function renderShipped(input: ShippedInput): RenderedEmail {
     : statusUrl
     ? { label: "View order status", url: statusUrl }
     : visitStore(brand);
+  const secondaryOrderLink = Boolean(brand.isStall && trackingUrl && statusUrl);
   const number = input.trackingNumber?.trim() || null;
   const method = [input.carrier, input.deliveryMethod].filter(Boolean).join(" · ");
   const dispatched = formatDate(input.shippedAt);
@@ -666,6 +668,9 @@ export function renderShipped(input: ShippedInput): RenderedEmail {
     ),
     cta,
     body:
+      (secondaryOrderLink && statusUrl
+        ? `<p style="margin:0 0 12px;text-align:center;font-size:13px;">${textLink("View your order", statusUrl)}</p>`
+        : "") +
       card(
         heading("Delivery details") +
           orderMeta(orderNumber, dispatched ? `Dispatched ${dispatched}` : null) +
@@ -674,7 +679,7 @@ export function renderShipped(input: ShippedInput): RenderedEmail {
             delivery ? sub("Carrier & tracking") + delivery : ""
           ) +
           itemRows(input.items, input.currency, palette)
-      ) + shopCard(brand, palette),
+      ) + shopCard(brand, palette, statusUrl),
     footer: storeFooter(brand),
   });
 
@@ -686,6 +691,7 @@ export function renderShipped(input: ShippedInput): RenderedEmail {
     method && `Carrier and method: ${method}`,
     number && `Tracking number: ${number}`,
     trackingUrl && `Track your parcel: ${trackingUrl}`,
+    secondaryOrderLink && statusUrl && `View your order: ${statusUrl}`,
     estimate,
     input.shippingAddress && `\nShipping address:\n${input.shippingAddress.join("\n")}`,
     "",

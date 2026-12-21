@@ -294,5 +294,68 @@ test("sendStallOrderShippedEmail and sendStallOrderRefundedEmail render tracking
   assert.ok(shipped.text.includes("Royal Mail"));
   assert.ok(shipped.idempotencyKey.startsWith(`stall-order-shipped/${samplePaidOrder.id}/`));
   assert.ok(refunded.text.includes("£66.42"));
-  assert.equal(refunded.idempotencyKey, `stall-order-refunded/${samplePaidOrder.id}`);
+  assert.equal(refunded.idempotencyKey, `stall-order-refunded/${samplePaidOrder.id}/full`);
+  assert.ok(shipped.text.includes("View your order:"));
+  assert.ok(shipped.html.includes("View your order"));
+});
+
+test("buyer emails never expose owner login email and never send token to custom_storefront_url", async () => {
+  const sent: SentMail[] = [];
+  const admin = makeFakeAdmin({
+    orders: samplePaidOrder,
+    stores: {
+      ...sampleStore,
+      contact_email: null,
+      custom_storefront_url: "https://headless-outside.example",
+    },
+    profiles: { email: "owner-login@private.example" },
+  });
+
+  await sendStallNewOrderEmails(
+    admin,
+    { orderId: samplePaidOrder.id, buyerEmail: "buyer@example.com", buyerName: "Jane Buyer" },
+    {
+      getBuyerToken: async () => "tok_secret_xyz",
+      getStallOrigin: async () => "https://lafamous.pixeocommerce.com",
+      retryDelaysMs: [0, 0],
+      sendEmail: async (mail: SentMail) => {
+        sent.push(mail);
+        return { ok: true as const, id: `msg-${sent.length}` };
+      },
+    }
+  );
+
+  const buyerMail = sent.find((m) => m.to === "buyer@example.com")!;
+  const sellerMail = sent.find((m) => m.to === "owner-login@private.example")!;
+  assert.ok(sellerMail, "seller alert still goes to owner login email");
+  assert.equal(buyerMail.html.includes("owner-login@private.example"), false);
+  assert.equal(buyerMail.text.includes("owner-login@private.example"), false);
+  assert.equal(buyerMail.html.includes("headless-outside.example"), false);
+  assert.equal(buyerMail.text.includes("headless-outside.example"), false);
+  assert.ok(buyerMail.html.includes("Help with order"));
+  assert.ok(buyerMail.html.includes("https://lafamous.pixeocommerce.com/stall-order/"));
+});
+
+test("sendStallOrderShippedEmail retries transient 503 with the same idempotency key", async () => {
+  const attempts: string[] = [];
+  const admin = makeFakeAdmin({
+    orders: samplePaidOrder,
+    stores: sampleStore,
+    profiles: { email: "owner@example.com" },
+  });
+
+  const ok = await sendStallOrderShippedEmail(admin, samplePaidOrder.id, {
+    getBuyerToken: async () => "tok_retry",
+    getStallOrigin: async () => "https://lafamous.pixeocommerce.com",
+    retryDelaysMs: [0, 0],
+    sendEmail: async (mail: SentMail) => {
+      attempts.push(mail.idempotencyKey);
+      if (attempts.length === 1) return { ok: false, error: "Resend 503 unavailable" };
+      return { ok: true, id: "msg-retry-ok" };
+    },
+  });
+
+  assert.equal(ok, true);
+  assert.equal(attempts.length, 2);
+  assert.equal(attempts[0], attempts[1]);
 });

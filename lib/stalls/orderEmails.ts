@@ -42,6 +42,8 @@ export interface StallOrderEmailDeps {
   sendEmail?: StallEmailSender;
   getBuyerToken?: (admin: SupabaseClient, orderId: string) => Promise<string | null>;
   getStallOrigin?: (admin: SupabaseClient, store: { id: string; subdomain: string }) => Promise<string | null>;
+  /** Override retry delay in unit tests (defaults to [250, 750] ms). */
+  retryDelaysMs?: number[];
 }
 
 interface StallProductRow {
@@ -155,9 +157,9 @@ async function loadStallBrandAndOwner(
   }
 
   let stallOrigin: string | null = null;
-  if (store?.custom_storefront_url) {
-    stallOrigin = String(store.custom_storefront_url).replace(/\/+$/, "");
-  } else if (store?.subdomain) {
+  // Never use custom_storefront_url (which may point to a headless site with no /stall-order route)
+  // for private order links containing a buyer token. Use only the verified primary domain or subdomain.
+  if (store?.subdomain) {
     try {
       stallOrigin = deps?.getStallOrigin
         ? await deps.getStallOrigin(admin, { id: store.id, subdomain: store.subdomain })
@@ -168,11 +170,12 @@ async function loadStallBrandAndOwner(
     }
   }
 
+  // Never expose the owner's private login email to buyers; only use the public store contact_email.
   const brand: EmailStoreBrand = {
     name: String(store?.name || "Your stall"),
     logoUrl: store?.logo_url ?? null,
     accent: null,
-    helpEmail: ownerEmail || safeEmail(store?.contact_email),
+    helpEmail: safeEmail(store?.contact_email),
     storefrontUrl: stallOrigin,
     policies: [],
     showPlatformBadge: true,
@@ -182,6 +185,11 @@ async function loadStallBrandAndOwner(
   return { brand, ownerEmail, stallOrigin };
 }
 
+function isRetryableSendError(error: string | undefined): boolean {
+  if (!error) return false;
+  return /\b(429|5\d\d|timeout|timed out|network|econnreset|enotfound|fetch failed)\b/i.test(error);
+}
+
 async function deliver(
   label: string,
   rendered: RenderedEmail,
@@ -189,18 +197,31 @@ async function deliver(
   deps?: StallOrderEmailDeps
 ): Promise<ResendSendResult> {
   const sender = deps?.sendEmail ?? sendResendEmail;
-  const result = await sender({
-    to: opts.to,
-    from: fromHeader(opts.brandName),
-    subject: rendered.subject,
-    html: rendered.html,
-    text: rendered.text,
-    idempotencyKey: opts.idempotencyKey,
-  });
-  if (!result.ok) {
-    console.error(`[stall-email] ${label} failed (${opts.idempotencyKey}):`, result.error);
+  const delays = deps?.retryDelaysMs ?? [250, 750];
+  let lastResult: ResendSendResult = { ok: false, error: "Not attempted" };
+  for (let attempt = 0; attempt <= delays.length; attempt += 1) {
+    try {
+      lastResult = await sender({
+        to: opts.to,
+        from: fromHeader(opts.brandName),
+        subject: rendered.subject,
+        html: rendered.html,
+        text: rendered.text,
+        idempotencyKey: opts.idempotencyKey,
+      });
+    } catch (err) {
+      lastResult = { ok: false, error: err instanceof Error ? err.message : "Network error" };
+    }
+    if (lastResult.ok) return lastResult;
+    if (attempt < delays.length && isRetryableSendError(lastResult.error)) {
+      const waitMs = delays[attempt];
+      if (waitMs > 0) await new Promise((resolve) => setTimeout(resolve, waitMs));
+      continue;
+    }
+    break;
   }
-  return result;
+  console.error(`[stall-email] ${label} failed (${opts.idempotencyKey}):`, lastResult.error);
+  return lastResult;
 }
 
 /**
@@ -449,7 +470,7 @@ export async function sendStallOrderRefundedEmail(
       {
         to,
         brandName: brand.name,
-        idempotencyKey: `stall-order-refunded/${order.id}`,
+        idempotencyKey: `stall-order-refunded/${order.id}/full`,
       },
       deps
     );

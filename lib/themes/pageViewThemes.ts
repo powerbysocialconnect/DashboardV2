@@ -11,6 +11,7 @@ const OWN_PAGE_VIEWS: Record<string, readonly (keyof PageViewData)[]> = {
   "she-like": ["collection", "product"],
   stillblock: ["collection", "product"],
   kerbline: ["collection", "product", "journal", "post"],
+  "it-girl": ["product"],
 };
 
 export const themeDrawsPage = (themeCode: string | null | undefined, view: keyof PageViewData): boolean =>

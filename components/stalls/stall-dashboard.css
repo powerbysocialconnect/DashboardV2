@@ -393,10 +393,7 @@
 .pc-sd-wrap .pc-sd-field :is(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]), select, textarea):focus,
 .pc-sd-wrap .pc-sd-link-input:focus-within {
   outline: 2px solid transparent;
-<<<<<<< HEAD
   box-shadow: none;
-=======
->>>>>>> 012ff276
   border-color: var(--sd-ink);
 }
 
@@ -1809,33 +1806,23 @@
   border: 0;
 }
 
-<<<<<<< HEAD
 /* Locked (plan) screens, discount, sale and co-owner lists */
-.pc-sd-locked {
-=======
-/* Co-owners */
+.pc-sd-locked,
 .pc-sd-co-lock {
->>>>>>> 012ff276
   display: grid;
   justify-items: start;
   gap: 10px;
 }
 
-<<<<<<< HEAD
 .pc-sd-locked h2,
-.pc-sd-locked p {
-  margin: 0;
-}
-
-.pc-sd-locked-mark {
-=======
+.pc-sd-locked p,
 .pc-sd-co-lock h2,
 .pc-sd-co-lock p {
   margin: 0;
 }
 
+.pc-sd-locked-mark,
 .pc-sd-co-mark {
->>>>>>> 012ff276
   width: 40px;
   height: 40px;
   display: grid;
@@ -1845,16 +1832,12 @@
   background: #f3f1ed;
 }
 
-<<<<<<< HEAD
-.pc-sd-locked-mark svg {
-=======
+.pc-sd-locked-mark svg,
 .pc-sd-co-mark svg {
->>>>>>> 012ff276
   width: 20px;
   height: 20px;
 }
 
-<<<<<<< HEAD
 .pc-sd-record {
   display: flex;
   flex-wrap: wrap;

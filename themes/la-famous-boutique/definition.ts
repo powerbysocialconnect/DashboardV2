@@ -368,7 +368,7 @@ if (headerSec) {
     { key: "promoLabel", label: "Menu promo link label", type: "text", defaultValue: "Shop Dresses", isSample: true },
     { key: "promoLink", label: "Menu promo link", type: "url", defaultValue: "/#lfb-arrivals" },
     { key: "promoAlt", label: "Menu promo image description", type: "text", defaultValue: "Champagne satin dress on a rose backdrop", isSample: true },
-    { key: "messageLabel", label: "Message button label", type: "text", defaultValue: "Message" }
+    { key: "messageLabel", label: "Message button label", type: "text", defaultValue: "Message us" }
   );
 }
 
@@ -384,7 +384,23 @@ if (profileSec) {
     { key: "stripEnabled", label: "Show strip under hero", type: "boolean", defaultValue: true },
     { key: "stripText", label: "Strip text", type: "text", defaultValue: "DRESS FOR THE OCCASION", isSample: true },
     { key: "stripCta", label: "Strip link label", type: "text", defaultValue: "EXPLORE DRESSES", isSample: true },
-    { key: "stripCtaLink", label: "Strip link", type: "url", defaultValue: "/#lfb-arrivals" }
+    {
+      key: "stripCategory",
+      label: "Strip category link",
+      type: "select",
+      defaultValue: "Dresses",
+      options: [
+        { value: "__all__", label: "All products (/shop)" },
+        { value: "Dresses", label: "Dresses" },
+        { value: "Sets", label: "Sets" },
+        { value: "Tops", label: "Tops" },
+        { value: "Outerwear", label: "Outerwear" },
+        { value: "Accessories", label: "Accessories" },
+        { value: "__custom__", label: "Custom URL" },
+      ],
+      isSample: true,
+    },
+    { key: "stripCtaLink", label: "Strip custom URL (when Custom URL selected)", type: "url", defaultValue: "/shop" }
   );
 }
 

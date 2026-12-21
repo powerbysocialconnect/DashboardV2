@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo } from "react";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { ThemeFrame, useStoreLink, useStorefront, type ThemeLayoutProps } from "@/components/themes/shared/ThemeFrame";
 import { getThemeByCode } from "@/lib/themes/registry";
 import { productPath } from "@/lib/products/handle";
@@ -13,6 +13,7 @@ import { StallCartDrawer, type StallCartItem } from "./StallCartDrawer";
 import { StallProvider, useStallCart, useStallPostageChoice, type StallContextValue } from "./StallContext";
 import { StallHome, type SectionRecord } from "./StallHome";
 import { StallItemPage } from "./StallItemPage";
+import { StallShopPage } from "./StallShopPage";
 import { isLiveEmptyStall, showsExampleContent } from "./liveEmpty";
 import type { StallThemePresetOptions } from "./StallThemeDefinition";
 import "./stall.css";
@@ -100,6 +101,7 @@ interface StallInnerProps {
 }
 
 function StallInner({ preset, look, props }: StallInnerProps) {
+  const pathname = usePathname();
   const search = useSearchParams();
   const buildLink = useStoreLink();
   const { sections, subdomain } = useStorefront();
@@ -169,6 +171,8 @@ function StallInner({ preset, look, props }: StallInnerProps) {
     isPreview ? previewHref("product", item.id) : buildLink(productPath({ id: item.id, handle: item.handle }));
 
   const view = isPreview ? search?.get("pf") || search?.get("page") || "" : "";
+  const isShopRoute = Boolean(pathname?.match(/\/shop\/?$/i));
+  const showShopPage = view === "shop" || (!isPreview && isShopRoute);
   const cartView = view === "cart" || view === "cart-empty";
   const startItems = useMemo(() => (view === "cart" ? sampleCartItems(preset) : []), [view, preset]);
   const cart = useStallCart(isPreview ? null : `pixeo-stall-cart-${subdomain}`, startItems, cartView);
@@ -210,8 +214,49 @@ function StallInner({ preset, look, props }: StallInnerProps) {
   };
 
   let page: React.ReactNode;
-  // A live stall with no items never opens an example product page.
-  if ((cartView || view === "product") && !isLiveEmpty) {
+  if (showShopPage) {
+    const shopItems: StallItemData[] = isSample
+      ? (sample.items ?? []).map((m) => ({
+          id: m.id,
+          handle: m.id,
+          title: m.title,
+          category: m.category ?? "",
+          pricePounds: m.price,
+          wasPounds: null,
+          postagePounds: sample.pinnedPostage,
+          postageService: sample.pinnedPostageService,
+          stock: m.sold ? 0 : 1,
+          oneOfOne: false,
+          acceptOffers: false,
+          digital: false,
+          pinned: false,
+          sizes: [],
+          colours: [],
+          size: "",
+          condition: "",
+          facts: [],
+          description: "",
+          photos: m.image ? [m.image] : [],
+        }))
+      : items;
+    const shopSec = sec("shop_page");
+    const sectionType = "stall_shop" as const;
+    switch (sectionType) {
+      case "stall_shop":
+        page = (
+          <StallShopPage
+            items={shopItems}
+            categories={categoryTree}
+            itemHref={itemHref}
+            heading={str(shopSec.heading) || "Shop all"}
+            initialCategory={search?.get("cat")?.trim() ?? ""}
+            showSort={shopSec.showSort !== false}
+            pageSize={typeof shopSec.pageSize === "number" && shopSec.pageSize > 0 ? shopSec.pageSize : 24}
+          />
+        );
+        break;
+    }
+  } else if ((cartView || view === "product") && !isLiveEmpty) {
     const wanted =
       items.find((i) => i.id === search?.get("item")) ?? items.find((i) => i.pinned) ?? items[0] ?? null;
     const more = isSample

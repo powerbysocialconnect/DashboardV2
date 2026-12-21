@@ -2474,3 +2474,139 @@
   text-underline-offset: 3px;
   cursor: pointer;
 }
+
+/* ─── All products (/shop) ─────────────────────────────────────────────────── */
+.pc-stall-shop {
+  max-width: 1184px;
+  margin: 0 auto;
+  padding: 28px 24px 64px;
+}
+
+.pc-stall-shop-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--stall-line);
+}
+
+.pc-stall-shop-back {
+  display: inline-block;
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: var(--stall-muted);
+  text-decoration: none;
+}
+
+.pc-stall-shop-back:hover {
+  text-decoration: underline;
+  color: var(--stall-ink);
+}
+
+.pc-stall-shop-title {
+  margin: 0;
+  font-size: clamp(28px, 4vw, 40px);
+}
+
+.pc-stall-shop-count {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--stall-muted);
+}
+
+.pc-stall-shop-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.pc-stall-shop-sort select {
+  padding: 8px 12px;
+  border: 1px solid var(--stall-line);
+  background: var(--stall-bg);
+  color: var(--stall-ink);
+  font: inherit;
+  border-radius: 0;
+}
+
+.pc-stall-shop-filters,
+.pc-stall-shop-subfilters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.pc-stall-shop-chip {
+  padding: 7px 14px;
+  border: 1px solid var(--stall-line);
+  background: transparent;
+  color: var(--stall-ink);
+  font: 500 13px/1.2 var(--stall-body);
+  cursor: pointer;
+}
+
+.pc-stall-shop-chip.is-sub {
+  padding: 5px 11px;
+  font-size: 12px;
+}
+
+.pc-stall-shop-chip.is-active {
+  background: var(--stall-accent);
+  border-color: var(--stall-accent);
+  color: var(--pc-accent-text, #ffffff);
+}
+
+.pc-stall-card-media {
+  position: relative;
+}
+
+.pc-stall-shop-grid .pc-stall-card-media img {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
+}
+
+.pc-stall-sold-tag {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 3px 8px;
+  background: var(--stall-sold-bg, var(--stall-ink));
+  color: var(--stall-sold-ink, #ffffff);
+  font: 700 10px/14px var(--stall-body);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.pc-stall-shop-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 14px;
+  margin-top: 24px;
+}
+
+@media (min-width: 760px) {
+  .pc-stall-shop-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px 18px;
+  }
+}
+
+@media (min-width: 1080px) {
+  .pc-stall-shop-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 28px 20px;
+  }
+}
+
+.pc-stall-shop-more {
+  display: flex;
+  justify-content: center;
+  margin-top: 32px;
+}

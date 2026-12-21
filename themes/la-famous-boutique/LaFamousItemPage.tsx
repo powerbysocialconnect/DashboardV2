@@ -54,6 +54,7 @@ export function LaFamousItemPage({
 
   const annSec = sec("announcement_bar");
   const hdrSec = sec("header");
+  const profSec = sec("profile");
   const catSec = sec("catalog");
 
   const photos = item.photos.length > 0 ? item.photos : [`${BASE}/img/product-page/sienna-front.jpg`];
@@ -132,7 +133,8 @@ export function LaFamousItemPage({
         homeHref={homeHref}
         cartHref={cartHref}
         stallName={name}
-        messageLabel={str(hdrSec.messageLabel) || "Message"}
+        profileSocials={profSec.socials}
+        messageLabel={str(hdrSec.messageLabel) || "Message us"}
         onMessageSeller={() => (isDemo ? setDemoNotice(DEMO_STALL_NOTE) : setContactMode("message"))}
       />
 
@@ -422,7 +424,17 @@ export function LaFamousItemPage({
         </button>
       </div>
 
-      <LaFamousFooter logoDark={logoDark} stallName={name} reportLabel="Report item" productId={item.id} />
+      <LaFamousFooter
+        logoDark={logoDark}
+        stallName={name}
+        profileSocials={profSec.socials}
+        reportLabel="Report item"
+        productId={item.id}
+        showShare={sec("footer").showShare !== false && sec("share_stall").enabled !== false}
+        shareLabel={str(sec("footer").shareLabel) || (str(sec("share_stall").heading) || "Share this stall").replace("{name}", name)}
+        shareCopyLabel={str(sec("footer").shareCopyLabel) || str(sec("share_stall").copyLabel) || "Copy link"}
+        shareDownloadLabel={str(sec("footer").shareDownloadLabel) || str(sec("share_stall").downloadLabel) || "Download QR"}
+      />
       <StallContactSheet mode={contactMode} onClose={() => setContactMode(null)} item={item} />
     </div>
   );

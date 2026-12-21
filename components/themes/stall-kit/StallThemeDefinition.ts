@@ -603,6 +603,21 @@ export function createStallThemeDefinition(opts: StallThemePresetOptions): Theme
       ],
     },
     {
+      id: "shop_page",
+      type: "stall_shop",
+      zone: "page",
+      pages: ["shop"],
+      label: "All products (/shop)",
+      helpTip: { text: "Controls the dedicated All products listing page with category filters and sorting." },
+      supportsToggle: false,
+      reorderable: false,
+      fields: [
+        text("heading", "Page heading", "Shop all"),
+        { key: "showSort", label: "Show sort menu", type: "boolean", defaultValue: true },
+        { key: "pageSize", label: "Items per page", type: "number", defaultValue: 24 },
+      ],
+    },
+    {
       id: "footer",
       type: "stall_footer",
       zone: "footer",
@@ -639,6 +654,7 @@ export function createStallThemeDefinition(opts: StallThemePresetOptions): Theme
     supportsReviews: true,
     editorPages: [
       { key: "home", label: "Stall page" },
+      { key: "shop", label: "All products" },
       { key: "product", label: "Item page" },
       { key: "cart", label: "Cart drawer" },
     ],

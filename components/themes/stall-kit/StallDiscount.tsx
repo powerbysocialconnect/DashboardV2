@@ -18,7 +18,7 @@ export interface AppliedDiscount {
 }
 
 /** Shown in the editor preview, samples and demos, where no code is ever checked. */
-export const CODE_PREVIEW_NOTE = "Discount codes work on the live stall. Nothing is applied here.";
+export const CODE_PREVIEW_NOTE = "Codes are checked on your live stall, not in this preview.";
 
 /** Where the code box shows, and whether it talks to the server (see discountMode.ts). */
 export function useStallDiscountMode() {

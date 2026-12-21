@@ -39,6 +39,7 @@ export interface LfbHeaderProps {
   stallName: string;
   onMessageSeller?: () => void;
   messageLabel?: string;
+  profileSocials?: unknown;
 }
 
 export function LaFamousHeader({
@@ -62,7 +63,8 @@ export function LaFamousHeader({
   cartHref,
   stallName,
   onMessageSeller,
-  messageLabel = "Message",
+  messageLabel = "Message us",
+  profileSocials,
 }: LfbHeaderProps) {
   const { cart, isPreview, isSample, stall } = useStall();
   const [openMegaId, setOpenMegaId] = useState<string | null>(null);
@@ -207,7 +209,7 @@ export function LaFamousHeader({
           </div>
 
           <div className="lfb-hd-tools">
-            <LaFamousSocials stall={stall} isSample={isSample} className="lfb-hd-socials" />
+            <LaFamousSocials stall={stall} profileSocials={profileSocials} isSample={isSample} className="lfb-hd-socials" />
             {onMessageSeller ? (
               <button
                 type="button"
@@ -473,7 +475,7 @@ export function LaFamousHeader({
                 </div>
               );
             })}
-            <LaFamousSocials stall={stall} isSample={isSample} className="lfb-dr-socials" />
+            <LaFamousSocials stall={stall} profileSocials={profileSocials} isSample={isSample} className="lfb-dr-socials" />
           </div>
         </div>
       ) : null}
@@ -481,12 +483,63 @@ export function LaFamousHeader({
   );
 }
 
+function socialUrlFromHandle(slug: string, rawHandle: string): string | null {
+  const clean = rawHandle.trim().replace(/^@/, "");
+  if (!clean) return null;
+  if (/^https?:\/\//i.test(rawHandle.trim())) return rawHandle.trim();
+  const s = slug.toLowerCase();
+  if (s === "instagram") return `https://www.instagram.com/${encodeURIComponent(clean)}`;
+  if (s === "tiktok") return `https://www.tiktok.com/@${encodeURIComponent(clean)}`;
+  if (s === "x" || s === "twitter") return `https://x.com/${encodeURIComponent(clean)}`;
+  if (s === "youtube") return `https://www.youtube.com/@${encodeURIComponent(clean)}`;
+  if (s === "facebook") return `https://www.facebook.com/${encodeURIComponent(clean)}`;
+  if (s === "pinterest") return `https://www.pinterest.com/${encodeURIComponent(clean)}`;
+  if (s === "website") return `https://${clean}`;
+  return null;
+}
+
+interface ProfileSocialRow {
+  slug?: string;
+  label?: string;
+  handle?: string;
+}
+
+function readProfileSocials(raw: unknown): Array<{ slug: string; name: string; url: string; svg: string }> {
+  if (!Array.isArray(raw)) return [];
+  const out: Array<{ slug: string; name: string; url: string; svg: string }> = [];
+  for (const row of raw as ProfileSocialRow[]) {
+    const slug = typeof row?.slug === "string" ? row.slug.trim().toLowerCase() : "";
+    const handle = typeof row?.handle === "string" ? row.handle.trim() : "";
+    const url = slug && handle ? socialUrlFromHandle(slug, handle) : null;
+    if (!slug || !url) continue;
+    out.push({
+      slug,
+      name: (typeof row?.label === "string" && row.label.trim()) || slug,
+      url,
+      svg: SAMPLE_SOCIAL_SVGS[slug] ?? SAMPLE_SOCIAL_SVGS.website,
+    });
+  }
+  return out;
+}
+
+export function resolveLaFamousInstagramUrl(
+  stall: ReturnType<typeof useStall>["stall"],
+  profileSocials: unknown
+): string {
+  const fromStall = stall?.socials?.items.find((i) => i.slug.toLowerCase() === "instagram" && i.url);
+  if (fromStall?.url) return fromStall.url;
+  const fromProfile = readProfileSocials(profileSocials).find((i) => i.slug === "instagram");
+  return fromProfile?.url ?? "";
+}
+
 function LaFamousSocials({
   stall,
+  profileSocials,
   isSample,
   className,
 }: {
   stall: ReturnType<typeof useStall>["stall"];
+  profileSocials?: unknown;
   isSample: boolean;
   className: string;
 }) {
@@ -494,6 +547,24 @@ function LaFamousSocials({
     return (
       <div className={className} aria-label="Social links">
         {stall.socials.items.map((item, i) => (
+          <a
+            key={`${item.slug}-${i}`}
+            href={item.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="lfb-social-link"
+            aria-label={`${item.name} (opens in a new tab)`}
+            dangerouslySetInnerHTML={{ __html: item.svg }}
+          />
+        ))}
+      </div>
+    );
+  }
+  const profileItems = readProfileSocials(profileSocials);
+  if (profileItems.length > 0 && !isSample) {
+    return (
+      <div className={className} aria-label="Social links">
+        {profileItems.map((item, i) => (
           <a
             key={`${item.slug}-${i}`}
             href={item.url}
@@ -529,6 +600,7 @@ export function LaFamousFooter({
   stallName,
   reportLabel,
   productId,
+  profileSocials,
   showShare = true,
   shareLabel = "Share this stall",
   shareCopyLabel = "Copy link",
@@ -538,12 +610,13 @@ export function LaFamousFooter({
   stallName: string;
   reportLabel?: string;
   productId?: string;
+  profileSocials?: unknown;
   showShare?: boolean;
   shareLabel?: string;
   shareCopyLabel?: string;
   shareDownloadLabel?: string;
 }) {
-  const { isPreview, hideBranding, reportLabel: ctxReportLabel, stall } = useStall();
+  const { isPreview, isSample, hideBranding, reportLabel: ctxReportLabel, stall } = useStall();
   const [reportOpen, setReportOpen] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const label = reportLabel || ctxReportLabel || "Report stall";
@@ -558,9 +631,12 @@ export function LaFamousFooter({
     >
       <div className="lfb-ft-in">
         <div className="lfb-ft-top">
-          <a href="#top" className="lfb-logo lfb-ft-logo" aria-label={stallName}>
-            <img src={logoDark} alt={stallName} />
-          </a>
+          <div className="lfb-ft-brand-col">
+            <a href="#top" className="lfb-logo lfb-ft-logo" aria-label={stallName}>
+              <img src={logoDark} alt={stallName} />
+            </a>
+            <LaFamousSocials stall={stall} profileSocials={profileSocials} isSample={isSample} className="lfb-ft-socials" />
+          </div>
           {showShare ? (
             <div className="lfb-ft-share">
               <div className="lfb-ft-qr">

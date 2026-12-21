@@ -16,6 +16,7 @@ import type { SectionRecord } from "@/components/themes/stall-kit/StallHome";
 import "@/components/themes/stall-kit/stall.css";
 import { FOIL_POP_PRESET } from "./definition";
 import { FoilCart } from "./FoilCart";
+import { StallShopPage } from "@/components/themes/stall-kit/StallShopPage";
 import { FoilHome } from "./FoilHome";
 import type { FoilHeaderText } from "./FoilHeader";
 import { worded } from "./FoilParts";
@@ -122,6 +123,8 @@ function FoilPopInner({ look, props }: { look: StallLook; props: ThemeLayoutProp
   const homeHref = isPreview ? previewHref("") : buildLink("/");
 
   const view = isPreview ? search?.get("pf") || search?.get("page") || "" : "";
+  const isShopRoute = Boolean(typeof window !== "undefined" && window.location.pathname.match(/\/shop\/?$/i));
+  const showShopPage = view === "shop" || (!isPreview && isShopRoute);
   const cartView = view === "cart" || view === "cart-empty";
   const startItems = useMemo(() => (view === "cart" ? sampleCartItems() : []), [view]);
   const cart = useStallCart(isPreview ? null : `pixeo-stall-cart-${subdomain}`, startItems, cartView);
@@ -230,7 +233,25 @@ function FoilPopInner({ look, props }: { look: StallLook; props: ThemeLayoutProp
   };
 
   let page: React.ReactNode;
-  if (shownItem || demoItemPage) {
+  if (showShopPage) {
+    const shopSec = sec("shop_page");
+    const shopItems: StallItemData[] = isSample
+      ? (FOIL_POP_PRESET.sample.items ?? []).map((m) => ({
+          id: m.id, handle: m.id, title: m.title, category: m.category ?? "",
+          pricePounds: m.price, wasPounds: null, postagePounds: FOIL_POP_PRESET.sample.pinnedPostage,
+          postageService: FOIL_POP_PRESET.sample.pinnedPostageService, stock: m.sold ? 0 : 1,
+          oneOfOne: false, acceptOffers: false, digital: false, pinned: false,
+          sizes: [], colours: [], size: "", condition: "", facts: [], description: "",
+          photos: m.image ? [m.image] : [],
+        }))
+      : items;
+    const sectionType = "stall_shop" as const;
+    switch (sectionType) {
+      case "stall_shop":
+        page = <StallShopPage items={shopItems} categories={context.categories ?? []} itemHref={itemHref} heading={str(shopSec.heading) || "Shop all"} initialCategory={search?.get("cat")?.trim() ?? ""} showSort={shopSec.showSort !== false} pageSize={typeof shopSec.pageSize === "number" && shopSec.pageSize > 0 ? shopSec.pageSize : 24} />;
+        break;
+    }
+  } else if (shownItem || demoItemPage) {
     let more: FoilMoreItem[];
     if (isSample) {
       const next = rows.find((r) => str(r.id) === "patent-mini") ?? rows[0];

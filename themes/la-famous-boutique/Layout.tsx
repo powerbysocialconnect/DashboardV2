@@ -23,6 +23,7 @@ import { LA_FAMOUS_PRESET, LFB_SAMPLE_PRODUCTS } from "./definition";
 import { LaFamousCartPage } from "./LaFamousCartPage";
 import { LaFamousHome } from "./LaFamousHome";
 import { LaFamousItemPage } from "./LaFamousItemPage";
+import { LaFamousShopPage } from "./LaFamousShopPage";
 import { LfbIcon } from "./icons";
 import "./la-famous.css";
 
@@ -136,6 +137,8 @@ function LaFamousInner({ look, props }: { look: StallLook; props: ThemeLayoutPro
   const [cartMessaging, setCartMessaging] = useState(false);
 
   const view = isPreview ? search?.get("pf") || search?.get("page") || "" : "";
+  const isShopRoute = Boolean(pathname?.match(/\/shop\/?$/i));
+  const showShopPage = view === "shop" || (!isPreview && isShopRoute);
   const isCartRoute = Boolean(pathname?.match(/\/cart\/?$/i));
   const cartView = view === "cart" || view === "cart-empty";
   const showCartPage = cartView || (!isPreview && isCartRoute);
@@ -188,7 +191,23 @@ function LaFamousInner({ look, props }: { look: StallLook; props: ThemeLayoutPro
   }, [isPreview, productSlug, items]);
 
   let page: React.ReactNode;
-  if (showCartPage) {
+  if (showShopPage) {
+    const shopSectionType = "stall_shop" as const;
+    switch (shopSectionType) {
+      case "stall_shop":
+        page = (
+          <LaFamousShopPage
+            items={items}
+            categories={categoryTree}
+            sec={sec}
+            itemHref={itemHref}
+            cartHref={cartHref}
+            initialCategory={search?.get("cat")?.trim() ?? ""}
+          />
+        );
+        break;
+    }
+  } else if (showCartPage) {
     const cartSectionType = "lfb_cart_page" as const;
     switch (cartSectionType) {
       case "lfb_cart_page":

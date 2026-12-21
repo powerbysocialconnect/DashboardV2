@@ -276,7 +276,7 @@ function CartContent({ store, subdomain }: { store: any, subdomain: string }) {
   );
 }
 
-export default function CartPage({ shell = {} }: { shell?: Record<string, unknown> }) {
+export default function CartPage({ shell = {}, stall = null }: { shell?: Record<string, unknown>; stall?: Record<string, unknown> | null }) {
   const params = useParams<{ subdomain: string }>();
   const subdomain = params.subdomain;
   const supabase = createClient();
@@ -310,11 +310,12 @@ export default function CartPage({ shell = {} }: { shell?: Record<string, unknow
 
   if (!store) return <div>Store not found</div>;
 
+  const themeStore = stall ? { ...store, stall } : store;
   return (
-    <ThemeShell {...shell} store={store} currency={store.currency || 'GBP'} products={[]}>
+    <ThemeShell {...shell} store={themeStore} currency={store.currency || 'GBP'} products={[]}>
       {/* A theme with its own bag page draws it here. */}
-      <PageViewSlot view="cart" data={{ store, subdomain }}>
-        <CartContent store={store} subdomain={subdomain} />
+      <PageViewSlot view="cart" data={{ store: themeStore, subdomain }}>
+        <CartContent store={themeStore} subdomain={subdomain} />
       </PageViewSlot>
     </ThemeShell>
   );

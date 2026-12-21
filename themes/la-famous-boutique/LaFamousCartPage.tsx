@@ -39,6 +39,9 @@ export function LaFamousCartPage({
   const annSec = sec("announcement_bar");
   const hdrSec = sec("header");
   const cartSec = sec("cart_page");
+  const footerSec = sec("footer");
+  const shareSec = sec("share_stall");
+  const profSec = sec("profile");
 
   const logoLight = str(hdrSec.logo) || `${BASE}/logo/lafamous-editorial-serif-light.svg`;
   const logoDark = str(hdrSec.logoDark) || `${BASE}/logo/lafamous-editorial-serif-dark.svg`;
@@ -113,7 +116,8 @@ export function LaFamousCartPage({
         homeHref={homeHref}
         cartHref={cartHref}
         stallName={name}
-        messageLabel={str(hdrSec.messageLabel) || "Message"}
+        profileSocials={profSec.socials}
+        messageLabel={str(hdrSec.messageLabel) || "Message us"}
         onMessageSeller={onMessageSeller}
       />
 
@@ -345,7 +349,15 @@ export function LaFamousCartPage({
         </div>
       </main>
 
-      <LaFamousFooter logoDark={logoDark} stallName={name} />
+      <LaFamousFooter
+        logoDark={logoDark}
+        stallName={name}
+        profileSocials={profSec.socials}
+        showShare={footerSec.showShare !== false && shareSec.enabled !== false}
+        shareLabel={str(footerSec.shareLabel) || (str(shareSec.heading) || "Share this stall").replace("{name}", name)}
+        shareCopyLabel={str(footerSec.shareCopyLabel) || str(shareSec.copyLabel) || "Copy link"}
+        shareDownloadLabel={str(footerSec.shareDownloadLabel) || str(shareSec.downloadLabel) || "Download QR"}
+      />
     </div>
   );
 }

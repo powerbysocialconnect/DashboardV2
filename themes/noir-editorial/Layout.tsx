@@ -15,6 +15,7 @@ import { StallProvider, useStallCart, useStallPostageChoice, type StallContextVa
 import type { SectionRecord } from "@/components/themes/stall-kit/StallHome";
 import "@/components/themes/stall-kit/stall.css";
 import { NOIR_EDITORIAL_PRESET } from "./definition";
+import { StallShopPage } from "@/components/themes/stall-kit/StallShopPage";
 import { NoirEditorialHome } from "./NoirEditorialHome";
 import { NoirEditorialItemPage } from "./NoirEditorialItemPage";
 import "./noir-editorial.css";
@@ -114,6 +115,8 @@ function NoirEditorialInner({ look, props }: { look: StallLook; props: ThemeLayo
     isPreview ? previewHref("product", item.id) : buildLink(productPath({ id: item.id, handle: item.handle }));
 
   const view = isPreview ? search?.get("pf") || search?.get("page") || "" : "";
+  const isShopRoute = Boolean(typeof window !== "undefined" && window.location.pathname.match(/\/shop\/?$/i));
+  const showShopPage = view === "shop" || (!isPreview && isShopRoute);
   const cartView = view === "cart" || view === "cart-empty";
   const startItems = useMemo(
     () => (isPreview && view !== "cart-empty" ? sampleCartItems() : []),
@@ -183,8 +186,25 @@ function NoirEditorialInner({ look, props }: { look: StallLook; props: ThemeLayo
   const hasOfferParam = Boolean(search?.get("offer"));
 
   let page: React.ReactNode;
-  // A live stall with no items never opens an example product page.
-  if ((cartView || view === "product") && !isLiveEmpty) {
+  if (showShopPage) {
+    const shopSec = sec("shop_page");
+    const shopItems: StallItemData[] = isSample
+      ? (NOIR_EDITORIAL_PRESET.sample.items ?? []).map((m) => ({
+          id: m.id, handle: m.id, title: m.title, category: m.category ?? "",
+          pricePounds: m.price, wasPounds: null, postagePounds: NOIR_EDITORIAL_PRESET.sample.pinnedPostage,
+          postageService: NOIR_EDITORIAL_PRESET.sample.pinnedPostageService, stock: m.sold ? 0 : 1,
+          oneOfOne: false, acceptOffers: false, digital: false, pinned: false,
+          sizes: [], colours: [], size: "", condition: "", facts: [], description: "",
+          photos: m.image ? [m.image] : [],
+        }))
+      : items;
+    const sectionType = "stall_shop" as const;
+    switch (sectionType) {
+      case "stall_shop":
+        page = <StallShopPage items={shopItems} categories={context.categories ?? []} itemHref={itemHref} heading={str(shopSec.heading) || "Shop all"} initialCategory={search?.get("cat")?.trim() ?? ""} showSort={shopSec.showSort !== false} pageSize={typeof shopSec.pageSize === "number" && shopSec.pageSize > 0 ? shopSec.pageSize : 24} />;
+        break;
+    }
+  } else if ((cartView || view === "product") && !isLiveEmpty) {
     const wanted =
       items.find((i) => i.id === search?.get("item")) ?? items.find((i) => i.pinned) ?? items[0] ?? null;
     const more = isSample

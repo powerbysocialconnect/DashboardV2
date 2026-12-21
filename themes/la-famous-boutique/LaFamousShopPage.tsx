@@ -1,0 +1,178 @@
+"use client";
+
+import React, { useState } from "react";
+import type { StallItemData } from "@/lib/stalls/item";
+import type { StallCategoryNode } from "@/lib/stalls/categories";
+import { normalizeStallCurrency } from "@/lib/stalls/currencies";
+import { formatStallMoney, poundsToPence } from "@/lib/stalls/pricing";
+import { DEMO_STALL_NOTE, useStall } from "@/components/themes/stall-kit/StallContext";
+import { StallContactSheet } from "@/components/themes/stall-kit/StallContactSheet";
+import { StallSaleBadge } from "@/components/themes/stall-kit/StallParts";
+import { StallShopPage } from "@/components/themes/stall-kit/StallShopPage";
+import type { SectionRecord } from "@/components/themes/stall-kit/StallHome";
+import { LFB_SAMPLE_PRODUCTS } from "./definition";
+import { LaFamousFooter, LaFamousHeader } from "./LaFamousChrome";
+
+const BASE = "/themes/la-famous-boutique";
+const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+const bool = (v: unknown, fallback = true) => (typeof v === "boolean" ? v : fallback);
+
+export interface LaFamousShopPageProps {
+  items: StallItemData[];
+  categories: StallCategoryNode[];
+  sec: (id: string) => SectionRecord;
+  itemHref: (item: StallItemData) => string;
+  cartHref: string;
+  initialCategory?: string;
+}
+
+export function LaFamousShopPage({
+  items,
+  categories,
+  sec,
+  itemHref,
+  cartHref,
+  initialCategory = "",
+}: LaFamousShopPageProps) {
+  const { stall, name, isDemo, homeHref, isSample } = useStall();
+  const currency = normalizeStallCurrency(stall?.currency);
+  const [messaging, setMessaging] = useState(false);
+  const [demoNotice, setDemoNotice] = useState("");
+
+  const annSec = sec("announcement_bar");
+  const hdrSec = sec("header");
+  const profSec = sec("profile");
+  const shopSec = sec("shop_page");
+  const footerSec = sec("footer");
+  const shareSec = sec("share_stall");
+
+  const logoLight = str(hdrSec.logo) || `${BASE}/logo/lafamous-editorial-serif-light.svg`;
+  const logoDark = str(hdrSec.logoDark) || `${BASE}/logo/lafamous-editorial-serif-dark.svg`;
+
+  const displayItems: StallItemData[] =
+    isSample || items.length === 0
+      ? LFB_SAMPLE_PRODUCTS.map((p) => ({
+          id: p.id,
+          handle: p.id,
+          title: p.title,
+          category: p.category,
+          pricePounds: p.price,
+          wasPounds: null,
+          postagePounds: 3.95,
+          postageService: "UK Standard",
+          stock: 10,
+          oneOfOne: false,
+          acceptOffers: true,
+          digital: false,
+          pinned: false,
+          sizes: p.sizes,
+          colours: p.colours.map((c) => c.name),
+          size: "S",
+          condition: "New",
+          facts: [],
+          description: p.details,
+          photos: p.gallery ?? [p.image],
+        }))
+      : items;
+
+  const heading = str(shopSec.heading) || str(shopSec.navLabel) || "Shop all";
+  const showSort = bool(shopSec.showSort, true);
+  const pageSize = typeof shopSec.pageSize === "number" && shopSec.pageSize > 0 ? shopSec.pageSize : 24;
+
+  return (
+    <div id="top" className="lfb-shop-shell">
+      <LaFamousHeader
+        logoLight={logoLight}
+        announcementOn={annSec.enabled !== false}
+        announcementText={str(annSec.text)}
+        announcementLink={str(annSec.link)}
+        tabLabel={str(hdrSec.tabLabel) || "WOMEN"}
+        searchPlaceholder={str(hdrSec.searchPlaceholder) || "Search dresses, sets and more"}
+        categories={categories}
+        activeCategory={initialCategory}
+        onSelectCategory={(cat) => {
+          const sep = homeHref.includes("?") ? "&" : "?";
+          window.location.href = cat
+            ? `${homeHref.replace(/\/$/, "")}/shop?cat=${encodeURIComponent(cat)}`
+            : `${homeHref}${sep}pf=shop`;
+        }}
+        showPromoAd={bool(hdrSec.showPromoAd, true)}
+        promoImageUrl={str(hdrSec.promoImageUrl) || `${BASE}/img/navigation/dresses-promo.jpg`}
+        promoHeading={str(hdrSec.promoHeading) || "The Occasion Edit"}
+        promoLabel={str(hdrSec.promoLabel) || "Shop Dresses"}
+        promoLink={str(hdrSec.promoLink) || "#lfb-arrivals"}
+        promoAlt={str(hdrSec.promoAlt) || "Champagne satin dress on a rose backdrop"}
+        searchHits={(q) =>
+          displayItems
+            .filter((p) => p.title.toLowerCase().includes(q.toLowerCase()))
+            .map((p) => ({
+              id: p.id,
+              title: p.title,
+              priceLabel: formatStallMoney(poundsToPence(p.pricePounds), currency),
+              image: p.photos[0] ?? "",
+              href: itemHref(p),
+            }))
+        }
+        homeHref={homeHref}
+        cartHref={cartHref}
+        stallName={name}
+        profileSocials={profSec.socials}
+        messageLabel={str(hdrSec.messageLabel) || "Message us"}
+        onMessageSeller={() => (isDemo ? setDemoNotice(DEMO_STALL_NOTE) : setMessaging(true))}
+      />
+
+      <main className="lfb-main lfb-shop-main">
+        {demoNotice ? <p className="lfb-item-note" role="status">{demoNotice}</p> : null}
+        <StallShopPage
+          items={displayItems}
+          categories={categories}
+          itemHref={itemHref}
+          heading={heading}
+          initialCategory={initialCategory}
+          showSort={showSort}
+          pageSize={pageSize}
+          className="lfb-shop"
+          renderCard={(item, href, sold) => (
+            <article className="lfb-card">
+              <div className="lfb-card-m">
+                <a href={href}>
+                  {item.photos[0] ? <img src={item.photos[0]} alt={item.title} /> : null}
+                </a>
+                {sold ? (
+                  <span className="lfb-card-tag">SOLD</span>
+                ) : item.oneOfOne ? (
+                  <span className="lfb-card-tag">1 OF 1</span>
+                ) : item.digital ? (
+                  <span className="lfb-card-tag">DIGITAL</span>
+                ) : null}
+                {!sold && item.sale ? <StallSaleBadge sale={item.sale} /> : null}
+              </div>
+              <a href={href} className="lfb-card-t">
+                {item.title}
+              </a>
+              <p className="lfb-card-p">
+                {formatStallMoney(poundsToPence(item.pricePounds), currency)}
+                {item.wasPounds && item.wasPounds > item.pricePounds ? (
+                  <s className="lfb-card-was">
+                    {formatStallMoney(poundsToPence(item.wasPounds), currency)}
+                  </s>
+                ) : null}
+              </p>
+            </article>
+          )}
+        />
+      </main>
+
+      <LaFamousFooter
+        logoDark={logoDark}
+        stallName={name}
+        profileSocials={profSec.socials}
+        showShare={bool(footerSec.showShare, shareSec.enabled !== false)}
+        shareLabel={str(footerSec.shareLabel) || (str(shareSec.heading) || "Share this stall").replace("{name}", name)}
+        shareCopyLabel={str(footerSec.shareCopyLabel) || str(shareSec.copyLabel) || "Copy link"}
+        shareDownloadLabel={str(footerSec.shareDownloadLabel) || str(shareSec.downloadLabel) || "Download QR"}
+      />
+      <StallContactSheet mode={messaging ? "message" : null} onClose={() => setMessaging(false)} />
+    </div>
+  );
+}

@@ -120,6 +120,29 @@ function checkPreviewImages(): string[] {
   return problems;
 }
 
+function checkShopPageRegistration(): string[] {
+  const problems: string[] = [];
+  const themesDir = path.join(ROOT, "themes");
+  const codes = fs
+    .readdirSync(themesDir, { withFileTypes: true })
+    .filter((d) => d.isDirectory())
+    .map((d) => d.name);
+
+  for (const code of codes) {
+    const defPath = path.join(themesDir, code, "definition.ts");
+    if (!fs.existsSync(defPath)) continue;
+    const defText = fs.readFileSync(defPath, "utf8");
+    const isStallTheme = /\bstallOnly\s*:\s*true\b/.test(defText) || defText.includes("createStallThemeDefinition");
+    if (!isStallTheme) continue;
+    const usesShared = defText.includes("createStallThemeDefinition");
+    const hasExplicitShop = defText.includes('id: "shop_page"') || defText.includes("id: 'shop_page'");
+    if (!usesShared && !hasExplicitShop) {
+      problems.push(`${code} does not register a shop_page (/shop) section`);
+    }
+  }
+  return problems;
+}
+
 function checkEditorSectionMarkers(): string[] {
   const problems: string[] = [];
   const themesDir = path.join(ROOT, "themes");
@@ -232,7 +255,15 @@ function main() {
     console.log("theme:check editor markers: all stall theme sections carry data-editor-section");
   }
 
-  if (blockingFindings.length > 0 || previewProblems.length > 0 || editorMarkerProblems.length > 0) {
+  const shopPageProblems = checkShopPageRegistration();
+  if (shopPageProblems.length > 0) {
+    console.error("Missing shop_page (/shop) registration in stall themes:");
+    for (const problem of shopPageProblems) console.error(`  ${problem}`);
+  } else {
+    console.log("theme:check shop page: all stall themes register /shop");
+  }
+
+  if (blockingFindings.length > 0 || previewProblems.length > 0 || editorMarkerProblems.length > 0 || shopPageProblems.length > 0) {
     if (blockingFindings.length > 0) console.error("Blocking findings:");
     for (const f of blockingFindings.slice(0, 60)) {
       console.error(`  ${f.file}:${f.line} [${f.rule}] ${f.snippet}`);

@@ -23,6 +23,7 @@ export default async function CartPage({ params }: { params: Promise<{ subdomain
     return null;
   });
   const config = storefront?.config;
+  const stall = (config?.store as { stall?: Record<string, unknown> | null } | undefined)?.stall ?? null;
   const shell = {
     themeCode: config?.themeConfig?.theme_code || "core",
     settings: config?.effectiveThemeSettings,
@@ -30,5 +31,5 @@ export default async function CartPage({ params }: { params: Promise<{ subdomain
     headerPages: storefront?.headerPages ?? [],
     footerPages: storefront?.footerPages ?? [],
   };
-  return <CartPageClient shell={shell} />;
+  return <CartPageClient shell={shell} stall={stall} />;
 }

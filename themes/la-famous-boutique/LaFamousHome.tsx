@@ -15,7 +15,7 @@ import {
   LFB_SAMPLE_LOOKS,
   LFB_SAMPLE_PRODUCTS,
 } from "./definition";
-import { LaFamousFooter, LaFamousHeader } from "./LaFamousChrome";
+import { LaFamousFooter, LaFamousHeader, resolveLaFamousInstagramUrl } from "./LaFamousChrome";
 import { LaFamousQuickShop, type LfbQuickShopItem } from "./LaFamousQuickShop";
 import { LfbIcon } from "./icons";
 
@@ -199,8 +199,18 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref, car
   const heroCta = str(profSec.heroCta) || (isSample ? "Shop new in" : "Shop collection");
   const promoDesktop = str(promoSec.image) || `${BASE}/img/promo-banner/make-an-entrance-1440.webp`;
   const promoPhone = str(promoSec.phoneImage) || `${BASE}/img/promo-banner/make-an-entrance-390.webp`;
-  const instaUrl = str(looksSec.instagramUrl);
+  const instaUrl = str(looksSec.instagramUrl) || resolveLaFamousInstagramUrl(stall, profSec.socials);
   const sizeGuideText = str(catSec.sizeGuideText);
+  const shopHref = isPreview ? `${homeHref}${homeHref.includes("?") ? "&" : "?"}pf=shop` : `${homeHref.replace(/\/$/, "")}/shop`;
+  const stripCat = str(profSec.stripCategory);
+  const stripLink =
+    stripCat === "__custom__"
+      ? str(profSec.stripCtaLink) || shopHref
+      : stripCat === "__all__"
+      ? shopHref
+      : stripCat
+      ? `${shopHref}${shopHref.includes("?") ? "&" : "?"}cat=${encodeURIComponent(stripCat)}`
+      : str(profSec.stripCtaLink) || shopHref;
 
   const renderCard = (card: CardView) => {
     const wished = wishlist.has(card.id);
@@ -272,7 +282,8 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref, car
         homeHref={homeHref}
         cartHref={cartHref}
         stallName={name}
-        messageLabel={str(hdrSec.messageLabel) || "Message"}
+        profileSocials={profSec.socials}
+        messageLabel={str(hdrSec.messageLabel) || "Message us"}
         onMessageSeller={() => (isDemo ? setDemoNotice(DEMO_STALL_NOTE) : setMessaging(true))}
       />
 
@@ -314,9 +325,8 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref, car
             <div>
               <p>{str(profSec.stripText) || "DRESS FOR THE OCCASION"}</p>
               <a
-                href={str(profSec.stripCtaLink) || "#lfb-arrivals"}
+                href={stripLink}
                 className="lfb-lk"
-                onClick={!isSample && categories.length === 0 ? () => setActiveCategory("") : undefined}
               >
                 {str(profSec.stripCta) || "EXPLORE DRESSES"}
               </a>
@@ -344,7 +354,7 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref, car
                   VIEW ALL
                 </button>
               ) : (
-                <a href={str(catSec.linkUrl) || "#lfb-arrivals"} className="lfb-lk">
+                <a href={str(catSec.linkUrl) && str(catSec.linkUrl) !== "#lfb-arrivals" ? str(catSec.linkUrl) : shopHref} className="lfb-lk">
                   {str(catSec.linkLabel) || "VIEW ALL"}
                 </a>
               )}
@@ -550,6 +560,7 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref, car
       <LaFamousFooter
         logoDark={logoDark}
         stallName={name}
+        profileSocials={profSec.socials}
         showShare={bool(footerSec.showShare, shareSec.enabled !== false)}
         shareLabel={str(footerSec.shareLabel) || (str(shareSec.heading) || "Share this stall").replace("{name}", name)}
         shareCopyLabel={str(footerSec.shareCopyLabel) || str(shareSec.copyLabel) || "Copy link"}

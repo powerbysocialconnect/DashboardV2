@@ -71,7 +71,7 @@ export default function StallCustomRequestPage() {
     setMessage(null);
     const badLink = links.findIndex((l) => l.trim() !== "" && !/^https:\/\//i.test(l.trim()));
     if (badLink >= 0) {
-      const text = "Reference links must start with https://.";
+      const text = "Links must start with https://.";
       setLinkError({ index: badLink, text });
       setMessage({ ok: false, text });
       return;

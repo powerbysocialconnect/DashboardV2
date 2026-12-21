@@ -68,7 +68,7 @@ export function parseCustomStallRequestInput(
         return { ok: false, error: "Every reference link must be a valid https:// URL." };
       }
       if (parsedUrl.protocol !== "https:") {
-        return { ok: false, error: "Reference links must start with https://." };
+        return { ok: false, error: "Links must start with https://." };
       }
       reference_urls.push(parsedUrl.toString().slice(0, 300));
     }

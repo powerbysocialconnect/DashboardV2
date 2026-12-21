@@ -27,7 +27,7 @@ const EMPTY_FORM = {
   slug: "",
   slugTouched: false,
   themeCode: "replay-rack",
-  sellerChoice: "private" as StallSellerChoice,
+  sellerChoice: "private" as StallSellerChoice | null,
   contact: EMPTY_BUSINESS_CONTACT,
   /** Empty until the seller picks one; the browser's region is used until then. */
   country: "",
@@ -46,9 +46,13 @@ function StallSetup() {
   const themeParam = parseStallThemeParam(useSearchParams()?.get("theme") ?? null);
   const { value: form, update, markSaved } = useDraft("setup", EMPTY_FORM);
   const { name, slug, themeCode, contact, location } = form;
-  // Backward compat for any older saved draft that only had `sellerType`.
-  const sellerChoice: StallSellerChoice =
-    form.sellerChoice ?? ((form as { sellerType?: string }).sellerType === "trader" ? "company" : "private");
+  // Backward compat for any older saved draft that only had `sellerType` (no silent default for "trader").
+  const sellerChoice: StallSellerChoice | null =
+    form.sellerChoice !== undefined
+      ? form.sellerChoice
+      : (form as { sellerType?: string }).sellerType === "trader"
+        ? null
+        : "private";
   const browserCountry = useBrowserCountry();
   const country = form.country || browserCountry;
   const [slugFree, setSlugFree] = useState(false);
@@ -93,6 +97,10 @@ function StallSetup() {
   async function create(event: React.FormEvent) {
     event.preventDefault();
     if (atStallLimit) return;
+    if (!sellerChoice) {
+      setError("Choose whether you are an individual seller or a business.");
+      return;
+    }
     setSaving(true);
     setError(null);
     try {

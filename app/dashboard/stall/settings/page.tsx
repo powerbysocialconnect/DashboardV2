@@ -68,22 +68,16 @@ function SettingsForm({ stall, saved, countryLocked }: { stall: ActiveStall; sav
           ...(!countryLocked && parseStallCountry(form.country) ? { country: form.country } : {}),
           stall_location: form.location,
           stall_bio: form.bio,
-          ...(stall.coOwner
+          ...(stall.coOwner || !form.sellerChoice
             ? {}
-            : form.sellerChoice
-              ? (() => {
-                  const pair = choiceToSellerPair(form.sellerChoice);
-                  return {
-                    seller_type: pair.seller_type,
-                    trader_kind: pair.trader_kind,
-                    business_contact: pair.seller_type === "trader" ? form.contact : null,
-                  };
-                })()
-              : {
-                  seller_type: "trader",
-                  trader_kind: null,
-                  business_contact: form.contact,
-                }),
+            : (() => {
+                const pair = choiceToSellerPair(form.sellerChoice);
+                return {
+                  seller_type: pair.seller_type,
+                  trader_kind: pair.trader_kind,
+                  business_contact: pair.seller_type === "trader" ? form.contact : null,
+                };
+              })()),
         }),
       });
       const json = await res.json().catch(() => ({}));

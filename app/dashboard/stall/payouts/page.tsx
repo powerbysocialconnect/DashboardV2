@@ -213,13 +213,21 @@ export default function StallPayoutsPage() {
 
           {data?.sellerType === "trader" ? (
             <section className="pc-sd-card">
-              <h2>{data.traderKind === "individual" ? "Individual seller verification" : "Business seller verification"}</h2>
+              <h2>
+                {data.traderKind === "individual"
+                  ? "Individual seller verification"
+                  : data.traderKind === "company"
+                    ? "Business seller verification"
+                    : "Seller verification"}
+              </h2>
               <p className="pc-sd-hint">
                 {data.trader.verifiedAt
                   ? "Verified business seller. Your stall can accept orders."
                   : data.traderKind === "individual"
                     ? "Individual sellers must submit their details for verification before selling."
-                    : "Trader stalls must submit business details for verification before selling."}
+                    : data.traderKind === "company"
+                      ? "Business sellers must submit business details for verification before selling."
+                      : "Please submit your verification details before selling."}
               </p>
               <div style={{ display: "grid", gap: 10, marginTop: 10 }}>
                 <label className="pc-sd-field">

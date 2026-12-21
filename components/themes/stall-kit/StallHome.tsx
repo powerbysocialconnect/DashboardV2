@@ -1,5 +1,6 @@
 "use client";
 
+import type { StallSaleMark } from "@/lib/stalls/saleDisplay";
 import React, { useState } from "react";
 import type { StallItemData } from "@/lib/stalls/item";
 import { sanitizeHex } from "@/lib/stalls/social";
@@ -68,6 +69,7 @@ interface CardItem {
   postage: number;
   digital: boolean;
   was: number | null;
+  sale?: StallSaleMark;
   image: string;
   sold: boolean;
   href: string | null;
@@ -151,6 +153,7 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
     postage: item.postagePounds,
     digital: item.digital,
     was: item.wasPounds,
+    ...(item.sale ? { sale: item.sale } : {}),
     image: item.photos[0] ?? "",
     sold: item.stock <= 0,
     href: itemHref(item),
@@ -216,7 +219,7 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
         {lookbook && c.ref ? <p className="pc-stall-card-ref">{c.ref}</p> : null}
         <h3>{c.title}</h3>
         {lookbook && c.specs ? <p className="pc-stall-card-specs">{c.specs}</p> : null}
-        {isLiveEmpty ? null : <StallPrice price={c.price} postage={c.postage} was={c.was} digital={c.digital} />}
+        {isLiveEmpty ? null : <StallPrice price={c.price} postage={c.postage} was={c.was} digital={c.digital} sale={c.sale} />}
       </>
     );
     return c.href ? (
@@ -421,6 +424,7 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
                 postage={first ? first.postagePounds : sample.pinnedPostage}
                 was={first?.wasPounds}
                 digital={first?.digital}
+                sale={first?.sale}
               />
             )}
             {isLiveEmpty ? null : lookbook ? (

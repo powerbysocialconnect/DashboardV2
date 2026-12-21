@@ -1,5 +1,6 @@
 "use client";
 
+import type { StallSaleMark } from "@/lib/stalls/saleDisplay";
 import React from "react";
 import { normalizeStallCurrency } from "@/lib/stalls/currencies";
 import {
@@ -133,8 +134,36 @@ export function StallPhoto({ src, alt, className }: { src: string; alt: string; 
   );
 }
 
+/** "20% off", and when the seller set an end date, "Ends 5 Jan". Only shown while a stall sale is on. */
+export function StallSaleBadge({ sale }: { sale?: StallSaleMark | null }) {
+  if (!sale) return null;
+  const ends = sale.endsAt
+    ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" }).format(new Date(sale.endsAt))
+    : null;
+  return (
+    <span className="pc-stall-sale-badge">
+      Sale {sale.percent}% off{ends ? <small>Ends {ends}</small> : null}
+    </span>
+  );
+}
+
 /** The price on cards and pinned items: all-in first, then the item price and postage. */
-export function StallPrice({
+export function StallPrice(props: {
+  price: number;
+  postage: number;
+  was?: number | null;
+  digital?: boolean;
+  sale?: StallSaleMark | null;
+}) {
+  return (
+    <>
+      <StallSaleBadge sale={props.sale} />
+      <StallPriceBody price={props.price} postage={props.postage} was={props.was} digital={props.digital} />
+    </>
+  );
+}
+
+function StallPriceBody({
   price,
   postage,
   was,

@@ -303,6 +303,7 @@ export function LookbookCartBody({
   busy,
   checkoutMessage,
   onCheckout,
+  discountBox,
 }: {
   cart: StallCart;
   stallName: string;
@@ -316,6 +317,8 @@ export function LookbookCartBody({
   busy: boolean;
   checkoutMessage: string;
   onCheckout: () => void;
+  /** The discount code field, when this stall has codes. */
+  discountBox?: React.ReactNode;
 }) {
   const bpOn = useStall().stall?.buyerProtection !== false;
   // Each row carries the protection it adds to the order, so the rows add up to the total exactly
@@ -400,11 +403,19 @@ export function LookbookCartBody({
         </label>
       ) : null}
 
+      {discountBox}
+
       <dl className="pc-stall-drawer-totals" aria-label="Order totals">
         <div className="pc-stall-drawer-line">
           <dt>Item subtotal</dt>
           <dd>{money(totals.itemSubtotalPence)}</dd>
         </div>
+        {totals.discountPence > 0 ? (
+          <div className="pc-stall-drawer-line">
+            <dt>Discount</dt>
+            <dd>-{money(totals.discountPence)}</dd>
+          </div>
+        ) : null}
         {bpOn ? (
           <>
             <div className="pc-stall-drawer-line">

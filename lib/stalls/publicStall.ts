@@ -7,7 +7,8 @@ import { STALL_FREE_SOCIAL_FALLBACK } from "./buttonTiers";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { currencyForCountry, type StallCurrency } from "./currencies";
 import { isStallBlocked } from "./moderation";
-import { getStallPlanLimits } from "./plans";
+import { getStallPlanLimits, stallHasFeature } from "./plans";
+import type { PublicStallSale } from "./saleDisplay";
 import { readStallShippingConfig, type StallShippingConfig } from "./shipping";
 import { buildSocialProfileUrl, sanitizeHex, sanitizeSvgMarkup, type StallSocialConfig } from "./social";
 
@@ -44,6 +45,12 @@ export interface PublicStallInfo {
   shipping: StallShippingConfig;
   /** Admin switch. false means no Buyer Protection fee and no Buyer Protection wording for this stall. */
   buyerProtection: boolean;
+  /** Pro stall-wide sales that are on right now. Empty on Basic and Plus, and when none is running. */
+  sales: PublicStallSale[];
+  /** True on Pro: the cart shows a discount code field. */
+  discountCodes: boolean;
+  /** When the server read `sales`. Every price on the page is worked out as of this moment. */
+  salesAsOf: string;
 }
 
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
@@ -94,6 +101,28 @@ export async function loadPublicStall(admin: SupabaseClient, storeId: string): P
     };
   }
 
+  const salesAsOf = new Date().toISOString();
+  let sales: PublicStallSale[] = [];
+  if (stallHasFeature(row.current_plan_name, "stallSales")) {
+    const { data: saleRows } = await admin
+      .from("stall_sales")
+      .select("id, percent_off, scope, product_ids, category_ids, starts_at, ends_at")
+      .eq("store_id", storeId)
+      .eq("is_active", true)
+      .lte("starts_at", salesAsOf);
+    sales = (saleRows ?? [])
+      .filter((s) => !s.ends_at || new Date(s.ends_at as string).getTime() > Date.parse(salesAsOf))
+      .map((s) => ({
+        id: s.id as string,
+        percentOff: Number(s.percent_off),
+        scope: s.scope as PublicStallSale["scope"],
+        productIds: (s.product_ids as string[] | null) ?? [],
+        categoryIds: (s.category_ids as string[] | null) ?? [],
+        startsAt: s.starts_at as string,
+        endsAt: (s.ends_at as string | null) ?? null,
+      }));
+  }
+
   const trader = row.seller_type === "trader";
   const traderVerified = Boolean(row.trader_verified_at);
   const shipping = readStallShippingConfig(row.stall_shipping_config, text(row.country) || "GB");
@@ -130,5 +159,8 @@ export async function loadPublicStall(admin: SupabaseClient, storeId: string): P
     checkoutReady,
     shipping,
     buyerProtection: row.buyer_protection_enabled !== false,
+    sales,
+    discountCodes: stallHasFeature(row.current_plan_name, "discountCodes"),
+    salesAsOf,
   };
 }

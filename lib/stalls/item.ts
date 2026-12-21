@@ -1,5 +1,6 @@
 /** Turns a products row into what the stall page, the item page and the cart show. */
 import { htmlToPlainText } from "@/lib/products/sanitizeProductHtml";
+import { applyStallSaleToPrice, type PublicStallSale, type StallSaleMark } from "./saleDisplay";
 
 export interface StallItemData {
   id: string;
@@ -9,6 +10,8 @@ export interface StallItemData {
   pricePounds: number;
   /** The price before the sale, only when it is higher. */
   wasPounds: number | null;
+  /** Set while a stall-wide sale lowers this price. The badge and the end date come from here. */
+  sale?: StallSaleMark;
   postagePounds: number;
   postageService: string;
   stock: number;
@@ -35,10 +38,30 @@ const amount = (value: unknown) => {
   return Number.isFinite(n) && n > 0 ? n : 0;
 };
 
-export function toStallItem(row: object, categoryNames?: Map<string, string>): StallItemData {
+export function toStallItem(
+  row: object,
+  categoryNames?: Map<string, string>,
+  saleContext?: { sales: readonly PublicStallSale[]; asOf: string }
+): StallItemData {
   const p = row as Row;
-  const price = amount(p.price);
-  const was = amount(p.compare_at_price);
+  let price = amount(p.price);
+  let was = amount(p.compare_at_price);
+  let sale: StallSaleMark | undefined;
+  if (saleContext) {
+    const applied = applyStallSaleToPrice({
+      productId: text(p.id),
+      categoryId: text(p.category_id) || null,
+      pricePounds: price,
+      wasPounds: was > price ? was : null,
+      sales: saleContext.sales,
+      asOf: saleContext.asOf,
+    });
+    if (applied) {
+      price = applied.pricePounds;
+      was = applied.wasPounds;
+      sale = applied.mark;
+    }
+  }
   const photos = list(p.image_urls);
   const stock = Number(p.stock ?? 1);
   return {
@@ -48,6 +71,7 @@ export function toStallItem(row: object, categoryNames?: Map<string, string>): S
     category: text(p.category) || categoryNames?.get(text(p.category_id)) || "",
     pricePounds: price,
     wasPounds: was > price ? was : null,
+    ...(sale ? { sale } : {}),
     postagePounds: p.item_type === "digital" ? 0 : amount(p.postage_price),
     postageService: text(p.postage_service),
     stock: Number.isFinite(stock) ? Math.max(0, Math.floor(stock)) : 0,

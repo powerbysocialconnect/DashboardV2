@@ -31,6 +31,7 @@ import {
 import { LaFamousFooter, LaFamousHeader, resolveLaFamousInstagramUrl } from "./LaFamousChrome";
 import { LaFamousQuickShop, type LfbQuickShopItem } from "./LaFamousQuickShop";
 import { LfbIcon } from "./icons";
+import { stallPhotoSrcSet } from "@/lib/stalls/photoVariants";
 
 const BASE = "/themes/la-famous-boutique";
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
@@ -273,7 +274,16 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref, car
       <article key={card.id} className="lfb-card">
         <div className="lfb-card-m">
           <a href={card.href}>
-            <img src={card.image} alt={card.title} />
+            <img
+              src={card.image}
+              srcSet={stallPhotoSrcSet(card.image)}
+              sizes={stallPhotoSrcSet(card.image) ? "(max-width: 767px) 50vw, 25vw" : undefined}
+              alt={card.title}
+              width={600}
+              height={800}
+              loading="lazy"
+              decoding="async"
+            />
           </a>
           {card.sold ? (
             <span className="lfb-card-tag">SOLD</span>
@@ -357,7 +367,15 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref, car
           >
             <picture>
               <source media="(min-width: 900px)" srcSet={heroDesktop} />
-              <img src={heroPhone} alt={str(profSec.heroAlt) || name} />
+              <img
+                src={heroPhone}
+                alt={str(profSec.heroAlt) || name}
+                width={900}
+                height={1200}
+                loading="eager"
+                decoding="sync"
+                fetchPriority="high"
+              />
             </picture>
             <div className="lfb-hero-in">
               {heroEyebrow ? <p className="lfb-hero-e">{heroEyebrow}</p> : null}
@@ -497,7 +515,7 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref, car
                           href={tileHref}
                           className="lfb-tile"
                         >
-                          <img src={tile.image} alt={tile.label} />
+                          <img src={tile.image} alt={tile.label} loading="lazy" decoding="async" />
                           <span className="lfb-tile-l">
                             <span>{tile.label}</span>
                             <LfbIcon name="arrow-right" />
@@ -528,7 +546,7 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref, car
                       });
                       return (
                         <li key={`${look.image}-${idx}`}>
-                          <img src={look.image} alt={look.alt} />
+                          <img src={look.image} alt={look.alt} loading="lazy" decoding="async" />
                           {action.kind === "quick_shop" ? (
                             <button type="button" className="lfb-chip" onClick={() => setQuickItem(action.card)}>
                               <span className="lfb-plus" aria-hidden="true" />

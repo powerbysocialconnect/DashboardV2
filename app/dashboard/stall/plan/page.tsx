@@ -272,6 +272,12 @@ function Plans() {
             unlimited={stall.unlimitedItems === true}
           />
         </section>
+      ) : !loadError ? (
+        <section className="pc-sd-card pc-ad-usage pc-sd-usage-skel" role="status" aria-label="Loading plan usage">
+          <div className="pc-sd-skel pc-sd-skel-title" aria-hidden="true" />
+          <div className="pc-sd-skel pc-sd-skel-bar" aria-hidden="true" />
+          <div className="pc-sd-skel pc-sd-skel-sub" aria-hidden="true" />
+        </section>
       ) : null}
       <div className="pc-sd-plans">
         {orderedPlans.map((planTier) => {

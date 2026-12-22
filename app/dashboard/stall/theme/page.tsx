@@ -184,7 +184,15 @@ export default function StallThemePage() {
               >
                 <div className="pc-sd-theme-media">
                   {def ? (
-                    <img style={cropStyle(theme.code)} src={`/themes/${theme.code}/preview.png`} alt={`${name} stall preview`} />
+                    <img
+                      style={cropStyle(theme.code)}
+                      src={`/themes/${theme.code}/preview-thumb.webp`}
+                      alt={`${name} stall preview`}
+                      loading={current ? "eager" : "lazy"}
+                      decoding="async"
+                      width={640}
+                      height={400}
+                    />
                   ) : (
                     <div className="pc-sd-theme-soon" aria-hidden="true">
                       {name.slice(0, 1)}

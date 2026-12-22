@@ -246,8 +246,12 @@ export default function ThemePage() {
           <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:gap-6 sm:p-5">
             <div className="aspect-[4/3] w-full shrink-0 overflow-hidden rounded-lg border bg-muted sm:w-44">
               <img
-                src={activeDef.thumbnail || `/themes/${activeDef.code}/preview.png`}
+                src={activeDef.thumbnail || `/themes/${activeDef.code}/preview-thumb.webp`}
                 alt={`${activeDef.name} theme preview`}
+                loading="eager"
+                decoding="async"
+                width={640}
+                height={400}
                 className="h-full w-full object-cover object-top"
               />
             </div>
@@ -303,7 +307,7 @@ export default function ThemePage() {
             const isSaving = savingCode === theme.code;
             const requiredPlanName = access.requiredPlan;
             const tierLabel = requiredPlanName ? requiredPlanName.replace(/ Store$/, "") : "Free";
-            const previewSrc = theme.thumbnail || `/themes/${theme.code}/preview.png`;
+            const previewSrc = theme.thumbnail || `/themes/${theme.code}/preview-thumb.webp`;
 
             return (
               <Card
@@ -314,6 +318,10 @@ export default function ThemePage() {
                   <img
                     src={previewSrc}
                     alt={`${theme.name} theme preview`}
+                    loading="lazy"
+                    decoding="async"
+                    width={640}
+                    height={400}
                     className="h-full w-full object-cover object-top"
                   />
                 </div>

@@ -6,6 +6,12 @@ import { noteNonOwnerSave } from "@/lib/admin/editStoreServer";
 import { isStallStore } from "@/lib/stalls/plans";
 import { STALL_SETUP_NOT_BOOKED_ERROR } from "@/lib/stalls/setupService";
 import { hasActiveStallSetupAccess } from "@/lib/stalls/setupServiceServer";
+import {
+  STALL_PHOTO_CACHE_CONTROL,
+  STALL_PHOTO_VARIANT_WIDTHS,
+  makeStallUploadFileName,
+  stallPhotoVariantPath,
+} from "@/lib/stalls/photoVariants";
 
 export async function POST(req: NextRequest) {
   try {
@@ -97,19 +103,86 @@ export async function POST(req: NextRequest) {
     }
 
     // 3. Prepare for upload
+    const wantsSizes =
+      formData.get("makeSizes") === "1" &&
+      ["image/jpeg", "image/png", "image/webp"].includes(file.type);
     const buffer = Buffer.from(await file.arrayBuffer());
     const fileExt = file.name.split(".").pop()?.replace(/[^a-zA-Z0-9]/g, "") || "bin";
-    const fileName = `${Math.random().toString(36).substring(2)}-${Date.now()}.${fileExt}`;
-    const filePath = storeId ? `stores/${storeId}/${fileName}` : `${user.id}/${fileName}`;
-    
-    const { data, error: uploadError } = await adminSupabase.storage
+    const baseId = `${Math.random().toString(36).substring(2)}-${Date.now()}`;
+    const folderPrefix = storeId ? `stores/${storeId}` : user.id;
+
+    // Zero-cost pre-resized WebP siblings (640w for cards on 3x phones, 1080w for item hero).
+    // Generate and upload all variants BEFORE naming the base file with "-sz", so a sharp
+    // or storage failure never leaves a srcSet pointing at missing files.
+    let variantsReady = false;
+    const uploadedVariantPaths: string[] = [];
+    if (wantsSizes) {
+      try {
+        const sharpMod = await import("sharp");
+        const sharp = sharpMod.default;
+        const sizedFileName = makeStallUploadFileName(baseId, fileExt, true);
+        const sizedFilePath = `${folderPrefix}/${sizedFileName}`;
+
+        const prepared = await Promise.all(
+          STALL_PHOTO_VARIANT_WIDTHS.map(async (width) => {
+            const resized = await sharp(buffer)
+              .rotate()
+              .resize({ width, withoutEnlargement: true })
+              .webp({ quality: 80 })
+              .toBuffer();
+            return {
+              variantPath: stallPhotoVariantPath(sizedFilePath, width),
+              resized,
+            };
+          })
+        );
+
+        const results = await Promise.all(
+          prepared.map(async ({ variantPath, resized }) => {
+            const { error: vErr } = await adminSupabase.storage
+              .from("products")
+              .upload(variantPath, resized, {
+                contentType: "image/webp",
+                cacheControl: STALL_PHOTO_CACHE_CONTROL,
+                upsert: false,
+              });
+            if (!vErr) uploadedVariantPaths.push(variantPath);
+            return { variantPath, error: vErr };
+          })
+        );
+
+        const failed = results.filter((r) => r.error);
+        if (failed.length === 0) {
+          variantsReady = true;
+        } else {
+          console.warn(
+            "[upload] variant upload failed, falling back to single file:",
+            failed.map((f) => `${f.variantPath}: ${f.error?.message}`).join("; ")
+          );
+          if (uploadedVariantPaths.length > 0) {
+            await adminSupabase.storage.from("products").remove(uploadedVariantPaths).catch(() => {});
+          }
+        }
+      } catch (err) {
+        console.warn("[upload] variant generation skipped:", err instanceof Error ? err.message : err);
+      }
+    }
+
+    const fileName = makeStallUploadFileName(baseId, fileExt, variantsReady);
+    const filePath = `${folderPrefix}/${fileName}`;
+
+    const { error: uploadError } = await adminSupabase.storage
       .from("products")
       .upload(filePath, buffer, {
         contentType: file.type,
+        cacheControl: STALL_PHOTO_CACHE_CONTROL,
         upsert: false
       });
 
     if (uploadError) {
+      if (variantsReady && uploadedVariantPaths.length > 0) {
+        await adminSupabase.storage.from("products").remove(uploadedVariantPaths).catch(() => {});
+      }
       console.error("Storage upload error:", uploadError);
       return NextResponse.json({ error: "Storage upload failed" }, { status: 500 });
     }

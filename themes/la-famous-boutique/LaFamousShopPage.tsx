@@ -136,11 +136,23 @@ export function LaFamousShopPage({
           showSort={showSort}
           pageSize={pageSize}
           className="lfb-shop"
-          renderCard={(item, href, sold) => (
+          renderCard={(item, href, sold) => {
+            const idx = displayItems.findIndex((d) => d.id === item.id);
+            const firstRow = idx >= 0 && idx < 4;
+            return (
             <article className="lfb-card">
               <div className="lfb-card-m">
                 <a href={href}>
-                  <StallPhoto src={item.photos[0] ?? ""} alt={item.title} />
+                  <StallPhoto
+                    src={item.photos[0] ?? ""}
+                    alt={item.title}
+                    sizes="(max-width: 767px) 50vw, 25vw"
+                    width={600}
+                    height={800}
+                    loading={firstRow ? "eager" : "lazy"}
+                    fetchPriority={idx === 0 ? "high" : undefined}
+                    decoding="async"
+                  />
                 </a>
                 {sold ? (
                   <span className="lfb-card-tag">SOLD</span>
@@ -166,7 +178,8 @@ export function LaFamousShopPage({
               </p>
               {!sold && stallItemFreePostage(item, postage) ? <p className="lfb-free-post">Free postage</p> : null}
             </article>
-          )}
+            );
+          }}
         />
       </main>
 

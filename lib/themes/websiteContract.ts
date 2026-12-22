@@ -428,7 +428,9 @@ export function validateWebsiteTheme(def: AnyRecord, files: WebsiteThemeFiles): 
 
   // 4. Photos: every default image exists and is sharp enough.
   const pageSlugs = new Set<string>([...pageKeys, ...starter.map((l) => STARTER_COPY[l]?.slug).filter(Boolean)]);
-  const imagePaths = new Set<string>(files.themeImages.filter((p) => !/\/preview\.png$/.test(p)));
+  const imagePaths = new Set<string>(
+    files.themeImages.filter((p) => !/\/preview(?:\.png|-thumb\.webp)$/.test(p))
+  );
   for (const s of sections) {
     for (const t of strings((s?.fields ?? []).map((f: AnyRecord) => ({ [f?.key]: f?.defaultValue })), String(s?.id))) {
       if (t.text.startsWith("/") && IMAGE_EXT.test(t.text)) imagePaths.add(`public${t.text}`);

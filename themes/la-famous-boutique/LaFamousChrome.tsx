@@ -8,6 +8,7 @@ import { SAMPLE_SOCIAL_SVGS } from "@/components/themes/stall-kit/sampleSocials"
 import type { StallCategoryNode } from "@/lib/stalls/categories";
 import { LA_FAMOUS_PRESET } from "./definition";
 import { LfbIcon } from "./icons";
+import { stallPhotoSrcSet } from "@/lib/stalls/photoVariants";
 
 export interface LfbSearchHit {
   id: string;
@@ -225,7 +226,16 @@ export function LaFamousHeader({
                 ) : (
                   hits.slice(0, 6).map((hit) => (
                     <a key={hit.id} href={hit.href} onClick={() => setQuery("")}>
-                      <img src={hit.image} alt={hit.title} />
+                      <img
+                        src={hit.image}
+                        srcSet={stallPhotoSrcSet(hit.image)}
+                        sizes={stallPhotoSrcSet(hit.image) ? "64px" : undefined}
+                        alt={hit.title}
+                        width={64}
+                        height={85}
+                        loading="lazy"
+                        decoding="async"
+                      />
                       <span>{hit.title}</span>
                       <b>{hit.priceLabel}</b>
                     </a>
@@ -372,7 +382,7 @@ export function LaFamousHeader({
                   </div>
                   {showPromoAd && promoImageUrl ? (
                     <div className="lfb-mega-ad">
-                      <img src={promoImageUrl} alt={promoAlt} />
+                      <img src={promoImageUrl} alt={promoAlt} loading="lazy" decoding="async" />
                       <div>
                         <p>{promoHeading}</p>
                         <a
@@ -494,7 +504,7 @@ export function LaFamousHeader({
                   ) : null}
                   {isFirstWithKids && showPromoAd && promoImageUrl ? (
                     <div className="lfb-dr-ad">
-                      <img src={promoImageUrl} alt={promoAlt} />
+                      <img src={promoImageUrl} alt={promoAlt} loading="lazy" decoding="async" />
                       <div>
                         <p>{promoHeading}</p>
                         <a href={promoLink} className="lfb-lk" onClick={() => setMenuOpen(false)}>

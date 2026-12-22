@@ -359,9 +359,21 @@ export default function StallShippingPage() {
       </div>
 
       {loading ? (
-        <section className="pc-ad-card pc-ad-ship-card" role="status">
-          <p className="pc-ad-ship-hint">Loading couriers...</p>
-        </section>
+        <div role="status" aria-label="Loading couriers">
+          {[0, 1].map((cardIdx) => (
+            <section key={cardIdx} className="pc-ad-card pc-ad-ship-card is-carrier" aria-hidden="true">
+              <div className="pc-sd-skel pc-sd-skel-title" />
+              <div className="pc-sd-skel-list">
+                {[0, 1, 2, 3].map((rowIdx) => (
+                  <div key={rowIdx} className="pc-sd-skel-row">
+                    <span className="pc-sd-skel pc-sd-skel-line" />
+                    <span className="pc-sd-skel pc-sd-skel-input" />
+                  </div>
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
       ) : (
         (countryCarriers?.carriers ?? []).map((carrier) => (
           <section key={carrier.name} className="pc-ad-card pc-ad-ship-card is-carrier">

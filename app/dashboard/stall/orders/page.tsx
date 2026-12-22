@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Search } from "lucide-react";
+import { ArrowLeft, ArrowRight, Search } from "lucide-react";
 import { IssueInbox } from "@/components/issues/IssueInbox";
 import { issueCall } from "@/components/issues/api";
 import { StallLoadState } from "@/components/stalls/StallDashboardShell";
@@ -555,13 +555,13 @@ function OrdersScreen() {
                 </p>
                 <nav className="pc-ad-pager" aria-label="Pages">
                   <button type="button" className="pc-ad-btn is-small" disabled={current <= 1} onClick={() => setPage(current - 1)}>
-                    <ChevronLeft {...ADMIN_ICON} size={14} aria-hidden="true" />
+                    <ArrowLeft {...ADMIN_ICON} size={14} aria-hidden="true" />
                     <span className="pc-ad-long">Previous</span>
                     <span className="pc-ad-short">Prev</span>
                   </button>
                   <button type="button" className="pc-ad-btn is-small" disabled={current >= pageCount} onClick={() => setPage(current + 1)}>
                     <span>Next</span>
-                    <ChevronRight {...ADMIN_ICON} size={14} aria-hidden="true" />
+                    <ArrowRight {...ADMIN_ICON} size={14} aria-hidden="true" />
                   </button>
                 </nav>
               </footer>

@@ -11,7 +11,6 @@ import {
   ExternalLink,
   Globe,
   House,
-  LayoutGrid,
   Lock,
   LogOut,
   Mail,
@@ -90,7 +89,7 @@ const NAV: NavSection[] = [
     title: "Stall channels",
     entries: [
       { label: "My stall page", href: "@stall", icon: ExternalLink, external: true },
-      { label: "Booth", href: "/booth", icon: LayoutGrid },
+      // Booth stays out of the menu until its branch is merged: no dead links.
       { label: "Buying", href: "/buying", icon: ShoppingBag },
     ],
   },

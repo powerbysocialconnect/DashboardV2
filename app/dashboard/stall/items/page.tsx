@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { ChevronLeft, ChevronRight, Ellipsis, Pin, Plus, Search } from "lucide-react";
+import { ArrowLeft, ArrowRight, Ellipsis, Pin, Plus, Search } from "lucide-react";
 import { DashIcon } from "@/components/stalls/StallIcon";
 import {
   ADMIN_ICON,
@@ -393,7 +393,7 @@ function ItemsScreen() {
                 />
                 <nav className="pc-ad-pager" aria-label="Pages">
                   <button type="button" className="pc-ad-btn is-small" disabled={current <= 1} onClick={() => setPage(current - 1)}>
-                    <ChevronLeft {...ADMIN_ICON} size={14} aria-hidden="true" />
+                    <ArrowLeft {...ADMIN_ICON} size={14} aria-hidden="true" />
                     <span>Previous</span>
                   </button>
                   <span className="pc-ad-pages">
@@ -417,7 +417,7 @@ function ItemsScreen() {
                   </span>
                   <button type="button" className="pc-ad-btn is-small" disabled={current >= pageCount} onClick={() => setPage(current + 1)}>
                     <span>Next</span>
-                    <ChevronRight {...ADMIN_ICON} size={14} aria-hidden="true" />
+                    <ArrowRight {...ADMIN_ICON} size={14} aria-hidden="true" />
                   </button>
                 </nav>
               </footer>

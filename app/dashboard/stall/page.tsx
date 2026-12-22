@@ -20,6 +20,7 @@ type ConnectData = {
   payoutsEnabled: boolean;
   currency: StallCurrency;
   balances: { heldMinor: number; releasedMinor: number };
+  noHold?: boolean;
 };
 type SettingsData = { store: { subdomain: string; stall_open: boolean | null } };
 
@@ -162,7 +163,7 @@ export default function StallOverviewPage() {
                   </span>
                 </p>
                 <p className="pc-owner-line">
-                  {formatStallMoney(connect.data?.balances.heldMinor ?? 0, currency)} held ·{" "}
+                  {formatStallMoney(connect.data?.balances.heldMinor ?? 0, currency)} {connect.data?.noHold ? "sending" : "held"} ·{" "}
                   {formatStallMoney(connect.data?.balances.releasedMinor ?? 0, currency)} released
                 </p>
                 <Link href="/dashboard/stall/payouts" className="pc-owner-link-accent">

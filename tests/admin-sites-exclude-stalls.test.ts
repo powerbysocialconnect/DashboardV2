@@ -138,6 +138,20 @@ test("selectAdminSiteRows reports matchedOnlyStalls when a search matches only s
     mixed.pageRows.map((r) => r.id),
     ["real-store"]
   );
+
+  // Mixed match (stall + store) under Website filter yields total 0 and must NOT say "This is a stall."
+  const mixedUnderWebsite = selectAdminSiteRows({
+    rows: [
+      ...stallOnly,
+      { id: "real-store", lane: null, current_plan_name: "Store", branding_kind: null },
+    ],
+    type: "website",
+    query: "la",
+    page: 0,
+    pageSize: 15,
+  });
+  assert.equal(mixedUnderWebsite.total, 0);
+  assert.equal(mixedUnderWebsite.matchedOnlyStalls, false);
 });
 
 test("sites route selects lane and pages wire stall-only empty state and Overview filter", () => {

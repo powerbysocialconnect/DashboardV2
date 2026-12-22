@@ -130,10 +130,10 @@ export function selectAdminSiteRows<T extends SiteStoreInput>(input: {
   const total = typed.length;
   const pageRows = typed.slice(input.page * input.pageSize, (input.page + 1) * input.pageSize);
   const hasQuery = input.query.trim().length > 0;
-  const hasStallMatch = input.rows.some((r) => isStallListRow(r));
+  const onlyStalls = input.rows.length > 0 && input.rows.every(isStallListRow);
   return {
     pageRows,
     total,
-    matchedOnlyStalls: hasQuery && total === 0 && hasStallMatch,
+    matchedOnlyStalls: hasQuery && total === 0 && onlyStalls,
   };
 }

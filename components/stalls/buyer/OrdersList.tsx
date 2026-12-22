@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronDown, Search, X } from "lucide-react";
+import { Check, ChevronDown, Search, X } from "lucide-react";
 import { ItemPhoto } from "./BuyIcon";
 import {
   buildDateRangeOptions,
@@ -16,7 +16,6 @@ export interface OrderRowView {
   id: string;
   orderNumber: string;
   title: string;
-  /** Size, colour or download, and how many when there is more than one. */
   choice: string;
   sellerName: string;
   sellerKind: "stall" | "store";
@@ -24,7 +23,6 @@ export interface OrderRowView {
   createdAt: string;
   date: string;
   total: string;
-  /** One entry per photo shown: two at most, one on phones. */
   photos: Array<{ src: string | null; digital: boolean }>;
   status: string;
   tone: OrderTone;
@@ -89,6 +87,7 @@ export function OrdersList({
   );
 
   const hasSearchOrDate = query.trim().length > 0 || range !== "all";
+  const countLabel = `${shown.length} ${shown.length === 1 ? "order" : "orders"}`;
 
   function clearAll() {
     setFilter("all");
@@ -98,14 +97,15 @@ export function OrdersList({
 
   return (
     <>
-      <div className="pc-buy-toolbar">
+      <div className="pc-buy-orders-head">
+        <h1>Orders</h1>
         <div className="pc-buy-search">
           <Search size={16} strokeWidth={1.9} aria-hidden="true" className="pc-buy-search-icon" />
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search item, stall, or order #"
+            placeholder="Search item, stall or order number"
             aria-label="Search orders by item, stall, or order number"
             autoComplete="off"
           />
@@ -120,46 +120,55 @@ export function OrdersList({
             </button>
           ) : null}
         </div>
-
-        <div className="pc-buy-select" ref={dateRef}>
-          <button
-            type="button"
-            className="pc-buy-select-btn"
-            aria-haspopup="listbox"
-            aria-expanded={dateOpen}
-            aria-label={`Date range: ${activeDateLabel}`}
-            onClick={() => setDateOpen((open) => !open)}
-          >
-            <span>{activeDateLabel}</span>
-            <ChevronDown size={16} strokeWidth={1.9} aria-hidden="true" />
-          </button>
-          {dateOpen ? (
-            <ul className="pc-buy-select-menu" role="listbox" aria-label="Date range">
-              {dateOptions.map((opt) => (
-                <li key={opt.value} role="option" aria-selected={range === opt.value}>
-                  <button
-                    type="button"
-                    className={range === opt.value ? "is-selected" : undefined}
-                    onClick={() => {
-                      setRange(opt.value);
-                      setDateOpen(false);
-                    }}
-                  >
-                    {opt.label}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </div>
       </div>
 
-      <div className="pc-buy-filters" role="group" aria-label="Show orders">
-        {FILTERS.map(([key, label]) => (
-          <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)}>
-            {label}
-          </button>
-        ))}
+      <div className="pc-buy-tabs-bar">
+        <div className="pc-buy-filters" role="group" aria-label="Show orders">
+          {FILTERS.map(([key, label]) => (
+            <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)}>
+              {label}
+            </button>
+          ))}
+        </div>
+
+        <div className="pc-buy-date-row">
+          <span className="pc-buy-count">{countLabel}</span>
+          <div className="pc-buy-select" ref={dateRef}>
+            <button
+              type="button"
+              className="pc-buy-select-btn"
+              aria-haspopup="listbox"
+              aria-expanded={dateOpen}
+              aria-label={`Date range: ${activeDateLabel}`}
+              onClick={() => setDateOpen((open) => !open)}
+            >
+              <span>{activeDateLabel}</span>
+              <ChevronDown size={16} strokeWidth={1.9} aria-hidden="true" />
+            </button>
+            {dateOpen ? (
+              <ul className="pc-buy-select-menu" role="listbox" aria-label="Date range">
+                {dateOptions.map((opt) => {
+                  const selected = range === opt.value;
+                  return (
+                    <li key={opt.value} role="option" aria-selected={selected}>
+                      <button
+                        type="button"
+                        className={selected ? "is-selected" : undefined}
+                        onClick={() => {
+                          setRange(opt.value);
+                          setDateOpen(false);
+                        }}
+                      >
+                        <span>{opt.label}</span>
+                        {selected ? <Check size={15} strokeWidth={2.2} aria-hidden="true" /> : null}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : null}
+          </div>
+        </div>
       </div>
 
       {shown.length === 0 ? (
@@ -176,117 +185,132 @@ export function OrdersList({
         </section>
       ) : (
         <ul className="pc-buy-orders-v2">
-          {shown.map((order) => (
-            <li key={order.id} className="pc-buy-ocard">
-              <header className="pc-buy-ocard-head">
-                <dl className="pc-buy-ocard-meta">
-                  <div>
-                    <dt>Order placed</dt>
-                    <dd>{order.date}</dd>
+          {shown.map((order) => {
+            const isRefunded = order.status === "Refunded";
+            return (
+              <li key={order.id} className="pc-buy-ocard">
+                <header className="pc-buy-ocard-head">
+                  <dl className="pc-buy-ocard-meta">
+                    <div>
+                      <dt>Order placed</dt>
+                      <dd>{order.date}</dd>
+                    </div>
+                    <div>
+                      <dt>Total</dt>
+                      <dd className="pc-buy-num">{order.total}</dd>
+                    </div>
+                    <div className="pc-buy-ocard-seller-meta">
+                      <dt>{order.sellerKind === "stall" ? "Stall" : "Store"}</dt>
+                      <dd>
+                        {order.sellerHref ? (
+                          <a href={order.sellerHref} target="_blank" rel="noopener noreferrer" className="pc-buy-link">
+                            {order.sellerName}
+                          </a>
+                        ) : (
+                          order.sellerName
+                        )}
+                      </dd>
+                    </div>
+                  </dl>
+                  <div className="pc-buy-ocard-ref">
+                    <span className="pc-buy-ocard-num">Order # {order.orderNumber}</span>
+                    <div className="pc-buy-ocard-links">
+                      <Link href={`/buying/orders/${order.id}`} className="pc-buy-link">
+                        View order details
+                      </Link>
+                      <Link href={`/buying/orders/${order.id}/receipt`} className="pc-buy-link">
+                        Receipt
+                      </Link>
+                    </div>
                   </div>
-                  <div>
-                    <dt>Total</dt>
-                    <dd className="pc-buy-num">{order.total}</dd>
-                  </div>
-                  <div className="pc-buy-ocard-seller-meta">
-                    <dt>{order.sellerKind === "stall" ? "Stall" : "Store"}</dt>
-                    <dd>
-                      {order.sellerHref ? (
-                        <a href={order.sellerHref} target="_blank" rel="noopener noreferrer" className="pc-buy-link">
-                          {order.sellerName}
-                        </a>
-                      ) : (
-                        order.sellerName
-                      )}
-                    </dd>
-                  </div>
-                </dl>
-                <div className="pc-buy-ocard-ref">
-                  <span className="pc-buy-ocard-num">Order # {order.orderNumber}</span>
-                  <div className="pc-buy-ocard-links">
-                    <Link href={`/buying/orders/${order.id}`} className="pc-buy-link">
-                      View order details
-                    </Link>
-                    <span aria-hidden="true" className="pc-buy-sep" />
-                    <Link href={`/buying/orders/${order.id}/receipt`} className="pc-buy-link">
-                      Receipt
-                    </Link>
-                  </div>
-                </div>
-              </header>
+                </header>
 
-              <div className="pc-buy-ocard-body">
-                <div className="pc-buy-order-photos">
-                  {order.photos.map((photo, i) => (
-                    <ItemPhoto key={i} src={photo.src} digital={photo.digital} />
-                  ))}
-                </div>
-
-                <div className="pc-buy-ocard-info">
-                  <div className="pc-buy-ocard-state">
-                    <span className={`pc-buy-badge ${order.tone}`}>{order.status}</span>
-                    <span className="pc-buy-milestone">{order.milestone}</span>
+                <div className="pc-buy-ocard-body">
+                  <div className="pc-buy-order-photos">
+                    <ItemPhoto
+                      src={order.photos[0]?.src ?? null}
+                      digital={Boolean(order.photos[0]?.digital)}
+                    />
                   </div>
-                  <h2>
-                    <Link href={`/buying/orders/${order.id}`}>{order.title}</Link>
-                  </h2>
-                  {order.choice ? <p className="pc-buy-ocard-choice">{order.choice}</p> : null}
-                  <p className="pc-buy-ocard-seller">
-                    {order.sellerHref ? (
-                      <a href={order.sellerHref} target="_blank" rel="noopener noreferrer">
-                        {order.sellerName}
+
+                  <div className="pc-buy-ocard-info">
+                    <div className="pc-buy-ocard-state">
+                      <span className={`pc-buy-badge ${order.tone}`}>{order.status}</span>
+                      <span className="pc-buy-milestone">{order.milestone}</span>
+                    </div>
+                    <div className="pc-buy-ocard-text">
+                      <h2>
+                        <Link href={`/buying/orders/${order.id}`}>{order.title}</Link>
+                      </h2>
+                      {order.choice ? <p className="pc-buy-ocard-choice">{order.choice}</p> : null}
+                      <p className="pc-buy-ocard-seller">
+                        {order.sellerHref ? (
+                          <a href={order.sellerHref} target="_blank" rel="noopener noreferrer">
+                            {order.sellerName}
+                          </a>
+                        ) : (
+                          order.sellerName
+                        )}
+                        {" · "}
+                        {order.sellerKind}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="pc-buy-ocard-actions">
+                    {order.canConfirm ? (
+                      <Link
+                        href={`/buying/orders/${order.id}#arrived`}
+                        className="pc-buy-btn is-primary pc-buy-act-primary"
+                      >
+                        Confirm it arrived
+                      </Link>
+                    ) : null}
+                    {isRefunded ? (
+                      <Link href={`/buying/orders/${order.id}`} className="pc-buy-btn">
+                        View refund
+                      </Link>
+                    ) : null}
+                    {order.trackUrl ? (
+                      <a
+                        href={order.trackUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="pc-buy-btn"
+                      >
+                        Track package
                       </a>
-                    ) : (
-                      order.sellerName
-                    )}
-                    {" · "}
-                    {order.sellerKind}
-                  </p>
+                    ) : null}
+                    {order.messageHref ? (
+                      <Link href={order.messageHref} className="pc-buy-btn">
+                        Message seller
+                      </Link>
+                    ) : null}
+                    {order.buyAgainHref ? (
+                      <a
+                        href={order.buyAgainHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="pc-buy-btn"
+                      >
+                        Buy again
+                      </a>
+                    ) : null}
+                    {!order.canConfirm && !isRefunded && !order.trackUrl && !order.messageHref && !order.buyAgainHref ? (
+                      <Link href={`/buying/orders/${order.id}`} className="pc-buy-btn">
+                        View order
+                      </Link>
+                    ) : null}
+                    {order.problemAction && order.problemHref ? (
+                      <Link href={order.problemHref} className="pc-buy-btn">
+                        {order.problemAction === "view" ? "View problem" : "Report a problem"}
+                      </Link>
+                    ) : null}
+                  </div>
                 </div>
-
-                <div className="pc-buy-ocard-actions">
-                  {order.canConfirm ? (
-                    <Link href={`/buying/orders/${order.id}#arrived`} className="pc-buy-btn is-primary">
-                      Confirm it arrived
-                    </Link>
-                  ) : null}
-                  <Link href={`/buying/orders/${order.id}`} className="pc-buy-btn">
-                    View order
-                  </Link>
-                  {order.trackUrl ? (
-                    <a
-                      href={order.trackUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="pc-buy-btn"
-                    >
-                      Track package
-                    </a>
-                  ) : null}
-                  {order.messageHref ? (
-                    <Link href={order.messageHref} className="pc-buy-btn">
-                      Message seller
-                    </Link>
-                  ) : null}
-                  {order.buyAgainHref ? (
-                    <a
-                      href={order.buyAgainHref}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="pc-buy-btn"
-                    >
-                      Buy again
-                    </a>
-                  ) : null}
-                  {order.problemAction && order.problemHref ? (
-                    <Link href={order.problemHref} className="pc-buy-link pc-buy-ocard-problem">
-                      {order.problemAction === "view" ? "View problem" : "Report a problem"}
-                    </Link>
-                  ) : null}
-                </div>
-              </div>
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ul>
       )}
     </>

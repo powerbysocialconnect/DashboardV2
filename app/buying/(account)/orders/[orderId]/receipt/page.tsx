@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ChevronRight } from "lucide-react";
 import { formatOrderDate } from "@/components/stalls/buyer/orderActions";
 import { shortOrderId } from "@/components/stalls/buyer/orderStatus";
 import { isUuid } from "@/lib/products/handle";
@@ -53,7 +54,7 @@ export default async function BuyingOrderReceiptPage({
   const { data: order, error } = await admin
     .from("orders")
     .select(
-      "id, store_id, is_stall_order, created_at, currency, subtotal, shipping_cost, tax_minor, discount_amount, discount_minor, buyer_protection_fee_minor, total, refunded_amount, payment_status, products, address"
+      "id, store_id, is_stall_order, created_at, currency, subtotal, shipping_cost, shipping_carrier, tax_minor, discount_amount, discount_minor, buyer_protection_fee_minor, total, refunded_amount, payment_status, products, address"
     )
     .eq("id", orderId)
     .eq("buyer_user_id", buyer.userId)
@@ -87,55 +88,47 @@ export default async function BuyingOrderReceiptPage({
       : items.reduce((sum, it) => sum + minor(it.price) * (Number(it.quantity) || 1), 0);
   const totalMinor = minor(order.total);
   const refundedMinor = minor(order.refunded_amount);
-  const sellerKind = order.is_stall_order ? "stall" : "store";
-  const sellerName = store?.name || (order.is_stall_order ? "Stall" : "Store");
+  const sellerKind = order.is_stall_order ? "Stall" : "Store";
+  const sellerName = store?.name || sellerKind;
+  const postageLabel = order.shipping_carrier ? `Postage · ${order.shipping_carrier}` : "Postage";
 
   return (
     <article className="pc-buy-receipt">
-      <div className="pc-buy-receipt-bar">
-        <nav className="pc-buy-crumb" aria-label="Breadcrumb">
-          <Link href="/buying/account">Account</Link>
-          <span aria-hidden="true">/</span>
-          <Link href="/buying">Orders</Link>
-          <span aria-hidden="true">/</span>
-          <Link href={`/buying/orders/${order.id}`}>Order {orderNumber}</Link>
-          <span aria-hidden="true">/</span>
-          <span aria-current="page">Receipt</span>
-        </nav>
+      <nav className="pc-buy-crumb" aria-label="Breadcrumb">
+        <Link href="/buying/account">Account</Link>
+        <ChevronRight size={12} strokeWidth={2} aria-hidden="true" />
+        <Link href="/buying">Orders</Link>
+        <ChevronRight size={12} strokeWidth={2} aria-hidden="true" />
+        <Link href={`/buying/orders/${order.id}`}>Order {orderNumber}</Link>
+        <ChevronRight size={12} strokeWidth={2} aria-hidden="true" />
+        <span aria-current="page">Receipt</span>
+      </nav>
+
+      <div className="pc-buy-receipt-title-row">
+        <h1>Receipt</h1>
         <PrintReceiptButton />
       </div>
 
       <section className="pc-buy-receipt-sheet">
         <header className="pc-buy-receipt-head">
-          <div className="pc-buy-receipt-brand">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/images/buying/pixeo-mark.png" alt="" width={28} height={28} />
-            <div>
-              <strong>PixeoCommerce.</strong>
-              <span>Order receipt</span>
-            </div>
-          </div>
-          <div className="pc-buy-receipt-id">
-            <span className="pc-buy-receipt-label">Order #</span>
-            <strong>{orderNumber}</strong>
-            <span>{formatOrderDate(order.created_at)}</span>
-          </div>
+          <h2>Order # {orderNumber}</h2>
+          <span>{formatOrderDate(order.created_at)}</span>
         </header>
 
         <div className="pc-buy-receipt-parties">
           <div>
-            <h2>Sold by</h2>
+            <h3>Seller</h3>
             <p className="pc-buy-receipt-strong">{sellerName}</p>
-            <p className="pc-buy-receipt-muted">PixeoCommerce {sellerKind}</p>
+            <p className="pc-buy-receipt-muted">{sellerKind}</p>
           </div>
           <div>
-            <h2>Buyer</h2>
+            <h3>Buyer</h3>
             <p className="pc-buy-receipt-strong">{buyer.name || buyer.email}</p>
             {buyer.name ? <p className="pc-buy-receipt-muted">{buyer.email}</p> : null}
           </div>
           {!digitalOnly && address.length > 0 ? (
             <div>
-              <h2>Delivery address</h2>
+              <h3>Delivery address</h3>
               <address>
                 {address.map((line, i) => (
                   <span key={i}>{line}</span>
@@ -146,7 +139,6 @@ export default async function BuyingOrderReceiptPage({
         </div>
 
         <div className="pc-buy-receipt-items">
-          <h2>Items</h2>
           <table>
             <thead>
               <tr>
@@ -181,16 +173,16 @@ export default async function BuyingOrderReceiptPage({
               <dt>Items</dt>
               <dd className="pc-buy-num">{fmtMinor(subtotalMinor)}</dd>
             </div>
+            {!digitalOnly || shippingMinor > 0 ? (
+              <div>
+                <dt>{postageLabel}</dt>
+                <dd className="pc-buy-num">{fmtMinor(shippingMinor)}</dd>
+              </div>
+            ) : null}
             {discountMinor > 0 ? (
               <div>
                 <dt>Discount</dt>
                 <dd className="pc-buy-num">-{fmtMinor(discountMinor)}</dd>
-              </div>
-            ) : null}
-            {!digitalOnly || shippingMinor > 0 ? (
-              <div>
-                <dt>Postage</dt>
-                <dd className="pc-buy-num">{fmtMinor(shippingMinor)}</dd>
               </div>
             ) : null}
             {bpMinor > 0 ? (
@@ -211,19 +203,12 @@ export default async function BuyingOrderReceiptPage({
             </div>
             {refundedMinor > 0 ? (
               <div className="is-refund">
-                <dt>Refunded</dt>
+                <dt>Refunds</dt>
                 <dd className="pc-buy-num">-{fmtMinor(refundedMinor)}</dd>
               </div>
             ) : null}
           </dl>
         </div>
-
-        <footer className="pc-buy-receipt-foot">
-          <p>
-            Payment status: {order.payment_status === "refunded" ? "Refunded" : "Paid"}. This receipt summarises your
-            PixeoCommerce order for your records and is not a VAT invoice.
-          </p>
-        </footer>
       </section>
     </article>
   );

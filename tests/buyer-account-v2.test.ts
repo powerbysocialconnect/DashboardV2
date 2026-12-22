@@ -104,7 +104,7 @@ test("deriveOrderRowActions formats refund milestone cleanly", () => {
   });
   assert.equal(actions.status, "Refunded");
   assert.equal(actions.group, "finished");
-  assert.equal(actions.milestone, "Refunded £12.50");
+  assert.equal(actions.milestone, "£12.50 refunded");
   assert.equal(actions.problemAction, null);
 });
 

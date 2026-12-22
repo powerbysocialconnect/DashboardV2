@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { headers } from "next/headers";
+import { ChevronRight } from "lucide-react";
 import { requireBuyer } from "@/lib/stalls/buyer";
 import { formatStallMoney, type StallCurrency } from "@/lib/stalls/currencies";
 import { OrdersEmpty } from "@/components/stalls/buyer/OrdersEmpty";
@@ -139,7 +140,7 @@ export default async function BuyingOrdersPage({
         String(order.currency).toUpperCase() as StallCurrency
       ),
       photos: (products.length ? products : [{} as NonNullable<OrderForActions["products"]>[number]])
-        .slice(0, 2)
+        .slice(0, 1)
         .map((p) => ({ src: p.image_url ?? null, digital: Boolean(p.digital) })),
       status: actions.status,
       tone: actions.tone,
@@ -158,10 +159,9 @@ export default async function BuyingOrdersPage({
     <>
       <nav className="pc-buy-crumb" aria-label="Breadcrumb">
         <Link href="/buying/account">Account</Link>
-        <span aria-hidden="true">/</span>
+        <ChevronRight size={12} strokeWidth={2} aria-hidden="true" />
         <span aria-current="page">Orders</span>
       </nav>
-      <h1>Orders</h1>
       <OrdersList orders={rows} initialFilter={initialFilter} />
     </>
   );

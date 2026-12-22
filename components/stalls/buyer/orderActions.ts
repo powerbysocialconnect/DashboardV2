@@ -107,10 +107,10 @@ export function buildOrderMilestone(order: OrderForActions, statusLabel: string)
   const cur = String(order.currency || "GBP").toUpperCase() as StallCurrency;
   const refundedMinor = Math.round(Number(order.refunded_amount ?? 0) * 100);
   if (statusLabel === "Refunded") {
-    return refundedMinor > 0 ? `Refunded ${formatStallMoney(refundedMinor, cur)}` : "Order refunded";
+    return refundedMinor > 0 ? `${formatStallMoney(refundedMinor, cur)} refunded` : "Order refunded";
   }
   if (refundedMinor > 0) {
-    return `Refunded ${formatStallMoney(refundedMinor, cur)}`;
+    return `${formatStallMoney(refundedMinor, cur)} refunded`;
   }
   if (statusLabel === "Return requested") {
     return "Return request open";
@@ -124,11 +124,12 @@ export function buildOrderMilestone(order: OrderForActions, statusLabel: string)
   }
   if (statusLabel === "Delivered") {
     const day = formatShortDay(order.delivered_at);
-    return day ? `Delivered ${day}` : "Delivered";
+    const awaiting = order.payment_status === "paid" && order.payout_status === "held" && !order.problem_reported_at;
+    return [day ? `Delivered ${day}` : "Delivered", awaiting ? "Awaiting confirmation" : ""].filter(Boolean).join(" · ");
   }
   if (statusLabel === "Posted") {
     const day = formatShortDay(order.fulfilled_at);
-    return day ? `Posted ${day}` : "On its way";
+    return [day ? `Posted ${day}` : "On its way", order.shipping_carrier || ""].filter(Boolean).join(" · ");
   }
   const paidDay = formatShortDay(order.created_at);
   return paidDay ? `Paid ${paidDay}` : "Preparing order";

@@ -8,11 +8,14 @@ export function StallItemMeter({
   planName,
   count,
   unlimited = false,
+  loading = false,
   variant = "card",
 }: {
   planName: string | null;
   count: number;
   unlimited?: boolean;
+  /** The count is not known yet, so the unlimited head leaves its line blank instead of saying 0. */
+  loading?: boolean;
   /** "head" is the one-line meter beside the Items title ("18 of 25 items on your plan"). */
   variant?: "card" | "head";
 }) {
@@ -22,9 +25,7 @@ export function StallItemMeter({
       return (
         <div className="pc-owner-meter is-unlimited" data-unlimited-items>
           <strong>No limit on your plan</strong>
-          <span>
-            {count} {count === 1 ? "item" : "items"} so far
-          </span>
+          <span>{loading ? "\u00a0" : `${count} ${count === 1 ? "item" : "items"} so far`}</span>
         </div>
       );
     }

@@ -251,6 +251,7 @@ function ItemsScreen() {
             planName={stall.planName}
             count={data?.itemCount ?? 0}
             unlimited={unlimited}
+            loading={!data}
           />
         </div>
         {stall.coOwner && atLimit ? null : (

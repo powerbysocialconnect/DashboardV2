@@ -1,10 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { StallPageHead } from "@/components/stalls/StallDashboardShell";
-import { useActiveStall } from "@/components/stalls/useActiveStall";
+import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ADMIN_ICON } from "@/components/stalls/StallAdminMenu";
+import { StallLoadState } from "@/components/stalls/StallDashboardShell";
+import { OrderThumb, PayoutTag, orderDate, orderRef, orderTitle, type StallOrder } from "@/components/stalls/StallOrderUi";
+import { useActiveStall, useStallData } from "@/components/stalls/useActiveStall";
 import { formatStallMoney, type StallCurrency } from "@/lib/stalls/currencies";
-import { getStallPlanLimits } from "@/lib/stalls/plans";
 import { BUYER_PROTECTION_LEGAL_NOTE, buyerProtectionFormulaLabel } from "@/lib/stalls/pricing";
 import { TRACKED_AUTO_RELEASE_DAYS, UNTRACKED_AUTO_RELEASE_DAYS } from "@/lib/stalls/shipping";
 
@@ -44,6 +47,16 @@ interface ConnectData {
   payouts: PayoutOrderRow[];
 }
 
+const PAGE_SIZE = 10;
+
+function countryName(code: string) {
+  try {
+    return new Intl.DisplayNames(["en-GB"], { type: "region" }).of(code) || code;
+  } catch {
+    return code;
+  }
+}
+
 export default function StallPayoutsPage() {
   const stall = useActiveStall();
   const [data, setData] = useState<ConnectData | null>(null);
@@ -55,6 +68,10 @@ export default function StallPayoutsPage() {
   const [bizName, setBizName] = useState("");
   const [bizAddr, setBizAddr] = useState("");
   const [bizReg, setBizReg] = useState("");
+
+  const [page, setPage] = useState(1);
+  // Payout rows carry no item name or photo, so they are matched to the stall's orders.
+  const { data: orderData } = useStallData<{ orders: StallOrder[] }>(stall.id, "stall-orders");
 
   const load = useCallback(async () => {
     if (!stall.id) return;
@@ -126,143 +143,243 @@ export default function StallPayoutsPage() {
   }
 
   const currency = data?.currency ?? "GBP";
+  const payouts = data?.payouts ?? [];
+  const pageCount = Math.max(1, Math.ceil(payouts.length / PAGE_SIZE));
+  const current = Math.min(page, pageCount);
+  const first = payouts.length === 0 ? 0 : (current - 1) * PAGE_SIZE + 1;
+  const last = Math.min(payouts.length, current * PAGE_SIZE);
+  const orders = new Map((orderData?.orders ?? []).map((o) => [o.id, o]));
+  const rows = payouts.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE).map((p) => {
+    const order = orders.get(p.id);
+    return {
+      id: p.id,
+      href: `/dashboard/stall/orders?order=${p.id}`,
+      order: order ?? { products: [] },
+      title: order ? orderTitle(order) : "Order",
+      ref: orderRef(p),
+      date: orderDate(p.created_at),
+      releases: p.release_at && p.payout_status === "held" ? `Releases ${orderDate(p.release_at)}` : "",
+      status: p.payout_status,
+      amount: formatStallMoney(p.seller_payout_minor, p.currency || currency),
+    };
+  });
+
+  const summary = [
+    { label: "Held", minor: data?.balances.heldMinor ?? 0, hint: "Awaiting release" },
+    { label: "Released", minor: data?.balances.releasedMinor ?? 0, hint: "Sent to Stripe" },
+    { label: "Frozen", minor: data?.balances.frozenMinor ?? 0, hint: "Disputed" },
+  ];
 
   return (
     <>
-      <StallPageHead title="Payouts" badge={`${stall.name} · ${getStallPlanLimits(stall.planName).shortLabel}`} />
-
-      {error ? (
-        <div className="pc-sd-card" role="alert" style={{ borderColor: "#dc2626", marginBottom: 16 }}>
-          <p style={{ color: "#b91c1c", margin: 0 }}>{error}</p>
+      <div className="pc-ad-head is-plain">
+        <div className="pc-ad-head-text">
+          <h1>Payouts</h1>
         </div>
+      </div>
+
+      {error && data ? (
+        <p className="pc-ad-error" role="alert">
+          {error}
+        </p>
       ) : null}
       {notice ? (
-        <div className="pc-sd-card" role="status" style={{ borderColor: "#16a34a", marginBottom: 16 }}>
-          <p style={{ color: "#15803d", margin: 0 }}>{notice}</p>
-        </div>
+        <p className="pc-ad-note" role="status">
+          {notice}
+        </p>
       ) : null}
 
-      <div className="pc-sd-columns">
-        <div className="pc-sd-column">
-          <section className="pc-sd-card">
-            <h2>Stripe Connect Express</h2>
-            {loading ? (
-              <p className="pc-sd-hint">Checking payout account…</p>
-            ) : data?.payoutsEnabled ? (
-              <>
-                <p className="pc-sd-hint">
-                  Your bank account is connected ({data.countryCode} · {currency}). Released payouts transfer
-                  directly to your Stripe Express account.
-                </p>
-                <button
-                  type="button"
-                  className="pc-sd-btn is-primary"
-                  style={{ minHeight: 44 }}
-                  disabled={busy}
-                  onClick={() => void startConnect("dashboard")}
-                >
-                  Open Stripe Express dashboard
-                </button>
-              </>
+      {!data ? (
+        <StallLoadState error={loading ? null : error || null} onRetry={() => void load()} />
+      ) : (
+        <div className="pc-ad-pay">
+          <section className="pc-ad-card pc-ad-pay-card pc-ad-connect">
+            <div className="pc-ad-connect-text">
+              <h2>Stripe Connect Express</h2>
+              {data.payoutsEnabled ? (
+                <>
+                  <span className="pc-ad-tag is-delivered">
+                    <i aria-hidden="true" />
+                    Connected
+                  </span>
+                  <p>
+                    {countryName(data.countryCode)} &middot; {currency}
+                  </p>
+                </>
+              ) : (
+                <>
+                  <span className="pc-ad-tag is-to-ship">
+                    <i aria-hidden="true" />
+                    Setup incomplete
+                  </span>
+                  <p>
+                    Connect your bank through Stripe Express so buyers can check out on your stall
+                    {stall.buyerProtection !== false ? " and receive Buyer Protection" : ""}.
+                  </p>
+                </>
+              )}
+            </div>
+            <button
+              type="button"
+              className="pc-ad-btn is-primary"
+              disabled={busy}
+              onClick={() => void startConnect(data.payoutsEnabled ? "dashboard" : "onboard")}
+            >
+              {data.payoutsEnabled
+                ? "Open Stripe Express dashboard"
+                : data.accountId
+                  ? "Continue bank setup"
+                  : "Connect your bank"}
+            </button>
+          </section>
+
+          <section aria-labelledby="pc-ad-sum-title">
+            <h2 className="pc-ad-sum-title" id="pc-ad-sum-title">
+              Payout summary
+            </h2>
+            <div className="pc-ad-sum">
+              {summary.map((card) => (
+                <div key={card.label} className="pc-ad-card">
+                  <span>{card.label}</span>
+                  <strong>{formatStallMoney(card.minor, currency)}</strong>
+                  <span>{card.hint}</span>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section className="pc-ad-card pc-ad-table-card is-orders is-payouts" aria-labelledby="pc-ad-recent-title">
+            <h2 className="pc-ad-pay-title" id="pc-ad-recent-title">
+              Recent payouts
+            </h2>
+            {payouts.length === 0 ? (
+              <div className="pc-ad-empty is-inline">
+                <p>No stall payouts yet. Paid orders will appear here.</p>
+              </div>
             ) : (
               <>
-                <p className="pc-sd-hint">
-                  Connect your bank through Stripe Express so buyers can check out on your stall
-                  {stall.buyerProtection !== false ? " and receive Buyer Protection" : ""}.
-                </p>
-                <button
-                  type="button"
-                  className="pc-sd-btn is-primary"
-                  style={{ minHeight: 44 }}
-                  disabled={busy}
-                  onClick={() => void startConnect("onboard")}
-                >
-                  {data?.accountId ? "Continue bank setup" : "Connect your bank"}
-                </button>
+                <table className="pc-ad-table pc-ad-orders-table">
+                  <thead>
+                    <tr>
+                      <th className="c-order">Order</th>
+                      <th className="c-date">Date</th>
+                      <th className="c-ostatus">Status</th>
+                      <th className="c-total">Amount</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((r) => (
+                      <tr key={r.id}>
+                        <td className="c-order">
+                          <Link href={r.href} className="pc-ad-cell-item pc-ad-order-link" aria-label={`Open order ${r.ref}`}>
+                            <OrderThumb order={r.order} />
+                            <span className="pc-ad-item-text">
+                              <span className="pc-ad-item-name">{r.title}</span>
+                              <span className="pc-ad-item-cat">{r.ref}</span>
+                            </span>
+                          </Link>
+                        </td>
+                        <td className="c-date">{r.date}</td>
+                        <td className="c-ostatus">
+                          <PayoutTag status={r.status} />
+                          {r.releases ? <span className="pc-ad-releases">{r.releases}</span> : null}
+                        </td>
+                        <td className="c-total">{r.amount}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <ul className="pc-ad-ocards">
+                  {rows.map((r) => (
+                    <li key={r.id}>
+                      <OrderThumb order={r.order} />
+                      <Link href={r.href} className="pc-ad-ocard-main pc-ad-order-link">
+                        <strong>{r.title}</strong>
+                        <span className="pc-ad-ocard-meta">
+                          {r.ref} &middot; {r.date}
+                        </span>
+                        {r.releases ? <span className="pc-ad-ocard-meta">{r.releases}</span> : null}
+                      </Link>
+                      <div className="pc-ad-ocard-side">
+                        <strong>{r.amount}</strong>
+                        <PayoutTag status={r.status} />
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+                <footer className="pc-ad-foot">
+                  <p className="pc-ad-results">
+                    Showing {first}&ndash;{last} of {payouts.length}
+                  </p>
+                  <nav className="pc-ad-pager" aria-label="Pages">
+                    <button type="button" className="pc-ad-btn is-small" disabled={current <= 1} onClick={() => setPage(current - 1)}>
+                      <ArrowLeft {...ADMIN_ICON} size={14} aria-hidden="true" />
+                      <span className="pc-ad-long">Previous</span>
+                      <span className="pc-ad-short">Prev</span>
+                    </button>
+                    <button type="button" className="pc-ad-btn is-small" disabled={current >= pageCount} onClick={() => setPage(current + 1)}>
+                      Next
+                      <ArrowRight {...ADMIN_ICON} size={14} aria-hidden="true" />
+                    </button>
+                  </nav>
+                </footer>
               </>
             )}
           </section>
 
-          <section className="pc-sd-card">
-            <h2>Payout summary</h2>
-            <div className="pc-sd-grid-2" style={{ gap: 12, marginTop: 10 }}>
-              <div style={{ padding: 12, borderRadius: 10, border: "1px solid var(--sd-border, #e5e7eb)" }}>
-                <div className="pc-sd-hint" style={{ margin: 0 }}>Held</div>
-                <strong style={{ fontSize: 20 }}>
-                  {formatStallMoney(data?.balances.heldMinor ?? 0, currency)}
-                </strong>
-              </div>
-              <div style={{ padding: 12, borderRadius: 10, border: "1px solid var(--sd-border, #e5e7eb)" }}>
-                <div className="pc-sd-hint" style={{ margin: 0 }}>Released</div>
-                <strong style={{ fontSize: 20 }}>
-                  {formatStallMoney(data?.balances.releasedMinor ?? 0, currency)}
-                </strong>
-              </div>
-              <div style={{ padding: 12, borderRadius: 10, border: "1px solid var(--sd-border, #e5e7eb)" }}>
-                <div className="pc-sd-hint" style={{ margin: 0 }}>Frozen / disputed</div>
-                <strong style={{ fontSize: 20 }}>
-                  {formatStallMoney(data?.balances.frozenMinor ?? 0, currency)}
-                </strong>
-              </div>
-              <div style={{ padding: 12, borderRadius: 10, border: "1px solid var(--sd-border, #e5e7eb)" }}>
-                <div className="pc-sd-hint" style={{ margin: 0 }}>Seller fee</div>
-                <strong style={{ fontSize: 20 }}>0%</strong>
-              </div>
-            </div>
+          <section className="pc-ad-card pc-ad-pay-card pc-ad-how">
+            <h2>How held payouts work</h2>
+            <ul>
+              <li>You receive 100% of the item price and postage. Seller fee is 0%.</li>
+              {stall.buyerProtection !== false ? (
+                <li>Buyers pay Buyer Protection on top: {buyerProtectionFormulaLabel(currency)}.</li>
+              ) : null}
+              <li>
+                Tracked: paid out when the buyer confirms, or {TRACKED_AUTO_RELEASE_DAYS} days after the expected
+                delivery date. Untracked: paid out on &ldquo;All good&rdquo; or {UNTRACKED_AUTO_RELEASE_DAYS} days after
+                dispatch.
+              </li>
+            </ul>
+            {stall.buyerProtection !== false ? <p>{BUYER_PROTECTION_LEGAL_NOTE}</p> : null}
           </section>
 
-          {data?.sellerType === "trader" ? (
+          {data.sellerType === "trader" ? (
             data.traderKind === "company" ? (
-              <section className="pc-sd-card">
+              <section className="pc-ad-card pc-ad-pay-card">
                 <h2>Business seller verification</h2>
-                <p className="pc-sd-hint">
+                <p>
                   {data.trader.verifiedAt
                     ? "Verified business seller. Your stall can accept orders."
                     : "Business sellers must submit business details for verification before selling."}
                 </p>
-                <div style={{ display: "grid", gap: 10, marginTop: 10 }}>
-                  <label className="pc-sd-field">
+                <form
+                  className="pc-ad-biz"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    void saveTraderDetails();
+                  }}
+                >
+                  <label className="pc-ad-flabel">
                     <span>Registered business name</span>
-                    <input
-                      type="text"
-                      value={bizName}
-                      onChange={(e) => setBizName(e.target.value)}
-                      style={{ fontSize: 16, minHeight: 44 }}
-                    />
+                    <input type="text" className="pc-ad-input" value={bizName} autoComplete="off" onChange={(e) => setBizName(e.target.value)} />
                   </label>
-                  <label className="pc-sd-field">
+                  <label className="pc-ad-flabel">
                     <span>Registered business address</span>
-                    <input
-                      type="text"
-                      value={bizAddr}
-                      onChange={(e) => setBizAddr(e.target.value)}
-                      style={{ fontSize: 16, minHeight: 44 }}
-                    />
+                    <input type="text" className="pc-ad-input" value={bizAddr} autoComplete="off" onChange={(e) => setBizAddr(e.target.value)} />
                   </label>
-                  <label className="pc-sd-field">
+                  <label className="pc-ad-flabel">
                     <span>Company / registration number</span>
-                    <input
-                      type="text"
-                      value={bizReg}
-                      onChange={(e) => setBizReg(e.target.value)}
-                      style={{ fontSize: 16, minHeight: 44 }}
-                    />
+                    <input type="text" className="pc-ad-input" value={bizReg} autoComplete="off" onChange={(e) => setBizReg(e.target.value)} />
                   </label>
-                  <button
-                    type="button"
-                    className="pc-sd-btn is-primary"
-                    style={{ minHeight: 44 }}
-                    disabled={busy}
-                    onClick={() => void saveTraderDetails()}
-                  >
+                  <button type="submit" className="pc-ad-btn is-primary" disabled={busy}>
                     Save business details
                   </button>
-                </div>
+                </form>
               </section>
             ) : (
-              <section className="pc-sd-card">
+              <section className="pc-ad-card pc-ad-pay-card">
                 <h2>Seller verification</h2>
-                <p className="pc-sd-hint">
+                <p>
                   {data.trader.verifiedAt
                     ? "Verified through Stripe. Your stall is ready to accept orders."
                     : "Connect your bank through Stripe Express above and we will verify your stall automatically. No company number is required."}
@@ -271,58 +388,7 @@ export default function StallPayoutsPage() {
             )
           ) : null}
         </div>
-
-        <div className="pc-sd-column">
-          <section className="pc-sd-card">
-            <h2>How held payouts work</h2>
-            <ul className="pc-sd-list">
-              <li>You receive 100% of the item price and postage. Seller fee is 0%.</li>
-              {stall.buyerProtection !== false ? (
-                <li>Buyers pay Buyer Protection on top: {buyerProtectionFormulaLabel(currency)}.</li>
-              ) : null}
-              <li>
-                Tracked: paid out when the buyer confirms, or {TRACKED_AUTO_RELEASE_DAYS} days after the
-                expected delivery date. Untracked: paid out on &ldquo;All good&rdquo; or{" "}
-                {UNTRACKED_AUTO_RELEASE_DAYS} days after dispatch.
-              </li>
-            </ul>
-            {stall.buyerProtection !== false ? <p className="pc-sd-hint">{BUYER_PROTECTION_LEGAL_NOTE}</p> : null}
-          </section>
-
-          <section className="pc-sd-card">
-            <h2>Recent payouts</h2>
-            {(data?.payouts ?? []).length === 0 ? (
-              <p className="pc-sd-hint">No stall payouts yet. Paid orders will appear here.</p>
-            ) : (
-              <div style={{ display: "grid", gap: 10, marginTop: 10 }}>
-                {(data?.payouts ?? []).map((p) => (
-                  <article
-                    key={p.id}
-                    style={{
-                      border: "1px solid var(--sd-border, #e5e7eb)",
-                      borderRadius: 12,
-                      padding: 12,
-                      display: "grid",
-                      gap: 4,
-                    }}
-                  >
-                    <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-                      <strong>{formatStallMoney(p.seller_payout_minor, p.currency || currency)}</strong>
-                      <span className="pc-sd-badge">{p.payout_status}</span>
-                    </div>
-                    <p className="pc-sd-hint" style={{ margin: 0 }}>
-                      Order #{p.id.slice(0, 8)} · {new Date(p.created_at).toLocaleDateString()}
-                      {p.release_at && p.payout_status === "held"
-                        ? ` · Releases ${new Date(p.release_at).toLocaleDateString()}`
-                        : ""}
-                    </p>
-                  </article>
-                ))}
-              </div>
-            )}
-          </section>
-        </div>
-      </div>
+      )}
     </>
   );
 }

@@ -1693,6 +1693,111 @@
   font-weight: 400;
 }
 
+/* ---- Payouts ---- */
+.pc-ad-pay {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.pc-ad-pay-card {
+  padding: 16px;
+}
+
+.pc-ad-pay-card h2,
+.pc-ad-sum-title,
+.pc-ad-pay-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.pc-ad-pay-card p,
+.pc-ad-how ul {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ad-muted);
+}
+
+.pc-ad-how ul {
+  padding-left: 18px;
+  list-style: disc;
+}
+
+.pc-ad-connect {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.pc-ad-connect-text {
+  display: grid;
+  justify-items: start;
+  min-width: 0;
+}
+
+.pc-ad-connect-text .pc-ad-tag {
+  margin-top: 12px;
+}
+
+.pc-ad-connect > .pc-ad-btn {
+  flex: none;
+}
+
+.pc-ad-sum-title {
+  margin-bottom: 10px;
+}
+
+.pc-ad-sum {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.pc-ad-sum > div {
+  display: grid;
+  gap: 2px;
+  padding: 11px 12px;
+  font-size: 12px;
+  color: var(--ad-muted);
+}
+
+.pc-ad-sum strong {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--ad-ink);
+  overflow-wrap: anywhere;
+}
+
+.pc-ad-pay-title {
+  padding: 16px 16px 14px;
+}
+
+.pc-ad-releases {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--ad-muted);
+}
+
+.pc-ad-biz {
+  display: grid;
+  gap: 12px;
+  justify-items: stretch;
+  margin-top: 14px;
+}
+
+.pc-ad-biz .pc-ad-flabel {
+  margin: 0;
+}
+
+.pc-ad-biz > .pc-ad-btn {
+  justify-self: start;
+}
+
 /* ---- Messages ---- */
 .pc-ad-utabs.is-page {
   padding: 0;
@@ -2684,5 +2789,37 @@
 
   .pc-ad .pc-ad-thread-body .pc-chat-composer {
     padding: 15px 16px;
+  }
+
+  .pc-ad-connect {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .pc-ad-connect > .pc-ad-btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .pc-ad-sum {
+    gap: 11px;
+  }
+
+  .pc-ad-sum > div {
+    padding: 11px;
+    font-size: 11px;
+  }
+
+  .pc-ad-sum strong {
+    font-size: 20px;
+  }
+
+  .pc-ad-ocards a.pc-ad-ocard-main {
+    align-content: start;
+  }
+
+  .pc-ad-table-card.is-payouts .pc-ad-ocards li:first-child {
+    border-top: 1px solid var(--ad-line);
   }
 }

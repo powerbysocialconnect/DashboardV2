@@ -19,7 +19,6 @@
   --ad-accent-soft: #f2e5dd;
   --ad-hover: #f5f6f8;
   font-family: inherit;
-  font-variant-numeric: tabular-nums;
 }
 
 .pc-ad {
@@ -104,7 +103,6 @@
   color: var(--ad-ink);
   font-size: 17px;
   font-weight: 700;
-  letter-spacing: -0.01em;
   text-decoration: none;
   white-space: nowrap;
 }
@@ -127,23 +125,34 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding-bottom: 12px;
+  /* Room for the selected row, which is a little wider than the rest. */
+  margin: 0 -3px;
+  padding: 0 3px 12px;
 }
 
 .pc-ad-section {
-  padding: 14px 0 6px;
+  padding: 7px 0 2px;
   border-top: 1px solid var(--ad-line);
 }
 
 .pc-ad-section:first-child {
   border-top: 0;
-  padding-top: 13px;
+  padding: 9px 0 2px;
+}
+
+.pc-ad-section:first-child .pc-ad-label {
+  margin-bottom: 9px;
+}
+
+.pc-ad-section:not(:nth-child(2)) > .pc-ad-link {
+  margin-bottom: 1px;
 }
 
 .pc-ad-label {
-  margin: 0 0 6px;
+  margin: 0 0 5px;
   padding: 0 4px;
   font-size: 11px;
+  line-height: 16px;
   font-weight: 700;
   letter-spacing: 1px;
   text-transform: uppercase;
@@ -157,7 +166,7 @@
   gap: 10px;
   width: 100%;
   height: 30px;
-  padding: 0 4px;
+  padding: 0 3px;
   border: 1px solid transparent;
   border-radius: 7px;
   background: transparent;
@@ -188,17 +197,21 @@
   transition: transform 0.15s ease;
 }
 
-.pc-ad-link.is-group[aria-expanded="false"] .pc-ad-chevron {
+.pc-ad-link.is-group[aria-expanded="true"] .pc-ad-chevron {
   transform: rotate(180deg);
 }
 
 /* Sub-rows hang off a thin guide line. */
 .pc-ad-sub {
-  margin: 4px 0 4px 12px;
-  padding-left: 10px;
+  margin: -1px 0 8px 12px;
+  padding-left: 9px;
   border-left: 1px solid var(--ad-line-strong);
   display: grid;
   gap: 1px;
+}
+
+.pc-ad-section > :last-child > .pc-ad-sub {
+  margin-bottom: 4px;
 }
 
 .pc-ad-sub[hidden] {
@@ -207,7 +220,7 @@
 
 .pc-ad-link.is-sub {
   height: 26px;
-  padding: 0 12px;
+  padding: 0 11px;
   color: var(--ad-muted);
 }
 
@@ -218,11 +231,22 @@
   font-weight: 700;
 }
 
-.pc-ad-link.is-sub.is-selected::before {
+/* The selected row reaches a little past the others on both sides. */
+.pc-ad-link.is-selected {
+  width: calc(100% + 3px);
+}
+
+.pc-ad-link:not(.is-sub).is-selected {
+  width: calc(100% + 6px);
+  margin-left: -3px;
+  padding: 0 6px;
+}
+
+.pc-ad-link.is-selected::before {
   content: "";
   position: absolute;
   left: -1px;
-  top: 5px;
+  top: calc(50% - 7px);
   width: 2px;
   height: 14px;
   border-radius: 1px;
@@ -248,7 +272,7 @@
 
 .pc-ad-owner {
   flex: none;
-  padding: 10px 0 12px;
+  padding: 5px 0 9px;
   border-top: 1px solid var(--ad-line);
 }
 
@@ -257,7 +281,7 @@
   align-items: center;
   gap: 11px;
   width: 100%;
-  padding: 6px 4px;
+  padding: 6px 2px;
   border: 1px solid transparent;
   border-radius: 8px;
   background: transparent;
@@ -456,7 +480,7 @@
   margin: 0;
   font-size: 28px;
   font-weight: 600;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.005em;
   line-height: 1.1;
 }
 
@@ -476,7 +500,8 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: 20px;
-  margin-bottom: 21px;
+  padding-top: 9px;
+  margin-bottom: 18px;
 }
 
 .pc-ad-head-text {
@@ -484,12 +509,12 @@
   align-items: flex-end;
   gap: 34px;
   min-width: 0;
+  padding-bottom: 7px;
 }
 
 .pc-ad-meter {
   display: grid;
   gap: 5px;
-  padding-bottom: 3px;
   font-size: 12px;
   font-weight: 500;
   color: var(--ad-muted);
@@ -722,9 +747,18 @@
   width: 78px;
 }
 
+.pc-ad-table td.c-price,
+.pc-ad-orders-table td.c-total {
+  font-variant-numeric: tabular-nums;
+}
+
+.pc-ad-table th.c-price,
 .pc-ad-table td.c-price {
   padding-right: 39px;
   text-align: right;
+}
+
+.pc-ad-table td.c-price {
   font-size: 14px;
   font-weight: 600;
 }
@@ -1360,14 +1394,17 @@
 }
 
 .pc-ad-head {
-  min-height: 40px;
+  min-height: 49px;
 }
 
-.pc-ad-head.is-plain {
-  margin-bottom: 27px;
+.pc-ad-head .pc-ad-btn.is-primary:has(> svg) {
+  gap: 7px;
+  padding: 0 19px 0 13px;
 }
 
 .pc-ad-head.is-crumb {
+  min-height: 40px;
+  padding-top: 0;
   margin-bottom: 15px;
 }
 
@@ -1519,10 +1556,11 @@
 
 .pc-ad-flabel {
   display: grid;
-  gap: 6px;
-  margin-bottom: 14px;
+  gap: 4px;
+  margin-bottom: 12px;
   font-size: 13px;
   font-weight: 600;
+  line-height: 18px;
 }
 
 .pc-ad-input {
@@ -1534,7 +1572,7 @@
   background: #ffffff;
   color: var(--ad-ink);
   font: inherit;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 400;
 }
 
@@ -1546,6 +1584,11 @@
 .pc-ad-input::placeholder {
   color: var(--ad-muted);
   opacity: 1;
+}
+
+/* Sheets and what opens inside them use the shell's font, not the older dashboard one. */
+.pc-ad .pc-sd-sheet {
+  font-family: inherit;
 }
 
 /* Right-hand panel (tracking). A bottom sheet on phones. */
@@ -1571,7 +1614,7 @@
   justify-content: space-between;
   gap: 12px;
   height: 61px;
-  padding: 0 16px 0 20px;
+  padding: 3px 17px 0 20px;
   border-bottom: 1px solid var(--ad-line);
 }
 
@@ -1696,17 +1739,17 @@
 /* ---- Payouts ---- */
 .pc-ad-pay {
   display: grid;
-  gap: 16px;
+  gap: 17px;
   grid-template-columns: minmax(0, 1fr);
 }
 
 .pc-ad-pay-card {
-  padding: 16px;
+  padding: 12px 15px 16px;
 }
 
-.pc-ad-pay-card h2,
-.pc-ad-sum-title,
-.pc-ad-pay-title {
+.pc-ad .pc-ad-pay-card h2,
+.pc-ad .pc-ad-sum-title,
+.pc-ad .pc-ad-pay-title {
   margin: 0;
   font-size: 16px;
   font-weight: 600;
@@ -1730,11 +1773,13 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+  min-height: 120px;
 }
 
 .pc-ad-connect-text {
   display: grid;
   justify-items: start;
+  align-self: flex-start;
   min-width: 0;
 }
 
@@ -1742,12 +1787,19 @@
   margin-top: 12px;
 }
 
-.pc-ad-connect > .pc-ad-btn {
-  flex: none;
+.pc-ad-connect-text p {
+  margin-top: 4px;
 }
 
-.pc-ad-sum-title {
+.pc-ad-connect > .pc-ad-btn {
+  flex: none;
+  align-self: flex-end;
   margin-bottom: 10px;
+  padding: 0 22px;
+}
+
+.pc-ad .pc-ad-sum-title {
+  margin-bottom: 7px;
 }
 
 .pc-ad-sum {
@@ -1757,6 +1809,7 @@
 }
 
 .pc-ad-sum > div {
+  container-type: inline-size;
   display: grid;
   gap: 2px;
   padding: 11px 12px;
@@ -1765,15 +1818,47 @@
 }
 
 .pc-ad-sum strong {
-  font-size: 28px;
+  /* --chars is the longest amount, so long totals shrink to stay on one line. */
+  font-size: min(28px, calc(100cqi / (var(--chars, 7) * 0.6)));
   font-weight: 700;
   line-height: 1.15;
   color: var(--ad-ink);
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }
 
 .pc-ad-pay-title {
-  padding: 16px 16px 14px;
+  padding: 12px 15px 11px;
+}
+
+.is-payouts .pc-ad-orders-table .c-date,
+.is-payouts .pc-ad-orders-table .c-ostatus {
+  width: 19.5%;
+}
+
+.is-payouts .pc-ad-orders-table .c-total {
+  width: 18.2%;
+  padding-right: 16px;
+  text-align: right;
+}
+
+.is-payouts .pc-ad-orders-table td {
+  height: 65px;
+}
+
+.is-payouts .pc-ad-cell-item {
+  gap: 9px;
+}
+
+.is-payouts .pc-ad-item-name {
+  font-size: 13px;
+}
+
+.pc-ad-pay .pc-ad-tag,
+.pc-ad-promo-table .pc-ad-tag,
+.pc-ad-pcards .pc-ad-tag {
+  height: 24px;
+  gap: 6px;
+  padding: 0 10px 0 7px;
 }
 
 .pc-ad-releases {
@@ -1804,18 +1889,54 @@
   padding-left: 16px;
 }
 
+.pc-ad-promo-table td {
+  height: 69px;
+}
+
 .pc-ad-promo-table .c-name {
-  width: 25%;
+  width: 21.5%;
+}
+
+.pc-ad-promo-table th:nth-child(2) {
+  width: 14.3%;
+}
+
+.pc-ad-promo-table th:nth-child(3) {
+  width: 12.5%;
+}
+
+.pc-ad-promo-table th:nth-child(4) {
+  width: 15.2%;
+}
+
+.pc-ad-promo-table th:nth-child(5) {
+  width: 13.1%;
+}
+
+.pc-ad-promo-table.is-sales .c-name {
+  width: 26.7%;
+}
+
+.pc-ad-promo-table.is-sales th:nth-child(2) {
+  width: 13.7%;
+}
+
+.pc-ad-promo-table.is-sales th:nth-child(3) {
+  width: 17.9%;
+}
+
+.pc-ad-promo-table.is-sales .c-dates {
+  width: 18.3%;
+}
+
+.pc-ad-promo-table.is-sales th:nth-child(5) {
+  width: auto;
 }
 
 .pc-ad-promo-table td.c-name {
   font-size: 14px;
   font-weight: 600;
   overflow-wrap: anywhere;
-}
-
-.pc-ad-promo-table .c-dates {
-  width: 19%;
 }
 
 .pc-ad-promo-table .c-more {
@@ -1831,6 +1952,11 @@
 .pc-ad-promo-more.pc-ad-icon-btn[data-state="open"] {
   border-color: var(--ad-line-strong);
   background: var(--ad-hover);
+}
+
+/* The line of text sits level with the row and the bar hangs under it. */
+.pc-ad-promo-table td:has(.pc-ad-use-bar) {
+  padding-bottom: 9px;
 }
 
 .pc-ad-use-bar {
@@ -1885,8 +2011,17 @@
   padding: 0 12px;
   border-color: var(--ad-line-strong);
   color: var(--ad-ink);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 400;
+}
+
+.pc-ad .pc-sd-select > svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  stroke-width: 1.6;
+  color: var(--ad-muted);
+  opacity: 1;
 }
 
 .pc-ad .pc-ad-promo-form .pc-sd-select:is(:focus, :focus-visible, [data-state="open"]) {
@@ -1905,14 +2040,55 @@
 }
 
 .pc-ad .pc-sd-sheet.is-panel .pc-sd-picker {
+  display: block;
   width: 330px;
+  margin-top: 1px;
+  padding: 5px 9px 3px 14px;
   font-weight: 500;
   border-color: var(--ad-line-strong);
 }
 
+/* Month on the left, both arrows on the right. */
+.pc-ad .is-panel .pc-sd-picker-head {
+  margin-bottom: 6px;
+}
+
+.pc-ad .is-panel .pc-sd-picker-head strong {
+  flex: 1;
+  font-size: 15px;
+  font-weight: 600;
+}
+
 .pc-ad .pc-sd-sheet.is-panel .pc-sd-picker-nav {
-  width: 36px;
-  height: 36px;
+  width: 31px;
+  height: 31px;
+  border-color: var(--ad-line-strong);
+}
+
+.pc-ad .is-panel .pc-sd-picker-grid {
+  row-gap: 1px;
+  justify-items: center;
+  padding-right: 5px;
+}
+
+.pc-ad .is-panel .pc-sd-picker-dow {
+  padding-bottom: 6px;
+  font-weight: 500;
+}
+
+.pc-ad .pc-sd-sheet.is-panel .pc-sd-picker-day {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  font-size: 13px;
+}
+
+.pc-ad .is-panel .pc-sd-picker-time {
+  margin: 9px 0 0 -5px;
+  padding: 3px 3px 0 5px;
+  color: var(--ad-muted);
+  font-size: 13px;
+  font-weight: 500;
 }
 
 .pc-ad .pc-sd-sheet.is-panel .pc-sd-picker-day[aria-selected="true"] {
@@ -1921,9 +2097,11 @@
 }
 
 .pc-ad .pc-sd-sheet.is-panel .pc-sd-picker-time-boxes input {
-  width: 48px;
-  min-height: 36px;
-  font-size: 14px;
+  width: 36px;
+  min-height: 26px;
+  border-radius: 6px;
+  border-color: var(--ad-line-strong);
+  font-size: 13px;
 }
 
 .pc-ad .pc-sd-sheet.is-panel .pc-sd-picker-time-boxes input:focus {
@@ -2495,10 +2673,6 @@
     height: 38px;
   }
 
-  .pc-ad-link.is-sub.is-selected::before {
-    top: 11px;
-  }
-
   .pc-ad-bar {
     padding: 0 16px;
     gap: 10px;
@@ -2525,8 +2699,13 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    gap: 12px 10px;
-    margin-bottom: 20px;
+    gap: 2px 10px;
+    padding-top: 0;
+    margin-bottom: 14px;
+  }
+
+  .pc-ad-head:has(.pc-ad-meter) {
+    margin-bottom: 21px;
   }
 
   .pc-ad-head-text {
@@ -2534,6 +2713,7 @@
   }
 
   .pc-ad-head h1 {
+    padding-bottom: 4px;
     grid-column: 1;
     grid-row: 1;
   }
@@ -2555,12 +2735,9 @@
 
   .pc-ad-results.is-phone {
     display: block;
-    margin: 24px 0 13px;
+    margin: 11px 0 8px;
     font-size: 12px;
-  }
-
-  .pc-ad-results.is-phone:first-child {
-    margin-top: 0;
+    line-height: 18px;
   }
 
   .pc-ad-table-card {
@@ -2573,8 +2750,7 @@
     flex-direction: column;
     align-items: stretch;
     gap: 8px;
-    padding: 11px;
-    margin-bottom: 8px;
+    padding: 10px;
     background: #ffffff;
     border: 1px solid var(--ad-line);
     border-radius: 12px;
@@ -2614,14 +2790,14 @@
 
   .pc-ad-table tr {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: minmax(123px, auto) minmax(0, 1fr) auto;
     grid-template-areas:
       "item item action"
       "line line line"
       "stock status price";
     column-gap: 0;
     align-items: center;
-    padding: 11px 11px 11px;
+    padding: 9px 11px 5px;
     background: #ffffff;
     border: 1px solid var(--ad-line);
     border-radius: 12px;
@@ -2650,7 +2826,7 @@
     display: flex;
     align-items: center;
     gap: 11px;
-    padding-bottom: 10px;
+    padding: 0 0 7px;
     width: auto;
   }
 
@@ -2660,7 +2836,7 @@
 
   .pc-ad-table td.c-item > .pc-ad-item-text {
     display: grid;
-    gap: 3px;
+    gap: 1px;
     max-width: none;
   }
 
@@ -2677,7 +2853,7 @@
   .pc-ad-table td.c-stock {
     grid-area: stock;
     width: auto;
-    padding-top: 10px;
+    padding-top: 6px;
     grid-column: 1;
     margin-top: 0;
   }
@@ -2685,14 +2861,14 @@
   .pc-ad-table td.c-status {
     grid-area: status;
     width: auto;
-    padding-top: 10px;
-    justify-self: center;
+    padding-top: 6px;
+    justify-self: start;
   }
 
   .pc-ad-table td.c-price {
     grid-area: price;
     width: auto;
-    padding: 10px 0 0;
+    padding: 6px 0 0;
     text-align: right;
     font-weight: 700;
   }
@@ -2709,7 +2885,7 @@
   .pc-ad-foot {
     flex-wrap: wrap;
     gap: 12px;
-    padding: 16px 0 0;
+    padding: 22px 0 0;
   }
 
   .pc-ad-foot .pc-ad-results.is-desktop,
@@ -2907,14 +3083,11 @@
   }
 
   .pc-ad-head {
-    min-height: 34px;
-  }
-
-  .pc-ad-head.is-plain {
-    margin-bottom: 21px;
+    min-height: 40px;
   }
 
   .pc-ad-head.is-crumb {
+    min-height: 34px;
     margin-bottom: 12px;
   }
 
@@ -2942,7 +3115,7 @@
   }
 
   .pc-ad-panel-body {
-    padding-bottom: calc(28px + env(safe-area-inset-bottom));
+    padding-bottom: calc(45px + env(safe-area-inset-bottom));
   }
 
   .pc-ad-detail {
@@ -2993,11 +3166,17 @@
   .pc-ad-connect {
     flex-direction: column;
     align-items: stretch;
-    gap: 12px;
+    gap: 6px;
+  }
+
+  .pc-ad-connect-text {
+    align-self: stretch;
   }
 
   .pc-ad-connect > .pc-ad-btn {
     width: 100%;
+    align-self: stretch;
+    margin-bottom: 0;
     justify-content: center;
   }
 
@@ -3006,20 +3185,33 @@
   }
 
   .pc-ad-sum > div {
-    padding: 11px;
+    gap: 5px;
+    padding: 11px 4px 11px 11px;
     font-size: 11px;
   }
 
   .pc-ad-sum strong {
-    font-size: 20px;
+    font-size: min(22px, calc(100cqi / (var(--chars, 7) * 0.6)));
+  }
+
+  .is-payouts .pc-ad-ocards li {
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 9px 15px 7px;
+  }
+
+  .is-payouts .pc-ad-ocards .pc-ad-thumb {
+    width: 40px;
+    height: 40px;
+  }
+
+  .is-payouts .pc-ad-ocard-side {
+    gap: 3px;
+    line-height: 1.4;
   }
 
   .pc-ad-ocards a.pc-ad-ocard-main {
     align-content: start;
-  }
-
-  .pc-ad-table-card.is-payouts .pc-ad-ocards li:first-child {
-    border-top: 1px solid var(--ad-line);
   }
 
   .pc-ad-promo-card {
@@ -3036,7 +3228,8 @@
 
   .pc-ad-pcards li {
     min-width: 0;
-    padding: 7px 12px 14px 16px;
+    min-height: 122px;
+    padding: 6px 12px 12px 15px;
     border: 1px solid var(--ad-line);
     border-radius: 12px;
     background: #ffffff;
@@ -3067,7 +3260,7 @@
   }
 
   .pc-ad-pcards p.pc-ad-pcard-deal {
-    margin-top: 2px;
+    margin-top: -1px;
     color: var(--ad-ink);
     font-size: 13px;
     font-weight: 600;
@@ -3082,5 +3275,31 @@
   .pc-ad-pcard-uses .pc-ad-use-bar {
     width: 63px;
     margin: 0;
+  }
+
+  /* Phones: 16px typing text stops the browser zooming in, and the calendar gets wider targets. */
+  .pc-ad-input,
+  .pc-ad .pc-sd-sheet.is-panel .pc-sd-picker-time-boxes input {
+    font-size: 16px;
+  }
+
+  .pc-ad .pc-sd-sheet.is-panel .pc-sd-picker-nav,
+  .pc-ad .pc-sd-sheet.is-panel .pc-sd-picker-day {
+    width: 40px;
+    height: 36px;
+  }
+
+  .pc-ad .pc-sd-sheet.is-panel .pc-sd-picker-day {
+    height: 32px;
+  }
+
+  .pc-ad .pc-sd-sheet.is-panel .pc-sd-picker-time-boxes input {
+    width: 48px;
+    min-height: 34px;
+  }
+
+  .pc-ad-field input::placeholder,
+  .pc-ad-input::placeholder {
+    font-size: 13px;
   }
 }

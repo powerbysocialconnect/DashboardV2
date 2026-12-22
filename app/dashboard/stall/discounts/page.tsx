@@ -327,6 +327,7 @@ export default function StallDiscountsPage() {
               compact
               labelledBy="sd-discount-expires"
               optional
+              defaultTime="23:59"
               placeholder="No expiry"
               value={draft.expires}
               onChange={(v) => setDraft({ ...draft, expires: v })}

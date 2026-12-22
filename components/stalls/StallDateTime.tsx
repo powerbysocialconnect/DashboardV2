@@ -1,33 +1,15 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronDown } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useSheetHost } from "@/components/stalls/sheetHost";
+import { buildDateTime as build, parseDateTime as parse, startingTime, type DateTimeParts as Parts } from "@/lib/stalls/dateTimeValue";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const SHORT_MONTHS = MONTHS.map((m) => m.slice(0, 3));
 const WEEKDAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
-
-interface Parts {
-  y: number;
-  m: number; // 0-11
-  d: number;
-  h: number;
-  min: number;
-}
-
-/** "2026-12-21T18:30" (local time) as parts, or null. */
-function parse(value: string): Parts | null {
-  const hit = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(value);
-  if (!hit) return null;
-  return { y: +hit[1], m: +hit[2] - 1, d: +hit[3], h: +hit[4], min: +hit[5] };
-}
-
-function build(p: Parts): string {
-  return `${p.y}-${pad(p.m + 1)}-${pad(p.d)}T${pad(p.h)}:${pad(p.min)}`;
-}
 
 function label(p: Parts): string {
   return `${p.d} ${SHORT_MONTHS[p.m]} ${p.y}, ${pad(p.h)}:${pad(p.min)}`;
@@ -54,22 +36,25 @@ export function StallDateTime({
   optional = false,
   placeholder = "Choose a date and time",
   compact = false,
+  defaultTime = "12:00",
 }: {
   value: string;
   onChange: (value: string) => void;
   labelledBy: string;
   optional?: boolean;
   placeholder?: string;
-  /** Owner dashboard: the field shows the date only, with a chevron, and the picker has no Done button. */
+  /** Owner dashboard: a chevron on the field, both month arrows on the right, and the picker has no Done button. */
   compact?: boolean;
+  /** "HH:mm" used when a day is picked and no date was set before. A saved time is never changed. */
+  defaultTime?: string;
 }) {
   const host = useSheetHost();
   const parts = useMemo(() => parse(value), [value]);
   const [open, setOpen] = useState(false);
   const today = new Date();
   const [view, setView] = useState({ y: parts?.y ?? today.getFullYear(), m: parts?.m ?? today.getMonth() });
-  const [hour, setHour] = useState(parts ? pad(parts.h) : "12");
-  const [minute, setMinute] = useState(parts ? pad(parts.min) : "00");
+  const [hour, setHour] = useState(startingTime(value, defaultTime).hour);
+  const [minute, setMinute] = useState(startingTime(value, defaultTime).minute);
 
   // Open on the chosen day's month, with its time in the boxes.
   useEffect(() => {
@@ -77,8 +62,9 @@ export function StallDateTime({
     const p = parse(value);
     const now = new Date();
     setView({ y: p?.y ?? now.getFullYear(), m: p?.m ?? now.getMonth() });
-    setHour(p ? pad(p.h) : "12");
-    setMinute(p ? pad(p.min) : "00");
+    const start = startingTime(value, defaultTime);
+    setHour(start.hour);
+    setMinute(start.minute);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when it opens
   }, [open]);
 
@@ -105,12 +91,23 @@ export function StallDateTime({
   }
 
   const cells = monthCells(view.y, view.m);
+  const previous = (
+    <button type="button" className="pc-sd-picker-nav" aria-label="Previous month" onClick={() => step(-1)}>
+      {compact ? (
+        <ArrowLeft size={16} strokeWidth={1.6} aria-hidden="true" />
+      ) : (
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+          <path d="m14.5 6-6 6 6 6" />
+        </svg>
+      )}
+    </button>
+  );
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <button type="button" className="pc-sd-select pc-sd-datetime" aria-labelledby={labelledBy} aria-haspopup="dialog">
-          <span className={parts ? undefined : "is-empty"}>{parts ? (compact ? `${parts.d} ${SHORT_MONTHS[parts.m]} ${parts.y}` : label(parts)) : placeholder}</span>
+          <span className={parts ? undefined : "is-empty"}>{parts ? label(parts) : placeholder}</span>
           {compact ? (
             <ChevronDown size={14} strokeWidth={1.6} aria-hidden="true" />
           ) : (
@@ -123,18 +120,19 @@ export function StallDateTime({
       </PopoverTrigger>
       <PopoverContent className="pc-sd-picker" container={host} align="start" collisionPadding={12}>
         <div className="pc-sd-picker-head">
-          <button type="button" className="pc-sd-picker-nav" aria-label="Previous month" onClick={() => step(-1)}>
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-              <path d="m14.5 6-6 6 6 6" />
-            </svg>
-          </button>
+          {compact ? null : previous}
           <strong aria-live="polite">
             {MONTHS[view.m]} {view.y}
           </strong>
+          {compact ? previous : null}
           <button type="button" className="pc-sd-picker-nav" aria-label="Next month" onClick={() => step(1)}>
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-              <path d="m9.5 6 6 6-6 6" />
-            </svg>
+            {compact ? (
+              <ArrowRight size={16} strokeWidth={1.6} aria-hidden="true" />
+            ) : (
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                <path d="m9.5 6 6 6-6 6" />
+              </svg>
+            )}
           </button>
         </div>
         <div className="pc-sd-picker-grid" role="grid" aria-label={`${MONTHS[view.m]} ${view.y}`}>

@@ -286,11 +286,6 @@ function ItemsScreen() {
           ) : limits.maxPinnedItems <= 0 ? (
             <p className="pc-ad-note">Pins come with Plus.</p>
           ) : null}
-          <p className="pc-ad-results is-phone" aria-live="polite">
-            {filtering
-              ? `${total} ${total === 1 ? "item" : "items"} found`
-              : `Results ${first}\u2013${last} of ${total}`}
-          </p>
           <section className="pc-ad-card pc-ad-table-card" aria-label="Items">
             <div className="pc-ad-toolbar">
               <label className="pc-ad-field">
@@ -315,6 +310,11 @@ function ItemsScreen() {
                 <AdminDropdown label="Sort" value={sort} options={SORT_OPTIONS} onChange={(v) => { setSort(v); setPage(1); }} />
               </div>
             </div>
+            <p className="pc-ad-results is-phone" aria-live="polite">
+              {filtering
+                ? `${total} ${total === 1 ? "item" : "items"} found`
+                : `Results ${first}\u2013${last} of ${total}`}
+            </p>
             {total === 0 ? (
               <div className="pc-ad-empty is-inline">
                 <h2>No items match</h2>

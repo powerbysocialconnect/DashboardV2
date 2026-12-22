@@ -324,6 +324,7 @@ export default function StallSalePage() {
               compact
               labelledBy="sd-sale-ends"
               optional
+              defaultTime="23:59"
               placeholder="No end"
               value={draft.ends}
               onChange={(v) => setDraft({ ...draft, ends: v })}

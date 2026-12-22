@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { ADMIN_ICON } from "@/components/stalls/StallAdminMenu";
 import { StallLoadState } from "@/components/stalls/StallDashboardShell";
@@ -169,6 +169,7 @@ export default function StallPayoutsPage() {
     { label: "Released", minor: data?.balances.releasedMinor ?? 0, hint: "Sent to Stripe" },
     { label: "Frozen", minor: data?.balances.frozenMinor ?? 0, hint: "Disputed" },
   ];
+  const amountChars = Math.max(...summary.map((card) => formatStallMoney(card.minor, currency).length));
 
   return (
     <>
@@ -237,7 +238,7 @@ export default function StallPayoutsPage() {
             <h2 className="pc-ad-sum-title" id="pc-ad-sum-title">
               Payout summary
             </h2>
-            <div className="pc-ad-sum">
+            <div className="pc-ad-sum" style={{ "--chars": amountChars } as CSSProperties}>
               {summary.map((card) => (
                 <div key={card.label} className="pc-ad-card">
                   <span>{card.label}</span>

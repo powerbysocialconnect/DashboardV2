@@ -126,13 +126,16 @@ function MessagesInner() {
   const threads = data?.threads ?? [];
   const isAttention = (t: ThreadSummary) => t.unread > 0 || t.offerPence !== null;
 
-  const linked =
-    (wantThread && threads.find((t) => t.id === wantThread)) ||
-    (wantBuyer && threads.find((t) => t.buyerName.trim().toLowerCase() === wantBuyer)) ||
-    null;
+  // Orders only know the buyer's name, so a name shared by several threads opens none of them.
+  const named = wantBuyer ? threads.filter((t) => t.buyerName.trim().toLowerCase() === wantBuyer) : [];
+  const linked = (wantThread && threads.find((t) => t.id === wantThread)) || (named.length === 1 ? named[0] : null);
   // Nothing opens by itself: opening a thread marks it read, and a link must never land on another buyer.
   const selectedId = picked ?? linked?.id ?? null;
   const missedLink = Boolean(data && (wantBuyer || wantThread) && !linked && !picked);
+  const missedText =
+    named.length > 1 ? "More than one buyer conversation has that name." : "No conversation with that buyer yet.";
+  // The thread is mounted only while it is on screen, so nothing is marked read behind the phone inbox.
+  const openId = opened ? selectedId : null;
   const unreadCount = threads.filter(isAttention).length;
   const shown = filter === "unread" ? threads.filter(isAttention) : threads;
 
@@ -183,7 +186,7 @@ function MessagesInner() {
           <p>Questions and offers from your stall and item pages show here.</p>
         </section>
       ) : (
-        <div className={`pc-ad-msgs${opened && selectedId ? " is-thread" : " is-list"}`}>
+        <div className={`pc-ad-msgs${openId ? " is-thread" : " is-list"}`}>
           <section className="pc-ad-card pc-ad-inbox" aria-label="Seller inbox">
             <div className="pc-ad-inbox-head">
               <h2 className="pc-ad-pane-title">Seller inbox</h2>
@@ -198,7 +201,7 @@ function MessagesInner() {
             </div>
             {missedLink ? (
               <p className="pc-ad-inbox-note is-phone" role="status">
-                No conversation with that buyer yet.
+                {missedText}
               </p>
             ) : null}
             {shown.length === 0 ? <p className="pc-ad-inbox-note">No unread messages.</p> : null}
@@ -207,8 +210,8 @@ function MessagesInner() {
                 <li key={t.id}>
                   <button
                     type="button"
-                    className={`pc-ad-inbox-row${t.id === selectedId || isAttention(t) ? " is-active" : ""}`}
-                    aria-current={t.id === selectedId ? "true" : undefined}
+                    className={`pc-ad-inbox-row${t.id === openId || isAttention(t) ? " is-active" : ""}`}
+                    aria-current={t.id === openId ? "true" : undefined}
                     aria-label={`Open thread with ${t.buyerName} about ${t.itemTitle ?? "your stall"}`}
                     onClick={() => {
                       setPicked(t.id);
@@ -241,19 +244,19 @@ function MessagesInner() {
               ))}
             </ul>
           </section>
-          {selectedId ? (
+          {openId ? (
             <div className="pc-ad-thread-wrap">
               <button type="button" className="pc-ad-back is-inbox" onClick={() => setOpened(false)}>
                 <ArrowLeft size={14} strokeWidth={1.6} aria-hidden="true" />
                 Back to inbox
               </button>
-              <ThreadPane key={selectedId} stallId={stall.id} threadId={selectedId} onLoaded={() => void reload()} />
+              <ThreadPane key={openId} stallId={stall.id} threadId={openId} onLoaded={() => void reload()} />
             </div>
           ) : (
             <section className="pc-ad-card pc-ad-thread pc-ad-thread-none" aria-label="Conversation">
               <h2 className="pc-ad-pane-title">Buyer conversations</h2>
               <p role="status">
-                {missedLink ? "No conversation with that buyer yet. Choose one from the inbox." : "Choose a conversation from the inbox."}
+                {missedLink ? `${missedText} Choose one from the inbox.` : "Choose a conversation from the inbox."}
               </p>
             </section>
           )}

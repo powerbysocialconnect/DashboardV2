@@ -3551,3 +3551,321 @@ body:has(.pc-ad-page) .pc-fs-item { min-height: 36px; font-size: 14px; font-weig
   .pc-ad-page .pc-sd-co-invite { flex-wrap: wrap; }
   .pc-ad-page .pc-sd-co-invite .pc-sd-field { flex-basis: 180px; }
 }
+
+/* ==== Shipping (start) ==== */
+.pc-ad-ship {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.pc-ad-ship .pc-ad-head {
+  margin-bottom: 2px;
+}
+
+.pc-ad-ship-pair {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.pc-ad-ship-card {
+  padding: 14px 15px 16px;
+}
+
+.pc-ad-ship-card h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 20px;
+}
+
+.pc-ad-ship-card .pc-ad-flabel {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  margin: 13px 0 0;
+  line-height: 18px;
+}
+
+.pc-ad-ship-hint {
+  margin: 6px 0 0;
+  color: var(--ad-muted);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.pc-ad-ship-hint a {
+  color: var(--ad-accent);
+  font-weight: 600;
+}
+
+.pc-ad .pc-ad-ship .pc-sd-select {
+  height: 42px;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--ad-line-strong);
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: none;
+  color: var(--ad-ink);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.pc-ad-ship .pc-sd-select:is(:focus, :focus-visible, [data-state="open"]) {
+  border-color: var(--ad-ink);
+  box-shadow: none;
+}
+
+.pc-ad-ship .pc-sd-select:disabled,
+.pc-ad-ship .pc-ad-input:disabled {
+  background: var(--ad-head);
+  color: var(--ad-muted);
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+.pc-ad-ship-card.is-carrier {
+  padding-bottom: 10px;
+}
+
+.pc-ad-ship-card ul {
+  margin: 13px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pc-ad-ship-card li + li {
+  border-top: 1px solid var(--ad-line);
+}
+
+.pc-ad-ship-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 48px;
+}
+
+.pc-ad-ship-check {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 36px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pc-ad-ship-check input[type="checkbox"] {
+  appearance: none;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border: 1px solid #b9b7bf;
+  border-radius: 4px;
+  background: #ffffff;
+  cursor: pointer;
+}
+
+.pc-ad-ship-check input[type="checkbox"]:checked {
+  border-color: var(--ad-accent);
+  background: var(--ad-accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='1.6'%3E%3Cpath d='m4 8.4 2.7 2.7 5.3-6'/%3E%3C/svg%3E") center / 14px no-repeat;
+}
+
+.pc-ad-ship-check input[type="checkbox"]:focus-visible {
+  border-color: var(--ad-ink);
+}
+
+.pc-ad-input.pc-ad-ship-price {
+  flex: none;
+  width: 97px;
+  height: 33px;
+  padding: 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.pc-ad-input[aria-invalid="true"] {
+  border-color: #b42318;
+}
+
+.pc-ad-ship-note {
+  margin: 0;
+  color: #774910;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.pc-ad-ship-card li > .pc-ad-ship-note {
+  padding-bottom: 10px;
+  text-align: right;
+}
+
+.pc-ad-ship-note.is-error {
+  color: #b42318;
+}
+
+.pc-ad-ship-note.is-ok {
+  color: #27563b;
+}
+
+.pc-ad-ship-card.is-others .pc-ad-btn {
+  margin-top: 22px;
+  padding-inline: 12px 19px;
+}
+
+.pc-ad-ship-card.is-others .pc-ad-ship-hint {
+  margin-top: 5px;
+}
+
+.pc-ad-ship-card.is-others ul {
+  margin: 10px 0 -8px;
+  border-top: 1px solid var(--ad-line);
+}
+
+.pc-ad-ship-card.is-others .pc-ad-ship-row {
+  min-height: 53px;
+}
+
+.pc-ad-ship-other {
+  display: grid;
+  flex: 1;
+  gap: 1px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pc-ad-ship-other strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.pc-ad-ship-other span {
+  color: var(--ad-muted);
+  font-size: 12px;
+}
+
+.pc-ad-ship-row > b {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.pc-ad-ship-row .pc-ad-icon-btn[data-state="open"] {
+  border-color: #a19ba4;
+  background: var(--ad-hover);
+}
+
+.pc-ad-menu.is-short,
+.pc-ad-menu.is-short[data-side="bottom"][data-align="end"] {
+  min-width: 130px;
+}
+
+.pc-ad-ship-save {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+}
+
+.pc-ad-ship-form .pc-ad-ship-check {
+  flex: none;
+  min-height: 16px;
+  gap: 8px;
+}
+
+.pc-ad-ship-form .pc-ad-ship-note {
+  margin-top: 10px;
+}
+
+.pc-ad-ship-form .pc-ad-panel-actions {
+  margin-top: 14px;
+}
+
+@media (max-width: 767px) {
+  .pc-ad-ship-pair {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 13px;
+  }
+
+  .pc-ad-ship-save {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  /* 16px keeps iPhones from zooming into a field. */
+  .pc-ad-ship :is(.pc-ad-input, .pc-sd-select) {
+    font-size: 16px;
+  }
+}
+/* Frame match: card headings, the side panel's font and field pitch. */
+.pc-ad-ship-card h2 {
+  font-weight: 700;
+}
+
+.pc-ad .pc-sd-sheet.is-panel:has(.pc-ad-ship-form) {
+  font-family: inherit;
+}
+
+.pc-ad .pc-sd-sheet.is-panel:has(.pc-ad-ship-form) .pc-ad-panel-head h2 {
+  position: relative;
+  top: 2px;
+  font-weight: 700;
+}
+
+.pc-ad-ship-form.pc-ad-panel-body {
+  padding-top: 17px;
+}
+
+.pc-ad-ship-form .pc-ad-flabel {
+  margin-bottom: 9px;
+}
+
+.pc-ad-ship-save > div:empty {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .pc-ad-ship .pc-ad-head {
+    margin-bottom: 1px;
+    padding-top: 2px;
+  }
+
+  .pc-ad-ship .pc-ad-head-text {
+    position: relative;
+    top: -7px;
+  }
+
+  .pc-ad-ship .pc-ad-head > .pc-ad-btn {
+    margin-top: 7px;
+  }
+
+  .pc-ad .pc-ad-ship .pc-sd-select,
+  .pc-ad .pc-ad-ship .pc-ad-input,
+  .pc-ad .pc-sd-sheet.is-panel .pc-ad-ship-form :is(.pc-ad-input, .pc-sd-select) {
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 767px) {
+  .pc-ad-ship .pc-ad-head {
+    margin-bottom: -3px;
+  }
+
+  .pc-ad-ship-pair .pc-ad-ship-card {
+    padding-bottom: 15px;
+  }
+}
+/* Room under the last courier row, so its menu opens downwards on a phone as in the frame. */
+@media (max-width: 767px) {
+  .pc-ad-ship:has(.pc-ad-ship-card.is-others li) {
+    padding-bottom: 43px;
+  }
+}
+
+/* ==== Shipping (end) ==== */

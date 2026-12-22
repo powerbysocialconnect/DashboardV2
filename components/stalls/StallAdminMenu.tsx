@@ -17,6 +17,7 @@ export function AdminMenu({
   align = "end",
   side = "bottom",
   label,
+  className = "",
 }: {
   /** The button that opens the menu (rendered as-is, so it keeps its own classes). */
   trigger: ReactNode;
@@ -25,12 +26,13 @@ export function AdminMenu({
   side?: "top" | "bottom";
   /** Names the menu for screen readers. */
   label: string;
+  className?: string;
 }) {
   return (
     <Menu.Root modal={false}>
       <Menu.Trigger asChild>{trigger}</Menu.Trigger>
       <Menu.Portal>
-        <Menu.Content className="pc-ad-menu" align={align} side={side} sideOffset={6} collisionPadding={12} aria-label={label}>
+        <Menu.Content className={`pc-ad-menu ${className}`.trim()} align={align} side={side} sideOffset={6} collisionPadding={12} aria-label={label}>
           {children}
         </Menu.Content>
       </Menu.Portal>

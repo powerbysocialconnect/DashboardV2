@@ -28,6 +28,17 @@ test("every heart uses the saved list, not page memory", () => {
   assert.doesNotMatch(read("LaFamousItemPage.tsx"), /setWished/);
 });
 
+test("the editor opens the wishlist page while its wording is edited", () => {
+  const section = laFamousTheme.editableSections.find((s) => s.id === "wishlist_page");
+  assert.equal(section?.previewPage, "wishlist");
+});
+
+test("hearts and the header link hide when the wishlist route is closed", () => {
+  for (const file of ["LaFamousCard.tsx", "LaFamousShopPage.tsx", "LaFamousItemPage.tsx", "LaFamousChrome.tsx"]) {
+    assert.match(read(file), /wishlist\.enabled \?/, file);
+  }
+});
+
 test("the header shows the wishlist right before the bag", () => {
   const chrome = read("LaFamousChrome.tsx");
   const wish = chrome.indexOf("href={buildLfbWishlistHref(");

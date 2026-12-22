@@ -575,6 +575,7 @@ if (laFamousTheme.editableSections) {
       type: "lfb_wishlist_page",
       zone: "page" as const,
       label: "Wishlist page (/wishlist)",
+      previewPage: "wishlist",
       helpTip: { text: "Labels shown on the page where buyers see the items they saved with the heart." },
       supportsToggle: false,
       defaultEnabled: true,

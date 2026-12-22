@@ -439,15 +439,17 @@ export function LaFamousItemPage({
                     ? (hasVariants ? choice.view.stockLabel.toUpperCase() : "SOLD")
                     : "ADD TO BAG"}
               </button>
-              <button
-                type="button"
-                className="lfb-wr"
-                aria-pressed={wished}
-                aria-label={wished ? "Remove from wishlist" : "Save to wishlist"}
-                onClick={() => wishlist.toggle(item.id)}
-              >
-                <LfbIcon name={wished ? "heart-full" : "heart"} />
-              </button>
+              {wishlist.enabled ? (
+                <button
+                  type="button"
+                  className="lfb-wr"
+                  aria-pressed={wished}
+                  aria-label={wished ? "Remove from wishlist" : "Save to wishlist"}
+                  onClick={() => wishlist.toggle(item.id)}
+                >
+                  <LfbIcon name={wished ? "heart-full" : "heart"} />
+                </button>
+              ) : null}
             </div>
             {isSampleView ? (
               <p className="lfb-item-note" role="status">
@@ -594,15 +596,17 @@ export function LaFamousItemPage({
               ? (hasVariants ? choice.view.stockLabel.toUpperCase() : "SOLD")
               : `ADD TO BAG · ${hasVariants && choice.view.from ? `From ${priceLabel}` : priceLabel}`}
         </button>
-        <button
-          type="button"
-          className="lfb-wr"
-          aria-pressed={wished}
-          aria-label={wished ? "Remove from wishlist" : "Save to wishlist"}
-          onClick={() => wishlist.toggle(item.id)}
-        >
-          <LfbIcon name={wished ? "heart-full" : "heart"} />
-        </button>
+        {wishlist.enabled ? (
+          <button
+            type="button"
+            className="lfb-wr"
+            aria-pressed={wished}
+            aria-label={wished ? "Remove from wishlist" : "Save to wishlist"}
+            onClick={() => wishlist.toggle(item.id)}
+          >
+            <LfbIcon name={wished ? "heart-full" : "heart"} />
+          </button>
+        ) : null}
       </div>
 
       <LaFamousFooter

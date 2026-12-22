@@ -83,7 +83,8 @@ export function LaFamousHeader({
     (isPreview
       ? `${homeHref}${homeHref.includes("?") ? "&" : "?"}pf=shop`
       : `${homeHref.replace(/\/$/, "")}/shop`);
-  const savedCount = useLfbWishlist().count;
+  const wishlist = useLfbWishlist();
+  const savedCount = wishlist.count;
   const [openMegaId, setOpenMegaId] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [openAccordions, setOpenAccordions] = useState<Set<string>>(() => {
@@ -262,14 +263,16 @@ export function LaFamousHeader({
                 <span className="lfb-hd-msg-lbl">{messageLabel}</span>
               </button>
             ) : null}
-            <a
-              href={buildLfbWishlistHref(homeHref, isPreview)}
-              className="lfb-ib"
-              aria-label={`View wishlist (${savedCount} ${savedCount === 1 ? "item" : "items"})`}
-            >
-              <LfbIcon name="heart" />
-              {savedCount > 0 ? <span className="lfb-badge">{savedCount}</span> : null}
-            </a>
+            {wishlist.enabled ? (
+              <a
+                href={buildLfbWishlistHref(homeHref, isPreview)}
+                className="lfb-ib"
+                aria-label={`View wishlist (${savedCount} ${savedCount === 1 ? "item" : "items"})`}
+              >
+                <LfbIcon name="heart" />
+                {savedCount > 0 ? <span className="lfb-badge">{savedCount}</span> : null}
+              </a>
+            ) : null}
             <a
               href={cartHref}
               className="lfb-ib"

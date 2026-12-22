@@ -48,7 +48,7 @@ function cardFromProduct(row: Record<string, any>, href: string, stall: { freePo
 }
 
 /** Saved items of a live stall. The shared /wishlist route looks them up and passes them in. */
-function LiveWishlist({ products, ready }: PageViewData["wishlist"]) {
+function LiveWishlist({ products, ready, goneIds, failed }: PageViewData["wishlist"]) {
   const { stall } = useStall();
   const buildLink = useStoreLink();
   const { sections } = useStorefront();
@@ -63,6 +63,8 @@ function LiveWishlist({ products, ready }: PageViewData["wishlist"]) {
       cards={rows.map((r) => r.card)}
       linkOnly={new Set(rows.filter((r) => !r.full).map((r) => r.card.id))}
       ready={ready}
+      gone={goneIds}
+      failed={failed}
       words={words}
       sizeGuideText={sizeGuideText}
     />
@@ -75,12 +77,18 @@ function WishlistBody({
   cards,
   linkOnly,
   ready,
+  gone = [],
+  failed = false,
   words,
   sizeGuideText,
 }: {
   cards: LfbCardView[];
   linkOnly?: Set<string>;
   ready: boolean;
+  /** Saved items the stall confirmed it no longer lists. */
+  gone?: string[];
+  /** Some saved items could not be looked up just now; they stay saved. */
+  failed?: boolean;
   words: SectionRecord;
   sizeGuideText: string;
 }) {
@@ -89,8 +97,6 @@ function WishlistBody({
   const [quickItem, setQuickItem] = useState<LfbQuickShopItem | null>(null);
   const shopHref = buildStallShopHref(homeHref, isPreview);
   const continueLabel = str(words.continueLabel) || "CONTINUE SHOPPING";
-  const shown = new Set(cards.map((c) => c.id));
-  const gone = ready ? wishlist.ids.filter((id) => !shown.has(id)) : [];
 
   return (
     <div className="lfb-cart-in">
@@ -123,9 +129,18 @@ function WishlistBody({
         </p>
       ) : null}
 
+      {failed ? (
+        <p className="lfb-wish-gone" role="status">
+          <span>Some saved items couldn&apos;t load. They are still saved.</span>
+          <button type="button" onClick={() => window.location.reload()}>
+            Try again
+          </button>
+        </p>
+      ) : null}
+
       {!ready ? (
         <div className="lfb-wish-wait" aria-busy="true" />
-      ) : cards.length === 0 ? (
+      ) : cards.length === 0 && failed ? null : cards.length === 0 ? (
         <div className="lfb-empty lfb-cart-empty">
           <LfbIcon name="heart" />
           <h2>{str(words.emptyHeading) || "Your Wishlist Is Empty."}</h2>

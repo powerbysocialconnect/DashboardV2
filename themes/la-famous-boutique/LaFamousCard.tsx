@@ -101,15 +101,17 @@ export function LaFamousCard({
         ) : card.digital ? (
           <span className="lfb-card-tag">DIGITAL</span>
         ) : null}
-        <button
-          type="button"
-          className="lfb-card-w"
-          aria-pressed={wished}
-          aria-label={wished ? `Remove ${card.title} from wishlist` : `Save ${card.title} to wishlist`}
-          onClick={() => wishlist.toggle(card.id)}
-        >
-          <LfbIcon name={wished ? "heart-full" : "heart"} />
-        </button>
+        {wishlist.enabled ? (
+          <button
+            type="button"
+            className="lfb-card-w"
+            aria-pressed={wished}
+            aria-label={wished ? `Remove ${card.title} from wishlist` : `Save ${card.title} to wishlist`}
+            onClick={() => wishlist.toggle(card.id)}
+          >
+            <LfbIcon name={wished ? "heart-full" : "heart"} />
+          </button>
+        ) : null}
         {!card.sold && onQuickShop ? (
           <button
             type="button"

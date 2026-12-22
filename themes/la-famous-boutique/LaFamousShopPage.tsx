@@ -165,15 +165,17 @@ export function LaFamousShopPage({
                 ) : item.digital ? (
                   <span className="lfb-card-tag">DIGITAL</span>
                 ) : null}
-                <button
-                  type="button"
-                  className="lfb-card-w"
-                  aria-pressed={wished}
-                  aria-label={wished ? `Remove ${item.title} from wishlist` : `Save ${item.title} to wishlist`}
-                  onClick={() => wishlist.toggle(item.id)}
-                >
-                  <LfbIcon name={wished ? "heart-full" : "heart"} />
-                </button>
+                {wishlist.enabled ? (
+                  <button
+                    type="button"
+                    className="lfb-card-w"
+                    aria-pressed={wished}
+                    aria-label={wished ? `Remove ${item.title} from wishlist` : `Save ${item.title} to wishlist`}
+                    onClick={() => wishlist.toggle(item.id)}
+                  >
+                    <LfbIcon name={wished ? "heart-full" : "heart"} />
+                  </button>
+                ) : null}
                 {!sold && item.sale ? <StallSaleBadge sale={item.sale} /> : null}
               </div>
               <a href={href} className="lfb-card-t">

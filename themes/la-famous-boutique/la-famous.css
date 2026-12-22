@@ -1441,6 +1441,13 @@
   }
 }
 
+@media (max-width: 339px) {
+  .lfb-hd-logo {
+    left: calc(50% - 50px);
+    width: 100px;
+  }
+}
+
 @media (max-width: 429px) {
   .lfb-root .lfb-hd-msg-lbl {
     display: none;

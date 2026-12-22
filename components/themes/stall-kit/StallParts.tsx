@@ -11,6 +11,7 @@ import {
   stallPostageLabel,
 } from "@/lib/stalls/pricing";
 import { useStall } from "./StallContext";
+import { stallPhotoSrcSet } from "@/lib/stalls/photoVariants";
 import { StallBrandMark, StallIcon } from "./StallIcons";
 import { StallReportSheet } from "./StallReportSheet";
 
@@ -120,8 +121,6 @@ export function StallAvatar({ className }: { className: string }) {
 }
 
 /** An item photo, or a plain tile when there is none. */
-import { stallPhotoSrcSet } from "@/lib/stalls/photoVariants";
-
 export function StallPhoto({
   src,
   alt,

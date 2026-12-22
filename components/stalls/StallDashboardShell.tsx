@@ -455,7 +455,11 @@ export function StallPageHead({
 
 export function StallLoadState({ error, onRetry }: { error: string | null; onRetry: () => void }) {
   return (
-    <div className="pc-sd-card" role={error ? "alert" : "status"}>
+    <div
+      className="pc-sd-card"
+      role={error ? "alert" : "status"}
+      aria-label={error ? undefined : "Loading"}
+    >
       {error ? (
         <>
           <p>{error}</p>
@@ -464,7 +468,20 @@ export function StallLoadState({ error, onRetry }: { error: string | null; onRet
           </button>
         </>
       ) : (
-        "Loading..."
+        <div className="pc-sd-skel-stack" aria-hidden="true">
+          <span className="pc-sd-skel pc-sd-skel-title" />
+          <span className="pc-sd-skel pc-sd-skel-sub" />
+          <span className="pc-sd-skel-list">
+            <span className="pc-sd-skel-row">
+              <span className="pc-sd-skel pc-sd-skel-line" />
+              <span className="pc-sd-skel pc-sd-skel-input" />
+            </span>
+            <span className="pc-sd-skel-row">
+              <span className="pc-sd-skel pc-sd-skel-line" />
+              <span className="pc-sd-skel pc-sd-skel-input" />
+            </span>
+          </span>
+        </div>
       )}
     </div>
   );

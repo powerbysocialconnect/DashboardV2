@@ -80,6 +80,29 @@
   background: var(--ad-hover);
 }
 
+/* Text links, tabs, filters and the menu entry you are already on: the label is underlined. */
+.pc-ad :is(.pc-ad-brand, .pc-chat-report, .pc-ad-link.is-selected, .pc-ad-link-accent, .pc-ad-textlink, .pc-ad-back, .pc-sd-crumb-link, .pc-ad-item-text a, .pc-ad-cell-item, .pc-ad-ocard-main, .pc-ad-inbox-filter button, [role="tab"]):focus-visible {
+  text-decoration: underline !important;
+  text-underline-offset: 3px;
+}
+
+/* Icon buttons and the colour picker: the border darkens. */
+.pc-ad :is(.pc-ad-icon-btn, .pc-sd-icon-btn, .pc-ad-colour-btn):focus-visible {
+  border-color: var(--ad-ink) !important;
+}
+
+/* Icon buttons drawn without a border get the hover fill. */
+.pc-ad :is(.pc-ad-promo-more, .pc-sd-grip):focus-visible {
+  border-radius: 6px;
+  background: var(--ad-hover) !important;
+  color: var(--ad-ink) !important;
+}
+
+/* The photo upload box is a label around a hidden file input. */
+.pc-ad label:has(input[type="file"]:focus-visible) {
+  border-color: var(--ad-ink) !important;
+}
+
 /* ---- Sidebar ---- */
 .pc-ad-sidebar {
   position: fixed;

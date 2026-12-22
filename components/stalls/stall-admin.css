@@ -4195,7 +4195,10 @@ body:has(.pc-ad-page) .pc-fs-item { min-height: 36px; font-size: 13px; font-weig
   .pc-ad-table:not(.pc-ad-orders-table, .pc-ad-promo-table) .c-cat {
     display: none;
   }
+}
 
+/* Orders needs its narrower columns a little sooner, so the order name keeps its room. */
+@media (min-width: 768px) and (max-width: 1279px) {
   .pc-ad-orders-table .c-buyer,
   .pc-ad-orders-table .c-opayout {
     width: 112px;
@@ -4231,5 +4234,9 @@ body:has(.pc-ad-page) .pc-fs-item { min-height: 36px; font-size: 13px; font-weig
 
   .pc-ad-table.pc-ad-orders-table {
     min-width: 780px;
+  }
+
+  .is-payouts .pc-ad-table.pc-ad-orders-table {
+    min-width: 0;
   }
 }

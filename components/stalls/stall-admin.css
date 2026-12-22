@@ -4166,3 +4166,69 @@ body:has(.pc-ad-page) .pc-fs-item { min-height: 36px; font-size: 13px; font-weig
 @media (min-width: 1000px) {
   .pc-ad-ship .pc-ad-head-text h1 { position: relative; top: 7px; }
 }
+
+/* Laptops and tablets: the columns share the card so the row menu stays in view. */
+@media (min-width: 768px) and (max-width: 1439px) {
+  .pc-ad-table:not(.pc-ad-orders-table, .pc-ad-promo-table) .c-item {
+    width: auto;
+  }
+
+  .pc-ad-table:not(.pc-ad-orders-table, .pc-ad-promo-table) .c-cat {
+    width: 128px;
+  }
+
+  .pc-ad-table:not(.pc-ad-orders-table, .pc-ad-promo-table) .c-stock {
+    width: 140px;
+  }
+
+  .pc-ad-table:not(.pc-ad-orders-table, .pc-ad-promo-table) .c-status {
+    width: 120px;
+  }
+
+  .pc-ad-table:not(.pc-ad-orders-table, .pc-ad-promo-table) .c-action {
+    width: 64px;
+  }
+}
+
+/* The category is already under the item name, so it goes first when space is short. */
+@media (min-width: 768px) and (max-width: 1139px) {
+  .pc-ad-table:not(.pc-ad-orders-table, .pc-ad-promo-table) .c-cat {
+    display: none;
+  }
+
+  .pc-ad-orders-table .c-buyer,
+  .pc-ad-orders-table .c-opayout {
+    width: 112px;
+  }
+
+  .pc-ad-orders-table .c-date {
+    width: 96px;
+  }
+
+  .pc-ad-orders-table .c-ostatus {
+    width: 108px;
+  }
+
+  .pc-ad-orders-table .c-total {
+    width: 86px;
+  }
+
+  .pc-ad-orders-table .c-view {
+    width: 64px;
+  }
+}
+
+/* Upright tablets: the table scrolls inside its card, so the page itself never slides sideways. */
+@media (min-width: 768px) and (max-width: 999px) {
+  .pc-ad-table-card:has(> .pc-ad-table) {
+    overflow-x: auto;
+  }
+
+  .pc-ad-table:not(.pc-ad-promo-table) {
+    min-width: 640px;
+  }
+
+  .pc-ad-table.pc-ad-orders-table {
+    min-width: 780px;
+  }
+}

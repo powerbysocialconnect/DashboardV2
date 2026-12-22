@@ -50,6 +50,7 @@ export default function DashboardLayout({
   // Effective plan (admin override first); undefined until known, "" for no plan.
   const [effectivePlan, setEffectivePlan] = useState<string>();
   const [isAdmin, setIsAdmin] = useState(false);
+  const [ownerName, setOwnerName] = useState("");
   const [noStore, setNoStore] = useState(false);
   const [hasVisionForm, setHasVisionForm] = useState(false);
   const [unreadMessages, setUnreadMessages] = useState(0);
@@ -167,7 +168,7 @@ export default function DashboardLayout({
           .limit(1),
         supabase
           .from("profiles")
-          .select("is_admin")
+          .select("is_admin, full_name")
           .eq("id", user.id)
           .maybeSingle(),
         supabase
@@ -180,6 +181,7 @@ export default function DashboardLayout({
       if (profile?.is_admin) {
         setIsAdmin(true);
       }
+      setOwnerName(((profile as { full_name?: string | null } | null)?.full_name ?? "").trim());
       setAdminEditing(target.mode === "admin");
       setSites(target.mode === "owner" ? target.sites ?? [] : []);
 
@@ -395,6 +397,7 @@ export default function DashboardLayout({
         pathname={pathname}
         stallUrl={storeUrl}
         isAdmin={isAdmin}
+        ownerName={ownerName}
         unreadMessages={unreadMessages + unreadStallChats}
         topBanner={adminEditing ? <AdminEditBanner storeName={store.name ?? ""} entityLabel="stall" /> : undefined}
         siteSwitcher={sites.length > 1 ? <SiteSwitcher sites={sites} activeId={store.id} /> : undefined}

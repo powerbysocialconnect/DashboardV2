@@ -586,11 +586,11 @@ test("resolveStallLogoUrl and safeLogoUrl share storefront precedence and handle
     absolutizeLogoUrl("/img/logo.png", "https://lafamousboutique.com"),
     "https://lafamousboutique.com/img/logo.png"
   );
-  // safeLogoUrl: PNG passes, WebP on Supabase transforms to PNG, SVG stays out.
+  // safeLogoUrl: PNG passes, WebP on Supabase uses render endpoint without format param, SVG stays out.
   assert.equal(safeLogoUrl(customPng), customPng);
   assert.equal(
     safeLogoUrl(customWebp),
-    "https://abc.supabase.co/storage/v1/render/image/public/stores/logo.webp?width=160&height=160&resize=contain&format=png"
+    "https://abc.supabase.co/storage/v1/render/image/public/stores/logo.webp?width=160&height=160&resize=contain"
   );
   assert.equal(safeLogoUrl(`https://lafamousboutique.com${sampleSvg}`), null);
   assert.equal(safeLogoUrl("https://other.example/logo.webp"), null);

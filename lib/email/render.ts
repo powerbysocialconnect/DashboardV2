@@ -72,7 +72,9 @@ export function safeEmail(value?: string | null): string | null {
 /**
  * Store logos for email clients: public HTTPS only, SVG excluded.
  * PNG/JPG pass straight through; Supabase Storage WebP/other raster URLs are
- * rewritten to the render endpoint requesting PNG so classic Outlook can display them.
+ * rewritten to the render endpoint without a `format` param (Supabase rejects
+ * `format=png`/`jpg`/`jpeg` with HTTP 400 and automatically serves JPEG when
+ * clients omit `Accept: image/webp`, e.g. classic Outlook, or WebP otherwise).
  */
 export function safeLogoUrl(value?: string | null): string | null {
   const raw = safeUrl(value);
@@ -92,7 +94,6 @@ export function safeLogoUrl(value?: string | null): string | null {
     out.searchParams.set("width", "160");
     out.searchParams.set("height", "160");
     out.searchParams.set("resize", "contain");
-    out.searchParams.set("format", "png");
     return out.href;
   }
   if (/^\/storage\/v1\/render\/image\/public\//.test(pathname) && /\.supabase\.co$/i.test(parsed.hostname)) {

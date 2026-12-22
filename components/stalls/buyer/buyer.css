@@ -2724,7 +2724,8 @@ section.pc-buy-od-state h1 + p {
 .pc-buy-top-right {
   display: flex;
   align-items: center;
-  gap: 10px;
+  flex: none;
+  gap: 8px;
 }
 
 .pc-buy-theme {
@@ -2757,6 +2758,51 @@ section.pc-buy-od-state h1 + p {
 .pc-buy-theme button[aria-pressed="true"] {
   background: var(--buy-ink);
   color: var(--buy-canvas);
+}
+
+@media (max-width: 520px) {
+  .pc-buy-top > .pc-buy-wide,
+  .pc-buy-nav > .pc-buy-wide,
+  .pc-buy-main,
+  .pc-buy-plain {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .pc-buy-brand {
+    gap: 5px;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+
+  .pc-buy-brand img {
+    width: 24px;
+    height: 24px;
+  }
+
+  .pc-buy-top-right {
+    gap: 6px;
+  }
+
+  .pc-buy-switch a {
+    min-width: 0;
+    height: 32px;
+    padding: 0 8px;
+    font-size: 11px;
+  }
+
+  .pc-buy-theme button {
+    width: 28px;
+    height: 32px;
+  }
+
+  .pc-buy-nav > .pc-buy-wide {
+    gap: 22px;
+  }
+
+  .pc-buy-filters {
+    gap: 24px;
+  }
 }
 
 .pc-buy-nav > .pc-buy-wide {

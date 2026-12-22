@@ -6,10 +6,13 @@
  * - Defaults to --dry-run (reads only, uploads nothing, updates nothing).
  * - Only touches stall stores (never Store/marketplace stores).
  * - Supports --store <id> to run on a single stall first (e.g. La Famous).
- * - Writes a JSON backup of old/new image_url & image_urls before updating.
+ * - Refuses to proceed if --store, --restore, or --backup is passed without a value.
+ * - Writes a JSON backup of old/new image_url, image_urls, and item_option_photos
+ *   before updating (refuses to overwrite an existing backup file).
  * - Re-reads each row right before updating and skips it if the owner edited it.
  * - Keeps original photos in storage (never deletes them).
- * - Supports --restore <backup.json> to revert product URLs to their originals.
+ * - Supports --restore <backup.json> to revert product URLs only when they still
+ *   match the script's recorded new values.
  * - Pass --apply ONLY after explicit founder approval.
  *
  * Usage:
@@ -30,17 +33,21 @@ import {
   stallPhotoVariantPath,
 } from "../lib/stalls/photoVariants";
 
-function getArgValue(flag: string): string | null {
+function getRequiredFlagValue(flag: string): string | null {
   const idx = process.argv.indexOf(flag);
   if (idx === -1) return null;
   const val = process.argv[idx + 1];
-  return val && !val.startsWith("--") ? val : null;
+  if (!val || val.startsWith("--") || val.trim() === "") {
+    console.error(`Missing required value for ${flag}`);
+    process.exit(1);
+  }
+  return val.trim();
 }
 
 const apply = process.argv.includes("--apply");
-const restoreFile = getArgValue("--restore");
-const onlyStoreId = getArgValue("--store");
-const backupFileArg = getArgValue("--backup");
+const restoreFile = getRequiredFlagValue("--restore");
+const onlyStoreId = getRequiredFlagValue("--store");
+const backupFileArg = getRequiredFlagValue("--backup");
 
 if (apply && restoreFile) {
   console.error("Cannot combine --apply and --restore");
@@ -66,6 +73,8 @@ interface BackupEntry {
   newImageUrl: string | null;
   oldImageUrls: string[] | null;
   newImageUrls: string[] | null;
+  oldOptionPhotos: unknown;
+  newOptionPhotos: unknown;
 }
 
 interface ProductRow {
@@ -76,25 +85,86 @@ interface ProductRow {
   item_option_photos?: unknown;
 }
 
-function sameUrls(
+function stableJson(value: unknown): string {
+  return JSON.stringify(value ?? null);
+}
+
+function sameSnapshot(
   aUrl: string | null,
   aArr: string[] | null,
+  aOpt: unknown,
   bUrl: string | null,
-  bArr: string[] | null
+  bArr: string[] | null,
+  bOpt: unknown
 ): boolean {
-  return aUrl === bUrl && JSON.stringify(aArr ?? null) === JSON.stringify(bArr ?? null);
+  return (
+    aUrl === bUrl &&
+    stableJson(aArr) === stableJson(bArr) &&
+    stableJson(aOpt) === stableJson(bOpt)
+  );
+}
+
+function collectOptionPhotoUrls(value: unknown): string[] {
+  const found: string[] = [];
+  if (!value || typeof value !== "object") return found;
+  const photos = (value as Record<string, unknown>).photos;
+  if (!photos || typeof photos !== "object") return found;
+  for (const arr of Object.values(photos as Record<string, unknown>)) {
+    if (Array.isArray(arr)) {
+      for (const item of arr) {
+        if (typeof item === "string") found.push(item);
+      }
+    }
+  }
+  return found;
+}
+
+function mapOptionPhotoUrls(value: unknown, replacements: Map<string, string>): unknown {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return value ?? null;
+  const obj = value as Record<string, unknown>;
+  const photos = obj.photos;
+  if (!photos || typeof photos !== "object" || Array.isArray(photos)) return obj;
+  let changed = false;
+  const nextPhotos: Record<string, unknown> = {};
+  for (const [key, arr] of Object.entries(photos as Record<string, unknown>)) {
+    if (Array.isArray(arr)) {
+      nextPhotos[key] = arr.map((item) => {
+        if (typeof item === "string") {
+          const next = replacements.get(item);
+          if (next && next !== item) {
+            changed = true;
+            return next;
+          }
+        }
+        return item;
+      });
+    } else {
+      nextPhotos[key] = arr;
+    }
+  }
+  return changed ? { ...obj, photos: nextPhotos } : obj;
 }
 
 async function fetchStallStoreIds(): Promise<string[]> {
-  let query = admin
-    .from("stores")
-    .select("id, lane, current_plan_name, branding");
-  if (onlyStoreId) {
-    query = query.eq("id", onlyStoreId);
+  const ids: string[] = [];
+  for (let from = 0; ; from += PAGE_SIZE) {
+    let query = admin
+      .from("stores")
+      .select("id, lane, current_plan_name, branding")
+      .order("id", { ascending: true })
+      .range(from, from + PAGE_SIZE - 1);
+    if (onlyStoreId) {
+      query = query.eq("id", onlyStoreId);
+    }
+    const { data, error } = await query;
+    if (error) throw error;
+    if (!data || data.length === 0) break;
+    for (const s of data) {
+      if (isStallStore(s)) ids.push(s.id as string);
+    }
+    if (data.length < PAGE_SIZE) break;
   }
-  const { data, error } = await query;
-  if (error) throw error;
-  return (data ?? []).filter((s) => isStallStore(s)).map((s) => s.id as string);
+  return ids;
 }
 
 async function fetchProductsForStores(storeIds: string[]): Promise<ProductRow[]> {
@@ -119,20 +189,55 @@ async function fetchProductsForStores(storeIds: string[]): Promise<ProductRow[]>
 
 async function runRestore(filePath: string) {
   const abs = path.resolve(filePath);
+  if (!fs.existsSync(abs)) {
+    console.error(`Backup file not found: ${abs}`);
+    process.exit(1);
+  }
   const raw = fs.readFileSync(abs, "utf8");
   const entries = JSON.parse(raw) as BackupEntry[];
   console.log(`Mode: RESTORE from ${abs} (${entries.length} rows)`);
 
   let restored = 0;
+  let skippedChanged = 0;
   let failed = 0;
   for (const entry of entries) {
-    const { error } = await admin
+    const { data: fresh, error: freshErr } = await admin
       .from("products")
-      .update({
-        image_url: entry.oldImageUrl,
-        image_urls: entry.oldImageUrls,
-      })
-      .eq("id", entry.id);
+      .select("image_url, image_urls, item_option_photos")
+      .eq("id", entry.id)
+      .maybeSingle();
+    if (freshErr || !fresh) {
+      console.warn(`  restore skipped for product ${entry.id}: could not re-read row`);
+      skippedChanged++;
+      continue;
+    }
+    const curUrl = typeof fresh.image_url === "string" ? fresh.image_url : null;
+    const curUrls = Array.isArray(fresh.image_urls) ? fresh.image_urls : null;
+    const curOpt = fresh.item_option_photos ?? null;
+    if (
+      !sameSnapshot(
+        curUrl,
+        curUrls,
+        curOpt,
+        entry.newImageUrl,
+        entry.newImageUrls,
+        entry.newOptionPhotos ?? null
+      )
+    ) {
+      console.warn(`  restore skipped for product ${entry.id}: photos changed after backfill`);
+      skippedChanged++;
+      continue;
+    }
+
+    const patch: Record<string, unknown> = {
+      image_url: entry.oldImageUrl,
+      image_urls: entry.oldImageUrls,
+    };
+    if ("oldOptionPhotos" in entry) {
+      patch.item_option_photos = entry.oldOptionPhotos;
+    }
+
+    const { error } = await admin.from("products").update(patch).eq("id", entry.id);
     if (error) {
       console.warn(`  restore failed for product ${entry.id}: ${error.message}`);
       failed++;
@@ -140,22 +245,9 @@ async function runRestore(filePath: string) {
       restored++;
     }
   }
-  console.log(`Restore done. Restored rows: ${restored}, failed: ${failed}`);
-}
-
-function collectOptionPhotoUrls(value: unknown): string[] {
-  const found: string[] = [];
-  if (!value || typeof value !== "object") return found;
-  const photos = (value as Record<string, unknown>).photos;
-  if (!photos || typeof photos !== "object") return found;
-  for (const arr of Object.values(photos as Record<string, unknown>)) {
-    if (Array.isArray(arr)) {
-      for (const item of arr) {
-        if (typeof item === "string") found.push(item);
-      }
-    }
-  }
-  return found;
+  console.log(
+    `Restore done. Restored rows: ${restored}, skipped changed rows: ${skippedChanged}, failed: ${failed}`
+  );
 }
 
 async function measureUrlBytes(url: string): Promise<number | null> {
@@ -203,45 +295,55 @@ async function estimateVariantBytes(url: string): Promise<{
 async function checkExtraReferences(
   storeIds: string[],
   candidateUrls: Set<string>
-): Promise<{ optionPhotoRefs: number; variantRefs: number; themeConfigRefs: number }> {
-  let optionPhotoRefs = 0;
+): Promise<{ variantRefs: number; themeConfigRefs: number }> {
   let variantRefs = 0;
   let themeConfigRefs = 0;
 
   if (storeIds.length === 0 || candidateUrls.size === 0) {
-    return { optionPhotoRefs, variantRefs, themeConfigRefs };
+    return { variantRefs, themeConfigRefs };
   }
 
-  // Variants
-  const { data: variants } = await admin
-    .from("product_variants")
-    .select("image_url, product_id")
-    .not("image_url", "is", null)
-    .limit(5000);
-  for (const v of variants ?? []) {
-    if (typeof v.image_url === "string" && candidateUrls.has(v.image_url)) {
-      variantRefs++;
+  for (let from = 0; ; from += PAGE_SIZE) {
+    const { data: variants, error } = await admin
+      .from("product_variants")
+      .select("image_url")
+      .not("image_url", "is", null)
+      .order("id", { ascending: true })
+      .range(from, from + PAGE_SIZE - 1);
+    if (error) {
+      console.warn(`  variant reference check failed: ${error.message}`);
+      break;
     }
+    if (!variants || variants.length === 0) break;
+    for (const v of variants) {
+      if (typeof v.image_url === "string" && candidateUrls.has(v.image_url)) {
+        variantRefs++;
+      }
+    }
+    if (variants.length < PAGE_SIZE) break;
   }
 
-  // Theme configs
-  const { data: configs } = await admin
+  const { data: configs, error: cfgErr } = await admin
     .from("store_theme_configs")
     .select("store_id, theme_settings, homepage_layout, draft_theme_settings, draft_homepage_layout")
     .in("store_id", storeIds);
-  for (const cfg of configs ?? []) {
-    const text = JSON.stringify({
-      theme_settings: cfg.theme_settings ?? null,
-      homepage_layout: cfg.homepage_layout ?? null,
-      draft_theme_settings: cfg.draft_theme_settings ?? null,
-      draft_homepage_layout: cfg.draft_homepage_layout ?? null,
-    });
-    for (const url of candidateUrls) {
-      if (text.includes(url)) themeConfigRefs++;
+  if (cfgErr) {
+    console.warn(`  theme config reference check failed: ${cfgErr.message}`);
+  } else {
+    for (const cfg of configs ?? []) {
+      const text = JSON.stringify({
+        theme_settings: cfg.theme_settings ?? null,
+        homepage_layout: cfg.homepage_layout ?? null,
+        draft_theme_settings: cfg.draft_theme_settings ?? null,
+        draft_homepage_layout: cfg.draft_homepage_layout ?? null,
+      });
+      for (const url of candidateUrls) {
+        if (text.includes(url)) themeConfigRefs++;
+      }
     }
   }
 
-  return { optionPhotoRefs, variantRefs, themeConfigRefs };
+  return { variantRefs, themeConfigRefs };
 }
 
 function fmtKb(bytes: number): string {
@@ -252,6 +354,16 @@ async function run() {
   if (restoreFile) {
     await runRestore(restoreFile);
     return;
+  }
+
+  const backupPath = apply
+    ? path.resolve(
+        backupFileArg ?? `scripts/backfill-stall-photo-sizes-backup-${Date.now()}.json`
+      )
+    : null;
+  if (backupPath && fs.existsSync(backupPath)) {
+    console.error(`Backup file already exists (refusing to overwrite): ${backupPath}`);
+    process.exit(1);
   }
 
   console.log(
@@ -281,17 +393,13 @@ async function run() {
   let totalW640Bytes = 0;
 
   const backupEntries: BackupEntry[] = [];
-  const backupPath = apply
-    ? path.resolve(
-        backupFileArg ?? `scripts/backfill-stall-photo-sizes-backup-${Date.now()}.json`
-      )
-    : null;
 
   for (const row of products) {
     const origImageUrl = typeof row.image_url === "string" ? row.image_url : null;
     const origImageUrls = Array.isArray(row.image_urls) ? [...row.image_urls] : null;
+    const origOptionPhotos = row.item_option_photos ?? null;
 
-    const optionUrls = collectOptionPhotoUrls(row.item_option_photos);
+    const optionUrls = collectOptionPhotoUrls(origOptionPhotos);
     const candidates = new Set<string>();
     if (origImageUrl) candidates.add(origImageUrl);
     if (origImageUrls) {
@@ -299,9 +407,11 @@ async function run() {
         if (typeof u === "string") candidates.add(u);
       }
     }
-
     for (const u of optionUrls) {
-      if (u.includes(PUBLIC_PREFIX)) optionPhotoRefs++;
+      if (u.includes(PUBLIC_PREFIX)) {
+        optionPhotoRefs++;
+        candidates.add(u);
+      }
     }
 
     const replacements = new Map<string, string>();
@@ -414,7 +524,7 @@ async function run() {
     // Re-read just before updating so we never overwrite a concurrent owner edit.
     const { data: fresh, error: freshErr } = await admin
       .from("products")
-      .select("image_url, image_urls")
+      .select("image_url, image_urls, item_option_photos")
       .eq("id", row.id)
       .maybeSingle();
     if (freshErr || !fresh) {
@@ -424,7 +534,17 @@ async function run() {
     }
     const freshImageUrl = typeof fresh.image_url === "string" ? fresh.image_url : null;
     const freshImageUrls = Array.isArray(fresh.image_urls) ? fresh.image_urls : null;
-    if (!sameUrls(origImageUrl, origImageUrls, freshImageUrl, freshImageUrls)) {
+    const freshOptionPhotos = fresh.item_option_photos ?? null;
+    if (
+      !sameSnapshot(
+        origImageUrl,
+        origImageUrls,
+        origOptionPhotos,
+        freshImageUrl,
+        freshImageUrls,
+        freshOptionPhotos
+      )
+    ) {
       console.warn(`  skipped product ${row.id}: photos changed while script ran`);
       skippedChangedRows++;
       continue;
@@ -436,11 +556,15 @@ async function run() {
     const nextImageUrls = origImageUrls
       ? origImageUrls.map((u) => (typeof u === "string" ? (replacements.get(u) ?? u) : u))
       : origImageUrls;
+    const nextOptionPhotos = mapOptionPhotoUrls(origOptionPhotos, replacements);
 
     const patch: Record<string, unknown> = {};
     if (nextImageUrl !== origImageUrl) patch.image_url = nextImageUrl;
-    if (nextImageUrls && JSON.stringify(nextImageUrls) !== JSON.stringify(origImageUrls)) {
+    if (nextImageUrls && stableJson(nextImageUrls) !== stableJson(origImageUrls)) {
       patch.image_urls = nextImageUrls;
+    }
+    if (stableJson(nextOptionPhotos) !== stableJson(origOptionPhotos)) {
+      patch.item_option_photos = nextOptionPhotos;
     }
 
     if (Object.keys(patch).length > 0) {
@@ -451,6 +575,8 @@ async function run() {
         newImageUrl: nextImageUrl,
         oldImageUrls: origImageUrls,
         newImageUrls: nextImageUrls,
+        oldOptionPhotos: origOptionPhotos,
+        newOptionPhotos: nextOptionPhotos,
       });
       if (backupPath) {
         fs.writeFileSync(backupPath, JSON.stringify(backupEntries, null, 2), "utf8");

@@ -1,0 +1,165 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { parseBuyerTheme } from "@/components/stalls/buyer/buyerTheme";
+import {
+  buildDateRangeOptions,
+  canBuyAgain,
+  deriveOrderRowActions,
+  filterOrders,
+  type OrderActionProduct,
+  type OrderForActions,
+} from "@/components/stalls/buyer/orderActions";
+
+function makeOrder(overrides: Partial<OrderForActions> = {}): OrderForActions {
+  return {
+    id: "12345678-1111-2222-3333-444455556666",
+    store_id: "store-1",
+    created_at: "2026-12-10T12:00:00.000Z",
+    total: 42.5,
+    currency: "GBP",
+    products: [{ product_id: "prod-1", name: "Waxed Canvas Tote", quantity: 1 }],
+    is_stall_order: true,
+    payment_status: "paid",
+    fulfillment_status: "delivered",
+    payout_status: "held",
+    problem_reported_at: null,
+    withdrawal_status: null,
+    tracking_number: "RM123456789GB",
+    shipping_carrier: "Royal Mail",
+    fulfilled_at: "2026-12-11T09:00:00.000Z",
+    delivered_at: "2026-12-14T14:00:00.000Z",
+    refunded_amount: 0,
+    ...overrides,
+  };
+}
+
+function makeProduct(overrides: Partial<OrderActionProduct> = {}): OrderActionProduct {
+  return {
+    id: "prod-1",
+    store_id: "store-1",
+    handle: "waxed-canvas-tote",
+    status: "active",
+    stock: 4,
+    one_of_one: false,
+    item_type: "physical",
+    ...overrides,
+  };
+}
+
+test("parseBuyerTheme defaults to light and only accepts dark", () => {
+  assert.equal(parseBuyerTheme(undefined), "light");
+  assert.equal(parseBuyerTheme(null), "light");
+  assert.equal(parseBuyerTheme("system"), "light");
+  assert.equal(parseBuyerTheme("light"), "light");
+  assert.equal(parseBuyerTheme("dark"), "dark");
+});
+
+test("canBuyAgain blocks inactive, sold-out, and sold one-of-one items", () => {
+  assert.equal(canBuyAgain(makeProduct()), true);
+  assert.equal(canBuyAgain(makeProduct({ item_type: "digital", stock: 0 })), true);
+  assert.equal(canBuyAgain(makeProduct({ status: "draft" })), false);
+  assert.equal(canBuyAgain(makeProduct({ stock: 0 })), false);
+  assert.equal(canBuyAgain(makeProduct({ one_of_one: true, stock: 0 })), false);
+  assert.equal(canBuyAgain(makeProduct({ one_of_one: true, stock: 1 })), true);
+  assert.equal(canBuyAgain(null), false);
+});
+
+test("deriveOrderRowActions computes order number, tracking, message, problem, confirm, and buy-again", () => {
+  const actions = deriveOrderRowActions({
+    order: makeOrder(),
+    store: { name: "After Hours", subdomain: "after-hours" },
+    threadId: "thread-9",
+    product: makeProduct(),
+  });
+  assert.equal(actions.orderNumber, "12345678");
+  assert.equal(actions.status, "Delivered");
+  assert.equal(actions.group, "way");
+  assert.equal(actions.canConfirm, true);
+  assert.ok(actions.trackUrl);
+  assert.equal(actions.messageHref, "/buying/messages/thread-9");
+  assert.equal(actions.problemAction, "report");
+  assert.equal(actions.problemHref, "/buying/orders/12345678-1111-2222-3333-444455556666#issues");
+  assert.equal(actions.buyAgainHref, "https://after-hours.pixeocommerce.com/product/waxed-canvas-tote");
+});
+
+test("deriveOrderRowActions switches problem action to view and hides buy-again for sold one-of-one", () => {
+  const actions = deriveOrderRowActions({
+    order: makeOrder({ problem_reported_at: "2026-12-15T10:00:00.000Z", payout_status: "frozen" }),
+    store: { name: "After Hours", subdomain: "after-hours" },
+    product: makeProduct({ one_of_one: true, stock: 0 }),
+  });
+  assert.equal(actions.status, "Problem open");
+  assert.equal(actions.group, "problem");
+  assert.equal(actions.canConfirm, false);
+  assert.equal(actions.problemAction, "view");
+  assert.equal(actions.buyAgainHref, null);
+});
+
+test("deriveOrderRowActions formats refund milestone cleanly", () => {
+  const actions = deriveOrderRowActions({
+    order: makeOrder({ payment_status: "refunded", refunded_amount: 12.5 }),
+    store: { name: "After Hours", subdomain: "after-hours" },
+  });
+  assert.equal(actions.status, "Refunded");
+  assert.equal(actions.group, "finished");
+  assert.equal(actions.milestone, "Refunded £12.50");
+  assert.equal(actions.problemAction, null);
+});
+
+test("filterOrders filters by tab, search query, and date range", () => {
+  const now = new Date("2026-12-22T00:00:00.000Z");
+  const sample = [
+    {
+      id: "aaaa1111-0000-0000-0000-000000000001",
+      orderNumber: "AAAA1111",
+      title: "Celadon Mug",
+      sellerName: "Still Kiln",
+      group: "way" as const,
+      createdAt: "2026-12-15T00:00:00.000Z",
+    },
+    {
+      id: "bbbb2222-0000-0000-0000-000000000002",
+      orderNumber: "BBBB2222",
+      title: "Indigo Cap",
+      sellerName: "After Hours",
+      group: "finished" as const,
+      createdAt: "2026-10-10T00:00:00.000Z",
+    },
+    {
+      id: "cccc3333-0000-0000-0000-000000000003",
+      orderNumber: "CCCC3333",
+      title: "Wool Scarf",
+      sellerName: "Still Kiln",
+      group: "problem" as const,
+      createdAt: "2025-11-05T00:00:00.000Z",
+    },
+  ];
+
+  assert.equal(buildDateRangeOptions(now).some((o) => o.value === "year:2026"), true);
+  assert.equal(filterOrders(sample, { group: "all", range: "30d", query: "", now }).length, 1);
+  assert.equal(filterOrders(sample, { group: "all", range: "90d", query: "", now }).length, 2);
+  assert.equal(filterOrders(sample, { group: "all", range: "year:2026", query: "", now }).length, 2);
+  assert.equal(filterOrders(sample, { group: "all", range: "all", query: "still kiln", now }).length, 2);
+  assert.equal(filterOrders(sample, { group: "all", range: "all", query: "#bbbb2222", now }).length, 1);
+  assert.equal(filterOrders(sample, { group: "problem", range: "all", query: "", now }).length, 1);
+});
+
+test("buyer v2 enforces data-theme, receipt ownership check, and no fake account tiles", () => {
+  const css = fs.readFileSync(path.join(process.cwd(), "components/stalls/buyer/buyer.css"), "utf8");
+  assert.equal(css.includes("@media (prefers-color-scheme: dark)"), false);
+  assert.equal(css.includes('.pc-buy[data-theme="dark"]'), true);
+
+  const hub = fs.readFileSync(path.join(process.cwd(), "app/buying/(account)/account/page.tsx"), "utf8");
+  assert.equal(/Saved addresses|Addresses/i.test(hub), false);
+  assert.equal(/Payment methods/i.test(hub), false);
+
+  const receipt = fs.readFileSync(
+    path.join(process.cwd(), "app/buying/(account)/orders/[orderId]/receipt/page.tsx"),
+    "utf8"
+  );
+  assert.equal(receipt.includes("requireBuyer("), true);
+  assert.equal(receipt.includes("isUuid(orderId)"), true);
+  assert.equal(receipt.includes('.eq("buyer_user_id", buyer.userId)'), true);
+});

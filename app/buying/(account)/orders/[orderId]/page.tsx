@@ -171,7 +171,7 @@ function StoreOrder({ order, storeName }: { order: StoreOrderRow; storeName: str
             </section>
           ) : null}
         </div>
-        <div className="pc-buy-od-issues">
+        <div id="issues" className="pc-buy-od-issues">
           <BuyerIssues orderId={order.id} kind="store" />
         </div>
       </div>

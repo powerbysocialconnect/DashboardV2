@@ -511,7 +511,7 @@ export default function BuyerStallOrderPage({
           </div>
 
           {order.paymentStatus === "paid" || order.paymentStatus === "refunded" ? (
-            <div className="pc-buy-od-issues">
+            <div id="issues" className="pc-buy-od-issues">
               <BuyerIssues orderId={order.id} token={token || undefined} kind={data?.stall?.trader ? "business" : "private"} onChanged={() => void load()} />
             </div>
           ) : null}

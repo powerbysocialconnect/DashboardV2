@@ -1,16 +1,27 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { ChevronDown, Search, X } from "lucide-react";
 import { ItemPhoto } from "./BuyIcon";
+import {
+  buildDateRangeOptions,
+  filterOrders,
+  type DateRangeKey,
+  type ProblemActionKind,
+} from "./orderActions";
 import type { OrderGroup, OrderTone } from "./orderStatus";
 
 export interface OrderRowView {
   id: string;
+  orderNumber: string;
   title: string;
   /** Size, colour or download, and how many when there is more than one. */
   choice: string;
-  seller: string;
+  sellerName: string;
+  sellerKind: "stall" | "store";
+  sellerHref: string | null;
+  createdAt: string;
   date: string;
   total: string;
   /** One entry per photo shown: two at most, one on phones. */
@@ -18,7 +29,13 @@ export interface OrderRowView {
   status: string;
   tone: OrderTone;
   group: OrderGroup;
+  milestone: string;
   canConfirm: boolean;
+  trackUrl: string | null;
+  messageHref: string | null;
+  problemAction: ProblemActionKind;
+  problemHref: string | null;
+  buyAgainHref: string | null;
 }
 
 const FILTERS: Array<[OrderGroup | "all", string]> = [
@@ -28,12 +45,115 @@ const FILTERS: Array<[OrderGroup | "all", string]> = [
   ["problem", "Problems"],
 ];
 
-export function OrdersList({ orders }: { orders: OrderRowView[] }) {
-  const [filter, setFilter] = useState<OrderGroup | "all">("all");
-  const shown = filter === "all" ? orders : orders.filter((o) => o.group === filter);
+export function OrdersList({
+  orders,
+  initialFilter = "all",
+}: {
+  orders: OrderRowView[];
+  initialFilter?: OrderGroup | "all";
+}) {
+  const [filter, setFilter] = useState<OrderGroup | "all">(initialFilter);
+  const [query, setQuery] = useState("");
+  const [range, setRange] = useState<DateRangeKey>("all");
+  const [dateOpen, setDateOpen] = useState(false);
+  const dateRef = useRef<HTMLDivElement>(null);
+
+  const dateOptions = useMemo(() => buildDateRangeOptions(), []);
+  const activeDateLabel = dateOptions.find((o) => o.value === range)?.label ?? "All time";
+
+  useEffect(() => {
+    setFilter(initialFilter);
+  }, [initialFilter]);
+
+  useEffect(() => {
+    if (!dateOpen) return;
+    function onPointerDown(e: MouseEvent) {
+      if (dateRef.current && !dateRef.current.contains(e.target as Node)) {
+        setDateOpen(false);
+      }
+    }
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") setDateOpen(false);
+    }
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [dateOpen]);
+
+  const shown = useMemo(
+    () => filterOrders(orders, { group: filter, range, query }),
+    [orders, filter, range, query]
+  );
+
+  const hasSearchOrDate = query.trim().length > 0 || range !== "all";
+
+  function clearAll() {
+    setFilter("all");
+    setQuery("");
+    setRange("all");
+  }
 
   return (
     <>
+      <div className="pc-buy-toolbar">
+        <div className="pc-buy-search">
+          <Search size={16} strokeWidth={1.9} aria-hidden="true" className="pc-buy-search-icon" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search item, stall, or order #"
+            aria-label="Search orders by item, stall, or order number"
+            autoComplete="off"
+          />
+          {query ? (
+            <button
+              type="button"
+              className="pc-buy-search-clear"
+              aria-label="Clear search"
+              onClick={() => setQuery("")}
+            >
+              <X size={15} strokeWidth={2} aria-hidden="true" />
+            </button>
+          ) : null}
+        </div>
+
+        <div className="pc-buy-select" ref={dateRef}>
+          <button
+            type="button"
+            className="pc-buy-select-btn"
+            aria-haspopup="listbox"
+            aria-expanded={dateOpen}
+            aria-label={`Date range: ${activeDateLabel}`}
+            onClick={() => setDateOpen((open) => !open)}
+          >
+            <span>{activeDateLabel}</span>
+            <ChevronDown size={16} strokeWidth={1.9} aria-hidden="true" />
+          </button>
+          {dateOpen ? (
+            <ul className="pc-buy-select-menu" role="listbox" aria-label="Date range">
+              {dateOptions.map((opt) => (
+                <li key={opt.value} role="option" aria-selected={range === opt.value}>
+                  <button
+                    type="button"
+                    className={range === opt.value ? "is-selected" : undefined}
+                    onClick={() => {
+                      setRange(opt.value);
+                      setDateOpen(false);
+                    }}
+                  >
+                    {opt.label}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      </div>
+
       <div className="pc-buy-filters" role="group" aria-label="Show orders">
         {FILTERS.map(([key, label]) => (
           <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)}>
@@ -41,44 +161,129 @@ export function OrdersList({ orders }: { orders: OrderRowView[] }) {
           </button>
         ))}
       </div>
+
       {shown.length === 0 ? (
         <section className="pc-buy-none" role="status">
-          <h2>No orders here</h2>
-          <p>None of your orders match this filter.</p>
-          <button type="button" className="pc-buy-btn" onClick={() => setFilter("all")}>
+          <h2>{hasSearchOrDate ? "No matching orders" : "No orders here"}</h2>
+          <p>
+            {hasSearchOrDate
+              ? "Try a different item name, stall, order number, or date range."
+              : "None of your orders match this filter."}
+          </p>
+          <button type="button" className="pc-buy-btn" onClick={clearAll}>
             Clear filters
           </button>
         </section>
       ) : (
-        <ul className="pc-buy-orders">
+        <ul className="pc-buy-orders-v2">
           {shown.map((order) => (
-            <li key={order.id}>
-              <div className="pc-buy-band">
-                <strong className={`pc-buy-status ${order.tone}`}>{order.status}</strong>
-                <span>{order.date}</span>
-              </div>
-              <div className="pc-buy-order-row">
+            <li key={order.id} className="pc-buy-ocard">
+              <header className="pc-buy-ocard-head">
+                <dl className="pc-buy-ocard-meta">
+                  <div>
+                    <dt>Order placed</dt>
+                    <dd>{order.date}</dd>
+                  </div>
+                  <div>
+                    <dt>Total</dt>
+                    <dd className="pc-buy-num">{order.total}</dd>
+                  </div>
+                  <div className="pc-buy-ocard-seller-meta">
+                    <dt>{order.sellerKind === "stall" ? "Stall" : "Store"}</dt>
+                    <dd>
+                      {order.sellerHref ? (
+                        <a href={order.sellerHref} target="_blank" rel="noopener noreferrer" className="pc-buy-link">
+                          {order.sellerName}
+                        </a>
+                      ) : (
+                        order.sellerName
+                      )}
+                    </dd>
+                  </div>
+                </dl>
+                <div className="pc-buy-ocard-ref">
+                  <span className="pc-buy-ocard-num">Order # {order.orderNumber}</span>
+                  <div className="pc-buy-ocard-links">
+                    <Link href={`/buying/orders/${order.id}`} className="pc-buy-link">
+                      View order details
+                    </Link>
+                    <span aria-hidden="true" className="pc-buy-sep" />
+                    <Link href={`/buying/orders/${order.id}/receipt`} className="pc-buy-link">
+                      Receipt
+                    </Link>
+                  </div>
+                </div>
+              </header>
+
+              <div className="pc-buy-ocard-body">
                 <div className="pc-buy-order-photos">
                   {order.photos.map((photo, i) => (
                     <ItemPhoto key={i} src={photo.src} digital={photo.digital} />
                   ))}
                 </div>
-                <div className="pc-buy-order-name">
-                  <h2>{order.title}</h2>
-                  {order.choice ? <p>{order.choice}</p> : null}
-                  <p className="pc-buy-order-seller">{order.seller}</p>
+
+                <div className="pc-buy-ocard-info">
+                  <div className="pc-buy-ocard-state">
+                    <span className={`pc-buy-badge ${order.tone}`}>{order.status}</span>
+                    <span className="pc-buy-milestone">{order.milestone}</span>
+                  </div>
+                  <h2>
+                    <Link href={`/buying/orders/${order.id}`}>{order.title}</Link>
+                  </h2>
+                  {order.choice ? <p className="pc-buy-ocard-choice">{order.choice}</p> : null}
+                  <p className="pc-buy-ocard-seller">
+                    {order.sellerHref ? (
+                      <a href={order.sellerHref} target="_blank" rel="noopener noreferrer">
+                        {order.sellerName}
+                      </a>
+                    ) : (
+                      order.sellerName
+                    )}
+                    {" · "}
+                    {order.sellerKind}
+                  </p>
                 </div>
-                <div className="pc-buy-order-money">
-                  <strong>{order.total}</strong>
-                  <Link href={`/buying/orders/${order.id}`} className="pc-buy-cover" aria-label={`View order: ${order.title}`}>
+
+                <div className="pc-buy-ocard-actions">
+                  {order.canConfirm ? (
+                    <Link href={`/buying/orders/${order.id}#arrived`} className="pc-buy-btn is-primary">
+                      Confirm it arrived
+                    </Link>
+                  ) : null}
+                  <Link href={`/buying/orders/${order.id}`} className="pc-buy-btn">
                     View order
                   </Link>
+                  {order.trackUrl ? (
+                    <a
+                      href={order.trackUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="pc-buy-btn"
+                    >
+                      Track package
+                    </a>
+                  ) : null}
+                  {order.messageHref ? (
+                    <Link href={order.messageHref} className="pc-buy-btn">
+                      Message seller
+                    </Link>
+                  ) : null}
+                  {order.buyAgainHref ? (
+                    <a
+                      href={order.buyAgainHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="pc-buy-btn"
+                    >
+                      Buy again
+                    </a>
+                  ) : null}
+                  {order.problemAction && order.problemHref ? (
+                    <Link href={order.problemHref} className="pc-buy-link pc-buy-ocard-problem">
+                      {order.problemAction === "view" ? "View problem" : "Report a problem"}
+                    </Link>
+                  ) : null}
                 </div>
-                {order.canConfirm ? (
-                  <Link href={`/buying/orders/${order.id}#arrived`} className="pc-buy-btn is-primary pc-buy-order-go">
-                    Confirm it arrived
-                  </Link>
-                ) : null}
               </div>
             </li>
           ))}

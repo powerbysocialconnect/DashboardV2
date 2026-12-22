@@ -1,7 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 import {
   dropHostOnlyCopies,
-  settleDoubledSession,
+  settleSession,
   updateSession,
   writeSessionCookies,
   type SessionCookie,
@@ -387,7 +387,7 @@ export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   // Pages only: an API or auth route may be writing a new sign-in itself.
   const page = request.method === "GET" && !pathname.startsWith("/api/") && !pathname.startsWith("/auth/");
-  const { names: doubled, settled } = page ? settleDoubledSession(request) : { names: [], settled: false };
+  const { names: replaced, settled } = page ? settleSession(request) : { names: [], settled: false };
   let renewed: SessionCookie[] = [];
   const response = await runProxy(request, undefined, (cookies) => {
     renewed = cookies;
@@ -397,10 +397,10 @@ export async function proxy(request: NextRequest) {
     writeSessionCookies(request, response, renewed.filter(({ name }) => !response.cookies.get(name)));
     response.headers.set("Cache-Control", "private, no-store");
   }
-  if (doubled.length) {
+  if (replaced.length) {
     // Keep the one the server used, as the shared cookie, and clear what is left of the other.
     const kept = settled
-      ? doubled
+      ? replaced
           .filter((name) => !response.cookies.get(name))
           .map((name) => {
             const value = request.cookies.get(name)?.value;
@@ -408,7 +408,7 @@ export async function proxy(request: NextRequest) {
           })
       : [];
     writeSessionCookies(request, response, kept);
-    dropHostOnlyCopies(request, response, doubled);
+    dropHostOnlyCopies(request, response, replaced);
     response.headers.set("Cache-Control", "private, no-store");
   }
   return response;

@@ -2,7 +2,7 @@ import { DEV_SIGNED_OUT_COOKIE } from "@/lib/dev-login/constants";
 import { isLocalHostHeader } from "@/lib/dev-login/locks";
 
 /**
- * Called by the dashboard and admin sign-out buttons after supabase.auth.signOut().
+ * Called by the dashboard and admin sign-out buttons once signed out.
  * On a local page it marks the manual sign-out, so /login shows the local button
  * instead of signing straight back in. The server still checks every lock; on any
  * other host this does nothing.

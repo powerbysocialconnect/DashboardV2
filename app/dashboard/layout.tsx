@@ -174,7 +174,7 @@ export default function DashboardLayout({
         : ["owner_id", user.id];
 
       const [storesRes, profileRes, visionFormsRes, shell, entitlementsPlan] = await Promise.all([
-        target.role === "co_owner"
+        target.mode === "owner" && target.role === "co_owner"
           ? Promise.resolve({ data: null as unknown[] | null })
           : supabase
               .from("stores")

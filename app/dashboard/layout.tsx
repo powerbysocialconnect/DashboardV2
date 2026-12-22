@@ -38,6 +38,7 @@ import {
 import { isStallStore } from "@/lib/stalls/plans";
 import { stallCurrencyOf } from "@/lib/stalls/currencies";
 import { markLocalManualSignOut } from "@/lib/dev-login/clientSignOut";
+import { invalidateStallDataCache } from "@/lib/stalls/stallDataCache";
 import { buildLoginRedirectSearch } from "@/lib/auth/callbackNext";
 
 export default function DashboardLayout({
@@ -309,6 +310,7 @@ export default function DashboardLayout({
   async function handleSignOut() {
     const { error } = await supabase.auth.signOut();
     if (error) throw error;
+    invalidateStallDataCache();
     markLocalManualSignOut();
   }
 

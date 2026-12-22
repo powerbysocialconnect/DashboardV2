@@ -13,6 +13,7 @@
  */
 
 import type { DashboardSite } from "./ownerSites";
+import { invalidateStallDataCache } from "@/lib/stalls/stallDataCache";
 
 export type ActiveStoreTarget =
   | { mode: "owner"; storeId?: string; role?: "owner" | "co_owner"; sites?: DashboardSite[] }
@@ -68,6 +69,7 @@ export function getActiveStoreTarget(): Promise<ActiveStoreTarget> {
 
 export function resetActiveStoreTarget() {
   pending = null;
+  invalidateStallDataCache();
 }
 
 /**

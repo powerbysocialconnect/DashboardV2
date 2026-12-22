@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { SheetHostContext } from "@/components/stalls/sheetHost";
+import { X } from "lucide-react";
 import { DashIcon } from "@/components/stalls/StallIcon";
 
 /**
@@ -13,11 +14,14 @@ export function StallSheet({
   title,
   onClose,
   children,
+  variant,
 }: {
   open: boolean;
   title: string;
   onClose: () => void;
   children: ReactNode;
+  /** "panel": a full-height panel on the right on wide screens (owner dashboard), still a bottom sheet on phones. */
+  variant?: "panel";
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [host, setHost] = useState<HTMLDialogElement | null>(null);
@@ -35,14 +39,24 @@ export function StallSheet({
         dialog.current = el;
         if (el !== host) setHost(el);
       }}
-      className="pc-sd-sheet"
+      className={variant === "panel" ? "pc-sd-sheet is-panel" : "pc-sd-sheet"}
       aria-label={title}
       onClose={onClose}
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      {open ? (
+      {open && variant === "panel" ? (
+        <div className="pc-ad-panel">
+          <div className="pc-ad-panel-head">
+            <h2>{title}</h2>
+            <button type="button" className="pc-ad-icon-btn" aria-label="Close" onClick={onClose}>
+              <X size={16} strokeWidth={1.6} aria-hidden="true" />
+            </button>
+          </div>
+          <SheetHostContext.Provider value={host}>{children}</SheetHostContext.Provider>
+        </div>
+      ) : open ? (
         <div className="pc-sd-sheet-body">
           <div className="pc-sd-sheet-handle" aria-hidden="true" />
           <div className="pc-sd-feature-head">

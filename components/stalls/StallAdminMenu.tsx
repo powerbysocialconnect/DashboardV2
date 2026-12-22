@@ -102,6 +102,7 @@ export function AdminDropdown({
   onChange,
   prefix,
   className = "",
+  align = "start",
 }: {
   /** Names the control for screen readers, for example "Status". */
   label: string;
@@ -111,12 +112,14 @@ export function AdminDropdown({
   /** Shown before the chosen label on the button, for example "Status". Omit to show only the choice. */
   prefix?: string;
   className?: string;
+  /** Which edge of the button the list lines up with. */
+  align?: "start" | "end";
 }) {
   const current = options.find((o) => o.value === value);
   return (
     <AdminMenu
       label={label}
-      align="start"
+      align={align}
       trigger={
         <button type="button" className={`pc-ad-select ${className}`.trim()} aria-label={current && current.label !== label ? `${label}: ${current.label}` : label}>
           <span>{prefix && value === options[0]?.value ? prefix : (current?.label ?? prefix ?? label)}</span>

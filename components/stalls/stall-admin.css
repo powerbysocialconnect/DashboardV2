@@ -1264,6 +1264,353 @@
   color: #754f42;
 }
 
+/* ---- Orders ---- */
+.pc-ad-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.pc-ad-short {
+  display: none;
+}
+
+.pc-ad-ocards {
+  display: none;
+}
+
+.pc-ad-utabs {
+  display: flex;
+  gap: 24px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--ad-line);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.pc-ad-utabs::-webkit-scrollbar {
+  display: none;
+}
+
+.pc-ad-utabs button {
+  flex: none;
+  margin: 0;
+  padding: 7px 0 11px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--ad-muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pc-ad-utabs button:hover {
+  color: var(--ad-ink);
+}
+
+.pc-ad-utabs button[aria-selected="true"] {
+  color: var(--ad-ink);
+  font-weight: 700;
+  border-bottom-color: var(--ad-accent);
+}
+
+.pc-ad-requests {
+  padding: 16px;
+}
+
+.pc-ad-orders-table .c-order {
+  width: auto;
+  padding-left: 16px;
+}
+
+.pc-ad-orders-table .c-buyer {
+  width: 147px;
+}
+
+.pc-ad-orders-table .c-date {
+  width: 141px;
+}
+
+.pc-ad-orders-table .c-ostatus {
+  width: 149px;
+}
+
+.pc-ad-orders-table .c-opayout {
+  width: 155px;
+}
+
+.pc-ad-orders-table .c-total {
+  width: 150px;
+}
+
+.pc-ad-orders-table td.c-total {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.pc-ad-orders-table .c-view {
+  width: 76px;
+  padding-right: 16px;
+  text-align: right;
+}
+
+.pc-ad-orders-table td.c-order {
+  display: table-cell;
+  width: auto;
+}
+
+.pc-ad-order-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.pc-ad-order-link:hover .pc-ad-item-name {
+  text-decoration: underline;
+}
+
+.pc-ad-head {
+  min-height: 40px;
+}
+
+.pc-ad-head.is-plain {
+  margin-bottom: 27px;
+}
+
+.pc-ad-head.is-crumb {
+  margin-bottom: 15px;
+}
+
+.pc-ad-back {
+  display: inline-block;
+  margin: 0 0 14px;
+}
+
+.pc-ad-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 424px;
+  gap: 14px 16px;
+  align-items: start;
+}
+
+.pc-ad-box {
+  padding: 15px 16px 16px;
+}
+
+.pc-ad-box h2 {
+  margin: 0 0 10px;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.pc-ad-box.is-summary {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+.pc-ad-lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.pc-ad-lines li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 0 13px;
+}
+
+.pc-ad-thumb.is-large {
+  width: 56px;
+  height: 56px;
+  border-radius: 6px;
+}
+
+.pc-ad-line-text {
+  display: grid;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+
+.pc-ad-line-text strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.pc-ad-line-text span {
+  color: var(--ad-muted);
+  font-size: 12px;
+}
+
+.pc-ad-line-price {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.pc-ad-postage {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ad-line);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.pc-ad-box address {
+  display: grid;
+  gap: 5px;
+  margin: 0 0 14px;
+  color: var(--ad-muted);
+  font-size: 13px;
+  font-style: normal;
+}
+
+.pc-ad-box address span:first-child {
+  color: var(--ad-ink);
+  font-weight: 500;
+}
+
+.pc-ad-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.pc-ad-receive {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.pc-ad-receive strong {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.pc-ad-ohint {
+  margin: 0 0 12px;
+  color: var(--ad-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.pc-ad-alert {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: #774910;
+}
+
+.pc-ad-alert.is-problem,
+.pc-ad-error {
+  color: #b42318;
+}
+
+.pc-ad-error {
+  margin: 0 0 12px;
+  font-size: 13px;
+}
+
+.pc-ad-oactions {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+
+.pc-ad-oactions .pc-ad-btn {
+  height: 40px;
+}
+
+.pc-ad-flabel {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 14px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.pc-ad-input {
+  width: 100%;
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--ad-line-strong);
+  border-radius: 8px;
+  background: #ffffff;
+  color: var(--ad-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.pc-ad-input:focus,
+.pc-ad-input:focus-visible {
+  border-color: var(--ad-ink);
+}
+
+.pc-ad-input::placeholder {
+  color: var(--ad-muted);
+  opacity: 1;
+}
+
+/* Right-hand panel (tracking). A bottom sheet on phones. */
+.pc-ad .pc-sd-sheet.is-panel {
+  position: fixed;
+  inset: 0 0 0 auto;
+  margin: 0;
+  width: min(512px, 100vw);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  border-radius: 0;
+  box-shadow: -4px 0 24px rgba(34, 33, 36, 0.12);
+}
+
+.pc-ad .pc-sd-sheet.is-panel::backdrop {
+  background: rgba(34, 33, 36, 0.45);
+}
+
+.pc-ad-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 61px;
+  padding: 0 16px 0 20px;
+  border-bottom: 1px solid var(--ad-line);
+}
+
+.pc-ad-panel-head h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.pc-ad-panel-body {
+  padding: 18px 20px 20px;
+}
+
+.pc-ad-panel-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.pc-ad-panel-actions .pc-ad-btn {
+  height: 41px;
+}
+
 @media (max-width: 767px) {
   .pc-sd-page {
     margin-left: 0;
@@ -1614,5 +1961,173 @@
 
   .pc-ad-recent-view {
     display: none;
+  }
+
+  /* Orders */
+  .pc-ad-table-card.is-orders {
+    background: #ffffff;
+    border: 1px solid var(--ad-line);
+    border-radius: 12px;
+  }
+
+  .pc-ad-table-card.is-orders .pc-ad-toolbar {
+    flex-direction: row;
+    margin: 0;
+    padding: 12px 15px 11px;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    gap: 10px;
+  }
+
+  .pc-ad-table-card.is-orders .pc-ad-field {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+  }
+
+  .pc-ad .pc-ad-table-card.is-orders .pc-ad-field input {
+    font-size: 14px;
+  }
+
+  .pc-ad-utabs {
+    gap: 22px;
+    padding: 0 15px;
+  }
+
+  .pc-ad-orders-table {
+    display: none;
+  }
+
+  .pc-ad-ocards {
+    display: block;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .pc-ad-ocards li {
+    display: grid;
+    grid-template-columns: 45px minmax(0, 1fr) auto;
+    gap: 11px;
+    padding: 11px 15px 12px;
+    border-top: 1px solid var(--ad-line);
+  }
+
+  .pc-ad-ocards li:first-child {
+    border-top: 0;
+  }
+
+  .pc-ad-ocards .pc-ad-thumb {
+    width: 45px;
+    height: 45px;
+  }
+
+  .pc-ad-ocard-main {
+    display: grid;
+    gap: 3px;
+    justify-items: start;
+    min-width: 0;
+    font-size: 13px;
+  }
+
+  .pc-ad-ocard-main strong {
+    font-size: 14px;
+    font-weight: 650;
+  }
+
+  .pc-ad-ocard-meta {
+    color: var(--ad-muted);
+    font-size: 12px;
+  }
+
+
+  .pc-ad-ocard-side {
+    display: grid;
+    gap: 4px;
+    justify-items: end;
+    align-content: space-between;
+    font-size: 13px;
+    color: var(--ad-muted);
+  }
+
+  .pc-ad-ocard-side strong {
+    color: var(--ad-ink);
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .pc-ad-table-card.is-orders .pc-ad-foot {
+    padding: 13px 15px 16px;
+    border-top: 1px solid var(--ad-line);
+    flex-wrap: nowrap;
+  }
+
+  .pc-ad-table-card.is-orders .pc-ad-foot .pc-ad-results {
+    display: block;
+    min-width: 0;
+    font-size: 12px;
+  }
+
+  .pc-ad-table-card.is-orders .pc-ad-pager {
+    width: auto;
+    margin-left: auto;
+  }
+
+  .pc-ad-long {
+    display: none;
+  }
+
+  .pc-ad-short {
+    display: inline;
+  }
+
+  .pc-ad-head {
+    min-height: 34px;
+  }
+
+  .pc-ad-head.is-plain {
+    margin-bottom: 21px;
+  }
+
+  .pc-ad-head.is-crumb {
+    margin-bottom: 12px;
+  }
+
+  .pc-ad-back {
+    margin: 0 0 12px;
+  }
+
+  .pc-ad-ocard-main {
+    gap: 2px;
+    line-height: 1.25;
+  }
+
+  .pc-ad-ocard-main .pc-ad-tag {
+    margin-top: 1px;
+  }
+
+  /* Tracking becomes a bottom sheet on phones. */
+  .pc-ad .pc-sd-sheet.is-panel {
+    inset: auto 0 0 0;
+    width: 100%;
+    height: auto;
+    max-height: 90dvh;
+    border-radius: 18px 18px 0 0;
+    box-shadow: none;
+  }
+
+  .pc-ad-panel-body {
+    padding-bottom: calc(28px + env(safe-area-inset-bottom));
+  }
+
+  .pc-ad-detail {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .pc-ad-box.is-summary {
+    grid-column: 1;
+    grid-row: auto;
   }
 }

@@ -16,6 +16,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Separator } from "@/components/ui/separator";
 import { StoreStatusBadge } from "@/components/admin/StoreStatusBadge";
 import { visionStatusPill } from "@/components/admin/pills";
+import { isStallStore } from "@/lib/stalls/plans";
 import type { Store, StoreStatus, VisionForm } from "@/types/database";
 import {
   RefreshCw,
@@ -58,7 +59,7 @@ export default function AdminDashboardPage() {
         publishedRes,
         provisioningRes,
       ] = await Promise.all([
-        supabase.from("stores").select("id, status"),
+        supabase.from("stores").select("id, status, lane, current_plan_name, branding"),
         supabase
           .from("stores")
           .select("*, profiles:owner_id(email)")
@@ -69,7 +70,7 @@ export default function AdminDashboardPage() {
             new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
           )
           .order("trial_ends_at", { ascending: true })
-          .limit(10),
+          .limit(30),
         supabase
           .from("vision_forms")
           .select("*")
@@ -80,30 +81,37 @@ export default function AdminDashboardPage() {
           .select("*")
           .eq("status", "live")
           .order("created_at", { ascending: false })
-          .limit(10),
+          .limit(30),
         supabase
           .from("store_provisioning_jobs")
           .select("id", { count: "exact", head: true })
           .in("status", ["queued", "running"]),
       ]);
 
-      const stores = storesRes.data || [];
+      const stores = (storesRes.data || []).filter((s) => !isStallStore(s));
       const statusCounts: Record<string, number> = {};
       for (const s of stores) {
         statusCounts[s.status] = (statusCounts[s.status] || 0) + 1;
       }
 
-      const expiringTrials = (trialsRes.data || []).map((s: Record<string, unknown>) => ({
-        ...s,
-        owner_email: (s.profiles as Record<string, unknown>)?.email as string | undefined,
-      })) as (Store & { owner_email?: string })[];
+      const expiringTrials = (trialsRes.data || [])
+        .filter((s: Record<string, unknown>) => !isStallStore(s as Parameters<typeof isStallStore>[0]))
+        .slice(0, 10)
+        .map((s: Record<string, unknown>) => ({
+          ...s,
+          owner_email: (s.profiles as Record<string, unknown>)?.email as string | undefined,
+        })) as (Store & { owner_email?: string })[];
+
+      const recentPublished = ((publishedRes.data || []) as Store[])
+        .filter((s) => !isStallStore(s as Parameters<typeof isStallStore>[0]))
+        .slice(0, 10);
 
       setData({
         totalStores: stores.length,
         statusCounts,
         expiringTrials,
         latestVisionForms: (visionRes.data || []) as VisionForm[],
-        recentPublished: (publishedRes.data || []) as Store[],
+        recentPublished,
         provisioningQueueCount: provisioningRes.count || 0,
       });
     } catch (err) {
@@ -196,11 +204,12 @@ export default function AdminDashboardPage() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Stores</CardTitle>
+            <CardTitle className="text-sm font-medium">Stores &amp; Websites</CardTitle>
             <StoreIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-3xl font-bold">{data?.totalStores ?? 0}</div>
+            <p className="text-xs text-muted-foreground">excluding stalls</p>
           </CardContent>
         </Card>
 
@@ -326,7 +335,7 @@ export default function AdminDashboardPage() {
                 {data?.recentPublished.length ?? 0}
               </Badge>
             </div>
-            <CardDescription>Latest stores that went live</CardDescription>
+            <CardDescription>Latest stores and websites that went live</CardDescription>
           </CardHeader>
           <CardContent>
             {data?.recentPublished.length === 0 ? (
@@ -368,7 +377,7 @@ export default function AdminDashboardPage() {
               <CardTitle className="text-lg">Trials Ending Soon</CardTitle>
             </div>
             <CardDescription>
-              Stores with trials expiring within 7 days
+              Stores and websites with trials expiring within 7 days
             </CardDescription>
           </CardHeader>
           <CardContent>

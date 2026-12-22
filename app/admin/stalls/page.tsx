@@ -8,7 +8,9 @@ import {
   AlertTriangle,
   CheckCircle2,
   Download,
+  ExternalLink,
   Gift,
+  Globe,
   Infinity as InfinityIcon,
   Lock,
   Pencil,
@@ -33,6 +35,11 @@ interface AdminStallRow {
   id: string;
   name: string;
   subdomain: string | null;
+  custom_domain?: string | null;
+  custom_domain_working?: boolean;
+  custom_domain_status?: string | null;
+  custom_domain_ssl?: string | null;
+  public_url?: string | null;
   owner_id: string;
   owner_email: string | null;
   owner_name: string | null;
@@ -560,7 +567,7 @@ export default function AdminStallsPage() {
                     autoComplete="off"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Search stalls or emails..."
+                    placeholder="Search stalls, domains or emails..."
                     aria-label="Search stalls"
                     className="min-h-[44px] pl-9"
                   />
@@ -624,8 +631,27 @@ export default function AdminStallsPage() {
                         <tr key={s.id} className="transition-colors hover:bg-muted/50">
                           <td className="px-4 py-3">
                             <div className="font-semibold text-slate-900">{s.name}</div>
+                            {s.custom_domain ? (
+                              <div className="mt-0.5 inline-flex items-center gap-1 text-xs font-medium text-slate-700">
+                                <Globe
+                                  className={`h-3 w-3 shrink-0 ${
+                                    s.custom_domain_working
+                                      ? "text-emerald-600"
+                                      : s.custom_domain_status === "failed"
+                                        ? "text-red-600"
+                                        : "text-amber-600"
+                                  }`}
+                                  aria-hidden="true"
+                                />
+                                <span>{s.custom_domain}</span>
+                              </div>
+                            ) : null}
                             <div className="text-xs text-slate-500">
-                              {s.subdomain ? `${s.subdomain}.pixeocommerce.com` : "No link"} · {s.owner_email || "No email"} · {sellerKindLabel(s.seller_type, s.trader_kind)}
+                              {s.subdomain ? `${s.subdomain}.pixeocommerce.com` : "No link"} ·{" "}
+                              {s.owner_name && s.owner_email
+                                ? `${s.owner_name} (${s.owner_email})`
+                                : s.owner_name || s.owner_email || "No email"}{" "}
+                              · {sellerKindLabel(s.seller_type, s.trader_kind)}
                             </div>
                           </td>
                           <td className="px-4 py-3">
@@ -705,26 +731,15 @@ export default function AdminStallsPage() {
                           <td className="px-4 py-3 text-right">
                             <div className="inline-flex flex-wrap justify-end gap-2">
                               {s.setup_request?.active ? (
-                                <>
-                                  <button
-                                    type="button"
-                                    disabled={setupBusyId === s.id}
-                                    onClick={() => void startEditStall(s)}
-                                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md bg-slate-900 px-3 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
-                                  >
-                                    <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                                    Edit this stall
-                                  </button>
-                                  <button
-                                    type="button"
-                                    disabled={setupBusyId === s.id}
-                                    onClick={() => void markSetupDone(s)}
-                                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-teal-300 bg-teal-50 px-3 text-xs font-semibold text-teal-900 hover:bg-teal-100 disabled:opacity-60"
-                                  >
-                                    <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                                    Mark setup done
-                                  </button>
-                                </>
+                                <button
+                                  type="button"
+                                  disabled={setupBusyId === s.id}
+                                  onClick={() => void startEditStall(s)}
+                                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md bg-slate-900 px-3 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
+                                >
+                                  <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                                  Edit
+                                </button>
                               ) : canFounderOverride ? (
                                 <button
                                   type="button"
@@ -735,7 +750,34 @@ export default function AdminStallsPage() {
                                   className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50"
                                 >
                                   <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                                  Founder edit
+                                  Edit
+                                </button>
+                              ) : null}
+                              {s.public_url ? (
+                                <a
+                                  href={s.public_url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  title={
+                                    isClosed
+                                      ? "Opens the closed stall page in a new tab"
+                                      : `Opens ${s.public_url} in a new tab`
+                                  }
+                                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+                                >
+                                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                                  Open stall
+                                </a>
+                              ) : null}
+                              {s.setup_request?.active ? (
+                                <button
+                                  type="button"
+                                  disabled={setupBusyId === s.id}
+                                  onClick={() => void markSetupDone(s)}
+                                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-teal-300 bg-teal-50 px-3 text-xs font-semibold text-teal-900 hover:bg-teal-100 disabled:opacity-60"
+                                >
+                                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                  Mark setup done
                                 </button>
                               ) : null}
                               <button
@@ -802,11 +844,29 @@ export default function AdminStallsPage() {
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <h2 className="truncate text-base font-bold text-slate-900">{s.name}</h2>
+                          {s.custom_domain ? (
+                            <p className="inline-flex max-w-full items-center gap-1 truncate text-xs font-medium text-slate-700">
+                              <Globe
+                                className={`h-3 w-3 shrink-0 ${
+                                  s.custom_domain_working
+                                    ? "text-emerald-600"
+                                    : s.custom_domain_status === "failed"
+                                      ? "text-red-600"
+                                      : "text-amber-600"
+                                }`}
+                                aria-hidden="true"
+                              />
+                              <span className="truncate">{s.custom_domain}</span>
+                            </p>
+                          ) : null}
                           <p className="truncate text-xs text-slate-500">
                             {s.subdomain ? `${s.subdomain}.pixeocommerce.com` : "No link"}
                           </p>
                           <p className="truncate text-xs text-slate-500">
-                            {s.owner_email || "No email"} · {sellerKindLabel(s.seller_type, s.trader_kind)}
+                            {s.owner_name && s.owner_email
+                              ? `${s.owner_name} (${s.owner_email})`
+                              : s.owner_name || s.owner_email || "No email"}{" "}
+                            · {sellerKindLabel(s.seller_type, s.trader_kind)}
                           </p>
                         </div>
                         <span
@@ -873,26 +933,15 @@ export default function AdminStallsPage() {
 
                       <div className="grid grid-cols-2 gap-2 pt-1">
                         {s.setup_request?.active ? (
-                          <>
-                            <button
-                              type="button"
-                              disabled={setupBusyId === s.id}
-                              onClick={() => void startEditStall(s)}
-                              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md bg-slate-900 px-3 text-sm font-semibold text-white disabled:opacity-60"
-                            >
-                              <Pencil className="h-4 w-4" aria-hidden="true" />
-                              Edit this stall
-                            </button>
-                            <button
-                              type="button"
-                              disabled={setupBusyId === s.id}
-                              onClick={() => void markSetupDone(s)}
-                              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md border border-teal-300 bg-teal-50 px-3 text-sm font-semibold text-teal-900 disabled:opacity-60"
-                            >
-                              <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                              Mark done
-                            </button>
-                          </>
+                          <button
+                            type="button"
+                            disabled={setupBusyId === s.id}
+                            onClick={() => void startEditStall(s)}
+                            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md bg-slate-900 px-3 text-sm font-semibold text-white disabled:opacity-60"
+                          >
+                            <Pencil className="h-4 w-4" aria-hidden="true" />
+                            Edit
+                          </button>
                         ) : canFounderOverride ? (
                           <button
                             type="button"
@@ -900,10 +949,39 @@ export default function AdminStallsPage() {
                               setOverrideReason("");
                               setOverrideTarget(s);
                             }}
-                            className="col-span-2 inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-800"
+                            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-800"
                           >
                             <Pencil className="h-4 w-4" aria-hidden="true" />
-                            Founder edit
+                            Edit
+                          </button>
+                        ) : null}
+                        {s.public_url ? (
+                          <a
+                            href={s.public_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title={
+                              isClosed
+                                ? "Opens the closed stall page in a new tab"
+                                : `Opens ${s.public_url} in a new tab`
+                            }
+                            className={`${
+                              s.setup_request?.active || canFounderOverride ? "" : "col-span-2 "
+                            }inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800`}
+                          >
+                            <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                            Open stall
+                          </a>
+                        ) : null}
+                        {s.setup_request?.active ? (
+                          <button
+                            type="button"
+                            disabled={setupBusyId === s.id}
+                            onClick={() => void markSetupDone(s)}
+                            className="col-span-2 inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md border border-teal-300 bg-teal-50 px-3 text-sm font-semibold text-teal-900 disabled:opacity-60"
+                          >
+                            <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                            Mark done
                           </button>
                         ) : null}
                         <button

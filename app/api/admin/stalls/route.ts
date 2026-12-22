@@ -8,6 +8,12 @@ import {
   isFounderForStallOverride,
   type StallSetupRequestRow,
 } from "@/lib/stalls/setupService";
+import {
+  matchesAdminStallSearch,
+  resolveStallDomain,
+  stallPublicUrl,
+  type StallDomainRecord,
+} from "@/lib/admin/stallsList";
 
 /**
  * GET /api/admin/stalls?search=&filter=all|open|closed|gifted|reported|flagged
@@ -111,6 +117,7 @@ export async function GET(request: NextRequest) {
     type ProfileRow = { id: string; email: string | null; full_name: string | null };
     type ProductTitleRow = { id: string; name: string | null };
     type StoreProductRow = { id: string; store_id: string; active: boolean | null };
+    type StoreDomainRow = StallDomainRecord & { store_id: string };
 
     const stallsList = (rawStalls ?? []) as StallRow[];
     const reportsList = (rawReports ?? []) as ReportRow[];
@@ -129,7 +136,7 @@ export async function GET(request: NextRequest) {
     );
     const storeIds = stallsList.map((s) => s.id);
 
-    const [{ data: profiles }, { data: products }, { data: storeProducts }, { data: setupRows }] = await Promise.all([
+    const [{ data: profiles }, { data: products }, { data: storeProducts }, { data: setupRows }, { data: domainRows }] = await Promise.all([
       profileIds.length > 0
         ? admin.from("profiles").select("id, email, full_name").in("id", profileIds)
         : Promise.resolve({ data: [] as ProfileRow[] }),
@@ -146,7 +153,22 @@ export async function GET(request: NextRequest) {
             .in("store_id", storeIds)
             .order("created_at", { ascending: false })
         : Promise.resolve({ data: [] as StallSetupRequestRow[] }),
+      storeIds.length > 0
+        ? admin
+            .from("store_domains")
+            .select("store_id, domain, is_primary, verification_status, ssl_status")
+            .in("store_id", storeIds)
+            .neq("verification_status", "removed")
+            .order("is_primary", { ascending: false })
+        : Promise.resolve({ data: [] as StoreDomainRow[] }),
     ]);
+
+    const domainsByStore = new Map<string, StoreDomainRow[]>();
+    for (const row of (domainRows ?? []) as StoreDomainRow[]) {
+      const list = domainsByStore.get(row.store_id) ?? [];
+      list.push(row);
+      domainsByStore.set(row.store_id, list);
+    }
 
     const setupByStore = new Map<string, StallSetupRequestRow[]>();
     for (const row of (setupRows ?? []) as StallSetupRequestRow[]) {
@@ -184,8 +206,20 @@ export async function GET(request: NextRequest) {
         const storeSetupRows = setupByStore.get(s.id) ?? [];
         const activeSetup = findActiveStallSetupRequest(storeSetupRows, now);
         const latestSetup = activeSetup ?? storeSetupRows[0] ?? null;
+        const resolvedDomain = resolveStallDomain(domainsByStore.get(s.id));
+        const publicUrl = stallPublicUrl({
+          subdomain: s.subdomain,
+          customDomain: resolvedDomain.customDomain,
+          customDomainWorking: resolvedDomain.working,
+        });
         return {
           ...s,
+          custom_domain: resolvedDomain.customDomain,
+          custom_domain_working: resolvedDomain.working,
+          custom_domain_status: resolvedDomain.verificationStatus,
+          custom_domain_ssl: resolvedDomain.sslStatus,
+          all_domains: resolvedDomain.allDomains,
+          public_url: publicUrl,
           owner_email: owner?.email ?? null,
           owner_name: owner?.full_name ?? null,
           unlimited_items: s.unlimited_items === true,
@@ -213,10 +247,7 @@ export async function GET(request: NextRequest) {
         };
       })
       .filter((s) => {
-        if (search) {
-          const hay = `${s.name || ""} ${s.subdomain || ""} ${s.owner_email || ""}`.toLowerCase();
-          if (!hay.includes(search)) return false;
-        }
+        if (search && !matchesAdminStallSearch(s, search)) return false;
         if (filter === "open") return s.stall_open === true && !s.stall_paused && !s.stall_closed_at;
         if (filter === "closed") return s.stall_open === false || s.stall_paused || Boolean(s.stall_closed_at);
         if (filter === "gifted") return s.plan_source === "admin_gift";

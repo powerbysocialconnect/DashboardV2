@@ -101,6 +101,7 @@ export default function AdminStoresPage() {
   const [disableNote, setDisableNote] = useState("");
   const [toggling, setToggling] = useState(false);
   const [typeFilter, setTypeFilter] = useState<SiteTypeFilter>("all");
+  const [matchedOnlyStalls, setMatchedOnlyStalls] = useState(false);
   const [listError, setListError] = useState<string | null>(null);
   const [hosted, setHosted] = useState<CustomHostedRow[] | null>(null);
   const [hostedLoading, setHostedLoading] = useState(false);
@@ -115,6 +116,7 @@ export default function AdminStoresPage() {
       if (typeFilter === "custom") {
         setStores([]);
         setTotalCount(0);
+        setMatchedOnlyStalls(false);
         return;
       }
       const params = new URLSearchParams({
@@ -133,10 +135,12 @@ export default function AdminStoresPage() {
       }));
       setStores(rows);
       setTotalCount(data.total || 0);
+      setMatchedOnlyStalls(Boolean(data.matchedOnlyStalls));
     } catch (err: any) {
       console.error("Failed to fetch sites:", err);
       setStores([]);
       setTotalCount(0);
+      setMatchedOnlyStalls(false);
       setListError(err?.message || "Could not load sites.");
     } finally {
       setLoading(false);
@@ -280,14 +284,29 @@ export default function AdminStoresPage() {
               </Button>
             </div>
           ) : stores.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-12 text-center">
-              <p className="text-lg font-medium text-muted-foreground">
-                No sites found
-              </p>
-              <p className="text-sm text-muted-foreground">
-                Try adjusting your search or filter criteria
-              </p>
-            </div>
+            matchedOnlyStalls ? (
+              <div className="flex flex-col items-center justify-center gap-2 py-12 text-center">
+                <p className="text-lg font-medium text-foreground">
+                  This is a stall.
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  Find it in{" "}
+                  <Link href="/admin/stalls" className="font-medium text-foreground underline underline-offset-4 hover:opacity-80">
+                    Stalls &amp; Reports
+                  </Link>
+                  .
+                </p>
+              </div>
+            ) : (
+              <div className="flex flex-col items-center justify-center py-12 text-center">
+                <p className="text-lg font-medium text-muted-foreground">
+                  No sites found
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  Try adjusting your search or filter criteria
+                </p>
+              </div>
+            )
           ) : (
             <>
               <div className="rounded-md border">

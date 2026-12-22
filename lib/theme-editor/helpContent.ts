@@ -134,6 +134,7 @@ export type ThemeEditorHelpKey =
   | "section.contact_help"
   | "section.contact_faq"
   | "section.hype_row"
+  | "section.hype_row_2"
   | "section.collections_edit"
   | "section.irl_looks"
   | "section.it_girl_hero"
@@ -631,6 +632,10 @@ export const THEME_EDITOR_HELP: Record<ThemeEditorHelpKey, ThemeEditorHelpConten
   "section.hype_row": {
     title: "Shop the Hype row",
     text: "Pick up to four featured pieces to highlight in a square-framed row on your home page.",
+  },
+  "section.hype_row_2": {
+    title: "Second product row",
+    text: "Works like Shop the Hype. Give it its own heading and pick up to four items to show below your collections edit.",
   },
   "section.collections_edit": {
     title: "Collections edit",

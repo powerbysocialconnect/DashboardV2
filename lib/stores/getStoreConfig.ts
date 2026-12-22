@@ -137,21 +137,14 @@ export async function getStoreConfig(
   supabase: SupabaseClient,
   storeId: string
 ): Promise<StoreConfig | null> {
-  const { data: store, error: storeError } = await supabase
-    .from("stores")
-    .select(PUBLIC_STORE_SELECT)
-    .eq("id", storeId)
-    .maybeSingle();
-
-  // A read error (for example a statement timeout) is not "no store": throw so the error page can retry.
-  if (storeError) throw storeError;
-  if (!store) return null;
-
-  // The public gate above runs on the caller's client. Theme configs and plan
-  // columns (current_plan_name) are not readable by anon, so read them with the
-  // service-role client and pass only derived flags to the browser.
+  // Run public store read alongside admin theme config & plan metadata (all keyed by storeId).
   const adminClient = createAdminClient();
-  const [storedThemeConfig, { data: adminStoreMeta }] = await Promise.all([
+  const [{ data: store, error: storeError }, storedThemeConfig, { data: adminStoreMeta }] = await Promise.all([
+    supabase
+      .from("stores")
+      .select(PUBLIC_STORE_SELECT)
+      .eq("id", storeId)
+      .maybeSingle(),
     readStoreThemeConfig(adminClient, storeId),
     adminClient
       .from("stores")
@@ -159,6 +152,10 @@ export async function getStoreConfig(
       .eq("id", storeId)
       .maybeSingle(),
   ]);
+
+  // A read error (for example a statement timeout) is not "no store": throw so the error page can retry.
+  if (storeError) throw storeError;
+  if (!store) return null;
   const plan = getPlan(adminStoreMeta?.current_plan_name);
   // A website with no saved theme row shows the website lane's entry theme (Groundwork), not Core, until
   // the owner first saves. Stores and both-lane plans keep Core. A saved row always wins.
@@ -196,28 +193,27 @@ export async function getStoreConfig(
     reviews_addon_active: (adminStoreMeta as { reviews_addon_active?: boolean | null } | null)?.reviews_addon_active ?? false,
   });
 
-  // Fetch section overrides for the active theme (published only)
-  let sectionOverrides: StoreSectionOverride[] = [];
-  if (storedThemeConfig) {
-    const { data: overrides } = await supabase
-      .from("store_section_overrides")
-      .select("*")
-      .eq("store_id", storeId)
-      .eq("theme_code", themeConfig.theme_code)
-      .eq("is_draft", false);
-
-    sectionOverrides = (overrides || []) as StoreSectionOverride[];
-    const stallMeta = {
-      lane: (adminStoreMeta as { lane?: string | null } | null)?.lane,
-      current_plan_name: adminStoreMeta?.current_plan_name ?? null,
-      branding: storeBranding,
-    };
-    if (isStallStore(stallMeta) && !stallHasFeature(stallMeta.current_plan_name, "announcementBar")) {
-      sectionOverrides = sectionOverrides.filter(
-        (ov) => ov.section_type !== "announcement_bar"
-      );
-    }
-  }
+  // Start section overrides read in parallel with theme link resolution and public stall read.
+  const overridesPromise = storedThemeConfig
+    ? supabase
+        .from("store_section_overrides")
+        .select("*")
+        .eq("store_id", storeId)
+        .eq("theme_code", themeConfig.theme_code)
+        .eq("is_draft", false)
+        .then(({ data: overrides }) => {
+          let list = (overrides || []) as StoreSectionOverride[];
+          const stallMeta = {
+            lane: (adminStoreMeta as { lane?: string | null } | null)?.lane,
+            current_plan_name: adminStoreMeta?.current_plan_name ?? null,
+            branding: storeBranding,
+          };
+          if (isStallStore(stallMeta) && !stallHasFeature(stallMeta.current_plan_name, "announcementBar")) {
+            list = list.filter((ov) => ov.section_type !== "announcement_bar");
+          }
+          return list;
+        })
+    : Promise.resolve([] as StoreSectionOverride[]);
 
   if (themeConfig) {
     const rawThemeSettings = themeConfig.theme_settings as unknown;
@@ -237,7 +233,7 @@ export async function getStoreConfig(
           ? { ...stored, ...applyStallPlanToConfig(themeDef, stored, adminStoreMeta?.current_plan_name) }
           : stored;
         const resolved = mergeThemeConfigWithDefaults(themeDef, sanitized);
-        const [resolvedSections, resolvedStoredSections] = await Promise.all([
+        const [resolvedSections, resolvedStoredSections, stall, sectionOverrides] = await Promise.all([
           resolveThemeConfigLinks(
             adminClient,
             store.id,
@@ -252,6 +248,8 @@ export async function getStoreConfig(
             sanitized.sections as Record<string, Record<string, unknown>>,
             { isStall: Boolean(themeDef.stallOnly) }
           ),
+          themeDef.stallOnly ? loadPublicStall(adminClient, store.id) : Promise.resolve(null),
+          overridesPromise,
         ]);
 
         const fallback = getFallbackCoreConfig();
@@ -274,7 +272,6 @@ export async function getStoreConfig(
           themeDef.stallOnly && !getStallPlanLimits(adminStoreMeta?.current_plan_name).allowFullCustomisation
             ? undefined
             : storedOrder;
-        const stall = themeDef.stallOnly ? await loadPublicStall(adminClient, store.id) : null;
         const mappedLayout = mapResolvedSectionsToHomepageLayout(
           activeThemeCode,
           resolvedSections,
@@ -304,6 +301,7 @@ export async function getStoreConfig(
     }
 
     // Legacy settings shape fallback
+    const sectionOverrides = await overridesPromise;
     const fallback = getFallbackCoreConfig();
     const siteContent = extractRawSiteContent(rawThemeSettings);
     const legacyRawLayout = (themeConfig.homepage_layout as HomepageSection[]) || [];

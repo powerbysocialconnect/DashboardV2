@@ -28,8 +28,6 @@ interface ProjectChatWidgetProps {
   onUnreadChange?: (count: number) => void;
   /** What the owner calls their site, when it is not a store or website (a stall). */
   siteWord?: string;
-  /** Words only: no file attachments. */
-  plain?: boolean;
 }
 
 function parseAttachmentFromMessage(msg: string, explicitUrl?: string | null): {
@@ -51,7 +49,6 @@ export function ProjectChatWidget({
   mode = "floating",
   onUnreadChange,
   siteWord,
-  plain = false,
 }: ProjectChatWidgetProps) {
   const w = useSiteWords();
   const site = siteWord ?? w.site;
@@ -414,8 +411,6 @@ export function ProjectChatWidget({
 
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  {plain ? null : (
-                    <>
                   <Button
                     type="button"
                     variant="outline"
@@ -439,8 +434,6 @@ export function ProjectChatWidget({
                     onChange={handleUpload}
                   />
 
-                    </>
-                  )}
                   <label className="flex items-center gap-1.5 text-[11px] text-muted-foreground cursor-pointer">
                     <Checkbox
                       checked={isUrgent}

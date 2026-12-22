@@ -2267,8 +2267,64 @@ body:has(.pc-ad-page) .pc-fs-item { min-height: 36px; font-size: 14px; font-weig
 }
 
 .pc-ad-inbox-row:focus-visible {
-  outline: none;
+  outline: 2px solid var(--ad-ink) !important;
+  outline-offset: -3px !important;
+  border-radius: 8px;
   background: #f5f6f8;
+}
+
+.pc-ad-inbox-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-right: 12px;
+}
+
+.pc-ad-inbox-filter {
+  display: flex;
+  gap: 4px;
+}
+
+.pc-ad-inbox-filter button {
+  min-height: 26px;
+  padding: 0 9px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: var(--ad-muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pc-ad-inbox-filter button[aria-pressed="true"] {
+  border-color: var(--ad-line-strong);
+  color: var(--ad-ink);
+}
+
+.pc-ad-inbox-note {
+  margin: 0;
+  padding: 4px 16px 14px;
+  color: var(--ad-muted);
+  font-size: 13px;
+}
+
+.pc-ad-inbox-note.is-phone {
+  display: none;
+}
+
+.pc-ad-thread-none {
+  align-self: stretch;
+}
+
+.pc-ad-thread-none p {
+  margin: 0;
+  padding: 0 16px 16px;
+  color: var(--ad-muted);
+  font-size: 13px;
 }
 
 .pc-ad .pc-ad-thumb.is-photo {
@@ -2508,9 +2564,10 @@ body:has(.pc-ad-page) .pc-fs-item { min-height: 36px; font-size: 14px; font-weig
 
 .pc-ad .pc-ad-thread-body .pc-chat-composer textarea:focus,
 .pc-ad .pc-ad-thread-body .pc-chat-composer textarea:focus-visible {
-  border-color: var(--ad-ink);
+  border-color: var(--ad-ink) !important;
   outline: none;
-  box-shadow: none;
+  /* one 1px border: beats the chat-wide inset shadow in globals.css */
+  box-shadow: none !important;
 }
 
 .pc-ad .pc-ad-thread-body .pc-chat-composer .pc-chat-send {
@@ -2588,6 +2645,12 @@ body:has(.pc-ad-page) .pc-fs-item { min-height: 36px; font-size: 14px; font-weig
 
 .pc-ad-support button[type="submit"]:disabled {
   opacity: 0.5;
+}
+
+.pc-ad-support [data-chat-composer] form button[type="button"]:not([role="checkbox"]) {
+  border-radius: 8px;
+  border-color: var(--ad-line-strong);
+  box-shadow: none;
 }
 
 .pc-ad-support > * {
@@ -3132,6 +3195,14 @@ body:has(.pc-ad-page) .pc-fs-item { min-height: 36px; font-size: 14px; font-weig
 
   .pc-ad-inbox {
     overflow: visible;
+  }
+
+  .pc-ad-inbox-note.is-phone {
+    display: block;
+  }
+
+  .pc-ad-thread-none {
+    display: none;
   }
 
   .pc-ad-inbox-list {

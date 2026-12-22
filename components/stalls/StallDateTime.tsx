@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { ChevronDown } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useSheetHost } from "@/components/stalls/sheetHost";
 
@@ -52,12 +53,15 @@ export function StallDateTime({
   labelledBy,
   optional = false,
   placeholder = "Choose a date and time",
+  compact = false,
 }: {
   value: string;
   onChange: (value: string) => void;
   labelledBy: string;
   optional?: boolean;
   placeholder?: string;
+  /** Owner dashboard: the field shows the date only, with a chevron, and the picker has no Done button. */
+  compact?: boolean;
 }) {
   const host = useSheetHost();
   const parts = useMemo(() => parse(value), [value]);
@@ -106,11 +110,15 @@ export function StallDateTime({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <button type="button" className="pc-sd-select pc-sd-datetime" aria-labelledby={labelledBy} aria-haspopup="dialog">
-          <span className={parts ? undefined : "is-empty"}>{parts ? label(parts) : placeholder}</span>
+          <span className={parts ? undefined : "is-empty"}>{parts ? (compact ? `${parts.d} ${SHORT_MONTHS[parts.m]} ${parts.y}` : label(parts)) : placeholder}</span>
+          {compact ? (
+            <ChevronDown size={14} strokeWidth={1.6} aria-hidden="true" />
+          ) : (
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
             <rect x="3.5" y="5" width="17" height="15.5" rx="2" />
             <path d="M3.5 10h17M8 3v4M16 3v4" />
           </svg>
+          )}
         </button>
       </PopoverTrigger>
       <PopoverContent className="pc-sd-picker" container={host} align="start" collisionPadding={12}>
@@ -131,8 +139,8 @@ export function StallDateTime({
         </div>
         <div className="pc-sd-picker-grid" role="grid" aria-label={`${MONTHS[view.m]} ${view.y}`}>
           {WEEKDAYS.map((w) => (
-            <span key={w} className="pc-sd-picker-dow" role="columnheader">
-              {w}
+            <span key={w} className="pc-sd-picker-dow" role="columnheader" aria-label={w}>
+              {compact ? w[0] : w}
             </span>
           ))}
           {cells.map((day, i) =>
@@ -183,6 +191,7 @@ export function StallDateTime({
             />
           </div>
         </div>
+        {compact && !(optional && value) ? null : (
         <div className="pc-sd-picker-foot">
           {optional && value ? (
             <button
@@ -198,10 +207,13 @@ export function StallDateTime({
           ) : (
             <span />
           )}
-          <button type="button" className="pc-sd-btn is-primary pc-sd-picker-done" onClick={() => setOpen(false)}>
-            Done
-          </button>
+          {compact ? null : (
+            <button type="button" className="pc-sd-btn is-primary pc-sd-picker-done" onClick={() => setOpen(false)}>
+              Done
+            </button>
+          )}
         </div>
+        )}
       </PopoverContent>
     </Popover>
   );

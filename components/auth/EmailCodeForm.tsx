@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { reloadAfterSignIn } from "@/lib/auth/afterEmailSignIn";
 import { buildNewPasswordPath } from "@/lib/auth/callbackNext";
 import { setAuthNotice } from "@/lib/auth-notice";
@@ -8,7 +8,11 @@ import { Icon, ui } from "@/components/dashboard/dashboard-shell";
 
 export type CodePurpose = "sign-in" | "new-password";
 
-export const textLink = `rounded text-sm font-medium text-[#141312] underline decoration-[#B8AEA7] underline-offset-4 hover:decoration-[#141312] disabled:cursor-not-allowed disabled:opacity-50 ${ui.focus}`;
+export const textLink =
+  "rounded text-sm font-medium text-[#141312] underline decoration-[#B8AEA7] underline-offset-4 hover:decoration-[#141312] disabled:cursor-not-allowed disabled:opacity-50 outline-none focus-visible:decoration-[#141312] focus-visible:decoration-2";
+
+/** Supabase sends one address at most one code a minute, and says nothing when it skips one. */
+const RESEND_SECONDS = 60;
 
 /** Null when it worked, otherwise what to tell the person. */
 export async function postAuth(path: string, body: Record<string, string>): Promise<{ error: string; expired?: boolean } | null> {
@@ -58,7 +62,14 @@ export function EmailCodeForm({
   const [busy, setBusy] = useState<"send" | "check" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [resent, setResent] = useState(false);
+  const [wait, setWait] = useState(alreadySent ? RESEND_SECONDS : 0);
   const newPassword = purpose === "new-password";
+
+  useEffect(() => {
+    if (wait <= 0) return;
+    const timer = window.setTimeout(() => setWait(wait - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [wait]);
 
   async function send(again = false) {
     setBusy("send");
@@ -68,6 +79,7 @@ export function EmailCodeForm({
     setBusy(null);
     if (problem) return setError(problem);
     setSent(true);
+    setWait(RESEND_SECONDS);
     setResent(again);
   }
 
@@ -167,8 +179,8 @@ export function EmailCodeForm({
           Back to sign in
         </button>
         {sent && (
-          <button type="button" onClick={() => void send(true)} disabled={Boolean(busy)} className={`min-h-11 ${textLink}`}>
-            {busy === "send" ? "Sending…" : "Send another code"}
+          <button type="button" onClick={() => void send(true)} disabled={Boolean(busy) || wait > 0} className={`min-h-11 tabular-nums ${textLink}`}>
+            {busy === "send" ? "Sending…" : wait > 0 ? `Send another code in ${wait}s` : "Send another code"}
           </button>
         )}
       </div>

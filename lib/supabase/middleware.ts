@@ -22,11 +22,53 @@ export function writeSessionCookies(request: Request, response: NextResponse, co
 
 const SESSION_NAME = /^sb-.+-auth-token(\.\d+)?$/;
 
-/** Sign-in cookies the browser sent twice: one for this host only, from an older Google sign-in, and the shared one. */
-export function doubledSessionCookies(request: Request): string[] {
-  if (!onPlatform(request)) return [];
-  const names = (request.headers.get("cookie") ?? "").split(";").map((part) => part.split("=")[0].trim());
-  return [...new Set(names.filter((name, i) => SESSION_NAME.test(name) && names.indexOf(name) !== i))];
+const sessionEnd = (value: string): number => {
+  try {
+    const text = decodeURIComponent(value);
+    const json = text.startsWith("base64-") ? Buffer.from(text.slice(7), "base64url").toString("utf8") : text;
+    return Number(JSON.parse(json).expires_at) || 0;
+  } catch {
+    return 0;
+  }
+};
+
+/**
+ * The browser can hold two sign-ins: one for this host only, from an older Google sign-in, and the shared one. Each
+ * is one cookie, or several numbered parts when it is long. Leaves only the newest in the request.
+ * Returns every sign-in cookie name involved, or none when there is just one sign-in.
+ */
+export function settleDoubledSession(request: NextRequest): { names: string[]; settled: boolean } {
+  const none = { names: [], settled: false };
+  if (!onPlatform(request)) return none;
+  const sent = (request.headers.get("cookie") ?? "")
+    .split(";")
+    .map((part) => ({ name: part.split("=")[0].trim(), value: part.slice(part.indexOf("=") + 1).trim() }))
+    .filter(({ name }) => SESSION_NAME.test(name));
+  const names = [...new Set(sent.map(({ name }) => name))];
+  const isPart = (name: string) => /\.\d+$/.test(name);
+  const mixed = names.some(isPart) && !names.every(isPart);
+  if (names.length === sent.length && !mixed) return none;
+
+  const candidates = sent.filter(({ name }) => !isPart(name)).map((cookie) => [cookie]);
+  const base = names[0].replace(/\.\d+$/, "");
+  for (const list of [sent, [...sent].reverse()]) {
+    const parts: typeof sent = [];
+    for (;;) {
+      const next = list.find(({ name }) => name === `${base}.${parts.length}`);
+      if (!next) break;
+      parts.push(next);
+      // The two can have different numbers of parts. Only a complete one can be read.
+      candidates.push([...parts]);
+    }
+  }
+  const newest = candidates
+    .map((cookies) => ({ cookies, end: sessionEnd(cookies.map(({ value }) => value).join("")) }))
+    .reduce((best, next) => (next.end > best.end ? next : best));
+  if (!newest.end) return { names, settled: false };
+
+  for (const name of names) request.cookies.delete(name);
+  for (const { name, value } of newest.cookies) request.cookies.set(name, decodeURIComponent(value));
+  return { names, settled: true };
 }
 
 /**

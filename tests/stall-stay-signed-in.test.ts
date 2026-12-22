@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { NextRequest, NextResponse } from "next/server";
 import { BUYER_COOKIE_SECONDS, buyerCookieValue, cookieNeedsRenewal, verifyBuyerCookie } from "../lib/stalls/buyerTokens";
-import { doubledSessionCookies, dropHostOnlyCopies, writeSessionCookies } from "../lib/supabase/middleware";
+import { dropHostOnlyCopies, settleDoubledSession, writeSessionCookies } from "../lib/supabase/middleware";
 
 process.env.STALL_CHAT_SECRET = "test-secret-0123456789";
 const DAY = 86_400_000;
@@ -33,17 +33,51 @@ test("a sign-in renewed on a stall address is saved for all of pixeocommerce.com
   assert.equal(written("notpixeocommerce.com")?.domain, undefined);
 });
 
-test("an old sign-in cookie for one host only is found and removed, and the shared one stays", () => {
-  const request = (host: string, cookie: string) => new NextRequest(`https://${host}/`, { headers: { host, cookie } });
-  const twice = "sb-x-auth-token.0=old; other=1; sb-x-auth-token.0=new; other=2; sb-x-auth-token.1=b";
-  const platform = request("dashboard.pixeocommerce.com", twice);
-  assert.deepEqual(doubledSessionCookies(platform), ["sb-x-auth-token.0"]);
-  assert.deepEqual(doubledSessionCookies(request("shop.example.com", twice)), []);
-  assert.deepEqual(doubledSessionCookies(request("pixeocommerce.com", "sb-x-auth-token=a")), []);
+const session = (expires_at: number, who: string) =>
+  `base64-${Buffer.from(JSON.stringify({ expires_at, who })).toString("base64url")}`;
+const parts = (value: string, count: number) => {
+  const size = Math.ceil(value.length / count);
+  return Array.from({ length: count }, (_, i) => `sb-x-auth-token.${i}=${value.slice(i * size, (i + 1) * size)}`);
+};
+const request = (host: string, cookies: string[]) =>
+  new NextRequest(`https://${host}/buying`, { headers: { host, cookie: ["other=1", ...cookies].join("; ") } });
+const HOST = "dashboard.pixeocommerce.com";
+const signInOf = (req: NextRequest) =>
+  req.cookies.getAll().filter(({ name }) => name.startsWith("sb-")).map(({ value }) => value).join("");
 
+test("of two sign-ins in one browser the newest is used, whatever their shape or order", () => {
+  const old = session(100, "old");
+  const fresh = session(200, "fresh");
+  const shapes = (value: string) => [[`sb-x-auth-token=${value}`], parts(value, 2), parts(value, 3)];
+  for (const a of shapes(old)) {
+    for (const b of shapes(fresh)) {
+      for (const cookies of [[...a, ...b], [...b, ...a]]) {
+        const req = request(HOST, cookies);
+        const { names, settled } = settleDoubledSession(req);
+        assert.equal(settled, true);
+        assert.equal(names.length, new Set(cookies.map((c) => c.split("=")[0])).size);
+        assert.equal(signInOf(req), fresh, cookies.join("; "));
+        assert.equal(req.cookies.get("other")?.value, "1");
+      }
+    }
+  }
+});
+
+test("one sign-in, other domains and unreadable cookies are left alone", () => {
+  const one = parts(session(100, "me"), 2);
+  assert.deepEqual(settleDoubledSession(request(HOST, one)).names, []);
+  const twice = [...one, `sb-x-auth-token=${session(200, "me")}`];
+  assert.deepEqual(settleDoubledSession(request("shop.example.com", twice)).names, []);
+  const broken = request(HOST, ["sb-x-auth-token=a", "sb-x-auth-token.0=b"]);
+  assert.equal(settleDoubledSession(broken).settled, false);
+  assert.equal(signInOf(broken), "ab");
+});
+
+test("the copy for one host only is removed, and the shared one stays", () => {
   const response = NextResponse.next();
-  writeSessionCookies(platform, response, [{ name: "sb-x-auth-token.0", value: "new" }]);
-  dropHostOnlyCopies(platform, response, ["sb-x-auth-token.0"]);
+  const req = request(HOST, []);
+  writeSessionCookies(req, response, [{ name: "sb-x-auth-token.0", value: "new" }]);
+  dropHostOnlyCopies(req, response, ["sb-x-auth-token.0"]);
   const [kept, dropped] = response.headers.getSetCookie();
   assert.match(kept, /=new;.*Domain=\.?pixeocommerce\.com/);
   assert.match(dropped, /=;.*Max-Age=0/);

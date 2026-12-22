@@ -52,8 +52,13 @@ export function readBuyerCookie(value: unknown, storeId: string, now = Date.now(
 /** The session id and sign-in methods inside an access token that Supabase has already accepted. */
 export function sessionClaims(accessToken: string) {
   const claims = JSON.parse(Buffer.from(accessToken.split(".")[1], "base64url").toString());
-  const amr = Array.isArray(claims.amr) ? (claims.amr as Array<{ method?: string }>) : [];
-  return { sessionId: String(claims.session_id ?? ""), methods: amr.map((a) => a.method) };
+  const amr = Array.isArray(claims.amr) ? (claims.amr as Array<{ method?: string; timestamp?: number }>) : [];
+  return {
+    sessionId: String(claims.session_id ?? ""),
+    methods: amr.map((a) => a.method),
+    /** When a code from an email was entered, in seconds. 0 if never in this sign-in. */
+    codeAt: Math.max(0, ...amr.filter((a) => a.method === "otp").map((a) => Number(a.timestamp) || 0)),
+  };
 }
 
 /** An emailed code or Google. A password alone does not show who owns an address: see provePassword. */

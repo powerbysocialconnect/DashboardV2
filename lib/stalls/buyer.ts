@@ -22,8 +22,11 @@ export interface Buyer {
   name: string;
 }
 
-/** Records that this account owns this email, then brings in its past guest orders and chats. */
-export async function proveBuyer(admin: SupabaseClient, user: Pick<User, "id" | "email" | "created_at">) {
+/**
+ * Records that this account owns this email, then brings in its past guest orders and chats.
+ * `fromStall` is false on the dashboard sign-in, where a new account is there to sell.
+ */
+export async function proveBuyer(admin: SupabaseClient, user: Pick<User, "id" | "email" | "created_at">, fromStall = true) {
   const email = user.email!.toLowerCase();
   // A lock that has not run yet means an earlier password may still work.
   const lock = await admin.from("stall_buyer_locks").select("user_id").eq("user_id", user.id).maybeSingle();
@@ -42,7 +45,7 @@ export async function proveBuyer(admin: SupabaseClient, user: Pick<User, "id" | 
     if (error) throw error;
   } else {
     // Made a few minutes ago with no store: this person came to buy, so they are not a seller.
-    const fresh = Date.now() - Date.parse(user.created_at) < 60 * 60_000 && !(await ownsAnyStore(admin, user.id));
+    const fresh = fromStall && Date.now() - Date.parse(user.created_at) < 60 * 60_000 && !(await ownsAnyStore(admin, user.id));
     const { error } = await admin
       .from("stall_buyer_accounts")
       .upsert({ user_id: user.id, proven_email: email, created_as_buyer: fresh }, { onConflict: "user_id" });

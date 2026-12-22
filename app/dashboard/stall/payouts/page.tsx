@@ -194,19 +194,19 @@ export default function StallPayoutsPage() {
 
   return (
     <>
-      <div className="pc-ad-head is-plain">
-        <div className="pc-ad-head-text">
+      <div className="pc-owner-head is-plain">
+        <div className="pc-owner-head-text">
           <h1>Payouts</h1>
         </div>
       </div>
 
       {error && data ? (
-        <p className="pc-ad-error" role="alert">
+        <p className="pc-owner-error" role="alert">
           {error}
         </p>
       ) : null}
       {notice ? (
-        <p className="pc-ad-note" role="status">
+        <p className="pc-owner-note" role="status">
           {notice}
         </p>
       ) : null}
@@ -214,13 +214,13 @@ export default function StallPayoutsPage() {
       {!data ? (
         <StallLoadState error={loading ? null : error || null} onRetry={() => void load()} />
       ) : (
-        <div className="pc-ad-pay">
-          <section className="pc-ad-card pc-ad-pay-card pc-ad-connect">
-            <div className="pc-ad-connect-text">
+        <div className="pc-owner-pay">
+          <section className="pc-owner-card pc-owner-pay-card pc-owner-connect">
+            <div className="pc-owner-connect-text">
               <h2>Stripe Connect Express</h2>
               {data.payoutsEnabled ? (
                 <>
-                  <span className="pc-ad-tag is-delivered">
+                  <span className="pc-owner-tag is-delivered">
                     <i aria-hidden="true" />
                     Connected
                   </span>
@@ -230,7 +230,7 @@ export default function StallPayoutsPage() {
                 </>
               ) : (
                 <>
-                  <span className="pc-ad-tag is-to-ship">
+                  <span className="pc-owner-tag is-to-ship">
                     <i aria-hidden="true" />
                     Setup incomplete
                   </span>
@@ -243,7 +243,7 @@ export default function StallPayoutsPage() {
             </div>
             <button
               type="button"
-              className="pc-ad-btn is-primary"
+              className="pc-owner-btn is-primary"
               disabled={busy}
               onClick={() => void startConnect(data.payoutsEnabled ? "dashboard" : "onboard")}
             >
@@ -255,13 +255,13 @@ export default function StallPayoutsPage() {
             </button>
           </section>
 
-          <section aria-labelledby="pc-ad-sum-title">
-            <h2 className="pc-ad-sum-title" id="pc-ad-sum-title">
+          <section aria-labelledby="pc-owner-sum-title">
+            <h2 className="pc-owner-sum-title" id="pc-owner-sum-title">
               Payout summary
             </h2>
-            <div className="pc-ad-sum" style={{ "--chars": amountChars } as CSSProperties}>
+            <div className="pc-owner-sum" style={{ "--chars": amountChars } as CSSProperties}>
               {summary.map((card) => (
-                <div key={card.label} className="pc-ad-card">
+                <div key={card.label} className="pc-owner-card">
                   <span>{card.label}</span>
                   <strong>{formatStallMoney(card.minor, currency)}</strong>
                   <span>{card.hint}</span>
@@ -270,17 +270,17 @@ export default function StallPayoutsPage() {
             </div>
           </section>
 
-          <section className="pc-ad-card pc-ad-table-card is-orders is-payouts" aria-labelledby="pc-ad-recent-title">
-            <h2 className="pc-ad-pay-title" id="pc-ad-recent-title">
+          <section className="pc-owner-card pc-owner-table-card is-orders is-payouts" aria-labelledby="pc-owner-recent-title">
+            <h2 className="pc-owner-pay-title" id="pc-owner-recent-title">
               Recent payouts
             </h2>
             {payouts.length === 0 ? (
-              <div className="pc-ad-empty is-inline">
+              <div className="pc-owner-empty is-inline">
                 <p>No stall payouts yet. Paid orders will appear here.</p>
               </div>
             ) : (
               <>
-                <table className="pc-ad-table pc-ad-orders-table">
+                <table className="pc-owner-table pc-owner-orders-table">
                   <thead>
                     <tr>
                       <th className="c-order">Order</th>
@@ -293,53 +293,53 @@ export default function StallPayoutsPage() {
                     {rows.map((r) => (
                       <tr key={r.id}>
                         <td className="c-order">
-                          <Link href={r.href} className="pc-ad-cell-item pc-ad-order-link" aria-label={`Open order ${r.ref}`}>
+                          <Link href={r.href} className="pc-owner-cell-item pc-owner-order-link" aria-label={`Open order ${r.ref}`}>
                             <OrderThumb order={r.order} />
-                            <span className="pc-ad-item-text">
-                              <span className="pc-ad-item-name">{r.title}</span>
-                              <span className="pc-ad-item-cat">{r.ref}</span>
+                            <span className="pc-owner-item-text">
+                              <span className="pc-owner-item-name">{r.title}</span>
+                              <span className="pc-owner-item-cat">{r.ref}</span>
                             </span>
                           </Link>
                         </td>
                         <td className="c-date">{r.date}</td>
                         <td className="c-ostatus">
                           <PayoutTag status={r.status} />
-                          {r.releases ? <span className="pc-ad-releases">{r.releases}</span> : null}
+                          {r.releases ? <span className="pc-owner-releases">{r.releases}</span> : null}
                         </td>
                         <td className="c-total">{r.amount}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
-                <ul className="pc-ad-ocards">
+                <ul className="pc-owner-ocards">
                   {rows.map((r) => (
                     <li key={r.id}>
                       <OrderThumb order={r.order} />
-                      <Link href={r.href} className="pc-ad-ocard-main pc-ad-order-link">
+                      <Link href={r.href} className="pc-owner-ocard-main pc-owner-order-link">
                         <strong>{r.title}</strong>
-                        <span className="pc-ad-ocard-meta">
+                        <span className="pc-owner-ocard-meta">
                           {r.ref} &middot; {r.date}
                         </span>
-                        {r.releases ? <span className="pc-ad-ocard-meta">{r.releases}</span> : null}
+                        {r.releases ? <span className="pc-owner-ocard-meta">{r.releases}</span> : null}
                       </Link>
-                      <div className="pc-ad-ocard-side">
+                      <div className="pc-owner-ocard-side">
                         <strong>{r.amount}</strong>
                         <PayoutTag status={r.status} />
                       </div>
                     </li>
                   ))}
                 </ul>
-                <footer className="pc-ad-foot">
-                  <p className="pc-ad-results">
+                <footer className="pc-owner-foot">
+                  <p className="pc-owner-results">
                     Showing {first}&ndash;{last} of {payouts.length}
                   </p>
-                  <nav className="pc-ad-pager" aria-label="Pages">
-                    <button type="button" className="pc-ad-btn is-small" disabled={current <= 1} onClick={() => setPage(current - 1)}>
+                  <nav className="pc-owner-pager" aria-label="Pages">
+                    <button type="button" className="pc-owner-btn is-small" disabled={current <= 1} onClick={() => setPage(current - 1)}>
                       <ArrowLeft {...ADMIN_ICON} size={14} aria-hidden="true" />
-                      <span className="pc-ad-long">Previous</span>
-                      <span className="pc-ad-short">Prev</span>
+                      <span className="pc-owner-long">Previous</span>
+                      <span className="pc-owner-short">Prev</span>
                     </button>
-                    <button type="button" className="pc-ad-btn is-small" disabled={current >= pageCount} onClick={() => setPage(current + 1)}>
+                    <button type="button" className="pc-owner-btn is-small" disabled={current >= pageCount} onClick={() => setPage(current + 1)}>
                       Next
                       <ArrowRight {...ADMIN_ICON} size={14} aria-hidden="true" />
                     </button>
@@ -349,7 +349,7 @@ export default function StallPayoutsPage() {
             )}
           </section>
 
-          <section className="pc-ad-card pc-ad-pay-card pc-ad-how">
+          <section className="pc-owner-card pc-owner-pay-card pc-owner-how">
             <h2>How held payouts work</h2>
             <ul>
               <li>You receive 100% of the item price and postage. Seller fee is 0%.</li>
@@ -367,7 +367,7 @@ export default function StallPayoutsPage() {
 
           {data.sellerType === "trader" ? (
             data.traderKind === "company" ? (
-              <section className="pc-ad-card pc-ad-pay-card">
+              <section className="pc-owner-card pc-owner-pay-card">
                 <h2>Business seller verification</h2>
                 <p>
                   {data.trader.verifiedAt
@@ -375,31 +375,31 @@ export default function StallPayoutsPage() {
                     : "Business sellers must submit business details for verification before selling."}
                 </p>
                 <form
-                  className="pc-ad-biz"
+                  className="pc-owner-biz"
                   onSubmit={(event) => {
                     event.preventDefault();
                     void saveTraderDetails();
                   }}
                 >
-                  <label className="pc-ad-flabel">
+                  <label className="pc-owner-flabel">
                     <span>Registered business name</span>
-                    <input type="text" className="pc-ad-input" value={bizName} autoComplete="off" onChange={(e) => setBizName(e.target.value)} />
+                    <input type="text" className="pc-owner-input" value={bizName} autoComplete="off" onChange={(e) => setBizName(e.target.value)} />
                   </label>
-                  <label className="pc-ad-flabel">
+                  <label className="pc-owner-flabel">
                     <span>Registered business address</span>
-                    <input type="text" className="pc-ad-input" value={bizAddr} autoComplete="off" onChange={(e) => setBizAddr(e.target.value)} />
+                    <input type="text" className="pc-owner-input" value={bizAddr} autoComplete="off" onChange={(e) => setBizAddr(e.target.value)} />
                   </label>
-                  <label className="pc-ad-flabel">
+                  <label className="pc-owner-flabel">
                     <span>Company / registration number</span>
-                    <input type="text" className="pc-ad-input" value={bizReg} autoComplete="off" onChange={(e) => setBizReg(e.target.value)} />
+                    <input type="text" className="pc-owner-input" value={bizReg} autoComplete="off" onChange={(e) => setBizReg(e.target.value)} />
                   </label>
-                  <button type="submit" className="pc-ad-btn is-primary" disabled={busy}>
+                  <button type="submit" className="pc-owner-btn is-primary" disabled={busy}>
                     Save business details
                   </button>
                 </form>
               </section>
             ) : (
-              <section className="pc-ad-card pc-ad-pay-card">
+              <section className="pc-owner-card pc-owner-pay-card">
                 <h2>Seller verification</h2>
                 <p>
                   {data.trader.verifiedAt

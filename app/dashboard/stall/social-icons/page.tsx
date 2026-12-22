@@ -19,7 +19,7 @@ export default function StallSocialIconsPage() {
   const { data, error, reload } = useStallData<SettingsData>(stall.id, "stall-settings");
   if (!data) {
     return (
-      <div className="pc-ad-page is-social">
+      <div className="pc-owner-page is-social-icons">
         <StallLoadState error={error} onRetry={reload} />
       </div>
     );

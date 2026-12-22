@@ -7,7 +7,7 @@ import { Check, ChevronDown } from "lucide-react";
 
 /**
  * Menus for the stall dashboard: our own panel in place of the browser's select, one component for
- * the row "..." menu, the owner menu and the filter dropdowns. Styled in stall-admin.css (.pc-ad-menu).
+ * the row "..." menu, the owner menu and the filter dropdowns. Styled in stall-admin.css (.pc-owner-menu).
  */
 export const ADMIN_ICON = { size: 16, strokeWidth: 1.6 } as const;
 
@@ -32,7 +32,7 @@ export function AdminMenu({
     <Menu.Root modal={false}>
       <Menu.Trigger asChild>{trigger}</Menu.Trigger>
       <Menu.Portal>
-        <Menu.Content className={`pc-ad-menu ${className}`.trim()} align={align} side={side} sideOffset={6} collisionPadding={12} aria-label={label}>
+        <Menu.Content className={`pc-owner-menu ${className}`.trim()} align={align} side={side} sideOffset={6} collisionPadding={12} aria-label={label}>
           {children}
         </Menu.Content>
       </Menu.Portal>
@@ -58,7 +58,7 @@ export function AdminMenuItem({
 }) {
   return (
     <Menu.Item
-      className={`pc-ad-menu-item${danger ? " is-danger" : ""}`}
+      className={`pc-owner-menu-item${danger ? " is-danger" : ""}`}
       disabled={disabled}
       title={title}
       onSelect={() => onSelect?.()}
@@ -71,7 +71,7 @@ export function AdminMenuItem({
 
 export function AdminMenuLink({ href, children, icon, external }: { href: string; children: ReactNode; icon?: ReactNode; external?: boolean }) {
   return (
-    <Menu.Item className="pc-ad-menu-item" asChild>
+    <Menu.Item className="pc-owner-menu-item" asChild>
       {external ? (
         <a href={href} target="_blank" rel="noopener noreferrer">
           {icon}
@@ -88,7 +88,7 @@ export function AdminMenuLink({ href, children, icon, external }: { href: string
 }
 
 export function AdminMenuSeparator() {
-  return <Menu.Separator className="pc-ad-menu-sep" />;
+  return <Menu.Separator className="pc-owner-menu-sep" />;
 }
 
 export interface AdminOption {
@@ -123,7 +123,7 @@ export function AdminDropdown({
       label={label}
       align={align}
       trigger={
-        <button type="button" className={`pc-ad-select ${className}`.trim()} aria-label={current && current.label !== label ? `${label}: ${current.label}` : label}>
+        <button type="button" className={`pc-owner-select ${className}`.trim()} aria-label={current && current.label !== label ? `${label}: ${current.label}` : label}>
           <span>{prefix && value === options[0]?.value ? prefix : (current?.label ?? prefix ?? label)}</span>
           <ChevronDown {...ADMIN_ICON} size={14} aria-hidden="true" />
         </button>
@@ -132,7 +132,7 @@ export function AdminDropdown({
       {options.map((o) => (
         <Menu.Item
           key={o.value}
-          className={`pc-ad-menu-item${o.value === value ? " is-chosen" : ""}`}
+          className={`pc-owner-menu-item${o.value === value ? " is-chosen" : ""}`}
           onSelect={() => onChange(o.value)}
         >
           <span>{o.label}</span>

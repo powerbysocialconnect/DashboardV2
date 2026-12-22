@@ -50,10 +50,10 @@ export function StallSheet({
       }}
     >
       {open && variant === "panel" ? (
-        <div className="pc-ad-panel">
-          <div className="pc-ad-panel-head">
+        <div className="pc-owner-panel">
+          <div className="pc-owner-panel-head">
             <h2>{title}</h2>
-            <button type="button" className="pc-ad-icon-btn" aria-label="Close" onClick={onClose}>
+            <button type="button" className="pc-owner-icon-btn" aria-label="Close" onClick={onClose}>
               <X size={16} strokeWidth={1.6} aria-hidden="true" />
             </button>
           </div>

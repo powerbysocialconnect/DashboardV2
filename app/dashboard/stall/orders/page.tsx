@@ -171,49 +171,49 @@ function OrdersScreen() {
     <StallSheet open={shipOrder !== null} onClose={() => setShipOrder(null)} title="Add tracking & mark shipped" variant="panel">
       {shipOrder ? (
         <form
-          className="pc-ad-panel-body"
+          className="pc-owner-panel-body"
           onSubmit={(event) => {
             event.preventDefault();
             void runAction(shipOrder.id, "ship", { trackingNumber, carrier });
           }}
         >
-          <label className="pc-ad-flabel">
+          <label className="pc-owner-flabel">
             <span>Carrier</span>
             <input
               type="text"
-              className="pc-ad-input"
+              className="pc-owner-input"
               value={carrier}
               onChange={(e) => setCarrier(e.target.value)}
               placeholder="e.g. Royal Mail"
               autoComplete="off"
             />
           </label>
-          <label className="pc-ad-flabel">
+          <label className="pc-owner-flabel">
             <span>Tracking code</span>
             <input
               type="text"
-              className="pc-ad-input"
+              className="pc-owner-input"
               value={trackingNumber}
               onChange={(e) => setTrackingNumber(e.target.value)}
               autoComplete="off"
-              aria-describedby="pc-ad-track-hint"
+              aria-describedby="pc-owner-track-hint"
             />
           </label>
-          <p className="pc-ad-ohint" id="pc-ad-track-hint">
+          <p className="pc-owner-ohint" id="pc-owner-track-hint">
             {shipOrder.shipping_tracked
               ? "A tracking code is needed for tracked services. Your payout is released when the buyer confirms, or 2 days after the expected delivery date."
               : "This is an untracked service. Your payout is released when the buyer taps All good, or 7 days after dispatch."}
           </p>
           {error ? (
-            <p className="pc-ad-error" role="alert">
+            <p className="pc-owner-error" role="alert">
               {error}
             </p>
           ) : null}
-          <div className="pc-ad-panel-actions">
-            <button type="submit" className="pc-ad-btn is-primary" disabled={busyId === shipOrder.id}>
+          <div className="pc-owner-panel-actions">
+            <button type="submit" className="pc-owner-btn is-primary" disabled={busyId === shipOrder.id}>
               Mark shipped
             </button>
-            <button type="button" className="pc-ad-btn" onClick={() => setShipOrder(null)}>
+            <button type="button" className="pc-owner-btn" onClick={() => setShipOrder(null)}>
               Cancel
             </button>
           </div>
@@ -226,15 +226,15 @@ function OrdersScreen() {
   if (openId) {
     const order = list.find((o) => o.id === openId);
     const back = (
-      <Link href={pathname} className="pc-ad-link-accent pc-ad-back">
+      <Link href={pathname} className="pc-owner-link-accent pc-owner-back">
         Back to orders
       </Link>
     );
     if (!orders) {
       return (
         <>
-          <div className="pc-ad-head is-crumb">
-            <div className="pc-ad-head-text">
+          <div className="pc-owner-head is-crumb">
+            <div className="pc-owner-head-text">
               <h1>Order</h1>
             </div>
           </div>
@@ -246,13 +246,13 @@ function OrdersScreen() {
     if (!order) {
       return (
         <>
-          <div className="pc-ad-head is-crumb">
-            <div className="pc-ad-head-text">
+          <div className="pc-owner-head is-crumb">
+            <div className="pc-owner-head-text">
               <h1>Order not found</h1>
             </div>
           </div>
           {back}
-          <section className="pc-ad-card pc-ad-empty">
+          <section className="pc-owner-card pc-owner-empty">
             <h2>We could not find that order</h2>
             <p>It may belong to another stall, or the link is old.</p>
           </section>
@@ -266,42 +266,42 @@ function OrdersScreen() {
     const busy = busyId === order.id;
     return (
       <>
-        <div className="pc-ad-head is-crumb">
-          <div className="pc-ad-head-text">
+        <div className="pc-owner-head is-crumb">
+          <div className="pc-owner-head-text">
             <h1>Order {orderRef(order)}</h1>
           </div>
         </div>
         {back}
-        <div className="pc-ad-detail">
-          <section className="pc-ad-card pc-ad-box is-items" aria-label="Items">
+        <div className="pc-owner-detail">
+          <section className="pc-owner-card pc-owner-box is-items" aria-label="Items">
             <h2>Items</h2>
-            <ul className="pc-ad-lines">
+            <ul className="pc-owner-lines">
               {lines.map((line, i) => (
                 <li key={`${line.product_id ?? line.name}-${i}`}>
                   {line.image_url ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img className="pc-ad-thumb is-large" src={line.image_url} alt="" />
+                    <img className="pc-owner-thumb is-large" src={line.image_url} alt="" />
                   ) : (
-                    <span className="pc-ad-thumb is-large is-empty" aria-hidden="true" />
+                    <span className="pc-owner-thumb is-large is-empty" aria-hidden="true" />
                   )}
-                  <span className="pc-ad-line-text">
+                  <span className="pc-owner-line-text">
                     <strong>{line.name}</strong>
                     <span>
                       Quantity {line.quantity}
                       {line.meta ? ` \u00b7 ${line.meta}` : ""}
                     </span>
                   </span>
-                  <span className="pc-ad-line-price">{formatStallMoney(Math.round(line.price * 100), cur)}</span>
+                  <span className="pc-owner-line-price">{formatStallMoney(Math.round(line.price * 100), cur)}</span>
                 </li>
               ))}
             </ul>
-            <div className="pc-ad-postage">
+            <div className="pc-owner-postage">
               <span>{order.shipping_service_name || "Postage"}</span>
               <span>{formatStallMoney(Math.round(Number(order.shipping_cost) * 100), cur)}</span>
             </div>
           </section>
 
-          <section className="pc-ad-card pc-ad-box is-post" aria-label="Post to">
+          <section className="pc-owner-card pc-owner-box is-post" aria-label="Post to">
             <h2>Post to</h2>
             {addr && (addr.name || addressLine) ? (
               <address>
@@ -310,64 +310,64 @@ function OrdersScreen() {
                 {addr.country ? <span>{addr.country}</span> : null}
               </address>
             ) : (
-              <p className="pc-ad-ohint">No postal address on this order (digital items).</p>
+              <p className="pc-owner-ohint">No postal address on this order (digital items).</p>
             )}
           </section>
 
-          <section className="pc-ad-card pc-ad-box is-summary" aria-label="Order summary">
+          <section className="pc-owner-card pc-owner-box is-summary" aria-label="Order summary">
             <h2>Order summary</h2>
-            <div className="pc-ad-tags">
+            <div className="pc-owner-tags">
               <StageTag order={order} />
               <PayoutTag status={order.payout_status} prefix="Payout" />
             </div>
-            <div className="pc-ad-receive">
+            <div className="pc-owner-receive">
               <span>You receive</span>
               <strong>{formatStallMoney(order.seller_payout_minor, cur)}</strong>
             </div>
             {order.buyer_protection_fee_minor > 0 ? (
-              <p className="pc-ad-ohint">Buyer Protection {formatStallMoney(order.buyer_protection_fee_minor, cur)} is paid by the buyer.</p>
+              <p className="pc-owner-ohint">Buyer Protection {formatStallMoney(order.buyer_protection_fee_minor, cur)} is paid by the buyer.</p>
             ) : null}
             {order.tracking_number ? (
-              <p className="pc-ad-ohint">
+              <p className="pc-owner-ohint">
                 Tracking: <strong>{order.tracking_number}</strong>
                 {order.shipping_carrier ? ` (${order.shipping_carrier})` : ""}
               </p>
             ) : null}
             {order.problem_reason ? (
-              <p className="pc-ad-alert is-problem">Buyer reported a problem: {order.problem_reason}</p>
+              <p className="pc-owner-alert is-problem">Buyer reported a problem: {order.problem_reason}</p>
             ) : null}
             {order.withdrawal_status ? (
-              <p className="pc-ad-alert">
+              <p className="pc-owner-alert">
                 EU 14-day withdrawal ({order.withdrawal_status}): {order.withdrawal_reason || "Requested by buyer"}
               </p>
             ) : null}
             {error && !shipOrder ? (
-              <p className="pc-ad-error" role="alert">
+              <p className="pc-owner-error" role="alert">
                 {error}
               </p>
             ) : null}
-            <div className="pc-ad-oactions">
+            <div className="pc-owner-oactions">
               {canShip(order) ? (
-                <button type="button" className="pc-ad-btn is-primary" disabled={busy} onClick={() => startShip(order)}>
+                <button type="button" className="pc-owner-btn is-primary" disabled={busy} onClick={() => startShip(order)}>
                   Add tracking
                 </button>
               ) : null}
               {order.withdrawal_status === "requested" ? (
-                <button type="button" className="pc-ad-btn is-primary" disabled={busy} onClick={() => void runAction(order.id, "approve_withdrawal")}>
+                <button type="button" className="pc-owner-btn is-primary" disabled={busy} onClick={() => void runAction(order.id, "approve_withdrawal")}>
                   Approve EU return
                 </button>
               ) : null}
               {order.withdrawal_status === "approved" && !stall.coOwner ? (
-                <button type="button" className="pc-ad-btn is-primary" disabled={busy} onClick={() => void runAction(order.id, "refund_withdrawal")}>
+                <button type="button" className="pc-owner-btn is-primary" disabled={busy} onClick={() => void runAction(order.id, "refund_withdrawal")}>
                   Confirm return &amp; refund
                 </button>
               ) : null}
               {order.payout_status === "held" && !stall.coOwner ? (
-                <button type="button" className="pc-ad-btn" disabled={busy} onClick={() => setCancelling(order)}>
+                <button type="button" className="pc-owner-btn" disabled={busy} onClick={() => setCancelling(order)}>
                   Cancel &amp; refund 100%
                 </button>
               ) : null}
-              <Link href={`/dashboard/stall/messages?buyer=${encodeURIComponent(orderBuyer(order))}`} className="pc-ad-btn">
+              <Link href={`/dashboard/stall/messages?buyer=${encodeURIComponent(orderBuyer(order))}`} className="pc-owner-btn">
                 Message buyer
               </Link>
             </div>
@@ -395,27 +395,27 @@ function OrdersScreen() {
 
   return (
     <>
-      <div className="pc-ad-head is-plain">
-        <div className="pc-ad-head-text">
+      <div className="pc-owner-head is-plain">
+        <div className="pc-owner-head-text">
           <h1>Orders</h1>
         </div>
       </div>
       {error && !shipOrder ? (
-        <p className="pc-ad-note" role="alert" style={{ color: "#b42318" }}>
+        <p className="pc-owner-note" role="alert" style={{ color: "#b42318" }}>
           {error}
         </p>
       ) : null}
       {!orders ? (
         <StallLoadState error={loadError} onRetry={() => void load()} />
       ) : empty && openRequests === 0 ? (
-        <section className="pc-ad-card pc-ad-empty">
+        <section className="pc-owner-card pc-owner-empty">
           <h2>No orders yet</h2>
           <p>When buyers check out on your stall, each order shows here with its postage, tracking and payout.</p>
         </section>
       ) : (
-        <section className="pc-ad-card pc-ad-table-card is-orders" aria-label="Orders">
-          <div className="pc-ad-toolbar">
-            <label className="pc-ad-field">
+        <section className="pc-owner-card pc-owner-table-card is-orders" aria-label="Orders">
+          <div className="pc-owner-toolbar">
+            <label className="pc-owner-field">
               <Search {...ADMIN_ICON} size={16} aria-hidden="true" />
               <input
                 type="search"
@@ -441,7 +441,7 @@ function OrdersScreen() {
               }}
             />
           </div>
-          <div className="pc-ad-utabs" role="tablist" aria-label="Orders">
+          <div className="pc-owner-utabs" role="tablist" aria-label="Orders">
             {tabs.map((t) => (
               <button
                 key={t.id}
@@ -461,16 +461,16 @@ function OrdersScreen() {
           </div>
 
           {tab === "requests" ? (
-            <div className="pc-ad-requests">
+            <div className="pc-owner-requests">
               {stall.id ? <IssueInbox role="seller" base={`/api/dashboard/stores/${stall.id}/issues`} /> : null}
             </div>
           ) : total === 0 ? (
-            <div className="pc-ad-empty is-inline">
+            <div className="pc-owner-empty is-inline">
               <h2>{filtering ? "No orders match" : "No orders yet"}</h2>
               <p>Try a different word or clear the filters.</p>
               <button
                 type="button"
-                className="pc-ad-btn"
+                className="pc-owner-btn"
                 onClick={() => {
                   setQuery("");
                   setPayout("all");
@@ -483,7 +483,7 @@ function OrdersScreen() {
             </div>
           ) : (
             <>
-              <table className="pc-ad-table pc-ad-orders-table">
+              <table className="pc-owner-table pc-owner-orders-table">
                 <thead>
                   <tr>
                     <th className="c-order">Order</th>
@@ -493,7 +493,7 @@ function OrdersScreen() {
                     <th className="c-opayout">Payout</th>
                     <th className="c-total">Total</th>
                     <th className="c-view">
-                      <span className="pc-ad-sr">View</span>
+                      <span className="pc-owner-sr">View</span>
                     </th>
                   </tr>
                 </thead>
@@ -501,11 +501,11 @@ function OrdersScreen() {
                   {rows.map((o) => (
                     <tr key={o.id}>
                       <td className="c-order">
-                        <Link href={`${pathname}?order=${o.id}`} className="pc-ad-cell-item pc-ad-order-link" aria-label={`Open order ${orderRef(o)}`}>
+                        <Link href={`${pathname}?order=${o.id}`} className="pc-owner-cell-item pc-owner-order-link" aria-label={`Open order ${orderRef(o)}`}>
                           <OrderThumb order={o} />
-                          <span className="pc-ad-item-text">
-                            <span className="pc-ad-item-name">{orderTitle(o)}</span>
-                            <span className="pc-ad-item-cat">{orderRef(o)}</span>
+                          <span className="pc-owner-item-text">
+                            <span className="pc-owner-item-name">{orderTitle(o)}</span>
+                            <span className="pc-owner-item-cat">{orderRef(o)}</span>
                           </span>
                         </Link>
                       </td>
@@ -519,7 +519,7 @@ function OrdersScreen() {
                       </td>
                       <td className="c-total">{orderTotal(o)}</td>
                       <td className="c-view">
-                        <Link href={`${pathname}?order=${o.id}`} className="pc-ad-link-accent">
+                        <Link href={`${pathname}?order=${o.id}`} className="pc-owner-link-accent">
                           View
                         </Link>
                       </td>
@@ -527,39 +527,39 @@ function OrdersScreen() {
                   ))}
                 </tbody>
               </table>
-              <ul className="pc-ad-ocards">
+              <ul className="pc-owner-ocards">
                 {rows.map((o) => (
                   <li key={o.id}>
                     <OrderThumb order={o} />
-                    <div className="pc-ad-ocard-main">
+                    <div className="pc-owner-ocard-main">
                       <strong>{orderTitle(o)}</strong>
-                      <span className="pc-ad-ocard-meta">
+                      <span className="pc-owner-ocard-meta">
                         {orderRef(o)} &middot; {orderDate(o.created_at)}
                       </span>
                       <span>{orderBuyer(o)}</span>
                       <StageTag order={o} />
                     </div>
-                    <div className="pc-ad-ocard-side">
+                    <div className="pc-owner-ocard-side">
                       <strong>{orderTotal(o)}</strong>
                       <span>{payoutWord(o.payout_status)}</span>
-                      <Link href={`${pathname}?order=${o.id}`} className="pc-ad-link-accent">
+                      <Link href={`${pathname}?order=${o.id}`} className="pc-owner-link-accent">
                         View order
                       </Link>
                     </div>
                   </li>
                 ))}
               </ul>
-              <footer className="pc-ad-foot">
-                <p className="pc-ad-results">
+              <footer className="pc-owner-foot">
+                <p className="pc-owner-results">
                   Showing {first}&ndash;{last} of {total}
                 </p>
-                <nav className="pc-ad-pager" aria-label="Pages">
-                  <button type="button" className="pc-ad-btn is-small" disabled={current <= 1} onClick={() => setPage(current - 1)}>
+                <nav className="pc-owner-pager" aria-label="Pages">
+                  <button type="button" className="pc-owner-btn is-small" disabled={current <= 1} onClick={() => setPage(current - 1)}>
                     <ArrowLeft {...ADMIN_ICON} size={14} aria-hidden="true" />
-                    <span className="pc-ad-long">Previous</span>
-                    <span className="pc-ad-short">Prev</span>
+                    <span className="pc-owner-long">Previous</span>
+                    <span className="pc-owner-short">Prev</span>
                   </button>
-                  <button type="button" className="pc-ad-btn is-small" disabled={current >= pageCount} onClick={() => setPage(current + 1)}>
+                  <button type="button" className="pc-owner-btn is-small" disabled={current >= pageCount} onClick={() => setPage(current + 1)}>
                     <span>Next</span>
                     <ArrowRight {...ADMIN_ICON} size={14} aria-hidden="true" />
                   </button>

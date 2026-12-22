@@ -120,7 +120,7 @@ export default function StallCustomRequestPage() {
   }
 
   return (
-    <div className={`pc-ad-page is-custom${data && Number(Boolean(latest)) + Number(earlier.length > 0) + Number(showForm) === 1 ? " is-single" : ""}`}>
+    <div className={`pc-owner-page is-custom${data && Number(Boolean(latest)) + Number(earlier.length > 0) + Number(showForm) === 1 ? " is-single" : ""}`}>
       <StallPageHead title="Custom stall" />
       <StallMessage message={message} />
       {!data ? (

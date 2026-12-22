@@ -76,13 +76,13 @@ export const orderTotal = (o: Pick<StallOrder, "total" | "currency">) =>
 export function OrderThumb({ order }: { order: Pick<StallOrder, "products"> }) {
   const src = orderImage(order);
   // eslint-disable-next-line @next/next/no-img-element
-  return src ? <img className="pc-ad-thumb" src={src} alt="" /> : <span className="pc-ad-thumb is-empty" aria-hidden="true" />;
+  return src ? <img className="pc-owner-thumb" src={src} alt="" /> : <span className="pc-owner-thumb is-empty" aria-hidden="true" />;
 }
 
 export function StageTag({ order }: { order: Pick<StallOrder, "payment_status" | "fulfillment_status"> }) {
   const stage = orderStage(order);
   return (
-    <span className={`pc-ad-tag is-${stage}`}>
+    <span className={`pc-owner-tag is-${stage}`}>
       <i aria-hidden="true" />
       {STAGE_LABEL[stage]}
     </span>
@@ -95,7 +95,7 @@ export function PayoutTag({ status, prefix }: { status: string | null; prefix?: 
   if (!status) return null;
   const label = PAYOUT_LABEL[status] ?? status.charAt(0).toUpperCase() + status.slice(1);
   return (
-    <span className={`pc-ad-tag is-payout-${status}`}>
+    <span className={`pc-owner-tag is-payout-${status}`}>
       <i aria-hidden="true" />
       {prefix ? `${prefix} ${label.toLowerCase()}` : label}
     </span>

@@ -60,7 +60,7 @@ const STATE_LABEL: Record<ItemState, string> = { "on-sale": "On sale", draft: "D
 
 function StatusTag({ state }: { state: ItemState }) {
   return (
-    <span className={`pc-ad-tag is-${state}`}>
+    <span className={`pc-owner-tag is-${state}`}>
       <i aria-hidden="true" />
       {STATE_LABEL[state]}
     </span>
@@ -214,7 +214,7 @@ function ItemsScreen() {
       <AdminMenu
         label={`Actions for ${item.name}`}
         trigger={
-          <button type="button" className="pc-ad-icon-btn is-quiet" aria-label={`Actions for ${item.name}`} disabled={busy}>
+          <button type="button" className="pc-owner-icon-btn is-quiet" aria-label={`Actions for ${item.name}`} disabled={busy}>
             <Ellipsis {...ADMIN_ICON} aria-hidden="true" />
           </button>
         }
@@ -232,7 +232,7 @@ function ItemsScreen() {
             View on stall
           </AdminMenuLink>
         ) : null}
-        {menu.lockedNote ? <p className="pc-ad-menu-note">{menu.lockedNote}</p> : null}
+        {menu.lockedNote ? <p className="pc-owner-menu-note">{menu.lockedNote}</p> : null}
         <AdminMenuSeparator />
         <AdminMenuItem danger onSelect={() => setDeleting(item)}>
           Delete
@@ -243,8 +243,8 @@ function ItemsScreen() {
 
   return (
     <>
-      <div className="pc-ad-head">
-        <div className="pc-ad-head-text">
+      <div className="pc-owner-head">
+        <div className="pc-owner-head-text">
           <h1>Items</h1>
           <StallItemMeter
             variant="head"
@@ -256,7 +256,7 @@ function ItemsScreen() {
         {stall.coOwner && atLimit ? null : (
           <Link
             href={atLimit ? "/dashboard/stall/plan" : "/dashboard/stall/items/new"}
-            className="pc-ad-btn is-primary"
+            className="pc-owner-btn is-primary"
           >
             {atLimit ? (
               "Get more room"
@@ -273,26 +273,26 @@ function ItemsScreen() {
       {!data ? (
         <StallLoadState error={error} onRetry={reload} />
       ) : data.items.length === 0 ? (
-        <section className="pc-ad-card pc-ad-empty">
+        <section className="pc-owner-card pc-owner-empty">
           <h2>No items yet</h2>
           <p>Your stall shows sample items until you publish your first one. Add a photo, a title and a price to start.</p>
         </section>
       ) : (
         <>
           {pinsFull ? (
-            <p className="pc-ad-note" role="status">
+            <p className="pc-owner-note" role="status">
               All {limits.maxPinnedItems} pins used. Unpin an item to pin another.
             </p>
           ) : limits.maxPinnedItems <= 0 ? (
-            <p className="pc-ad-note">Pins come with Plus.</p>
+            <p className="pc-owner-note">Pins come with Plus.</p>
           ) : null}
-          <section className="pc-ad-card pc-ad-table-card" aria-label="Items">
-            <div className="pc-ad-toolbar">
-              <label className="pc-ad-field">
+          <section className="pc-owner-card pc-owner-table-card" aria-label="Items">
+            <div className="pc-owner-toolbar">
+              <label className="pc-owner-field">
                 <Search {...ADMIN_ICON} size={16} aria-hidden="true" />
                 <input
                   ref={searchRef}
-                  id="pc-ad-items-search"
+                  id="pc-owner-items-search"
                   type="search"
                   placeholder="Search items"
                   aria-label="Search items"
@@ -304,27 +304,27 @@ function ItemsScreen() {
                   }}
                 />
               </label>
-              <div className="pc-ad-filters">
+              <div className="pc-owner-filters">
                 <AdminDropdown label="Status" value={status} options={STATUS_OPTIONS} onChange={(v) => { setStatus(v); setPage(1); }} />
                 <AdminDropdown label="Category" value={category} options={categoryOptions} onChange={(v) => { setCategory(v); setPage(1); }} />
                 <AdminDropdown label="Sort" value={sort} options={SORT_OPTIONS} onChange={(v) => { setSort(v); setPage(1); }} />
               </div>
             </div>
-            <p className="pc-ad-results is-phone" aria-live="polite">
+            <p className="pc-owner-results is-phone" aria-live="polite">
               {filtering
                 ? `${total} ${total === 1 ? "item" : "items"} found`
                 : `Results ${first}\u2013${last} of ${total}`}
             </p>
             {total === 0 ? (
-              <div className="pc-ad-empty is-inline">
+              <div className="pc-owner-empty is-inline">
                 <h2>No items match</h2>
                 <p>Try a different word or clear the filters.</p>
-                <button type="button" className="pc-ad-btn" onClick={clearFilters}>
+                <button type="button" className="pc-owner-btn" onClick={clearFilters}>
                   Clear filters
                 </button>
               </div>
             ) : (
-              <table className="pc-ad-table">
+              <table className="pc-owner-table">
                 <thead>
                   <tr>
                     <th className="c-item">Item</th>
@@ -342,16 +342,16 @@ function ItemsScreen() {
                       <tr key={item.id}>
                         <td className="c-item">
                           {item.image_url ? (
-                            <img src={item.image_url} alt="" loading="lazy" className="pc-ad-thumb" />
+                            <img src={item.image_url} alt="" loading="lazy" className="pc-owner-thumb" />
                           ) : (
-                            <span className="pc-ad-thumb is-empty" aria-hidden="true" />
+                            <span className="pc-owner-thumb is-empty" aria-hidden="true" />
                           )}
-                          <span className="pc-ad-item-text">
-                            <span className="pc-ad-item-name">
+                          <span className="pc-owner-item-text">
+                            <span className="pc-owner-item-name">
                               <Link href={`/dashboard/stall/items/new?item=${item.id}`}>{item.name}</Link>
                               {item.pinned ? <Pin {...ADMIN_ICON} size={14} aria-label="Pinned" /> : null}
                             </span>
-                            <span className="pc-ad-item-cat">{item.category || "No category"}</span>
+                            <span className="pc-owner-item-cat">{item.category || "No category"}</span>
                           </span>
                         </td>
                         <td className="c-cat">{item.category || "None"}</td>
@@ -361,7 +361,7 @@ function ItemsScreen() {
                           ) : (
                             <>
                               <strong>{item.stock} left</strong>
-                              {state === "on-sale" && item.stock <= LOW_STOCK ? <em className="pc-ad-low">Low stock</em> : null}
+                              {state === "on-sale" && item.stock <= LOW_STOCK ? <em className="pc-owner-low">Low stock</em> : null}
                             </>
                           )}
                         </td>
@@ -377,8 +377,8 @@ function ItemsScreen() {
               </table>
             )}
             {total > 0 ? (
-              <footer className="pc-ad-foot">
-                <p className="pc-ad-results is-desktop">
+              <footer className="pc-owner-foot">
+                <p className="pc-owner-results is-desktop">
                   {filtering ? `${total} ${total === 1 ? "item" : "items"} found` : `Results ${first}\u2013${last} of ${total}`}
                 </p>
                 <AdminDropdown
@@ -389,20 +389,20 @@ function ItemsScreen() {
                     setPageSize(Number(v));
                     setPage(1);
                   }}
-                  className="pc-ad-rows"
+                  className="pc-owner-rows"
                 />
-                <nav className="pc-ad-pager" aria-label="Pages">
-                  <button type="button" className="pc-ad-btn is-small" disabled={current <= 1} onClick={() => setPage(current - 1)}>
+                <nav className="pc-owner-pager" aria-label="Pages">
+                  <button type="button" className="pc-owner-btn is-small" disabled={current <= 1} onClick={() => setPage(current - 1)}>
                     <ArrowLeft {...ADMIN_ICON} size={14} aria-hidden="true" />
                     <span>Previous</span>
                   </button>
-                  <span className="pc-ad-pages">
+                  <span className="pc-owner-pages">
                     {pageNumbers.map((n, i) => (
-                      <span key={n} className="pc-ad-pages-item">
+                      <span key={n} className="pc-owner-pages-item">
                         {i > 0 && n - pageNumbers[i - 1] > 1 ? <span aria-hidden="true">...</span> : null}
                         <button
                           type="button"
-                          className={`pc-ad-btn is-small is-square${n === current ? " is-current" : ""}`}
+                          className={`pc-owner-btn is-small is-square${n === current ? " is-current" : ""}`}
                           aria-current={n === current ? "page" : undefined}
                           aria-label={`Page ${n}`}
                           onClick={() => setPage(n)}
@@ -412,10 +412,10 @@ function ItemsScreen() {
                       </span>
                     ))}
                   </span>
-                  <span className="pc-ad-pages-phone">
+                  <span className="pc-owner-pages-phone">
                     Page {current} of {pageCount}
                   </span>
-                  <button type="button" className="pc-ad-btn is-small" disabled={current >= pageCount} onClick={() => setPage(current + 1)}>
+                  <button type="button" className="pc-owner-btn is-small" disabled={current >= pageCount} onClick={() => setPage(current + 1)}>
                     <span>Next</span>
                     <ArrowRight {...ADMIN_ICON} size={14} aria-hidden="true" />
                   </button>

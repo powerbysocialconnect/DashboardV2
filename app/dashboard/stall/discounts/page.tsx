@@ -152,7 +152,7 @@ export default function StallDiscountsPage() {
   const uses = (d: Discount) => (d.max_uses !== null ? `${d.uses_count} of ${d.max_uses}` : String(d.uses_count));
   const usageBar = (d: Discount) =>
     d.max_uses ? (
-      <span className="pc-ad-use-bar" aria-hidden="true">
+      <span className="pc-owner-use-bar" aria-hidden="true">
         <i style={{ width: `${Math.min(100, (d.uses_count / d.max_uses) * 100)}%` }} />
       </span>
     ) : null;
@@ -179,7 +179,7 @@ export default function StallDiscountsPage() {
           body="Give buyers a code at the cart, with an expiry date, a usage limit and a minimum spend. Codes you made before stay saved and switch back on when you upgrade."
         />
       ) : data.discounts.length === 0 ? (
-        <section className="pc-ad-card pc-ad-promo-empty">
+        <section className="pc-owner-card pc-owner-promo-empty">
           <h2>No discount codes yet</h2>
           <p>
             Add a code and share it with your buyers. They type it in at the cart, and the discount comes off the
@@ -188,8 +188,8 @@ export default function StallDiscountsPage() {
         </section>
       ) : (
         <>
-          <section className="pc-ad-card pc-ad-table-card pc-ad-promo-card">
-            <table className="pc-ad-table pc-ad-promo-table">
+          <section className="pc-owner-card pc-owner-table-card pc-owner-promo-card">
+            <table className="pc-owner-table pc-owner-promo-table">
               <thead>
                 <tr>
                   <th className="c-name">Code</th>
@@ -226,21 +226,21 @@ export default function StallDiscountsPage() {
               </tbody>
             </table>
           </section>
-          <ul className="pc-ad-pcards">
+          <ul className="pc-owner-pcards">
             {data.discounts.map((d) => {
               const status = statusOf(d);
               return (
                 <li key={d.id}>
-                  <div className="pc-ad-pcard-top">
+                  <div className="pc-owner-pcard-top">
                     <strong>{d.code}</strong>
                     <PromoTag live={status.tone === "ok"}>{status.label}</PromoTag>
                     {menu(d)}
                   </div>
-                  <p className="pc-ad-pcard-deal">
+                  <p className="pc-owner-pcard-deal">
                     {valueLabel(d, symbol)}
                     {minSpend(d) ? ` · ${minSpend(d)} minimum spend` : ""}
                   </p>
-                  <p className="pc-ad-pcard-uses">
+                  <p className="pc-owner-pcard-uses">
                     {uses(d)} uses
                     {usageBar(d)}
                   </p>
@@ -259,16 +259,16 @@ export default function StallDiscountsPage() {
         onClose={() => setEditing(null)}
       >
         <form
-          className="pc-ad-panel-body pc-ad-promo-form"
+          className="pc-owner-panel-body pc-owner-promo-form"
           onSubmit={(e) => {
             e.preventDefault();
             void save();
           }}
         >
-          <label className="pc-ad-flabel">
+          <label className="pc-owner-flabel">
             Code
             <input
-              className="pc-ad-input"
+              className="pc-owner-input"
               value={draft.code}
               maxLength={40}
               required
@@ -278,7 +278,7 @@ export default function StallDiscountsPage() {
               onChange={(e) => setDraft({ ...draft, code: e.target.value.toUpperCase() })}
             />
           </label>
-          <div className="pc-ad-flabel">
+          <div className="pc-owner-flabel">
             <span id="sd-discount-type">Discount type</span>
             <StallSelect
               labelledBy="sd-discount-type"
@@ -290,10 +290,10 @@ export default function StallDiscountsPage() {
               ]}
             />
           </div>
-          <label className="pc-ad-flabel">
+          <label className="pc-owner-flabel">
             {draft.type === "percentage" ? "Percent off" : `Amount off (${symbol})`}
             <input
-              className="pc-ad-input"
+              className="pc-owner-input"
               inputMode="decimal"
               autoComplete="off"
               value={draft.value}
@@ -301,27 +301,27 @@ export default function StallDiscountsPage() {
               onChange={(e) => setDraft({ ...draft, value: e.target.value })}
             />
           </label>
-          <label className="pc-ad-flabel">
+          <label className="pc-owner-flabel">
             Minimum spend ({symbol}), optional
             <input
-              className="pc-ad-input"
+              className="pc-owner-input"
               inputMode="decimal"
               autoComplete="off"
               value={draft.minSpend}
               onChange={(e) => setDraft({ ...draft, minSpend: e.target.value })}
             />
           </label>
-          <label className="pc-ad-flabel">
+          <label className="pc-owner-flabel">
             Usage limit, optional
             <input
-              className="pc-ad-input"
+              className="pc-owner-input"
               inputMode="numeric"
               autoComplete="off"
               value={draft.maxUses}
               onChange={(e) => setDraft({ ...draft, maxUses: e.target.value.replace(/\D/g, "") })}
             />
           </label>
-          <div className="pc-ad-flabel">
+          <div className="pc-owner-flabel">
             <span id="sd-discount-expires">Expires, optional</span>
             <StallDateTime
               compact
@@ -333,10 +333,10 @@ export default function StallDiscountsPage() {
               onChange={(v) => setDraft({ ...draft, expires: v })}
             />
           </div>
-          <label className="pc-ad-flabel">
+          <label className="pc-owner-flabel">
             Note for yourself, optional
             <input
-              className="pc-ad-input"
+              className="pc-owner-input"
               autoComplete="off"
               value={draft.description}
               maxLength={160}
@@ -344,12 +344,12 @@ export default function StallDiscountsPage() {
             />
           </label>
           {formError ? (
-            <p className="pc-ad-error" role="alert">
+            <p className="pc-owner-error" role="alert">
               {formError}
             </p>
           ) : null}
-          <div className="pc-ad-panel-actions">
-            <button type="submit" className="pc-ad-btn is-primary" disabled={busy}>
+          <div className="pc-owner-panel-actions">
+            <button type="submit" className="pc-owner-btn is-primary" disabled={busy}>
               {busy ? "Saving..." : "Save code"}
             </button>
           </div>

@@ -152,7 +152,7 @@ export default function StallDomainPage() {
   const locked = state ? !state.allowed : false;
 
   return (
-    <div className="pc-ad-page is-domain">
+    <div className="pc-owner-page is-domain">
       <StallPageHead title="Your own domain" />
       <StallMessage message={message} />
       {loadError ? (
@@ -172,7 +172,7 @@ export default function StallDomainPage() {
                   : "Your stall address can use a domain bought through PixeoCommerce on Plus or Pro."}
               </p>
               {state.upgradeUrl ? (
-                <Link className="pc-ad-textlink" href={state.upgradeUrl}>
+                <Link className="pc-owner-textlink" href={state.upgradeUrl}>
                   See Plus and Pro
                 </Link>
               ) : null}
@@ -326,7 +326,7 @@ export default function StallDomainPage() {
             />
           )}
 
-          <section className="pc-sd-card pc-ad-address">
+          <section className="pc-sd-card pc-owner-address">
             <div>
               <h2>Default stall address</h2>
               <p className="pc-sd-hint">{state.defaultAddress}</p>

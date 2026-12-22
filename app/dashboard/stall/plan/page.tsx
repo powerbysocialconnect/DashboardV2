@@ -194,7 +194,7 @@ function Plans() {
   }
 
   return (
-    <div className="pc-ad-page is-plan">
+    <div className="pc-owner-page is-plan">
       <StallPageHead title="Plans" />
       <StallMessage message={message} />
       {subscribed && (subscribed === "plus" || subscribed === "pro") && !subscribedReady ? (
@@ -263,7 +263,7 @@ function Plans() {
       ) : null}
       {loadError ? <StallLoadState error={loadError} onRetry={() => void load()} /> : null}
       {itemData && billing ? (
-        <section className="pc-sd-card pc-ad-usage">
+        <section className="pc-sd-card pc-owner-usage">
           <h2>Your {STALL_PLAN_LIMITS[tier].shortLabel} plan</h2>
           <StallItemMeter
             variant="head"
@@ -273,7 +273,7 @@ function Plans() {
           />
         </section>
       ) : !loadError ? (
-        <section className="pc-sd-card pc-ad-usage pc-sd-usage-skel" role="status" aria-label="Loading plan usage">
+        <section className="pc-sd-card pc-owner-usage pc-sd-usage-skel" role="status" aria-label="Loading plan usage">
           <div className="pc-sd-skel pc-sd-skel-title" aria-hidden="true" />
           <div className="pc-sd-skel pc-sd-skel-bar" aria-hidden="true" />
           <div className="pc-sd-skel pc-sd-skel-sub" aria-hidden="true" />

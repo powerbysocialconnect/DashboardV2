@@ -112,7 +112,7 @@ function initialsOf(name: string) {
 
 /**
  * Frame for every stall screen: a light sidebar with folding groups, a top bar with search, notifications
- * and messages, and on phones the same sidebar as a slide-in drawer. Styles: stall-admin.css (.pc-ad-*).
+ * and messages, and on phones the same sidebar as a slide-in drawer. Styles: stall-admin.css (.pc-owner-*).
  */
 export function StallDashboardShell({
   pathname,
@@ -214,13 +214,13 @@ export function StallDashboardShell({
         {Icon ? <Icon {...ADMIN_ICON} size={18} aria-hidden="true" /> : null}
         <span>{leaf.label}</span>
         {leaf.badge === "messages" && unreadMessages > 0 ? (
-          <span className="pc-ad-count" aria-label={`${unreadMessages} unread`}>
+          <span className="pc-owner-count" aria-label={`${unreadMessages} unread`}>
             {unreadMessages > 99 ? "99+" : unreadMessages}
           </span>
         ) : null}
       </>
     );
-    const className = `pc-ad-link${sub ? " is-sub" : ""}${selected ? " is-selected" : ""}`;
+    const className = `pc-owner-link${sub ? " is-sub" : ""}${selected ? " is-selected" : ""}`;
     return leaf.external ? (
       <a key={leaf.label} href={href} target="_blank" rel="noopener noreferrer" className={className}>
         {content}
@@ -237,21 +237,21 @@ export function StallDashboardShell({
     // Open by default; the owner can fold it. The group holding the current page never stays shut.
     const open = holdsCurrent || folded[group.label] !== true;
     const Icon = group.icon;
-    const id = `pc-ad-group-${group.label.toLowerCase().replace(/\s+/g, "-")}`;
+    const id = `pc-owner-group-${group.label.toLowerCase().replace(/\s+/g, "-")}`;
     return (
-      <div key={group.label} className="pc-ad-group">
+      <div key={group.label} className="pc-owner-group">
         <button
           type="button"
-          className="pc-ad-link is-group"
+          className="pc-owner-link is-group"
           aria-expanded={open}
           aria-controls={id}
           onClick={() => setFolded((prev) => ({ ...prev, [group.label]: open }))}
         >
           <Icon {...ADMIN_ICON} size={18} aria-hidden="true" />
           <span>{group.label}</span>
-          <ChevronDown className="pc-ad-chevron" {...ADMIN_ICON} size={14} aria-hidden="true" />
+          <ChevronDown className="pc-owner-chevron" {...ADMIN_ICON} size={14} aria-hidden="true" />
         </button>
-        <div id={id} className="pc-ad-sub" hidden={!open}>
+        <div id={id} className="pc-owner-sub" hidden={!open}>
           {group.children.map((child) => renderLeaf(child, true))}
         </div>
       </div>
@@ -259,7 +259,7 @@ export function StallDashboardShell({
   };
 
   const brand = (
-    <Link href={homeHref} prefetch={false} className="pc-ad-brand">
+    <Link href={homeHref} prefetch={false} className="pc-owner-brand">
       <img src="/pixeo-mark.png" alt="" width={28} height={28} />
       <span>PixeoCommerce</span>
     </Link>
@@ -270,7 +270,7 @@ export function StallDashboardShell({
   const showMessages = !bare && !hiddenSet.has(MESSAGES_HREF);
 
   const focusSearch = () => {
-    const field = document.getElementById("pc-ad-items-search") as HTMLInputElement | null;
+    const field = document.getElementById("pc-owner-items-search") as HTMLInputElement | null;
     if (field) {
       field.scrollIntoView({ block: "center", behavior: "smooth" });
       field.focus();
@@ -280,44 +280,44 @@ export function StallDashboardShell({
   };
 
   return (
-    <div className={`pc-sd-wrap pc-ad${bare ? " is-bare" : ""}`}>
-      <div className={`pc-ad-scrim${drawerOpen ? " is-open" : ""}`} onClick={closeDrawer} aria-hidden="true" />
+    <div className={`pc-sd-wrap pc-owner${bare ? " is-bare" : ""}`}>
+      <div className={`pc-owner-scrim${drawerOpen ? " is-open" : ""}`} onClick={closeDrawer} aria-hidden="true" />
       <aside
         ref={drawerRef}
-        id="pc-ad-sidebar"
-        className={`pc-ad-sidebar${drawerOpen ? " is-open" : ""}`}
+        id="pc-owner-sidebar"
+        className={`pc-owner-sidebar${drawerOpen ? " is-open" : ""}`}
         aria-label="Stall menu"
         role={isPhone ? "dialog" : undefined}
         aria-modal={isPhone && drawerOpen ? true : undefined}
         // Closed drawers must not take focus on a phone.
         {...(isPhone && !drawerOpen ? { inert: true } : {})}
       >
-        <div className="pc-ad-sidebar-head">
+        <div className="pc-owner-sidebar-head">
           {brand}
-          <button type="button" className="pc-ad-icon-btn pc-ad-close" aria-label="Close menu" onClick={closeDrawer}>
+          <button type="button" className="pc-owner-icon-btn pc-owner-close" aria-label="Close menu" onClick={closeDrawer}>
             <X {...ADMIN_ICON} size={18} aria-hidden="true" />
           </button>
         </div>
         {siteSwitcher ? <div className="pc-sd-switcher">{siteSwitcher}</div> : null}
-        <nav className="pc-ad-nav" aria-label="Stall dashboard">
+        <nav className="pc-owner-nav" aria-label="Stall dashboard">
           {sections.map((section) => (
-            <div key={section.title} className="pc-ad-section">
-              <p className="pc-ad-label">{section.title}</p>
+            <div key={section.title} className="pc-owner-section">
+              <p className="pc-owner-label">{section.title}</p>
               {section.entries.map((entry) => (isGroup(entry) ? renderGroup(entry) : renderLeaf(entry, false)))}
             </div>
           ))}
         </nav>
-        <div className="pc-ad-owner">
+        <div className="pc-owner-owner">
           <AdminMenu
             label="Account"
             side="top"
             align="start"
             trigger={
-              <button type="button" className="pc-ad-owner-btn">
-                <span className="pc-ad-avatar" aria-hidden="true">
+              <button type="button" className="pc-owner-owner-btn">
+                <span className="pc-owner-avatar" aria-hidden="true">
                   {initialsOf(name)}
                 </span>
-                <span className="pc-ad-owner-text">
+                <span className="pc-owner-owner-text">
                   <strong>{name}</strong>
                   <small>{roleLabel}</small>
                 </span>
@@ -340,22 +340,22 @@ export function StallDashboardShell({
 
       <div className="pc-sd-page">
         {topBanner}
-        <header className="pc-ad-bar">
+        <header className="pc-owner-bar">
           <button
             ref={openerRef}
             type="button"
-            className="pc-ad-icon-btn pc-ad-opener"
+            className="pc-owner-icon-btn pc-owner-opener"
             aria-label="Open menu"
-            aria-controls="pc-ad-sidebar"
+            aria-controls="pc-owner-sidebar"
             aria-expanded={drawerOpen}
             onClick={() => setDrawerOpen(true)}
           >
             <MenuIcon {...ADMIN_ICON} size={18} aria-hidden="true" />
           </button>
-          <span className="pc-ad-bar-brand">{brand}</span>
+          <span className="pc-owner-bar-brand">{brand}</span>
           {bare ? null : (
             <form
-              className="pc-ad-search"
+              className="pc-owner-search"
               role="search"
               onSubmit={(event) => {
                 event.preventDefault();
@@ -375,14 +375,14 @@ export function StallDashboardShell({
             </form>
           )}
           {bare ? null : (
-            <span className="pc-ad-bar-end">
-              <button type="button" className="pc-ad-icon-btn pc-ad-bar-search" aria-label="Search items" onClick={focusSearch}>
+            <span className="pc-owner-bar-end">
+              <button type="button" className="pc-owner-icon-btn pc-owner-bar-search" aria-label="Search items" onClick={focusSearch}>
                 <Search {...ADMIN_ICON} size={18} aria-hidden="true" />
               </button>
               <AdminMenu
                 label="Notifications"
                 trigger={
-                  <button type="button" className="pc-ad-icon-btn" aria-label="Notifications">
+                  <button type="button" className="pc-owner-icon-btn" aria-label="Notifications">
                     <Bell {...ADMIN_ICON} size={18} aria-hidden="true" />
                   </button>
                 }
@@ -392,18 +392,18 @@ export function StallDashboardShell({
                     {unreadMessages} unread {unreadMessages === 1 ? "message" : "messages"}
                   </AdminMenuLink>
                 ) : (
-                  <p className="pc-ad-menu-note">Nothing new right now.</p>
+                  <p className="pc-owner-menu-note">Nothing new right now.</p>
                 )}
               </AdminMenu>
               {showMessages ? (
                 <Link
                   href={MESSAGES_HREF}
                   prefetch={false}
-                  className="pc-ad-icon-btn"
+                  className="pc-owner-icon-btn"
                   aria-label={unreadMessages > 0 ? `Messages, ${unreadMessages} unread` : "Messages"}
                 >
                   <Mail {...ADMIN_ICON} size={18} aria-hidden="true" />
-                  {unreadMessages > 0 ? <span className="pc-ad-dot" aria-hidden="true" /> : null}
+                  {unreadMessages > 0 ? <span className="pc-owner-dot" aria-hidden="true" /> : null}
                 </Link>
               ) : null}
             </span>

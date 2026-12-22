@@ -62,11 +62,11 @@ export default function StallOverviewPage() {
 
   return (
     <>
-      <div className="pc-ad-head is-overview">
-        <div className="pc-ad-head-text">
+      <div className="pc-owner-head is-overview">
+        <div className="pc-owner-head-text">
           <h1>Overview</h1>
         </div>
-        <Link href="/dashboard/stall/items/new" className="pc-ad-btn is-primary">
+        <Link href="/dashboard/stall/items/new" className="pc-owner-btn is-primary">
           <Plus {...ADMIN_ICON} aria-hidden="true" />
           <span>Add item</span>
         </Link>
@@ -81,29 +81,29 @@ export default function StallOverviewPage() {
           }}
         />
       ) : (
-        <div className="pc-ad-overview">
-          <section className="pc-ad-card pc-ad-stat" aria-label="Sales">
-            <p className="pc-ad-stat-label">Sales</p>
-            <p className="pc-ad-stat-num">{summary.itemsSold}</p>
-            <p className="pc-ad-stat-sub">Items sold</p>
+        <div className="pc-owner-overview">
+          <section className="pc-owner-card pc-owner-stat" aria-label="Sales">
+            <p className="pc-owner-stat-label">Sales</p>
+            <p className="pc-owner-stat-num">{summary.itemsSold}</p>
+            <p className="pc-owner-stat-sub">Items sold</p>
           </section>
-          <section className="pc-ad-card pc-ad-stat" aria-label="Orders">
-            <p className="pc-ad-stat-label">Orders</p>
-            <p className="pc-ad-stat-num">{summary.paidOrderCount}</p>
-            <p className="pc-ad-stat-sub">Paid orders</p>
+          <section className="pc-owner-card pc-owner-stat" aria-label="Orders">
+            <p className="pc-owner-stat-label">Orders</p>
+            <p className="pc-owner-stat-num">{summary.paidOrderCount}</p>
+            <p className="pc-owner-stat-sub">Paid orders</p>
           </section>
-          <section className="pc-ad-card pc-ad-stat is-wide" aria-label="Items">
-            <p className="pc-ad-stat-title">
+          <section className="pc-owner-card pc-owner-stat is-wide" aria-label="Items">
+            <p className="pc-owner-stat-title">
               {counts.total} {counts.total === 1 ? "item" : "items"}
             </p>
-            <div className="pc-ad-segbar" role="img" aria-label={SEGMENTS.map((s) => `${s.label}: ${counts[s.key]}`).join(", ")}>
+            <div className="pc-owner-segbar" role="img" aria-label={SEGMENTS.map((s) => `${s.label}: ${counts[s.key]}`).join(", ")}>
               {counts.total === 0 ? (
                 <i className="is-empty" style={{ flexGrow: 1 }} />
               ) : (
                 SEGMENTS.map((s) => (counts[s.key] > 0 ? <i key={s.key} className={`is-${s.tone}`} style={{ flexGrow: counts[s.key] }} /> : null))
               )}
             </div>
-            <ul className="pc-ad-seglegend">
+            <ul className="pc-owner-seglegend">
               {SEGMENTS.map((s) => (
                 <li key={s.key}>
                   <i className={`is-${s.tone}`} aria-hidden="true" />
@@ -113,32 +113,32 @@ export default function StallOverviewPage() {
             </ul>
           </section>
 
-          <div className="pc-ad-overview-main">
-            <section className="pc-ad-card pc-ad-recent">
-              <div className="pc-ad-card-head">
+          <div className="pc-owner-overview-main">
+            <section className="pc-owner-card pc-owner-recent">
+              <div className="pc-owner-card-head">
                 <h2>Recent orders</h2>
-                <Link href="/dashboard/stall/orders" className="pc-ad-link-accent">
+                <Link href="/dashboard/stall/orders" className="pc-owner-link-accent">
                   View orders
                 </Link>
               </div>
               {recent.length === 0 ? (
-                <p className="pc-ad-note pc-ad-pad">Your orders show here once buyers check out.</p>
+                <p className="pc-owner-note pc-owner-pad">Your orders show here once buyers check out.</p>
               ) : (
-                <ul className="pc-ad-recent-list">
+                <ul className="pc-owner-recent-list">
                   {recent.map((o) => (
                     <li key={o.id}>
                       <OrderThumb order={o} />
-                      <div className="pc-ad-recent-name">
+                      <div className="pc-owner-recent-name">
                         <strong>{orderTitle(o)}</strong>
                         <span>
                           {orderRef(o)} · {orderDate(o.created_at)}
                         </span>
                       </div>
-                      <div className="pc-ad-recent-tag">
+                      <div className="pc-owner-recent-tag">
                         <StageTag order={o} />
                       </div>
-                      <strong className="pc-ad-recent-total">{orderTotal(o)}</strong>
-                      <Link href={`/dashboard/stall/orders?order=${o.id}`} className="pc-ad-link-accent pc-ad-recent-view">
+                      <strong className="pc-owner-recent-total">{orderTotal(o)}</strong>
+                      <Link href={`/dashboard/stall/orders?order=${o.id}`} className="pc-owner-link-accent pc-owner-recent-view">
                         View order
                       </Link>
                     </li>
@@ -147,35 +147,35 @@ export default function StallOverviewPage() {
               )}
             </section>
 
-            <div className="pc-ad-side">
-              <section className="pc-ad-card pc-ad-pad">
+            <div className="pc-owner-side">
+              <section className="pc-owner-card pc-owner-pad">
                 <h2>Payout status</h2>
                 <p>
-                  <span className={`pc-ad-tag ${connect.data?.payoutsEnabled ? "is-on-sale" : "is-draft"}`}>
+                  <span className={`pc-owner-tag ${connect.data?.payoutsEnabled ? "is-on-sale" : "is-draft"}`}>
                     <i aria-hidden="true" />
                     {connect.data?.payoutsEnabled ? "Connected" : "Setup incomplete"}
                   </span>
                 </p>
-                <p className="pc-ad-line">
+                <p className="pc-owner-line">
                   {formatStallMoney(connect.data?.balances.heldMinor ?? 0, currency)} held ·{" "}
                   {formatStallMoney(connect.data?.balances.releasedMinor ?? 0, currency)} released
                 </p>
-                <Link href="/dashboard/stall/payouts" className="pc-ad-link-accent">
+                <Link href="/dashboard/stall/payouts" className="pc-owner-link-accent">
                   View payouts
                 </Link>
               </section>
-              <section className="pc-ad-card pc-ad-pad">
+              <section className="pc-owner-card pc-owner-pad">
                 <h2>{limits.shortLabel} plan</h2>
-                <p className="pc-ad-note">
+                <p className="pc-owner-note">
                   {unlimited ? `${itemCount} items, no limit on your plan` : `${itemCount} of ${limits.maxItems} items on your plan`}
                 </p>
                 {unlimited ? null : (
-                  <div className="pc-ad-meter-bar is-full" aria-hidden="true">
+                  <div className="pc-owner-meter-bar is-full" aria-hidden="true">
                     <i style={{ width: `${Math.min(100, (itemCount / Math.max(1, limits.maxItems)) * 100)}%` }} />
                   </div>
                 )}
                 {stall.coOwner ? null : (
-                  <Link href="/dashboard/stall/plan" className="pc-ad-link-accent">
+                  <Link href="/dashboard/stall/plan" className="pc-owner-link-accent">
                     View plan
                   </Link>
                 )}
@@ -183,29 +183,29 @@ export default function StallOverviewPage() {
             </div>
           </div>
 
-          <section className="pc-ad-card pc-ad-pad pc-ad-yourstall">
-            <div className="pc-ad-card-head">
+          <section className="pc-owner-card pc-owner-pad pc-owner-yourstall">
+            <div className="pc-owner-card-head">
               <h2>Your stall</h2>
-              <span className={`pc-ad-tag ${store?.stall_open === false ? "is-draft" : "is-on-sale"}`}>
+              <span className={`pc-owner-tag ${store?.stall_open === false ? "is-draft" : "is-on-sale"}`}>
                 <i aria-hidden="true" />
                 {store?.stall_open === false ? "Closed" : "Open"}
               </span>
             </div>
-            <p className="pc-ad-note">{store?.subdomain}.pixeocommerce.com</p>
-            <div className="pc-ad-actions">
-              <button type="button" className="pc-ad-btn" onClick={copyLink}>
+            <p className="pc-owner-note">{store?.subdomain}.pixeocommerce.com</p>
+            <div className="pc-owner-actions">
+              <button type="button" className="pc-owner-btn" onClick={copyLink}>
                 <span>Copy link</span>
               </button>
-              <Link href="/dashboard/stall/settings" className="pc-ad-link-accent">
+              <Link href="/dashboard/stall/settings" className="pc-owner-link-accent">
                 {store?.stall_open === false ? "Open your stall" : "Change link or hours"}
               </Link>
             </div>
-            <p className="pc-ad-hint" role="status">
+            <p className="pc-owner-hint" role="status">
               {copied}
             </p>
           </section>
           {stall.coOwner ? null : (
-            <div className="pc-ad-span">
+            <div className="pc-owner-span">
               <StallSetupServiceCard />
             </div>
           )}

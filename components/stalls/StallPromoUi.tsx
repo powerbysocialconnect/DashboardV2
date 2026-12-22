@@ -10,12 +10,12 @@ import { ADMIN_ICON, AdminMenu, AdminMenuItem, AdminMenuSeparator } from "@/comp
 
 export function PromoHead({ title, action, onAction }: { title: string; action?: string; onAction: () => void }) {
   return (
-    <div className="pc-ad-head is-plain">
-      <div className="pc-ad-head-text">
+    <div className="pc-owner-head is-plain">
+      <div className="pc-owner-head-text">
         <h1>{title}</h1>
       </div>
       {action ? (
-        <button type="button" className="pc-ad-btn is-primary" onClick={onAction}>
+        <button type="button" className="pc-owner-btn is-primary" onClick={onAction}>
           <Plus {...ADMIN_ICON} aria-hidden="true" />
           <span>{action}</span>
         </button>
@@ -26,7 +26,7 @@ export function PromoHead({ title, action, onAction }: { title: string; action?:
 
 export function PromoTag({ live, children }: { live: boolean; children: string }) {
   return (
-    <span className={`pc-ad-tag ${live ? "is-delivered" : "is-other"}`}>
+    <span className={`pc-owner-tag ${live ? "is-delivered" : "is-other"}`}>
       <i aria-hidden="true" />
       {children}
     </span>
@@ -52,7 +52,7 @@ export function PromoMenu({
     <AdminMenu
       label={`Actions for ${name}`}
       trigger={
-        <button type="button" className="pc-ad-icon-btn pc-ad-promo-more" aria-label={`Actions for ${name}`}>
+        <button type="button" className="pc-owner-icon-btn pc-owner-promo-more" aria-label={`Actions for ${name}`}>
           <MoreHorizontal {...ADMIN_ICON} aria-hidden="true" />
         </button>
       }
@@ -115,7 +115,7 @@ export function PromoMultiSelect({
           <ChevronDown {...ADMIN_ICON} size={14} aria-hidden="true" />
         </button>
       </PopoverTrigger>
-      <PopoverContent className="pc-ad-multi" container={host} align="end" collisionPadding={12} aria-labelledby={labelledBy}>
+      <PopoverContent className="pc-owner-multi" container={host} align="end" collisionPadding={12} aria-labelledby={labelledBy}>
         {options.length === 0 ? <p>{emptyText}</p> : null}
         {options.map((o) => {
           const on = selected.includes(o.id);

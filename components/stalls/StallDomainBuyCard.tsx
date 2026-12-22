@@ -475,7 +475,7 @@ export function StallDomainBuyCard({
       ) : null}
 
       {searchData && !selected ? (
-        <div className="pc-sd-group pc-ad-domain-results" style={{ display: "grid", gap: 8 }}>
+        <div className="pc-sd-group pc-owner-domain-results" style={{ display: "grid", gap: 8 }}>
           {searchData.results.map((item) => (
             <div
               key={item.domain}

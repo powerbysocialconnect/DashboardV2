@@ -290,31 +290,31 @@ export default function StallShippingPage() {
   const others = selectedServices.filter((s) => s.isOther);
   const note = (check: { error?: string; warning?: string } | null | undefined, id: string) =>
     check?.error ? (
-      <p id={id} role="alert" className="pc-ad-ship-note is-error">
+      <p id={id} role="alert" className="pc-owner-ship-note is-error">
         {check.error}
       </p>
     ) : check?.warning ? (
-      <p id={id} className="pc-ad-ship-note">
+      <p id={id} className="pc-owner-ship-note">
         {check.warning}
       </p>
     ) : null;
 
   return (
-    <div className="pc-ad-ship">
-      <div className="pc-ad-head is-plain">
-        <div className="pc-ad-head-text">
+    <div className="pc-owner-ship">
+      <div className="pc-owner-head is-plain">
+        <div className="pc-owner-head-text">
           <h1>Shipping</h1>
         </div>
-        <button type="button" className="pc-ad-btn is-primary" disabled={loading} onClick={() => openCourier(null)}>
+        <button type="button" className="pc-owner-btn is-primary" disabled={loading} onClick={() => openCourier(null)}>
           <Plus {...ADMIN_ICON} aria-hidden="true" />
           <span>Add other courier</span>
         </button>
       </div>
 
-      <div className="pc-ad-ship-pair">
-        <section className="pc-ad-card pc-ad-ship-card">
+      <div className="pc-owner-ship-pair">
+        <section className="pc-owner-card pc-owner-ship-card">
           <h2>Seller country &amp; currency</h2>
-          <div className="pc-ad-flabel">
+          <div className="pc-owner-flabel">
             <span id="shipping-country">Country</span>
             <StallSelect
               labelledBy="shipping-country"
@@ -327,18 +327,18 @@ export default function StallShippingPage() {
             />
           </div>
           {countryLocked ? (
-            <p className="pc-ad-ship-hint" role="status">
+            <p className="pc-owner-ship-hint" role="status">
               {COUNTRY_LOCKED_MESSAGE}
             </p>
           ) : null}
         </section>
 
-        <section className="pc-ad-card pc-ad-ship-card">
+        <section className="pc-owner-card pc-owner-ship-card">
           <h2>Free postage</h2>
-          <label className="pc-ad-flabel">
+          <label className="pc-owner-flabel">
             Free Standard postage over
             <input
-              className="pc-ad-input"
+              className="pc-owner-input"
               type="text"
               inputMode="decimal"
               autoComplete="off"
@@ -350,7 +350,7 @@ export default function StallShippingPage() {
             />
           </label>
           {freeOffers ? null : (
-            <p id="free-postage-hint" className="pc-ad-ship-hint">
+            <p id="free-postage-hint" className="pc-owner-ship-hint">
               <Link href="/dashboard/stall/plan">Free postage offers come with Plus and Pro</Link>
               {freeOverMajor ? ". Your saved amount comes back when you upgrade." : null}
             </p>
@@ -361,7 +361,7 @@ export default function StallShippingPage() {
       {loading ? (
         <div role="status" aria-label="Loading couriers">
           {[0, 1].map((cardIdx) => (
-            <section key={cardIdx} className="pc-ad-card pc-ad-ship-card is-carrier" aria-hidden="true">
+            <section key={cardIdx} className="pc-owner-card pc-owner-ship-card is-carrier" aria-hidden="true">
               <div className="pc-sd-skel pc-sd-skel-title" />
               <div className="pc-sd-skel-list">
                 {[0, 1, 2, 3].map((rowIdx) => (
@@ -376,7 +376,7 @@ export default function StallShippingPage() {
         </div>
       ) : (
         (countryCarriers?.carriers ?? []).map((carrier) => (
-          <section key={carrier.name} className="pc-ad-card pc-ad-ship-card is-carrier">
+          <section key={carrier.name} className="pc-owner-card pc-owner-ship-card is-carrier">
             <h2>{carrier.name}</h2>
             <ul>
               {carrier.services.map((svc) => {
@@ -389,13 +389,13 @@ export default function StallShippingPage() {
                 const noteId = `${id}-note`;
                 return (
                   <li key={id}>
-                    <div className="pc-ad-ship-row">
-                      <label className="pc-ad-ship-check" title={`${svc.speed}, ${svc.tracked ? "tracked" : "untracked"}, ${svc.days}`}>
+                    <div className="pc-owner-ship-row">
+                      <label className="pc-owner-ship-check" title={`${svc.speed}, ${svc.tracked ? "tracked" : "untracked"}, ${svc.days}`}>
                         <input type="checkbox" checked={Boolean(active)} onChange={() => toggleCarrierService(carrier.name, svc)} />
                         <span>{svc.name}</span>
                       </label>
                       <input
-                        className="pc-ad-input pc-ad-ship-price"
+                        className="pc-owner-input pc-owner-ship-price"
                         type="text"
                         inputMode="decimal"
                         autoComplete="off"
@@ -417,10 +417,10 @@ export default function StallShippingPage() {
         ))
       )}
 
-      <section className="pc-ad-card pc-ad-ship-card is-others">
+      <section className="pc-owner-card pc-owner-ship-card is-others">
         <h2>Other couriers</h2>
-        <p className="pc-ad-ship-hint">Add a courier if you offer a delivery service outside the listed carriers.</p>
-        <button type="button" className="pc-ad-btn" disabled={loading} onClick={() => openCourier(null)}>
+        <p className="pc-owner-ship-hint">Add a courier if you offer a delivery service outside the listed carriers.</p>
+        <button type="button" className="pc-owner-btn" disabled={loading} onClick={() => openCourier(null)}>
           <Plus {...ADMIN_ICON} aria-hidden="true" />
           <span>Add courier</span>
         </button>
@@ -428,8 +428,8 @@ export default function StallShippingPage() {
           <ul>
             {others.map((s) => (
               <li key={s.id}>
-                <div className="pc-ad-ship-row">
-                  <div className="pc-ad-ship-other">
+                <div className="pc-owner-ship-row">
+                  <div className="pc-owner-ship-other">
                     <strong>{s.carrierName}</strong>
                     <span>{s.serviceName}</span>
                   </div>
@@ -439,7 +439,7 @@ export default function StallShippingPage() {
                     className="is-short"
                     side={isPhone ? "bottom" : "top"}
                     trigger={
-                      <button type="button" className="pc-ad-icon-btn" aria-label={`Actions for ${s.carrierName}`}>
+                      <button type="button" className="pc-owner-icon-btn" aria-label={`Actions for ${s.carrierName}`}>
                         <MoreHorizontal {...ADMIN_ICON} aria-hidden="true" />
                       </button>
                     }
@@ -458,26 +458,26 @@ export default function StallShippingPage() {
         ) : null}
       </section>
 
-      <div className="pc-ad-ship-save">
+      <div className="pc-owner-ship-save">
         <div aria-live="polite">
           {error ? (
-            <p className="pc-ad-ship-note is-error">{error}</p>
+            <p className="pc-owner-ship-note is-error">{error}</p>
           ) : invalidCount > 0 ? (
-            <p className="pc-ad-ship-note is-error">
+            <p className="pc-owner-ship-note is-error">
               {invalidCount} {invalidCount === 1 ? "price is" : "prices are"} over the limit.
             </p>
           ) : savedNotice ? (
-            <p className="pc-ad-ship-note is-ok">{savedNotice}</p>
+            <p className="pc-owner-ship-note is-ok">{savedNotice}</p>
           ) : null}
           {warnings.map((w) => (
-            <p key={w} className="pc-ad-ship-note">
+            <p key={w} className="pc-owner-ship-note">
               {w}
             </p>
           ))}
         </div>
         <button
           type="button"
-          className="pc-ad-btn is-primary"
+          className="pc-owner-btn is-primary"
           disabled={saving || loading || invalidCount > 0}
           onClick={() => void saveShipping()}
         >
@@ -492,33 +492,33 @@ export default function StallShippingPage() {
         title={editingId ? "Edit courier" : "Add other courier"}
       >
         <form
-          className="pc-ad-panel-body pc-ad-ship-form"
+          className="pc-owner-panel-body pc-owner-ship-form"
           onSubmit={(e) => {
             e.preventDefault();
             saveCourier();
           }}
         >
-          <label className="pc-ad-flabel">
+          <label className="pc-owner-flabel">
             Courier name
             <input
-              className="pc-ad-input"
+              className="pc-owner-input"
               autoComplete="off"
               value={otherCarrier}
               onChange={(e) => setOtherCarrier(e.target.value)}
               placeholder="Local Cycle Courier"
             />
           </label>
-          <label className="pc-ad-flabel">
+          <label className="pc-owner-flabel">
             Service name
             <input
-              className="pc-ad-input"
+              className="pc-owner-input"
               autoComplete="off"
               value={otherService}
               onChange={(e) => setOtherService(e.target.value)}
               placeholder="Next-day tracked"
             />
           </label>
-          <div className="pc-ad-flabel">
+          <div className="pc-owner-flabel">
             <span id="shipping-speed">Speed</span>
             <StallSelect
               labelledBy="shipping-speed"
@@ -530,33 +530,33 @@ export default function StallShippingPage() {
               ]}
             />
           </div>
-          <label className="pc-ad-flabel">
+          <label className="pc-owner-flabel">
             Price ({sym})
             <input
-              className="pc-ad-input"
+              className="pc-owner-input"
               inputMode="decimal"
               autoComplete="off"
               value={otherPrice}
               onChange={(e) => setOtherPrice(e.target.value)}
             />
           </label>
-          <label className="pc-ad-flabel">
+          <label className="pc-owner-flabel">
             Estimated delivery days
             <input
-              className="pc-ad-input"
+              className="pc-owner-input"
               autoComplete="off"
               value={otherDays}
               onChange={(e) => setOtherDays(e.target.value)}
               placeholder="2–3 working days"
             />
           </label>
-          <label className="pc-ad-ship-check">
+          <label className="pc-owner-ship-check">
             <input type="checkbox" checked={otherTracked} onChange={(e) => setOtherTracked(e.target.checked)} />
             <span>Tracked delivery</span>
           </label>
           {note(otherError ? { error: otherError } : otherCheck, "shipping-courier-note")}
-          <div className="pc-ad-panel-actions">
-            <button type="submit" className="pc-ad-btn is-primary" disabled={Boolean(otherCheck && !otherCheck.ok)}>
+          <div className="pc-owner-panel-actions">
+            <button type="submit" className="pc-owner-btn is-primary" disabled={Boolean(otherCheck && !otherCheck.ok)}>
               {editingId ? "Save courier" : "Add courier"}
             </button>
           </div>

@@ -115,7 +115,7 @@ export default function StallCoOwnersPage() {
   const full = data ? used >= data.seatLimit : true;
 
   return (
-    <div className={`pc-ad-page is-team${data && data.role === "owner" && data.seatLimit === 0 ? " is-single" : ""}`}>
+    <div className={`pc-owner-page is-team${data && data.role === "owner" && data.seatLimit === 0 ? " is-single" : ""}`}>
       <StallPageHead title="Co-owners" />
       <StallMessage message={message} />
       {!data ? (
@@ -145,7 +145,7 @@ export default function StallCoOwnersPage() {
                   </strong>
                   <span>{data.seatLimit === 1 ? "seat" : "seats"} used</span>
                 </div>
-                <div className="pc-ad-seatbar" aria-hidden="true">
+                <div className="pc-owner-seatbar" aria-hidden="true">
                   <i style={{ width: `${Math.min(100, Math.round((used / Math.max(data.seatLimit, 1)) * 100))}%` }} />
                 </div>
                 <p className="pc-sd-hint">Pending invitations count toward your plan limit.</p>
@@ -226,7 +226,7 @@ export default function StallCoOwnersPage() {
                       <strong>{m.email ?? "Email not available"}</strong>
                       {m.role === "owner" ? null : <span className="pc-sd-hint">Co-owner</span>}
                     </div>
-                    {m.role === "owner" ? <span className="pc-ad-role">Owner</span> : null}
+                    {m.role === "owner" ? <span className="pc-owner-role">Owner</span> : null}
                     {isOwner && m.role === "co_owner" ? (
                       <button type="button" className="pc-sd-btn is-danger" disabled={busy} onClick={() => setRemoving(m)}>
                         Remove

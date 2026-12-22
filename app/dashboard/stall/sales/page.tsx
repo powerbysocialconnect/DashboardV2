@@ -177,7 +177,7 @@ export default function StallSalePage() {
           body="Run a timed sale across your whole stall, chosen items or categories. Buyers see the old price crossed out and a sale badge. Sale prices on single items stay on Plus."
         />
       ) : data.sales.length === 0 ? (
-        <section className="pc-ad-card pc-ad-promo-empty">
+        <section className="pc-owner-card pc-owner-promo-empty">
           <h2>No sales yet</h2>
           <p>
             Pick a percentage and a start and end time. Items in the sale show the old price crossed out and a sale
@@ -186,8 +186,8 @@ export default function StallSalePage() {
         </section>
       ) : (
         <>
-          <section className="pc-ad-card pc-ad-table-card pc-ad-promo-card">
-            <table className="pc-ad-table pc-ad-promo-table is-sales">
+          <section className="pc-owner-card pc-owner-table-card pc-owner-promo-card">
+            <table className="pc-owner-table pc-owner-promo-table is-sales">
               <thead>
                 <tr>
                   <th className="c-name">Sale</th>
@@ -219,17 +219,17 @@ export default function StallSalePage() {
               </tbody>
             </table>
           </section>
-          <ul className="pc-ad-pcards">
+          <ul className="pc-owner-pcards">
             {data.sales.map((s) => {
               const st = statusOf(s);
               return (
                 <li key={s.id}>
-                  <div className="pc-ad-pcard-top">
+                  <div className="pc-owner-pcard-top">
                     <strong>{s.name}</strong>
                     <PromoTag live={st.ok}>{st.label}</PromoTag>
                     {menu(s)}
                   </div>
-                  <p className="pc-ad-pcard-deal">
+                  <p className="pc-owner-pcard-deal">
                     {Number(s.percent_off)}% off &middot; {SCOPE_LABEL[s.scope]}
                   </p>
                   <p>{promoRange(s.starts_at, s.ends_at)}</p>
@@ -247,16 +247,16 @@ export default function StallSalePage() {
         onClose={() => setEditing(null)}
       >
         <form
-          className="pc-ad-panel-body pc-ad-promo-form"
+          className="pc-owner-panel-body pc-owner-promo-form"
           onSubmit={(e) => {
             e.preventDefault();
             void save();
           }}
         >
-          <label className="pc-ad-flabel">
+          <label className="pc-owner-flabel">
             Sale name
             <input
-              className="pc-ad-input"
+              className="pc-owner-input"
               autoComplete="off"
               value={draft.name}
               maxLength={80}
@@ -264,10 +264,10 @@ export default function StallSalePage() {
               onChange={(e) => setDraft({ ...draft, name: e.target.value })}
             />
           </label>
-          <label className="pc-ad-flabel">
+          <label className="pc-owner-flabel">
             Percent off (1 to 90)
             <input
-              className="pc-ad-input"
+              className="pc-owner-input"
               inputMode="decimal"
               autoComplete="off"
               required
@@ -275,7 +275,7 @@ export default function StallSalePage() {
               onChange={(e) => setDraft({ ...draft, percent: e.target.value })}
             />
           </label>
-          <div className="pc-ad-flabel">
+          <div className="pc-owner-flabel">
             <span id="sd-sale-scope">Applies to</span>
             <StallSelect
               labelledBy="sd-sale-scope"
@@ -289,7 +289,7 @@ export default function StallSalePage() {
             />
           </div>
           {draft.scope === "items" ? (
-            <div className="pc-ad-flabel">
+            <div className="pc-owner-flabel">
               <span id="sd-sale-items">Items in the sale</span>
               <PromoMultiSelect
                 labelledBy="sd-sale-items"
@@ -302,7 +302,7 @@ export default function StallSalePage() {
             </div>
           ) : null}
           {draft.scope === "categories" ? (
-            <div className="pc-ad-flabel">
+            <div className="pc-owner-flabel">
               <span id="sd-sale-categories">Categories in the sale</span>
               <PromoMultiSelect
                 labelledBy="sd-sale-categories"
@@ -314,11 +314,11 @@ export default function StallSalePage() {
               />
             </div>
           ) : null}
-          <div className="pc-ad-flabel">
+          <div className="pc-owner-flabel">
             <span id="sd-sale-starts">Starts</span>
             <StallDateTime compact labelledBy="sd-sale-starts" value={draft.starts} onChange={(v) => setDraft({ ...draft, starts: v })} />
           </div>
-          <div className="pc-ad-flabel">
+          <div className="pc-owner-flabel">
             <span id="sd-sale-ends">Ends, optional</span>
             <StallDateTime
               compact
@@ -331,12 +331,12 @@ export default function StallSalePage() {
             />
           </div>
           {formError ? (
-            <p className="pc-ad-error" role="alert">
+            <p className="pc-owner-error" role="alert">
               {formError}
             </p>
           ) : null}
-          <div className="pc-ad-panel-actions">
-            <button type="submit" className="pc-ad-btn is-primary" disabled={busy}>
+          <div className="pc-owner-panel-actions">
+            <button type="submit" className="pc-owner-btn is-primary" disabled={busy}>
               {busy ? "Saving..." : "Save sale"}
             </button>
           </div>

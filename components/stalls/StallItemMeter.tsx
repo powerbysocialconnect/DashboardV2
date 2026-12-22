@@ -20,7 +20,7 @@ export function StallItemMeter({
     const limits = getStallPlanLimits(planName);
     if (unlimited) {
       return (
-        <div className="pc-ad-meter" data-unlimited-items>
+        <div className="pc-owner-meter" data-unlimited-items>
           <span>
             {count} {count === 1 ? "item" : "items"}, no limit on your plan
           </span>
@@ -28,12 +28,12 @@ export function StallItemMeter({
       );
     }
     return (
-      <div className="pc-ad-meter">
+      <div className="pc-owner-meter">
         <span>
           {count} of {limits.maxItems} items on your plan
         </span>
         <div
-          className="pc-ad-meter-bar"
+          className="pc-owner-meter-bar"
           role="progressbar"
           aria-valuenow={Math.min(count, limits.maxItems)}
           aria-valuemin={0}

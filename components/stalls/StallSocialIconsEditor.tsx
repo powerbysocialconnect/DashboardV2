@@ -63,20 +63,20 @@ function ColourField({
 }) {
   const [draft, setDraft] = useState<string | null>(null);
   return (
-    <div className="pc-ad-colour">
-      <span className="pc-ad-colour-label">{label}</span>
+    <div className="pc-owner-colour">
+      <span className="pc-owner-colour-label">{label}</span>
       <Popover.Root onOpenChange={() => setDraft(null)}>
         <Popover.Trigger asChild>
-          <button type="button" className="pc-ad-colour-btn" disabled={disabled} aria-label={`${title[0].toUpperCase()}${title.slice(1)}: ${value}`}>
+          <button type="button" className="pc-owner-colour-btn" disabled={disabled} aria-label={`${title[0].toUpperCase()}${title.slice(1)}: ${value}`}>
             <i style={{ background: value }} />
             <span>{value}</span>
             <ChevronDown {...ADMIN_ICON} size={14} aria-hidden="true" />
           </button>
         </Popover.Trigger>
         <Popover.Portal>
-          <Popover.Content className="pc-ad-colour-pop" sideOffset={6} align="end" collisionPadding={12}>
+          <Popover.Content className="pc-owner-colour-pop" sideOffset={6} align="end" collisionPadding={12}>
             <strong>Choose {title}</strong>
-            <div className="pc-ad-swatches">
+            <div className="pc-owner-swatches">
               {SWATCHES.map((colour) => (
                 <button
                   key={colour}
@@ -127,7 +127,7 @@ function ColourPair({
   onChange?: (colours: { bg?: string; fg?: string }) => void;
 }) {
   return (
-    <div className={short ? "pc-ad-colour-pair" : "pc-ad-colour-pair is-stacked"}>
+    <div className={short ? "pc-owner-colour-pair" : "pc-owner-colour-pair is-stacked"}>
       <ColourField label={short ? "Background" : "Background colour"} title="background colour" value={bg} disabled={disabled} onChange={(value) => onChange?.({ bg: value })} />
       <ColourField label={short ? "Logo" : "Logo colour"} title="logo colour" value={fg} disabled={disabled} onChange={(value) => onChange?.({ fg: value })} />
     </div>
@@ -194,9 +194,9 @@ export function StallSocialIconsEditor({
   }
 
   return (
-    <div className="pc-ad-page is-social">
+    <div className="pc-owner-page is-social-icons">
       <StallPageHead title="Social icons" />
-      <div className="pc-ad-social">
+      <div className="pc-owner-social">
 
       <section className="pc-sd-card pc-sd-live">
         <h2>Live stall preview</h2>
@@ -279,10 +279,10 @@ export function StallSocialIconsEditor({
                 );
               })}
               <AdminMenu
-                label="Add network" className="pc-ad-network-menu"
+                label="Add network" className="pc-owner-network-menu"
                 align="start"
                 trigger={
-                  <button type="button" className="pc-sd-btn pc-ad-add-network">
+                  <button type="button" className="pc-sd-btn pc-owner-add-network">
                     <Plus {...ADMIN_ICON} aria-hidden="true" />
                     <span>Add network</span>
                   </button>
@@ -332,7 +332,7 @@ export function StallSocialIconsEditor({
                       }
                     }}
                   >
-                    <span className="pc-ad-shape-sample" data-shape={shape.value} aria-hidden="true">
+                    <span className="pc-owner-shape-sample" data-shape={shape.value} aria-hidden="true">
                       <Logo network={sample} />
                     </span>
                     <span>{shape.label}</span>

@@ -192,7 +192,7 @@ export default function StallSettingsPage() {
   const stall = useActiveStall();
   const { data, error, reload } = useStallData<{ store: StoreSettings; countryLocked?: boolean }>(stall.id, "stall-settings");
   return (
-    <div className="pc-ad-page is-settings">
+    <div className="pc-owner-page is-settings">
       <StallPageHead title="Settings" badge={`${stall.name} · ${getStallPlanLimits(stall.planName).shortLabel}`} />
       {data ? <SettingsForm stall={stall} saved={data.store} countryLocked={data.countryLocked === true} /> : <StallLoadState error={error} onRetry={reload} />}
     </div>

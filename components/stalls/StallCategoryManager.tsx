@@ -98,9 +98,9 @@ export function StallCategoryManager({ storeId, categories, onChanged }: StallCa
   function row(id: string, name: string, ids: string[], index: number, onAddSub?: () => void) {
     if (editingId === id) {
       return (
-        <form className="pc-ad-cat-row" onSubmit={(e) => saveRename(e, id)}>
+        <form className="pc-owner-cat-row" onSubmit={(e) => saveRename(e, id)}>
           <input
-            className="pc-ad-input"
+            className="pc-owner-input"
             type="text"
             aria-label={`Rename ${name}`}
             maxLength={MAX_STALL_CATEGORY_NAME}
@@ -109,12 +109,12 @@ export function StallCategoryManager({ storeId, categories, onChanged }: StallCa
             autoComplete="off"
             autoFocus
           />
-          <button type="submit" className="pc-ad-icon-btn" aria-label="Save name" disabled={busy || !editingName.trim()}>
+          <button type="submit" className="pc-owner-icon-btn" aria-label="Save name" disabled={busy || !editingName.trim()}>
             <Check size={15} strokeWidth={1.6} aria-hidden="true" />
           </button>
           <button
             type="button"
-            className="pc-ad-icon-btn"
+            className="pc-owner-icon-btn"
             aria-label="Cancel rename"
             onClick={() => {
               setEditingId(null);
@@ -128,14 +128,14 @@ export function StallCategoryManager({ storeId, categories, onChanged }: StallCa
     }
     const confirming = confirmDeleteId === id;
     return (
-      <div className="pc-ad-cat-row">
-        <span className="pc-ad-cat-name">{name}</span>
+      <div className="pc-owner-cat-row">
+        <span className="pc-owner-cat-name">{name}</span>
         {confirming ? (
           <>
-            <button type="button" className="pc-ad-btn is-small is-danger" disabled={busy} onClick={() => void removeCategory(id, name)}>
+            <button type="button" className="pc-owner-btn is-small is-danger" disabled={busy} onClick={() => void removeCategory(id, name)}>
               Remove
             </button>
-            <button type="button" className="pc-ad-btn is-small" onClick={() => setConfirmDeleteId(null)}>
+            <button type="button" className="pc-owner-btn is-small" onClick={() => setConfirmDeleteId(null)}>
               Cancel
             </button>
           </>
@@ -143,7 +143,7 @@ export function StallCategoryManager({ storeId, categories, onChanged }: StallCa
           <>
             <button
               type="button"
-              className="pc-ad-icon-btn"
+              className="pc-owner-icon-btn"
               aria-label={`Move ${name} up`}
               disabled={busy || index === 0}
               onClick={() => void moveSibling(ids, index, -1)}
@@ -152,7 +152,7 @@ export function StallCategoryManager({ storeId, categories, onChanged }: StallCa
             </button>
             <button
               type="button"
-              className="pc-ad-icon-btn"
+              className="pc-owner-icon-btn"
               aria-label={`Move ${name} down`}
               disabled={busy || index === ids.length - 1}
               onClick={() => void moveSibling(ids, index, 1)}
@@ -160,13 +160,13 @@ export function StallCategoryManager({ storeId, categories, onChanged }: StallCa
               <ArrowDown size={15} strokeWidth={1.6} aria-hidden="true" />
             </button>
             {onAddSub ? (
-              <button type="button" className="pc-ad-icon-btn" aria-label={`Add subcategory to ${name}`} title="Add subcategory" onClick={onAddSub}>
+              <button type="button" className="pc-owner-icon-btn" aria-label={`Add subcategory to ${name}`} title="Add subcategory" onClick={onAddSub}>
                 <Plus size={15} strokeWidth={1.6} aria-hidden="true" />
               </button>
             ) : null}
             <button
               type="button"
-              className="pc-ad-icon-btn"
+              className="pc-owner-icon-btn"
               aria-label={`Rename ${name}`}
               onClick={() => {
                 setEditingId(id);
@@ -175,7 +175,7 @@ export function StallCategoryManager({ storeId, categories, onChanged }: StallCa
             >
               <Pencil size={15} strokeWidth={1.6} aria-hidden="true" />
             </button>
-            <button type="button" className="pc-ad-icon-btn" aria-label={`Delete ${name}`} onClick={() => setConfirmDeleteId(id)}>
+            <button type="button" className="pc-owner-icon-btn" aria-label={`Delete ${name}`} onClick={() => setConfirmDeleteId(id)}>
               <Trash2 size={15} strokeWidth={1.6} aria-hidden="true" />
             </button>
           </>
@@ -185,17 +185,17 @@ export function StallCategoryManager({ storeId, categories, onChanged }: StallCa
   }
 
   return (
-    <section id="categories" className="pc-ad-card pc-ad-cats">
+    <section id="categories" className="pc-owner-card pc-owner-cats">
       <h2>Categories</h2>
-      <p className="pc-ad-cats-hint">
+      <p className="pc-owner-cats-hint">
         Organise your stall with main categories and optional subcategories (for example, Dresses &gt; Midi Dresses).
       </p>
 
       <StallMessage message={message} />
 
-      <form className="pc-ad-cats-add" onSubmit={addMain}>
+      <form className="pc-owner-cats-add" onSubmit={addMain}>
         <input
-          className="pc-ad-input"
+          className="pc-owner-input"
           type="text"
           aria-label="New main category"
           maxLength={MAX_STALL_CATEGORY_NAME}
@@ -204,15 +204,15 @@ export function StallCategoryManager({ storeId, categories, onChanged }: StallCa
           placeholder="New category"
           autoComplete="off"
         />
-        <button type="submit" className="pc-ad-btn is-primary" disabled={busy || !newMain.trim()}>
+        <button type="submit" className="pc-owner-btn is-primary" disabled={busy || !newMain.trim()}>
           Add category
         </button>
       </form>
 
       {tree.length === 0 ? (
-        <p className="pc-ad-cats-hint">No categories yet. Add one above to group items on your stall menu.</p>
+        <p className="pc-owner-cats-hint">No categories yet. Add one above to group items on your stall menu.</p>
       ) : (
-        <ul className="pc-ad-cat-list">
+        <ul className="pc-owner-cat-list">
           {tree.map((node, mainIdx) => {
             const subIds = node.children.map((c) => c.id);
             return (
@@ -223,7 +223,7 @@ export function StallCategoryManager({ storeId, categories, onChanged }: StallCa
                 })}
 
                 {node.children.length > 0 ? (
-                  <ul className="pc-ad-cat-subs">
+                  <ul className="pc-owner-cat-subs">
                     {node.children.map((sub, subIdx) => (
                       <li key={sub.id}>{row(sub.id, sub.name, subIds, subIdx)}</li>
                     ))}
@@ -231,9 +231,9 @@ export function StallCategoryManager({ storeId, categories, onChanged }: StallCa
                 ) : null}
 
                 {addingSubFor === node.id ? (
-                  <form className="pc-ad-cats-add is-sub" onSubmit={(e) => addSub(e, node.id)}>
+                  <form className="pc-owner-cats-add is-sub" onSubmit={(e) => addSub(e, node.id)}>
                     <input
-                      className="pc-ad-input"
+                      className="pc-owner-input"
                       type="text"
                       aria-label={`Subcategory under ${node.name}`}
                       maxLength={MAX_STALL_CATEGORY_NAME}
@@ -243,12 +243,12 @@ export function StallCategoryManager({ storeId, categories, onChanged }: StallCa
                       autoComplete="off"
                       autoFocus
                     />
-                    <button type="submit" className="pc-ad-btn is-primary" disabled={busy || !newSub.trim()}>
+                    <button type="submit" className="pc-owner-btn is-primary" disabled={busy || !newSub.trim()}>
                       Add
                     </button>
                     <button
                       type="button"
-                      className="pc-ad-icon-btn"
+                      className="pc-owner-icon-btn"
                       aria-label="Cancel"
                       onClick={() => {
                         setAddingSubFor(null);

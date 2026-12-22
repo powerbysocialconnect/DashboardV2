@@ -56,7 +56,7 @@ function SupportPanel({ storeId }: { storeId: string }) {
     if (el) el.style.setProperty("--support-top", `${Math.round(el.getBoundingClientRect().top + window.scrollY)}px`);
   }, []);
   return (
-    <div ref={ref} className="pc-ad-support" role="tabpanel" aria-labelledby="tab-support">
+    <div ref={ref} className="pc-owner-support" role="tabpanel" aria-labelledby="tab-support">
       <ProjectChatWidget storeId={storeId} mode="embedded" siteWord="stall" />
     </div>
   );
@@ -79,18 +79,18 @@ function ThreadPane({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loadedId]);
   return (
-    <section className="pc-ad-card pc-ad-thread" aria-label="Conversation">
+    <section className="pc-owner-card pc-owner-thread" aria-label="Conversation">
       {!chat ? (
         <StallLoadState error={error || null} onRetry={() => void load()} />
       ) : (
         <>
-          <h2 className="pc-ad-pane-title">{chat.buyerName}</h2>
+          <h2 className="pc-owner-pane-title">{chat.buyerName}</h2>
           {chat.item ? (
-            <div className="pc-ad-pinned">
+            <div className="pc-owner-pinned">
               {chat.item.image ? (
-                <img src={chat.item.image} alt="" className="pc-ad-thumb is-photo" />
+                <img src={chat.item.image} alt="" className="pc-owner-thumb is-photo" />
               ) : (
-                <span className="pc-ad-thumb is-photo is-empty" aria-hidden="true" />
+                <span className="pc-owner-thumb is-photo is-empty" aria-hidden="true" />
               )}
               <div>
                 <strong>{chat.item.title}</strong>
@@ -101,7 +101,7 @@ function ThreadPane({
               </div>
             </div>
           ) : null}
-          <div className="pc-ad-thread-body">
+          <div className="pc-owner-thread-body">
             <ChatThreadView chat={chat} role="seller" act={act} sendLabel="Send" />
           </div>
         </>
@@ -146,12 +146,12 @@ function MessagesInner() {
 
   return (
     <>
-      <div className="pc-ad-head is-plain">
-        <div className="pc-ad-head-text">
+      <div className="pc-owner-head is-plain">
+        <div className="pc-owner-head-text">
           <h1>Messages</h1>
         </div>
       </div>
-      <div className="pc-ad-utabs is-page" role="tablist" aria-label="Messages">
+      <div className="pc-owner-utabs is-page" role="tablist" aria-label="Messages">
         {tabs.map((t) => (
           <button
             key={t.id}
@@ -167,7 +167,7 @@ function MessagesInner() {
           >
             {t.label}
             {t.unread ? (
-              <span className="pc-ad-count is-inline" aria-label={`${t.unread} new`}>
+              <span className="pc-owner-count is-inline" aria-label={`${t.unread} new`}>
                 {t.unread > 9 ? "9+" : t.unread}
               </span>
             ) : null}
@@ -180,17 +180,17 @@ function MessagesInner() {
       ) : !data ? (
         <StallLoadState error={error} onRetry={() => void reload()} />
       ) : threads.length === 0 ? (
-        <section className="pc-ad-card pc-ad-msg-empty">
+        <section className="pc-owner-card pc-owner-msg-empty">
           <MessageCircle size={20} strokeWidth={1.6} aria-hidden="true" />
           <h2>No buyer messages yet</h2>
           <p>Questions and offers from your stall and item pages show here.</p>
         </section>
       ) : (
-        <div className={`pc-ad-msgs${openId ? " is-thread" : " is-list"}`}>
-          <section className="pc-ad-card pc-ad-inbox" aria-label="Seller inbox">
-            <div className="pc-ad-inbox-head">
-              <h2 className="pc-ad-pane-title">Seller inbox</h2>
-              <div className="pc-ad-inbox-filter" role="group" aria-label="Show">
+        <div className={`pc-owner-msgs${openId ? " is-thread" : " is-list"}`}>
+          <section className="pc-owner-card pc-owner-inbox" aria-label="Seller inbox">
+            <div className="pc-owner-inbox-head">
+              <h2 className="pc-owner-pane-title">Seller inbox</h2>
+              <div className="pc-owner-inbox-filter" role="group" aria-label="Show">
                 <button type="button" aria-pressed={filter === "all"} onClick={() => setFilter("all")}>
                   All
                 </button>
@@ -200,17 +200,17 @@ function MessagesInner() {
               </div>
             </div>
             {missedLink ? (
-              <p className="pc-ad-inbox-note is-phone" role="status">
+              <p className="pc-owner-inbox-note is-phone" role="status">
                 {missedText}
               </p>
             ) : null}
-            {shown.length === 0 ? <p className="pc-ad-inbox-note">No unread messages.</p> : null}
-            <ul className="pc-ad-inbox-list">
+            {shown.length === 0 ? <p className="pc-owner-inbox-note">No unread messages.</p> : null}
+            <ul className="pc-owner-inbox-list">
               {shown.map((t) => (
                 <li key={t.id}>
                   <button
                     type="button"
-                    className={`pc-ad-inbox-row${t.id === openId || isAttention(t) ? " is-active" : ""}`}
+                    className={`pc-owner-inbox-row${t.id === openId || isAttention(t) ? " is-active" : ""}`}
                     aria-current={t.id === openId ? "true" : undefined}
                     aria-label={`Open thread with ${t.buyerName} about ${t.itemTitle ?? "your stall"}`}
                     onClick={() => {
@@ -219,24 +219,24 @@ function MessagesInner() {
                     }}
                   >
                     {t.image ? (
-                      <img src={t.image} alt="" className="pc-ad-thumb is-photo" />
+                      <img src={t.image} alt="" className="pc-owner-thumb is-photo" />
                     ) : (
-                      <span className="pc-ad-thumb is-photo is-empty" aria-hidden="true">
+                      <span className="pc-owner-thumb is-photo is-empty" aria-hidden="true">
                         {t.buyerName.slice(0, 1).toUpperCase()}
                       </span>
                     )}
-                    <span className="pc-ad-inbox-text">
-                      <span className="pc-ad-inbox-top">
+                    <span className="pc-owner-inbox-text">
+                      <span className="pc-owner-inbox-top">
                         <strong>{t.buyerName}</strong>
                         <time dateTime={t.at}>{threadTime(t.at)}</time>
                       </span>
-                      <span className="pc-ad-inbox-item">{t.itemTitle ?? "About your stall"}</span>
-                      <span className="pc-ad-inbox-last">
+                      <span className="pc-owner-inbox-item">{t.itemTitle ?? "About your stall"}</span>
+                      <span className="pc-owner-inbox-last">
                         <span>{t.lastText || "Sent an offer"}</span>
                         {t.offerPence !== null ? (
-                          <span className="pc-ad-inbox-offer">Offer {formatStallMoney(t.offerPence, stall.currency ?? "GBP")}</span>
+                          <span className="pc-owner-inbox-offer">Offer {formatStallMoney(t.offerPence, stall.currency ?? "GBP")}</span>
                         ) : null}
-                        {isAttention(t) ? <i className="pc-ad-udot" aria-label="Unread" /> : null}
+                        {isAttention(t) ? <i className="pc-owner-udot" aria-label="Unread" /> : null}
                       </span>
                     </span>
                   </button>
@@ -245,16 +245,16 @@ function MessagesInner() {
             </ul>
           </section>
           {openId ? (
-            <div className="pc-ad-thread-wrap">
-              <button type="button" className="pc-ad-back is-inbox" onClick={() => setOpened(false)}>
+            <div className="pc-owner-thread-wrap">
+              <button type="button" className="pc-owner-back is-inbox" onClick={() => setOpened(false)}>
                 <ArrowLeft size={14} strokeWidth={1.6} aria-hidden="true" />
                 Back to inbox
               </button>
               <ThreadPane key={openId} stallId={stall.id} threadId={openId} onLoaded={() => void reload()} />
             </div>
           ) : (
-            <section className="pc-ad-card pc-ad-thread pc-ad-thread-none" aria-label="Conversation">
-              <h2 className="pc-ad-pane-title">Buyer conversations</h2>
+            <section className="pc-owner-card pc-owner-thread pc-owner-thread-none" aria-label="Conversation">
+              <h2 className="pc-owner-pane-title">Buyer conversations</h2>
               <p role="status">
                 {missedLink ? `${missedText} Choose one from the inbox.` : "Choose a conversation from the inbox."}
               </p>

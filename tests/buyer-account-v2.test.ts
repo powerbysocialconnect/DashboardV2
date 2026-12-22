@@ -6,6 +6,7 @@ import { parseBuyerTheme } from "@/components/stalls/buyer/buyerTheme";
 import {
   buildDateRangeOptions,
   buildOrderCardButtons,
+  buildRecentOrderCards,
   canBuyAgain,
   deriveOrderRowActions,
   filterOrders,
@@ -208,4 +209,46 @@ test("buildOrderCardButtons caps at 3 in priority order with no View order fallb
     buyAgainHref: null,
   });
   assert.equal(empty.length, 0);
+});
+
+test("buildRecentOrderCards sorts newest first and keeps each card paired to its own order", () => {
+  const cards = buildRecentOrderCards([
+    {
+      id: "ord-delivered",
+      created_at: "2026-12-19T10:00:00.000Z",
+      products: [{ name: "Pine Court Low", image_url: "/pine.jpg", digital: false }],
+      payment_status: "paid",
+      fulfillment_status: "delivered",
+      payout_status: "held",
+      withdrawal_status: null,
+    },
+    {
+      id: "ord-refunded",
+      created_at: "2026-12-21T10:00:00.000Z",
+      products: [{ name: "Quiet Forms Card Set", image_url: "/cards.jpg", digital: false }],
+      payment_status: "refunded",
+      fulfillment_status: null,
+      payout_status: "refunded",
+      withdrawal_status: null,
+    },
+    {
+      id: "ord-posted",
+      created_at: "2026-12-20T10:00:00.000Z",
+      products: [{ name: "Indigo Six-Panel Cap", image_url: "/cap.jpg", digital: false }],
+      payment_status: "paid",
+      fulfillment_status: "shipped",
+      payout_status: "held",
+      withdrawal_status: null,
+    },
+  ]);
+
+  assert.equal(cards.length, 3);
+  assert.deepEqual(
+    cards.map((c) => [c.id, c.title, c.imageUrl, c.statusLabel, c.dateLabel]),
+    [
+      ["ord-refunded", "Quiet Forms Card Set", "/cards.jpg", "Refunded", "21 Dec 2026"],
+      ["ord-posted", "Indigo Six-Panel Cap", "/cap.jpg", "Posted", "20 Dec 2026"],
+      ["ord-delivered", "Pine Court Low", "/pine.jpg", "Delivered", "19 Dec 2026"],
+    ]
+  );
 });

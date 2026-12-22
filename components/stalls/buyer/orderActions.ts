@@ -106,6 +106,51 @@ export function buildOrderCardButtons(input: {
 
 export type DateRangeKey = "all" | "30d" | "90d" | `year:${number}`;
 
+export interface RecentOrderInput {
+  id: string;
+  created_at: string;
+  products: Array<{ name?: string; image_url?: string | null; digital?: boolean }> | null;
+  payment_status: string;
+  fulfillment_status: string | null;
+  payout_status: string | null;
+  withdrawal_status: string | null;
+}
+
+export interface RecentOrderCardView {
+  id: string;
+  title: string;
+  imageUrl: string | null;
+  digital: boolean;
+  statusLabel: string;
+  statusTone: OrderTone;
+  dateLabel: string;
+}
+
+/** Builds up to 3 Recent order cards, each strictly from one order object, sorted newest first. */
+export function buildRecentOrderCards(orders: RecentOrderInput[], limit = 3): RecentOrderCardView[] {
+  return [...orders]
+    .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
+    .slice(0, limit)
+    .map((order) => {
+      const first = (order.products ?? [])[0];
+      const state = orderStatus({
+        paymentStatus: order.payment_status,
+        payoutStatus: order.payout_status,
+        fulfillmentStatus: order.fulfillment_status,
+        withdrawalStatus: order.withdrawal_status,
+      });
+      return {
+        id: order.id,
+        title: first?.name || "Order",
+        imageUrl: first?.image_url ?? null,
+        digital: Boolean(first?.digital),
+        statusLabel: state.label,
+        statusTone: state.tone,
+        dateLabel: formatOrderDate(order.created_at),
+      };
+    });
+}
+
 export function formatShortDay(iso: string | null | undefined): string | null {
   if (!iso) return null;
   const ts = Date.parse(iso);

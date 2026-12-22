@@ -1,21 +1,10 @@
 import Link from "next/link";
 import { ChevronRight, MessageSquare, Package, RotateCcw, UserRound } from "lucide-react";
 import { ItemPhoto } from "@/components/stalls/buyer/BuyIcon";
-import { formatOrderDate } from "@/components/stalls/buyer/orderActions";
-import { orderStatus } from "@/components/stalls/buyer/orderStatus";
+import { buildRecentOrderCards, type RecentOrderInput } from "@/components/stalls/buyer/orderActions";
 import { requireBuyer } from "@/lib/stalls/buyer";
 
 export const dynamic = "force-dynamic";
-
-type RecentOrderRow = {
-  id: string;
-  created_at: string;
-  products: Array<{ name?: string; image_url?: string | null; digital?: boolean }> | null;
-  payment_status: string;
-  fulfillment_status: string | null;
-  payout_status: string | null;
-  withdrawal_status: string | null;
-};
 
 function firstNameOf(name: string | null | undefined, email: string): string {
   const clean = String(name ?? "").trim();
@@ -50,7 +39,7 @@ export default async function BuyingAccountHubPage() {
     unreadCount = count ?? 0;
   }
 
-  const recentOrders = (recentRes.data ?? []) as RecentOrderRow[];
+  const recentOrders = buildRecentOrderCards((recentRes.data ?? []) as RecentOrderInput[], 3);
   const firstName = firstNameOf(buyer.name, buyer.email);
 
   return (
@@ -122,27 +111,18 @@ export default async function BuyingAccountHubPage() {
             </Link>
           </div>
           <div className="pc-buy-recent-grid">
-            {recentOrders.map((order) => {
-              const first = (order.products ?? [])[0];
-              const state = orderStatus({
-                paymentStatus: order.payment_status,
-                payoutStatus: order.payout_status,
-                fulfillmentStatus: order.fulfillment_status,
-                withdrawalStatus: order.withdrawal_status,
-              });
-              return (
-                <Link key={order.id} href={`/buying/orders/${order.id}`} className="pc-buy-recent-card">
-                  <ItemPhoto src={first?.image_url ?? null} digital={Boolean(first?.digital)} />
-                  <div className="pc-buy-recent-info">
-                    <strong>{first?.name || "Order"}</strong>
-                    <div className="pc-buy-recent-meta">
-                      <span className={`pc-buy-badge ${state.tone}`}>{state.label}</span>
-                      <span>{formatOrderDate(order.created_at)}</span>
-                    </div>
+            {recentOrders.map((card) => (
+              <Link key={card.id} href={`/buying/orders/${card.id}`} className="pc-buy-recent-card">
+                <ItemPhoto src={card.imageUrl} digital={card.digital} />
+                <div className="pc-buy-recent-info">
+                  <strong>{card.title}</strong>
+                  <div className="pc-buy-recent-meta">
+                    <span className={`pc-buy-badge ${card.statusTone}`}>{card.statusLabel}</span>
+                    <span>{card.dateLabel}</span>
                   </div>
-                </Link>
-              );
-            })}
+                </div>
+              </Link>
+            ))}
           </div>
         </section>
       ) : null}

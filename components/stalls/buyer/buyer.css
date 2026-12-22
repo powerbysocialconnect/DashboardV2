@@ -3719,6 +3719,12 @@ section.pc-buy-od-state h1 + p {
 
   .pc-buy-hub-card {
     min-height: 90px;
+    gap: 10px;
+    padding: 16px 14px;
+  }
+
+  .pc-buy-hub-copy p {
+    font-size: 12.5px;
   }
 
   .pc-buy-recent-grid {

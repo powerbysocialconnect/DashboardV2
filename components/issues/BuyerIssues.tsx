@@ -27,9 +27,9 @@ function closedCopy(kind: SellerKind) {
 
 /**
  * Problems and refund requests for one order: the buyer's form, what has happened so far, and the
- * buttons the server says are allowed. `token` is the private order link for buyers who are not signed in.
+ * buttons the server says are allowed. `noHold`: this stall is paid straight away, so nothing is held or paused. `token` is the private order link for buyers who are not signed in.
  */
-export function BuyerIssues({ orderId, token, kind, onChanged }: { orderId: string; token?: string; kind: SellerKind; onChanged?: () => void }) {
+export function BuyerIssues({ orderId, token, kind, noHold, onChanged }: { orderId: string; token?: string; kind: SellerKind; noHold?: boolean; onChanged?: () => void }) {
   const [data, setData] = useState<Overview | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -83,7 +83,7 @@ export function BuyerIssues({ orderId, token, kind, onChanged }: { orderId: stri
           <p className="pc-is-mute">
             {kind === "store"
               ? "If something is wrong with this order, tell us what happened and we'll review it."
-              : "If something is wrong with this order, tell the seller what happened. They can reply, refund you or ask for more information. While payment is still held, opening a request pauses it until the issue is resolved."}
+              : `If something is wrong with this order, tell the seller what happened. They can reply, refund you or ask for more information.${noHold ? "" : " While payment is still held, opening a request pauses it until the issue is resolved."}`}
           </p>
         ) : (
           <p className="pc-is-note">{closedCopy(kind)}</p>

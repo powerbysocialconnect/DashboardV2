@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { stripe } from "@/lib/stripe";
 import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/server";
 import { currencyForCountry, isLaunchCountryEnabled } from "@/lib/stalls/currencies";
+import { isNoHoldStall } from "@/lib/stalls/noHold";
 import { isStallStore } from "@/lib/stalls/plans";
 import { stripeBusinessTypeForSeller } from "@/lib/stalls/sellerKind";
 
@@ -149,6 +150,7 @@ export async function GET(req: NextRequest, props: { params: Promise<{ id: strin
       registrationNumber: store.trader_registration_number || "",
       verifiedAt,
     },
+    noHold: isNoHoldStall(store.id),
     balances: { heldMinor, releasedMinor, frozenMinor, refundedMinor },
     payouts: orders ?? [],
   });

@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { normalizeStallCurrency } from "@/lib/stalls/currencies";
 import {
-  BUYER_PROTECTION_LEGAL_NOTE,
+  buyerProtectionNote,
   buyerProtectionFormulaLabel,
   calculateStallOrderTotals,
   formatStallMoney,
@@ -45,7 +45,7 @@ export function StallCartDrawer() {
 }
 
 function OpenCartDrawer() {
-  const { cart, name: stallName, look, cartMascot, lookbook, allInCart, postage, stall, isPreview, isSample, isDemo } = useStall();
+  const { storeId, cart, name: stallName, look, cartMascot, lookbook, allInCart, postage, stall, isPreview, isSample, isDemo } = useStall();
   const { items } = cart;
   const iconSet = look.iconSet;
   const currency = normalizeStallCurrency(stall?.currency);
@@ -411,7 +411,7 @@ function OpenCartDrawer() {
               </div>
               {bpOn ? (
                 <div className="pc-stall-drawer-note">
-                  {buyerProtectionFormulaLabel(currency)}. {BUYER_PROTECTION_LEGAL_NOTE}
+                  {buyerProtectionFormulaLabel(currency)}. {buyerProtectionNote(storeId)}
                 </div>
               ) : null}
             </dl>

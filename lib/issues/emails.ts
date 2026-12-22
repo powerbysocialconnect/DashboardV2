@@ -4,6 +4,7 @@ import { getPrimaryStoreOrigin } from "@/lib/stores/origin";
 import { formatMoney, renderStallEmail, shortOrderNumber } from "@/lib/email/render";
 import { sendResendEmail } from "@/lib/email/resend";
 import { loadActiveCoOwnerEmails } from "@/lib/stalls/members";
+import { isNoHoldStall } from "@/lib/stalls/noHold";
 import { appUrl } from "@/lib/stalls/notifyStall";
 import { loadIssue, type IssueRow } from "./data";
 import { ISSUE_REASONS } from "./rules";
@@ -156,7 +157,7 @@ function wording(
         subject: `Refund request for order ${order}`,
         headline: "A buyer asked for a refund",
         intro: r.is_stall
-          ? `Please answer by ${day(r.respond_by)}. After that, PixeoCommerce decides. If the payout has not gone out yet, it waits until this is settled.`
+          ? `Please answer by ${day(r.respond_by)}. After that, PixeoCommerce decides.${isNoHoldStall(r.store_id) ? "" : " If the payout has not gone out yet, it waits until this is settled."}`
           : `Please answer by ${day(r.respond_by)}. The decision is yours. If you do not answer, the buyer can ask PixeoCommerce to take a look.`,
         note: null,
       };

@@ -241,6 +241,33 @@ export async function assertThreadAccess(
   return { allowed: true, status: 200 };
 }
 
+/**
+ * The vision form whose messages belong in this store's thread, or null for the store's own messages only.
+ * A subdomain can pass to another owner and the form keeps the old name, so a form counts only when it
+ * belongs to the store's owner. `requestedFormId` is held to the same rule.
+ */
+export async function findStoreFormId(
+  admin: SupabaseClient,
+  store: { subdomain?: string | null; owner_id?: string | null } | null,
+  requestedFormId?: string | null
+): Promise<string | null> {
+  if (!store?.owner_id) return null;
+  const matches: Array<[string, string]> = [];
+  if (requestedFormId) matches.push(["id", requestedFormId]);
+  if (store.subdomain) matches.push(["subdomain", store.subdomain]);
+  for (const [column, value] of matches) {
+    const { data } = await admin
+      .from("vision_forms")
+      .select("id")
+      .eq(column, value)
+      .eq("user_id", store.owner_id)
+      .limit(1)
+      .maybeSingle();
+    if (data?.id) return data.id;
+  }
+  return null;
+}
+
 function applyThreadFilter(base: any, target: ThreadTarget) {
   // Stall buyer chats share this table but are never part of the PixeoCommerce team thread.
   const query = base.is("stall_thread_id", null);

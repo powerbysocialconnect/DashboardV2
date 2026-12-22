@@ -5,9 +5,10 @@
 import React, { useId } from "react";
 import type { StallItemData } from "@/lib/stalls/item";
 import { normalizeStallCurrency, type StallCurrency } from "@/lib/stalls/currencies";
+import { isNoHoldStall } from "@/lib/stalls/noHold";
 import { stallBagPostage, type SellerShippingService } from "@/lib/stalls/shipping";
 import {
-  BUYER_PROTECTION_LEGAL_NOTE,
+  buyerProtectionNote,
   buyerProtectionFormulaLabel,
   calculateBuyerProtectionPence,
   calculateSingleItemTotals,
@@ -132,7 +133,7 @@ export function LookbookDetails({
   notice: string;
   onNotice: (text: string) => void;
 }) {
-  const { look, stall, postage } = useStall();
+  const { look, stall, postage, storeId } = useStall();
   const currency = normalizeStallCurrency(stall?.currency);
   // Admin switch per stall. Off: headline = item price, no fee wording.
   const bpOn = stall?.buyerProtection !== false;
@@ -200,7 +201,7 @@ export function LookbookDetails({
       <StallVariantSelects options={options} onPick={onPick} />
 
       {item.digital ? (
-        <p className="pc-stall-digital-note">Digital download. The link is sent after purchase, held 2 days.</p>
+        <p className="pc-stall-digital-note">Digital download. The link is sent after purchase{isNoHoldStall(storeId) ? "" : ", held 2 days"}.</p>
       ) : (
         <PostagePicker
           label="Postage"
@@ -257,7 +258,7 @@ export function LookbookDetails({
           </summary>
           <p>
             {money(totals.buyerProtectionPence)} on this item ({buyerProtectionFormulaLabel(currency)}).{" "}
-            {BUYER_PROTECTION_LEGAL_NOTE}
+            {buyerProtectionNote(storeId)}
           </p>
         </details>
       ) : null}
@@ -298,7 +299,8 @@ export function LookbookCartBody({
   /** The discount code field, when this stall has codes. */
   discountBox?: React.ReactNode;
 }) {
-  const bpOn = useStall().stall?.buyerProtection !== false;
+  const { stall, storeId } = useStall();
+  const bpOn = stall?.buyerProtection !== false;
   // Each row carries the protection it adds to the order, so the rows add up to the total exactly
   // and the fixed per-order fee sits on the first row only.
   const linePence = cart.items.map((item) => poundsToPence(item.pricePounds) * item.quantity);
@@ -408,7 +410,7 @@ export function LookbookCartBody({
               <dd>{money(totals.buyerProtectionPence)}</dd>
             </div>
             <div className="pc-stall-drawer-note">
-              {BUYER_PROTECTION_LEGAL_NOTE}
+              {buyerProtectionNote(storeId)}
               <br />
               The {buyerProtectionFormulaLabel(currency).split(" + ")[1].replace(" per order", "")} fee is included in the first item&apos;s displayed price.
             </div>

@@ -18,6 +18,7 @@ import {
   orderStage,
   orderTitle,
   orderTotal,
+  payoutSending,
   type StallOrder,
 } from "@/components/stalls/StallOrderUi";
 import { StallConfirm, StallSheet } from "@/components/stalls/StallSheet";
@@ -36,8 +37,11 @@ const PAYOUT_OPTIONS: AdminOption[] = [
   { value: "frozen", label: "Frozen" },
 ];
 
-function payoutWord(status: string | null) {
+const NO_HOLD_PAYOUT_OPTIONS = PAYOUT_OPTIONS.map((o) => (o.value === "held" ? { ...o, label: "Sending" } : o));
+
+function payoutWord(status: string | null, noHold: boolean) {
   if (!status) return "No payout";
+  if (payoutSending(status, noHold)) return "Sending";
   return status.charAt(0).toUpperCase() + status.slice(1);
 }
 
@@ -50,6 +54,8 @@ function OrdersScreen() {
   const openId = params?.get("order") ?? null;
 
   const [orders, setOrders] = useState<StallOrder[] | null>(null);
+  // This stall is paid as soon as the buyer pays.
+  const [noHold, setNoHold] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -73,6 +79,7 @@ function OrdersScreen() {
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Could not load orders.");
       setOrders(json.orders ?? []);
+      setNoHold(json.noHold === true);
     } catch (e) {
       setLoadError(e instanceof Error ? e.message : "Could not load orders.");
     }
@@ -200,7 +207,11 @@ function OrdersScreen() {
             />
           </label>
           <p className="pc-owner-ohint" id="pc-owner-track-hint">
-            {shipOrder.shipping_tracked
+            {noHold
+              ? shipOrder.shipping_tracked
+                ? "A tracking code is needed for tracked services."
+                : "This is an untracked service. Add a code only if you have one."
+              : shipOrder.shipping_tracked
               ? "A tracking code is needed for tracked services. Your payout is released when the buyer confirms, or 2 days after the expected delivery date."
               : "This is an untracked service. Your payout is released when the buyer taps All good, or 7 days after dispatch."}
           </p>
@@ -318,7 +329,7 @@ function OrdersScreen() {
             <h2>Order summary</h2>
             <div className="pc-owner-tags">
               <StageTag order={order} />
-              <PayoutTag status={order.payout_status} prefix="Payout" />
+              <PayoutTag status={order.payout_status} prefix="Payout" noHold={noHold} />
             </div>
             <div className="pc-owner-receive">
               <span>You receive</span>
@@ -362,7 +373,7 @@ function OrdersScreen() {
                   Confirm return &amp; refund
                 </button>
               ) : null}
-              {order.payout_status === "held" && !stall.coOwner ? (
+              {(order.payout_status === "held" || (noHold && order.payout_status === "released")) && !stall.coOwner ? (
                 <button type="button" className="pc-owner-btn" disabled={busy} onClick={() => setCancelling(order)}>
                   Cancel &amp; refund 100%
                 </button>
@@ -377,7 +388,11 @@ function OrdersScreen() {
         <StallConfirm
           open={cancelling !== null}
           title="Cancel and refund this order?"
-          body="The buyer gets 100% back and the order is cancelled. This cannot be undone."
+          body={
+            cancelling?.payout_status === "released"
+              ? "The buyer gets 100% back and the order is cancelled. Your payout for it comes back out of your Stripe balance first. This cannot be undone."
+              : "The buyer gets 100% back and the order is cancelled. This cannot be undone."
+          }
           confirmLabel="Cancel & refund"
           danger
           onClose={() => setCancelling(null)}
@@ -434,7 +449,7 @@ function OrdersScreen() {
               prefix="Payout"
               align="end"
               value={payout}
-              options={PAYOUT_OPTIONS}
+              options={noHold ? NO_HOLD_PAYOUT_OPTIONS : PAYOUT_OPTIONS}
               onChange={(v) => {
                 setPayout(v);
                 setPage(1);
@@ -515,7 +530,7 @@ function OrdersScreen() {
                         <StageTag order={o} />
                       </td>
                       <td className="c-opayout">
-                        <PayoutTag status={o.payout_status} />
+                        <PayoutTag status={o.payout_status} noHold={noHold} />
                       </td>
                       <td className="c-total">{orderTotal(o)}</td>
                       <td className="c-view">
@@ -541,7 +556,7 @@ function OrdersScreen() {
                     </div>
                     <div className="pc-owner-ocard-side">
                       <strong>{orderTotal(o)}</strong>
-                      <span>{payoutWord(o.payout_status)}</span>
+                      <span>{payoutWord(o.payout_status, noHold)}</span>
                       <Link href={`${pathname}?order=${o.id}`} className="pc-owner-link-accent">
                         View order
                       </Link>

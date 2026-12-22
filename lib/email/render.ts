@@ -247,7 +247,14 @@ function storeMark(brand: EmailStoreBrand, palette: EmailPalette, compact: boole
   const logo = safeLogoUrl(brand.logoUrl);
   if (logo) {
     const size = compact ? 40 : 56;
-    return `<img src="${e(logo)}" alt="${e(brand.name)}" width="${size}" height="${size}" style="display:block;margin:0 ${compact ? "0" : "auto"};width:${size}px;height:${size}px;object-fit:contain;background-color:#FFFFFF;color:#202020;border:1px solid #E3E0DA;border-radius:50%;">`;
+    const pad = compact ? 6 : 8;
+    const inner = size - pad * 2 - 2;
+    const align = compact ? "left" : "center";
+    const margin = compact ? "0" : "0 auto";
+    return `<table role="presentation" cellspacing="0" cellpadding="0" border="0" align="${align}" style="margin:${margin};border-collapse:separate;"><tr>` +
+      `<td width="${size}" height="${size}" align="center" valign="middle" bgcolor="#FFFFFF" style="width:${size}px;height:${size}px;padding:${pad}px;box-sizing:border-box;background-color:#FFFFFF;border:1px solid #E3E0DA;border-radius:50%;text-align:center;vertical-align:middle;">` +
+      `<img src="${e(logo)}" alt="${e(brand.name)}" width="${inner}" height="${inner}" style="display:block;margin:0 auto;width:${inner}px;height:${inner}px;max-width:${inner}px;max-height:${inner}px;object-fit:contain;border:0;color:#202020;">` +
+      `</td></tr></table>`;
   }
   return `<span class="wordmark" style="color:${palette.action};font:700 ${compact ? "17px" : "22px"}/1.3 ${FONT};">${e(brand.name)}</span>`;
 }
@@ -355,8 +362,7 @@ function shopCard(brand: EmailStoreBrand, palette: EmailPalette, fallbackHelpUrl
   const help = safeEmail(brand.helpEmail);
   const helpActionUrl = help ? `mailto:${help}` : brand.isStall ? safeUrl(fallbackHelpUrl) || safeUrl(brand.storefrontUrl) : null;
   const identity =
-    storeMark(brand, palette, true) +
-    (safeLogoUrl(brand.logoUrl) ? `<div><strong>${e(brand.name)}</strong></div>` : "") +
+    `<div class="wordmark" style="color:${palette.action};font:700 17px/1.3 ${FONT};">${e(brand.name)}</div>` +
     (help ? `<div style="font-size:13px;">${textLink(help, `mailto:${help}`)}</div>` : "");
   return card(
     heading(brand.isStall ? "Stall information" : brand.isWebsite ? "Website information" : "Shop information") +

@@ -635,8 +635,9 @@ test("resolveStallLogoUrl and safeLogoUrl share storefront precedence and handle
   for (const m of msgsWithLogo) {
     assert.ok(m.html.includes('width="56" height="56"'));
     assert.ok(m.html.includes("border-radius:50%"));
+    assert.ok(m.html.includes("padding:8px"));
     assert.ok(m.html.includes("object-fit:contain"));
-    assert.ok(m.html.includes(`<img src="${customPng}"`));
+    assert.equal((m.html.match(new RegExp(customPng.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g")) || []).length, 1);
     assert.ok(m.html.includes(">La Famous Boutique</div>"));
   }
   const noLogoConfirmed = renderOrderConfirmation({

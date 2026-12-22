@@ -226,7 +226,7 @@ export function StallDashboardShell({
         {content}
       </a>
     ) : (
-      <Link key={leaf.label} href={href} className={className} aria-current={selected ? "page" : undefined}>
+      <Link key={leaf.label} href={href} prefetch={false} className={className} aria-current={selected ? "page" : undefined}>
         {content}
       </Link>
     );
@@ -259,7 +259,7 @@ export function StallDashboardShell({
   };
 
   const brand = (
-    <Link href={homeHref} className="pc-ad-brand">
+    <Link href={homeHref} prefetch={false} className="pc-ad-brand">
       <img src="/pixeo-mark.png" alt="" width={28} height={28} />
       <span>PixeoCommerce</span>
     </Link>
@@ -398,6 +398,7 @@ export function StallDashboardShell({
               {showMessages ? (
                 <Link
                   href={MESSAGES_HREF}
+                  prefetch={false}
                   className="pc-ad-icon-btn"
                   aria-label={unreadMessages > 0 ? `Messages, ${unreadMessages} unread` : "Messages"}
                 >
@@ -439,7 +440,7 @@ export function StallPageHead({
     <>
       {back ? (
         <div className="pc-sd-crumb">
-          <Link href={back.href} className="pc-sd-crumb-link">
+          <Link href={back.href} prefetch={false} className="pc-sd-crumb-link">
             <DashIcon name="back" />
             <span>{back.label}</span>
           </Link>
@@ -490,7 +491,7 @@ export function PlanBadge({ plan }: { plan: "Plus" | "Pro" }) {
 
 export function UpgradeLink({ plan }: { plan: "Plus" | "Pro" }) {
   return (
-    <Link href={`/dashboard/stall/plan?plan=${plan.toLowerCase()}`} className="pc-sd-btn is-text">
+    <Link href={`/dashboard/stall/plan?plan=${plan.toLowerCase()}`} prefetch={false} className="pc-sd-btn is-text">
       Upgrade to {plan}
     </Link>
   );

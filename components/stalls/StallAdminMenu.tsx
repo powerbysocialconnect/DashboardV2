@@ -78,7 +78,7 @@ export function AdminMenuLink({ href, children, icon, external }: { href: string
           <span>{children}</span>
         </a>
       ) : (
-        <Link href={href}>
+        <Link href={href} prefetch={false}>
           {icon}
           <span>{children}</span>
         </Link>

@@ -296,7 +296,7 @@ function columns(left: string, right: string): string {
  */
 function addressLinesHtml(values: string[]): string {
   const breakAutoLink = (raw: string) =>
-    e(raw).replace(/(\d)(?=[A-Za-z0-9])/g, "$1&#8204;");
+    e(raw.replace(/(\d)(?=[A-Za-z])/g, "$1\u200c"));
   return `<span class="addr-line" style="color:#202020;text-decoration:none;">${values.map(breakAutoLink).join("<br>")}</span>`;
 }
 

@@ -504,7 +504,7 @@ test("email shell removes top accent arch, separates hero from canvas, and prote
     currency: "GBP",
     items: [{ name: "500GB SSD", quantity: 1, lineTotal: 0.3 }],
     total: 0.3,
-    shippingAddress: ["MR SAMUSI B SANNI", "12 High Street", "London, SW1A 1AA", "United Kingdom"],
+    shippingAddress: ["MR SAMUSI B SANNI", "12 St Mary's Rd", "London, SW1A 1AA", "United Kingdom"],
     statusUrl: "https://lafamousboutique.com/stall-order/ord-1?token=tok",
   });
   const refunded = renderRefunded({
@@ -522,7 +522,7 @@ test("email shell removes top accent arch, separates hero from canvas, and prote
     shippedAt: "2026-12-22T12:00:00Z",
     currency: "GBP",
     items: [{ name: "500GB SSD", quantity: 1, lineTotal: 0.3 }],
-    shippingAddress: ["MR SAMUSI B SANNI", "12 High Street", "London, SW1A 1AA", "United Kingdom"],
+    shippingAddress: ["MR SAMUSI B SANNI", "12 St Mary's Rd", "London, SW1A 1AA", "United Kingdom"],
     carrier: "Royal Mail",
     trackingNumber: "RM123456789GB",
     statusUrl: "https://lafamousboutique.com/stall-order/ord-1?token=tok",
@@ -547,6 +547,9 @@ test("email shell removes top accent arch, separates hero from canvas, and prote
   assert.ok(confirmed.text.includes("Thanks for your order, Samusi!"));
   assert.equal(confirmed.text.includes("MR!"), false);
   assert.ok(confirmed.html.includes('class="addr-line"'));
-  assert.ok(confirmed.html.includes("&#8204;"));
+  assert.ok(confirmed.html.includes("12 St Mary&#39;s Rd"));
+  assert.ok(confirmed.html.includes("SW1\u200cA 1\u200cAA"));
+  assert.equal(confirmed.html.includes("&#3\u200c9;"), false);
+  assert.equal(confirmed.html.includes("&#3&#8204;9;"), false);
   assert.ok(shipped.html.includes('class="addr-line"'));
 });

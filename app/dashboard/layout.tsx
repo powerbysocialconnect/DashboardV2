@@ -398,6 +398,7 @@ export default function DashboardLayout({
         stallUrl={storeUrl}
         isAdmin={isAdmin}
         ownerName={ownerName}
+        coOwner={coOwner}
         unreadMessages={unreadMessages + unreadStallChats}
         topBanner={adminEditing ? <AdminEditBanner storeName={store.name ?? ""} entityLabel="stall" /> : undefined}
         siteSwitcher={sites.length > 1 ? <SiteSwitcher sites={sites} activeId={store.id} /> : undefined}

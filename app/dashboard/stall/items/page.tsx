@@ -86,7 +86,6 @@ function ItemsScreen() {
   const [sort, setSort] = useState("pinned");
   const [pageSize, setPageSize] = useState(10);
   const [page, setPage] = useState(1);
-  const [selected, setSelected] = useState<Set<string>>(new Set());
   const searchRef = useRef<HTMLInputElement>(null);
 
   // The top bar sends a search here (?q=) or asks for the search field to be focused (?focus=1).
@@ -192,22 +191,6 @@ function ItemsScreen() {
   const last = Math.min(total, current * pageSize);
   const visibleRows = filtered.slice((current - 1) * pageSize, current * pageSize);
   const filtering = query.trim() !== "" || status !== "all" || category !== "all";
-  const allChecked = visibleRows.length > 0 && visibleRows.every((item) => selected.has(item.id));
-
-  function toggleAll() {
-    setSelected((prev) => {
-      const next = new Set(prev);
-      for (const item of visibleRows) allChecked ? next.delete(item.id) : next.add(item.id);
-      return next;
-    });
-  }
-  function toggleOne(id: string) {
-    setSelected((prev) => {
-      const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
-      return next;
-    });
-  }
   function clearFilters() {
     setQuery("");
     setStatus("all");
@@ -344,9 +327,6 @@ function ItemsScreen() {
               <table className="pc-ad-table">
                 <thead>
                   <tr>
-                    <th className="c-check">
-                      <input type="checkbox" className="pc-ad-check" aria-label="Select all items on this page" checked={allChecked} onChange={toggleAll} />
-                    </th>
                     <th className="c-item">Item</th>
                     <th className="c-cat">Category</th>
                     <th className="c-stock">Stock</th>
@@ -359,10 +339,7 @@ function ItemsScreen() {
                   {visibleRows.map((item) => {
                     const state = stateOf(item);
                     return (
-                      <tr key={item.id} className={selected.has(item.id) ? "is-selected" : undefined}>
-                        <td className="c-check">
-                          <input type="checkbox" className="pc-ad-check" aria-label={`Select ${item.name}`} checked={selected.has(item.id)} onChange={() => toggleOne(item.id)} />
-                        </td>
+                      <tr key={item.id}>
                         <td className="c-item">
                           {item.image_url ? (
                             <img src={item.image_url} alt="" loading="lazy" className="pc-ad-thumb" />
@@ -403,7 +380,6 @@ function ItemsScreen() {
               <footer className="pc-ad-foot">
                 <p className="pc-ad-results is-desktop">
                   {filtering ? `${total} ${total === 1 ? "item" : "items"} found` : `Results ${first}\u2013${last} of ${total}`}
-                  {selected.size > 0 ? `, ${selected.size} selected` : ""}
                 </p>
                 <AdminDropdown
                   label="Rows per page"

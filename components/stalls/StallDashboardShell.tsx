@@ -21,7 +21,7 @@ import {
   Settings,
   Share2,
   ShoppingBag,
-  Sparkles,
+  PencilRuler,
   Store,
   CreditCard,
   Users,
@@ -83,7 +83,7 @@ const NAV: NavSection[] = [
       { label: "Co-owners", href: "/dashboard/stall/co-owners", icon: Users },
       { label: "Plan", href: "/dashboard/stall/plan", icon: CreditCard },
       { label: "Settings", href: "/dashboard/stall/settings", icon: Settings },
-      { label: "Custom stall", href: "/dashboard/stall/custom-request", icon: Sparkles },
+      { label: "Custom stall", href: "/dashboard/stall/custom-request", icon: PencilRuler },
     ],
   },
   {
@@ -122,6 +122,7 @@ export function StallDashboardShell({
   isAdmin = false,
   unreadMessages = 0,
   ownerName,
+  coOwner = false,
   topBanner,
   siteSwitcher,
   hiddenHrefs,
@@ -136,6 +137,7 @@ export function StallDashboardShell({
   unreadMessages?: number;
   /** Shown at the foot of the sidebar. */
   ownerName?: string;
+  coOwner?: boolean;
   topBanner?: ReactNode;
   siteSwitcher?: ReactNode;
   hiddenHrefs?: string[];
@@ -265,6 +267,7 @@ export function StallDashboardShell({
   );
 
   const name = ownerName?.trim() || "Your account";
+  const roleLabel = coOwner ? "Co-owner" : "Stall owner";
   const showMessages = !bare && !hiddenSet.has(MESSAGES_HREF);
 
   const focusSearch = () => {
@@ -317,7 +320,7 @@ export function StallDashboardShell({
                 </span>
                 <span className="pc-ad-owner-text">
                   <strong>{name}</strong>
-                  <small>{isAdmin ? "Admin" : "Stall owner"}</small>
+                  <small>{roleLabel}</small>
                 </span>
                 <ChevronDown {...ADMIN_ICON} size={14} aria-hidden="true" />
               </button>

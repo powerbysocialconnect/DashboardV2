@@ -554,7 +554,9 @@
 }
 
 .pc-ad-btn:disabled {
-  color: #706c75;
+  color: #a19ba4;
+  border-color: #ebeaee;
+  background: #ffffff;
   cursor: not-allowed;
 }
 
@@ -690,13 +692,14 @@
   background: #faf6f4;
 }
 
-.pc-ad-table .c-check {
-  width: 44px;
-  padding-left: 16px;
-}
 
 .pc-ad-table .c-item {
   width: 354px;
+}
+
+.pc-ad-table th.c-item,
+.pc-ad-table td.c-item {
+  padding-left: 20px;
 }
 
 .pc-ad-table .c-cat {
@@ -743,24 +746,6 @@
   display: flex;
   align-items: center;
   gap: 12px;
-}
-
-.pc-ad-check {
-  appearance: none;
-  -webkit-appearance: none;
-  width: 15px;
-  height: 15px;
-  margin: 0;
-  display: block;
-  border: 1px solid #aba8b1;
-  border-radius: 4px;
-  background: #ffffff;
-  cursor: pointer;
-}
-
-.pc-ad-check:checked {
-  background: var(--ad-accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 11px no-repeat;
-  border-color: var(--ad-accent);
 }
 
 .pc-ad-thumb {

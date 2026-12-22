@@ -7,6 +7,7 @@ import { getThemeByCode } from "@/lib/themes/registry";
 import { productPath } from "@/lib/products/handle";
 import { buildStallThemeCategoryTree, type StallCategoryRow } from "@/lib/stalls/categories";
 import { toStallItem, type StallItemData } from "@/lib/stalls/item";
+import { resolveStallLogoUrl } from "@/lib/stalls/logo";
 import { stallCardPostageMajor } from "@/lib/stalls/shipping";
 import { resolveStallLook, stallSectionBackground, STALL_MAIN_COLOUR_KEYS, type StallLook } from "@/lib/stalls/look";
 import type { PublicStallInfo } from "@/lib/stalls/publicStall";
@@ -155,11 +156,12 @@ function StallInner({ preset, look, props }: StallInnerProps) {
   const name =
     pick(sec("profile").stallName, sample.stallName, stall ? storeName : "") || storeName || sample.stallName;
   const location = pick(sec("profile").location, sample.location, stall?.location);
-  const ownAvatar = str(sec("profile").avatarImage);
-  const avatar =
-    ownAvatar && ownAvatar !== sample.avatarImage
-      ? ownAvatar
-      : (stall ? str(store.logo_url) : "") || (isSample ? sample.avatarImage : "");
+  const avatar = resolveStallLogoUrl({
+    profileAvatar: str(sec("profile").avatarImage),
+    sampleAvatar: sample.avatarImage,
+    storeLogoUrl: stall ? str(store.logo_url) : "",
+    isSample,
+  });
 
   const previewHref = (view: string, id?: string) => {
     const params = new URLSearchParams(search?.toString() ?? "");

@@ -27,6 +27,8 @@ import {
 import { sendResendEmail, type ResendSendResult } from "@/lib/email/resend";
 import { getPrimaryStoreOrigin } from "@/lib/stores/origin";
 import { buildBuyerPagesUrl } from "@/lib/stores/routing";
+import { getThemeByCode } from "@/lib/themes/registry";
+import { absolutizeLogoUrl, resolveStallLogoUrl } from "./logo";
 import { deriveOrderBuyerToken, verifyBuyerAccessTokenHash } from "./moneyRules";
 
 export type StallEmailSender = (input: {
@@ -161,15 +163,18 @@ async function loadStallBrandAndOwner(
     .eq("id", storeId)
     .maybeSingle();
 
+  let themeCode: string | null = null;
   let themeSettings: unknown = null;
   try {
     const { data: config } = await admin
       .from("store_theme_configs")
-      .select("theme_settings")
+      .select("theme_code, theme_settings")
       .eq("store_id", storeId)
       .maybeSingle();
+    themeCode = typeof config?.theme_code === "string" ? config.theme_code : null;
     themeSettings = config?.theme_settings ?? null;
   } catch {
+    themeCode = null;
     themeSettings = null;
   }
 
@@ -209,10 +214,39 @@ async function loadStallBrandAndOwner(
     }
   }
 
+  const profileSections =
+    themeSettings && typeof themeSettings === "object"
+      ? ((themeSettings as { sections?: Record<string, Record<string, unknown> | undefined> }).sections ?? null)
+      : null;
+  const profileAvatar = typeof profileSections?.profile?.avatarImage === "string" ? profileSections.profile.avatarImage : null;
+  let sampleAvatar: string | null = null;
+  if (themeCode) {
+    try {
+      const themeDef = getThemeByCode(themeCode);
+      const avatarField = themeDef?.editableSections
+        ?.find((s) => s.id === "profile")
+        ?.fields.find((f) => f.key === "avatarImage");
+      if (avatarField && typeof avatarField.defaultValue === "string") {
+        sampleAvatar = avatarField.defaultValue;
+      }
+    } catch {
+      sampleAvatar = null;
+    }
+  }
+  const resolvedLogo = absolutizeLogoUrl(
+    resolveStallLogoUrl({
+      profileAvatar,
+      sampleAvatar,
+      storeLogoUrl: store?.logo_url,
+      isSample: false,
+    }),
+    stallOrigin
+  );
+
   // Never expose the owner's private login email to buyers; only use the public store contact_email.
   const brand: EmailStoreBrand = {
     name: resolveStallDisplayName(store?.name, store?.subdomain, themeSettings),
-    logoUrl: store?.logo_url ?? null,
+    logoUrl: resolvedLogo,
     accent: null,
     helpEmail: safeEmail(store?.contact_email),
     storefrontUrl: stallOrigin,

@@ -69,11 +69,36 @@ export function safeEmail(value?: string | null): string | null {
     : null;
 }
 
-/** Store logos: public HTTPS PNG or JPG only. SVG and anything else fall back to the name. */
+/**
+ * Store logos for email clients: public HTTPS only, SVG excluded.
+ * PNG/JPG pass straight through; Supabase Storage WebP/other raster URLs are
+ * rewritten to the render endpoint requesting PNG so classic Outlook can display them.
+ */
 export function safeLogoUrl(value?: string | null): string | null {
-  const url = safeUrl(value);
-  if (!url || !url.startsWith("https:")) return null;
-  return /\.(png|jpe?g)$/i.test(new URL(url).pathname) ? url : null;
+  const raw = safeUrl(value);
+  if (!raw || !raw.startsWith("https:")) return null;
+  let parsed: URL;
+  try {
+    parsed = new URL(raw);
+  } catch {
+    return null;
+  }
+  const pathname = parsed.pathname;
+  if (/\.svg$/i.test(pathname)) return null;
+  if (/\.(png|jpe?g)$/i.test(pathname)) return raw;
+  const supaMatch = /^\/storage\/v1\/object\/public\/(.+)$/.exec(pathname);
+  if (supaMatch && /\.supabase\.co$/i.test(parsed.hostname)) {
+    const out = new URL(`/storage/v1/render/image/public/${supaMatch[1]}`, parsed.origin);
+    out.searchParams.set("width", "160");
+    out.searchParams.set("height", "160");
+    out.searchParams.set("resize", "contain");
+    out.searchParams.set("format", "png");
+    return out.href;
+  }
+  if (/^\/storage\/v1\/render\/image\/public\//.test(pathname) && /\.supabase\.co$/i.test(parsed.hostname)) {
+    return raw;
+  }
+  return null;
 }
 
 function safeImageUrl(value?: string | null): string | null {
@@ -220,8 +245,8 @@ function button(palette: EmailPalette, label: string, url: string, width = 204):
 function storeMark(brand: EmailStoreBrand, palette: EmailPalette, compact: boolean): string {
   const logo = safeLogoUrl(brand.logoUrl);
   if (logo) {
-    const height = compact ? 40 : 56;
-    return `<img src="${e(logo)}" alt="${e(brand.name)}" height="${height}" style="display:block;margin:0 ${compact ? "0" : "auto"};width:auto;height:auto;max-height:${height}px;max-width:220px;background-color:#FFFDF9;color:#202020;border-radius:6px;">`;
+    const size = compact ? 40 : 56;
+    return `<img src="${e(logo)}" alt="${e(brand.name)}" width="${size}" height="${size}" style="display:block;margin:0 ${compact ? "0" : "auto"};width:${size}px;height:${size}px;object-fit:contain;background-color:#FFFFFF;color:#202020;border:1px solid #E3E0DA;border-radius:50%;">`;
   }
   return `<span class="wordmark" style="color:${palette.action};font:700 ${compact ? "17px" : "22px"}/1.3 ${FONT};">${e(brand.name)}</span>`;
 }

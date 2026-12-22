@@ -33,6 +33,7 @@ import { mergeThemeConfigWithDefaults } from "@/lib/themes/resolveThemeConfig";
 import { sanitizeStoredConfig } from "@/lib/themes/validateThemeConfig";
 import type { ThemeConfigData } from "@/lib/themes/types";
 import { getPrimaryStoreOrigin } from "@/lib/stores/origin";
+import { absolutizeLogoUrl, resolveStallLogoUrl } from "@/lib/stalls/logo";
 import { resolveStallDisplayName } from "@/lib/stalls/orderEmails";
 
 const STRIPE_LOOKUP = { timeout: 4000, maxNetworkRetries: 0 };
@@ -100,6 +101,7 @@ async function loadStoreBrand(admin: SupabaseClient, storeId: string) {
       })
     : null;
 
+  let storedThemeCode: string | null = null;
   let storedThemeSettings: unknown = null;
   const accent = await optional("theme", async () => {
     const { data: config } = await admin
@@ -107,6 +109,7 @@ async function loadStoreBrand(admin: SupabaseClient, storeId: string) {
       .select("theme_code, theme_settings")
       .eq("store_id", storeId)
       .maybeSingle();
+    storedThemeCode = typeof config?.theme_code === "string" ? config.theme_code : null;
     storedThemeSettings = config?.theme_settings ?? null;
     const theme = getThemeByCode(config?.theme_code || "core") || getThemeByCode("core");
     if (!theme) return null;
@@ -138,11 +141,33 @@ async function loadStoreBrand(admin: SupabaseClient, storeId: string) {
     : null;
 
   const isStall = isStallStore(store);
+  let resolvedLogoUrl: string | null | undefined = store?.logo_url;
+  if (isStall) {
+    const sections =
+      storedThemeSettings && typeof storedThemeSettings === "object"
+        ? ((storedThemeSettings as { sections?: Record<string, Record<string, unknown> | undefined> }).sections ?? null)
+        : null;
+    const profileAvatar = typeof sections?.profile?.avatarImage === "string" ? sections.profile.avatarImage : null;
+    const themeDef = storedThemeCode ? getThemeByCode(storedThemeCode) : null;
+    const avatarField = themeDef?.editableSections
+      ?.find((s) => s.id === "profile")
+      ?.fields.find((f) => f.key === "avatarImage");
+    const sampleAvatar = avatarField && typeof avatarField.defaultValue === "string" ? avatarField.defaultValue : null;
+    resolvedLogoUrl = absolutizeLogoUrl(
+      resolveStallLogoUrl({
+        profileAvatar,
+        sampleAvatar,
+        storeLogoUrl: store?.logo_url,
+        isSample: false,
+      }),
+      storefrontUrl
+    );
+  }
   const brand: EmailStoreBrand = {
     name: isStall
       ? resolveStallDisplayName(store?.name, store?.subdomain, storedThemeSettings)
       : store?.name || (store && isSiteModeStore(store) ? "Your website" : "Your store"),
-    logoUrl: store?.logo_url,
+    logoUrl: resolvedLogoUrl,
     accent,
     helpEmail: signupEmail || safeEmail(store?.contact_email),
     storefrontUrl,

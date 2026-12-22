@@ -22,11 +22,14 @@ import {
 } from "../lib/stalls/orderEmails";
 import {
   greetingFirstName,
+  renderDelivered,
   renderOrderConfirmation,
   renderRefunded,
   renderShipped,
   renderStallWelcome,
+  safeLogoUrl,
 } from "../lib/email/render";
+import { absolutizeLogoUrl, resolveStallLogoUrl } from "../lib/stalls/logo";
 import { sendResendEmail } from "../lib/email/resend";
 
 type SentMail = Parameters<StallEmailSender>[0];
@@ -552,4 +555,97 @@ test("email shell removes top accent arch, separates hero from canvas, and prote
   assert.equal(confirmed.html.includes("&#3\u200c9;"), false);
   assert.equal(confirmed.html.includes("&#3&#8204;9;"), false);
   assert.ok(shipped.html.includes('class="addr-line"'));
+});
+
+test("resolveStallLogoUrl and safeLogoUrl share storefront precedence and handle WebP/SVG", () => {
+  const sampleSvg = "/themes/la-famous-boutique/logo/lafamous-editorial-serif-light.svg";
+  const customPng = "https://abc.supabase.co/storage/v1/object/public/stores/logo.png";
+  const customWebp = "https://abc.supabase.co/storage/v1/object/public/stores/logo.webp";
+
+  // Custom theme profile avatar wins over stores.logo_url.
+  assert.equal(
+    resolveStallLogoUrl({ profileAvatar: customWebp, sampleAvatar: sampleSvg, storeLogoUrl: customPng, isSample: false }),
+    customWebp
+  );
+  // Sample avatar is ignored on live stalls; falls back to stores.logo_url, then empty.
+  assert.equal(
+    resolveStallLogoUrl({ profileAvatar: sampleSvg, sampleAvatar: sampleSvg, storeLogoUrl: customPng, isSample: false }),
+    customPng
+  );
+  assert.equal(
+    resolveStallLogoUrl({ profileAvatar: sampleSvg, sampleAvatar: sampleSvg, storeLogoUrl: null, isSample: false }),
+    ""
+  );
+  // Sample preview keeps sample avatar.
+  assert.equal(
+    resolveStallLogoUrl({ profileAvatar: sampleSvg, sampleAvatar: sampleSvg, storeLogoUrl: null, isSample: true }),
+    sampleSvg
+  );
+  // Relative non-SVG paths absolutize against stall origin.
+  assert.equal(
+    absolutizeLogoUrl("/img/logo.png", "https://lafamousboutique.com"),
+    "https://lafamousboutique.com/img/logo.png"
+  );
+  // safeLogoUrl: PNG passes, WebP on Supabase transforms to PNG, SVG stays out.
+  assert.equal(safeLogoUrl(customPng), customPng);
+  assert.equal(
+    safeLogoUrl(customWebp),
+    "https://abc.supabase.co/storage/v1/render/image/public/stores/logo.webp?width=160&height=160&resize=contain&format=png"
+  );
+  assert.equal(safeLogoUrl(`https://lafamousboutique.com${sampleSvg}`), null);
+  assert.equal(safeLogoUrl("https://other.example/logo.webp"), null);
+
+  // All 4 buyer emails render a round 56px logo above the stall name text when a valid logo is present.
+  const brandWithLogo = {
+    name: "La Famous Boutique",
+    logoUrl: customPng,
+    accent: "#DC2626",
+    isStall: true,
+    storefrontUrl: "https://lafamousboutique.com",
+  };
+  const brandNoLogo = { ...brandWithLogo, logoUrl: null };
+  const msgsWithLogo = [
+    renderOrderConfirmation({
+      brand: brandWithLogo,
+      orderNumber: "#AB12CD34",
+      currency: "GBP",
+      items: [{ name: "Item", quantity: 1, lineTotal: 10 }],
+      total: 10,
+    }),
+    renderShipped({
+      brand: brandWithLogo,
+      orderNumber: "#AB12CD34",
+      currency: "GBP",
+      items: [{ name: "Item", quantity: 1, lineTotal: 10 }],
+    }),
+    renderDelivered({
+      brand: brandWithLogo,
+      orderNumber: "#AB12CD34",
+      currency: "GBP",
+      items: [{ name: "Item", quantity: 1, lineTotal: 10 }],
+    }),
+    renderRefunded({
+      brand: brandWithLogo,
+      orderNumber: "#AB12CD34",
+      currency: "GBP",
+      refundAmount: 10,
+      isFullRefund: true,
+    }),
+  ];
+  for (const m of msgsWithLogo) {
+    assert.ok(m.html.includes('width="56" height="56"'));
+    assert.ok(m.html.includes("border-radius:50%"));
+    assert.ok(m.html.includes("object-fit:contain"));
+    assert.ok(m.html.includes(`<img src="${customPng}"`));
+    assert.ok(m.html.includes(">La Famous Boutique</div>"));
+  }
+  const noLogoConfirmed = renderOrderConfirmation({
+    brand: brandNoLogo,
+    orderNumber: "#AB12CD34",
+    currency: "GBP",
+    items: [{ name: "Item", quantity: 1, lineTotal: 10 }],
+    total: 10,
+  });
+  assert.equal(noLogoConfirmed.html.includes('width="56" height="56"'), false);
+  assert.ok(noLogoConfirmed.html.includes(">La Famous Boutique</span>"));
 });

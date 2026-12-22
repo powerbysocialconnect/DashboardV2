@@ -852,6 +852,11 @@ export const SAFE_NEUTRAL_DEFAULTS: ReadonlySet<string> = new Set([
   // Cart drawer UI chrome
   "close bag",
   "your bag is empty.",
+
+  // La Famous Boutique wishlist page
+  "my wishlist",
+  "your wishlist is empty.",
+  "tap the heart on any item to save it here.",
   "free delivery",
   "add {amount} more for {reward}",
   "your bag qualifies for free delivery",

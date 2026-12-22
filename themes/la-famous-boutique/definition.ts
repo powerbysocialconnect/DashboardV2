@@ -341,6 +341,8 @@ if (laFamousTheme.editableTokens) {
   );
 }
 
+laFamousTheme.supportsWishlist = true;
+
 const announcementSec = laFamousTheme.editableSections?.find((s) => s.id === "announcement_bar");
 if (announcementSec) {
   announcementSec.defaultEnabled = true;
@@ -566,6 +568,22 @@ if (laFamousTheme.editableSections) {
         { key: "continueLabel", label: "Continue shopping label", type: "text" as const, defaultValue: "CONTINUE SHOPPING" },
         { key: "summaryHeading", label: "Summary heading", type: "text" as const, defaultValue: "Order Summary" },
         { key: "checkoutLabel", label: "Checkout button label", type: "text" as const, defaultValue: "PROCEED TO CHECKOUT" },
+      ],
+    },
+    {
+      id: "wishlist_page",
+      type: "lfb_wishlist_page",
+      zone: "page" as const,
+      label: "Wishlist page (/wishlist)",
+      helpTip: { text: "Labels shown on the page where buyers see the items they saved with the heart." },
+      supportsToggle: false,
+      defaultEnabled: true,
+      reorderable: false,
+      fields: [
+        { key: "heading", label: "Page heading", type: "text" as const, defaultValue: "MY WISHLIST" },
+        { key: "emptyHeading", label: "Empty wishlist heading", type: "text" as const, defaultValue: "Your Wishlist Is Empty." },
+        { key: "emptyBody", label: "Empty wishlist message", type: "text" as const, defaultValue: "Tap the heart on any item to save it here." },
+        { key: "continueLabel", label: "Continue shopping label", type: "text" as const, defaultValue: "CONTINUE SHOPPING" },
       ],
     },
     {

@@ -14,6 +14,8 @@ import type { SectionRecord } from "@/components/themes/stall-kit/StallHome";
 import { LFB_SAMPLE_PRODUCTS } from "./definition";
 import { buildStallCategoryHref, formatLfbCardPrice } from "./hypeAndLooks";
 import { LaFamousFooter, LaFamousHeader } from "./LaFamousChrome";
+import { LfbIcon } from "./icons";
+import { useLfbWishlist } from "./useLfbWishlist";
 
 const BASE = "/themes/la-famous-boutique";
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
@@ -38,6 +40,7 @@ export function LaFamousShopPage({
 }: LaFamousShopPageProps) {
   const { stall, postage, name, isDemo, homeHref, isSample, isPreview } = useStall();
   const currency = normalizeStallCurrency(stall?.currency);
+  const wishlist = useLfbWishlist();
   const [messaging, setMessaging] = useState(false);
   const [demoNotice, setDemoNotice] = useState("");
 
@@ -139,6 +142,7 @@ export function LaFamousShopPage({
           renderCard={(item, href, sold) => {
             const idx = displayItems.findIndex((d) => d.id === item.id);
             const firstRow = idx >= 0 && idx < 4;
+            const wished = wishlist.has(item.id);
             return (
             <article className="lfb-card">
               <div className="lfb-card-m">
@@ -161,6 +165,15 @@ export function LaFamousShopPage({
                 ) : item.digital ? (
                   <span className="lfb-card-tag">DIGITAL</span>
                 ) : null}
+                <button
+                  type="button"
+                  className="lfb-card-w"
+                  aria-pressed={wished}
+                  aria-label={wished ? `Remove ${item.title} from wishlist` : `Save ${item.title} to wishlist`}
+                  onClick={() => wishlist.toggle(item.id)}
+                >
+                  <LfbIcon name={wished ? "heart-full" : "heart"} />
+                </button>
                 {!sold && item.sale ? <StallSaleBadge sale={item.sale} /> : null}
               </div>
               <a href={href} className="lfb-card-t">

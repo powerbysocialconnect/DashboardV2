@@ -25,6 +25,7 @@ import { LaFamousCartPage } from "./LaFamousCartPage";
 import { LaFamousHome } from "./LaFamousHome";
 import { LaFamousItemPage } from "./LaFamousItemPage";
 import { LaFamousShopPage } from "./LaFamousShopPage";
+import { LaFamousWishlistPage, LaFamousWishToast } from "./LaFamousWishlistPage";
 import { LfbIcon } from "./icons";
 import "./la-famous.css";
 
@@ -162,6 +163,7 @@ function LaFamousInner({ look, props }: { look: StallLook; props: ThemeLayoutPro
   const isCartRoute = Boolean(pathname?.match(/\/cart\/?$/i));
   const cartView = view === "cart" || view === "cart-empty";
   const showCartPage = cartView || (!isPreview && isCartRoute);
+  const showWishlistPage = view === "wishlist" || (!isPreview && Boolean(pathname?.match(/\/wishlist\/?$/i)));
   const cartHref = isPreview ? previewHref("cart") : buildLink("/cart");
   const startItems = useMemo(
     () => (isPreview && view !== "cart-empty" ? sampleCartItems() : []),
@@ -244,6 +246,24 @@ function LaFamousInner({ look, props }: { look: StallLook; props: ThemeLayoutPro
             cartHref={cartHref}
             onMessageSeller={() => setCartMessaging(true)}
           />
+        );
+        break;
+    }
+  } else if (showWishlistPage) {
+    const wishlistSectionType = "lfb_wishlist_page" as const;
+    switch (wishlistSectionType) {
+      case "lfb_wishlist_page":
+        page = (
+          <LaFamousWishlistPage
+            items={items}
+            categories={categoryTree}
+            sec={sec}
+            itemHref={itemHref}
+            sampleHref={sampleHref}
+            cartHref={cartHref}
+          >
+            {props.children}
+          </LaFamousWishlistPage>
         );
         break;
     }
@@ -357,6 +377,7 @@ function LaFamousInner({ look, props }: { look: StallLook; props: ThemeLayoutPro
             </button>
           </div>
         ) : null}
+        {!showWishlistPage && !(cart.open && !showCartPage) ? <LaFamousWishToast /> : null}
         {showCartPage ? (
           <StallContactSheet mode={cartMessaging ? "message" : null} onClose={() => setCartMessaging(false)} />
         ) : null}

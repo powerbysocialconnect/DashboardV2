@@ -7,7 +7,9 @@ import { StallQRCode, downloadStallQR } from "@/components/themes/stall-kit/Stal
 import { SAMPLE_SOCIAL_SVGS } from "@/components/themes/stall-kit/sampleSocials";
 import type { StallCategoryNode } from "@/lib/stalls/categories";
 import { LA_FAMOUS_PRESET } from "./definition";
+import { buildLfbWishlistHref } from "./hypeAndLooks";
 import { LfbIcon } from "./icons";
+import { useLfbWishlist } from "./useLfbWishlist";
 import { stallPhotoSrcSet } from "@/lib/stalls/photoVariants";
 
 export interface LfbSearchHit {
@@ -81,6 +83,7 @@ export function LaFamousHeader({
     (isPreview
       ? `${homeHref}${homeHref.includes("?") ? "&" : "?"}pf=shop`
       : `${homeHref.replace(/\/$/, "")}/shop`);
+  const savedCount = useLfbWishlist().count;
   const [openMegaId, setOpenMegaId] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [openAccordions, setOpenAccordions] = useState<Set<string>>(() => {
@@ -259,6 +262,14 @@ export function LaFamousHeader({
                 <span className="lfb-hd-msg-lbl">{messageLabel}</span>
               </button>
             ) : null}
+            <a
+              href={buildLfbWishlistHref(homeHref, isPreview)}
+              className="lfb-ib"
+              aria-label={`View wishlist (${savedCount} ${savedCount === 1 ? "item" : "items"})`}
+            >
+              <LfbIcon name="heart" />
+              {savedCount > 0 ? <span className="lfb-badge">{savedCount}</span> : null}
+            </a>
             <a
               href={cartHref}
               className="lfb-ib"

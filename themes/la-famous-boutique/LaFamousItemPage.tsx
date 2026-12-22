@@ -23,6 +23,7 @@ import {
 import { LaFamousFooter, LaFamousHeader } from "./LaFamousChrome";
 import { LaFamousItemReviews } from "./LaFamousItemReviews";
 import { LfbIcon } from "./icons";
+import { useLfbWishlist } from "./useLfbWishlist";
 import { stallPhotoSrcSet } from "@/lib/stalls/photoVariants";
 
 const BASE = "/themes/la-famous-boutique";
@@ -97,7 +98,8 @@ export function LaFamousItemPage({
     sizes.length === 1 ? sizes[0] : ""
   );
   const [selectedColour, setSelectedColour] = useState(colours[0]?.name ?? "");
-  const [wished, setWished] = useState(false);
+  const wishlist = useLfbWishlist();
+  const wished = wishlist.has(item.id);
   const [sizeError, setSizeError] = useState("");
   const choicesRef = useRef<HTMLDivElement | null>(null);
   const [openAcc, setOpenAcc] = useState<"details" | "delivery" | "care" | null>(
@@ -441,8 +443,8 @@ export function LaFamousItemPage({
                 type="button"
                 className="lfb-wr"
                 aria-pressed={wished}
-                aria-label={wished ? "Remove from saved" : "Save item"}
-                onClick={() => setWished((v) => !v)}
+                aria-label={wished ? "Remove from wishlist" : "Save to wishlist"}
+                onClick={() => wishlist.toggle(item.id)}
               >
                 <LfbIcon name={wished ? "heart-full" : "heart"} />
               </button>
@@ -596,8 +598,8 @@ export function LaFamousItemPage({
           type="button"
           className="lfb-wr"
           aria-pressed={wished}
-          aria-label={wished ? "Remove from saved" : "Save item"}
-          onClick={() => setWished((v) => !v)}
+          aria-label={wished ? "Remove from wishlist" : "Save to wishlist"}
+          onClick={() => wishlist.toggle(item.id)}
         >
           <LfbIcon name={wished ? "heart-full" : "heart"} />
         </button>

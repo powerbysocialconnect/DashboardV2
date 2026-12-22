@@ -37,6 +37,7 @@ export type ThemeEditorHelpKey =
   | "section.share_stall"
   | "section.shop_page"
   | "section.cart_page"
+  | "section.wishlist_page"
   | "section.item_page"
   | "section.promo_banner"
   | "section.ticker_strip"
@@ -426,6 +427,10 @@ export const THEME_EDITOR_HELP: Record<ThemeEditorHelpKey, ThemeEditorHelpConten
   "section.cart_page": {
     title: "Bag page",
     text: "The wording shown on your bag page, including when it is empty.",
+  },
+  "section.wishlist_page": {
+    title: "Wishlist page",
+    text: "The wording shown on the page where buyers see the items they saved, including when it is empty.",
   },
   "section.latest_posts": {
     title: "Latest posts",

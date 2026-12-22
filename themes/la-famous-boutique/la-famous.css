@@ -1375,6 +1375,82 @@
   height: 14px;
 }
 
+/* ---------- /wishlist page (MY WISHLIST) ---------- */
+.lfb-wish-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 26px 10px;
+  margin-top: 24px;
+}
+
+.lfb-wish-grid .lfb-card img {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  object-position: top center;
+}
+
+.lfb-wish-wait {
+  min-height: 320px;
+}
+
+.lfb-wish-gone {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 16px;
+  color: var(--lfb-text2);
+  font: 400 13px/20px var(--lfb-sans);
+}
+
+.lfb-wish-gone button {
+  color: var(--lfb-ink);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (min-width: 900px) {
+  .lfb-wish-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 36px 21px;
+    margin-top: 32px;
+  }
+}
+
+/* The header holds message, wishlist and bag beside a centred logo: keep them apart on phones. */
+@media (max-width: 899px) {
+  .lfb-hd-tools {
+    gap: 0;
+  }
+
+  .lfb-hd-tools .lfb-ib:not(.lfb-hd-msg) {
+    width: 34px;
+  }
+
+  .lfb-hd-tools .lfb-badge {
+    left: 20px;
+  }
+}
+
+@media (max-width: 389px) {
+  .lfb-hd-logo {
+    top: 6px;
+    left: calc(50% - 54px);
+    width: 108px;
+  }
+}
+
+@media (max-width: 429px) {
+  .lfb-root .lfb-hd-msg-lbl {
+    display: none;
+  }
+
+  .lfb-root .lfb-hd-msg {
+    min-width: 34px;
+  }
+}
+
 /* ---------- parity: offer, sale, flags, share/QR, footer report/branding ---------- */
 .lfb-offer-held {
   display: block;

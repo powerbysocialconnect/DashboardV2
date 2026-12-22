@@ -12,7 +12,7 @@
   --chat-ink: var(--stall-ink, #142c39);
   --chat-mute: var(--stall-mute, #49606c);
   --chat-line: var(--stall-line, #ccd7de);
-  --chat-tint: var(--stall-tint, #e6eff5);
+  --chat-tint: var(--stall-tint, color-mix(in srgb, var(--chat-mute) 14%, var(--chat-panel)));
   --chat-btn-bg: var(--stall-btn-bg, #1b3e52);
   --chat-btn-ink: var(--stall-btn-ink, #ffffff);
   --chat-success: #205739;

@@ -23,7 +23,7 @@
 
 .pc-msg .pc-chat-sheet-head {
   margin: 0;
-  padding: 4px 6px 4px 18px;
+  padding: 9px 6px 9px 18px;
   border-bottom: 1px solid var(--chat-line);
 }
 
@@ -59,6 +59,13 @@
   border-color: var(--chat-mute);
   border-radius: min(var(--stall-btn-radius, 2px), 4px);
   resize: none;
+}
+
+/* A stall theme may give placeholders the text colour, which reads as filled in. */
+dialog.pc-msg .pc-chat-field input::placeholder {
+  color: var(--chat-mute);
+  font-weight: 400;
+  opacity: 0.8;
 }
 
 .pc-msg .pc-chat-field textarea {

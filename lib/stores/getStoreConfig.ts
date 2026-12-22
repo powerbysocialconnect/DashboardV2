@@ -197,7 +197,7 @@ export async function getStoreConfig(
   });
 
   // Start section overrides read in parallel with theme link resolution and public stall read.
-  let overridesPromise: Promise<StoreSectionOverride[]> = Promise.resolve([]);
+  let overridesPromise: PromiseLike<StoreSectionOverride[]> = Promise.resolve([]);
   if (storedThemeConfig) {
     overridesPromise = supabase
       .from("store_section_overrides")

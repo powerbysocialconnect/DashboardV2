@@ -1395,11 +1395,40 @@
 .lfb-item-flags {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-left: 8px;
+  align-items: center;
+  gap: 6px;
+  vertical-align: middle;
   font: 700 10px/14px var(--lfb-sans);
   letter-spacing: 0.6px;
   text-transform: uppercase;
+  color: var(--lfb-text2);
+}
+
+.lfb-item-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font: 700 10px/14px var(--lfb-sans);
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.lfb-item-badge.is-one {
+  background: var(--lfb-ink);
+  color: #ffffff;
+}
+
+.lfb-item-badge.is-sold,
+.lfb-item-badge.is-quiet {
+  background: var(--lfb-surface);
+  color: var(--lfb-text2);
+  border: 1px solid var(--lfb-line);
+}
+
+.lfb-item-badge.is-stock {
+  padding: 0;
   color: var(--lfb-text2);
 }
 
@@ -1807,10 +1836,22 @@
 }
 
 .lfb-buy-p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
   margin-top: 7px;
   padding-bottom: 24px;
   border-bottom: 1px solid var(--lfb-line);
   font: 700 20px/24px var(--lfb-sans);
+}
+
+.lfb-buy-p .lfb-offer-held {
+  flex: 1 0 100%;
+}
+
+.lfb-buy-p-bp {
+  flex: 1 0 100%;
 }
 
 .lfb-buy-c {
@@ -2051,6 +2092,7 @@
   padding: 0 24px 16px 0;
   color: var(--lfb-text2);
   line-height: 20px;
+  white-space: pre-line;
 }
 
 .lfb-sim .lfb-sec-h {

@@ -70,6 +70,12 @@ export function LaFamousItemPage({
   const hdrSec = sec("header");
   const profSec = sec("profile");
   const catSec = sec("catalog");
+  const itemSec = sec("item_page");
+  const deliveryReturnsText = str(itemSec.deliveryReturns);
+  const descriptionText = (item.description ?? "").trim();
+  const careText = (item.careNotes ?? "").trim();
+  const showDetails = isSample || Boolean(descriptionText);
+  const showCare = isSample || Boolean(careText);
 
   const hasVariants = Boolean(item.variants?.length && item.options?.length);
   const [photoIdx, setPhotoIdx] = useState(0);
@@ -93,7 +99,9 @@ export function LaFamousItemPage({
   const [wished, setWished] = useState(false);
   const [sizeError, setSizeError] = useState("");
   const choicesRef = useRef<HTMLDivElement | null>(null);
-  const [openAcc, setOpenAcc] = useState<"details" | "delivery" | "care" | null>("details");
+  const [openAcc, setOpenAcc] = useState<"details" | "delivery" | "care" | null>(
+    showDetails ? "details" : "delivery"
+  );
   const [contactMode, setContactMode] = useState<ContactMode | null>(null);
   const [demoNotice, setDemoNotice] = useState("");
   const soldOut = new Set(soldOutSizes);
@@ -310,13 +318,17 @@ export function LaFamousItemPage({
               {freePostage ? <span className="lfb-free-post">Free postage</span> : null}
               {item.oneOfOne || item.digital || sold || hasVariants ? (
                 <span className="lfb-item-flags">
-                  {hasVariants ? <span>{choice.view.stockLabel}</span> : sold ? <span>Sold</span> : null}
-                  {item.oneOfOne ? <span>One of one</span> : null}
-                  {item.digital ? <span>Digital download</span> : null}
+                  {item.oneOfOne ? <span className="lfb-item-badge is-one">One of one</span> : null}
+                  {hasVariants ? (
+                    <span className="lfb-item-badge is-stock">{choice.view.stockLabel}</span>
+                  ) : sold ? (
+                    <span className="lfb-item-badge is-sold">Sold</span>
+                  ) : null}
+                  {item.digital ? <span className="lfb-item-badge is-quiet">Digital download</span> : null}
                 </span>
               ) : null}
               {bpEnabled ? (
-                <span style={{ display: "block", marginTop: 4, font: "400 12px/16px Arial, sans-serif", color: "var(--lfb-text2)" }}>
+                <span className="lfb-buy-p-bp" style={{ display: "block", marginTop: 2, font: "400 12px/16px Arial, sans-serif", color: "var(--lfb-text2)" }}>
                   Buyer Protection available at checkout
                 </span>
               ) : null}
@@ -450,18 +462,26 @@ export function LaFamousItemPage({
               {demoNotice ? <p className="lfb-item-note" role="status">{demoNotice}</p> : null}
             </div>
 
-            <div className="lfb-accs">
-              <div className="lfb-acc">
-                <button
-                  type="button"
-                  aria-expanded={openAcc === "details"}
-                  onClick={() => setOpenAcc(openAcc === "details" ? null : "details")}
-                >
-                  <span>Product Details</span>
-                  <LfbIcon name="chevron-down" />
-                </button>
-                {openAcc === "details" ? <p>{item.description || "Details added by the stall owner."}</p> : null}
-              </div>
+            <div
+              className="lfb-accs"
+              data-pc-section="item_page"
+              data-editor-section={isPreview ? "item_page" : undefined}
+            >
+              {showDetails ? (
+                <div className="lfb-acc">
+                  <button
+                    type="button"
+                    aria-expanded={openAcc === "details"}
+                    onClick={() => setOpenAcc(openAcc === "details" ? null : "details")}
+                  >
+                    <span>Product Details</span>
+                    <LfbIcon name="chevron-down" />
+                  </button>
+                  {openAcc === "details" ? (
+                    <p>{descriptionText || "Details added by the stall owner."}</p>
+                  ) : null}
+                </div>
+              ) : null}
               <div className="lfb-acc">
                 <button
                   type="button"
@@ -473,23 +493,28 @@ export function LaFamousItemPage({
                 </button>
                 {openAcc === "delivery" ? (
                   <p>
-                    {bpEnabled
-                      ? "UK delivery options and Buyer Protection appear at checkout."
-                      : "UK delivery options and returns details appear at checkout."}
+                    {deliveryReturnsText ||
+                      (bpEnabled
+                        ? "UK delivery options and Buyer Protection appear at checkout."
+                        : "UK delivery options and returns details appear at checkout.")}
                   </p>
                 ) : null}
               </div>
-              <div className="lfb-acc">
-                <button
-                  type="button"
-                  aria-expanded={openAcc === "care"}
-                  onClick={() => setOpenAcc(openAcc === "care" ? null : "care")}
-                >
-                  <span>Fabric &amp; Care</span>
-                  <LfbIcon name="chevron-down" />
-                </button>
-                {openAcc === "care" ? <p>Sample care note: the stall owner adds fabric and washing details here.</p> : null}
-              </div>
+              {showCare ? (
+                <div className="lfb-acc">
+                  <button
+                    type="button"
+                    aria-expanded={openAcc === "care"}
+                    onClick={() => setOpenAcc(openAcc === "care" ? null : "care")}
+                  >
+                    <span>Fabric &amp; Care</span>
+                    <LfbIcon name="chevron-down" />
+                  </button>
+                  {openAcc === "care" ? (
+                    <p>{careText || "Sample care note: the stall owner adds fabric and washing details here."}</p>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
           </div>
         </div>

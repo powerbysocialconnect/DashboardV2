@@ -1,5 +1,5 @@
 /** Turns a products row into what the stall page, the item page and the cart show. */
-import { htmlToPlainText } from "@/lib/products/sanitizeProductHtml";
+import { htmlToPlainText, looksLikeHtml } from "@/lib/products/sanitizeProductHtml";
 import { applyStallSaleToPrice, type PublicStallSale, type StallSaleMark } from "./saleDisplay";
 import { readStallItemFacts, stallSizeLabel } from "./itemPresets";
 import {
@@ -48,6 +48,8 @@ export interface StallItemData {
   condition: string;
   facts: Array<{ label: string; value: string }>;
   description: string;
+  /** Optional per-item fabric & care text entered by the stall owner. */
+  careNotes?: string;
   photos: string[];
   createdAt?: string;
 }
@@ -55,6 +57,20 @@ export interface StallItemData {
 type Row = Record<string, unknown>;
 
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+const plainMultiline = (value: unknown) => {
+  const raw = text(value).replace(/\r\n?/g, "\n");
+  if (!raw) return "";
+  if (!looksLikeHtml(raw)) return raw;
+  return htmlToPlainText(
+    raw
+      .replace(/<br\s*\/?>/gi, "\n")
+      .replace(/<\/(p|li|h[2-4]|div)>/gi, "\n")
+      .replace(/\n/g, "[[LFB_NL]]")
+  )
+    .replace(/\s*\[\[LFB_NL\]\]\s*/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+};
 const list = (value: unknown) => (Array.isArray(value) ? value.map(text).filter(Boolean) : []);
 const amount = (value: unknown) => {
   const n = Number(value ?? 0);
@@ -112,6 +128,7 @@ export function toStallItem(
       : [];
   const listed = list(p.image_urls);
   const photos = listed.length > 0 ? listed : text(p.image_url) ? [text(p.image_url)] : [];
+  const careNotes = digital ? "" : plainMultiline(p.care_notes);
   const photoSets = hasVariants ? readStallPhotoSets(p.item_option_photos, variantData.options, photos) : null;
   const stock = hasVariants ? variantData.variants.reduce((sum, v) => sum + v.stock, 0) : hasOnlySwitchedOffVariants(row) ? 0 : Number(p.stock ?? 1);
   return {
@@ -141,7 +158,8 @@ export function toStallItem(
     ...(sizeLabel !== "Size" ? { sizeLabel } : {}),
     condition: text(p.condition),
     facts,
-    description: htmlToPlainText(text(p.description)),
+    description: plainMultiline(p.description),
+    ...(careNotes ? { careNotes } : {}),
     photos,
     ...(text(p.created_at) ? { createdAt: text(p.created_at) } : {}),
   };

@@ -568,6 +568,27 @@ if (laFamousTheme.editableSections) {
         { key: "checkoutLabel", label: "Checkout button label", type: "text" as const, defaultValue: "PROCEED TO CHECKOUT" },
       ],
     },
+    {
+      id: "item_page",
+      type: "lfb_item_page",
+      zone: "page" as const,
+      pages: ["product" as const],
+      label: "Item page",
+      helpTip: { text: "Shared delivery and returns text shown on every item on your stall." },
+      supportsToggle: false,
+      defaultEnabled: true,
+      reorderable: false,
+      fields: [
+        {
+          key: "deliveryReturns",
+          label: "Delivery & returns",
+          type: "textarea" as const,
+          defaultValue: "",
+          liveValue: "",
+          hint: "Shows under Delivery & Returns on every item on this stall. Leave blank to keep the neutral checkout note.",
+        },
+      ],
+    },
   ];
   const footerSec = laFamousTheme.editableSections.find((s) => s.id === "footer");
   if (footerSec) {

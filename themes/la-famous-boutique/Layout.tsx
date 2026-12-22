@@ -258,20 +258,25 @@ function LaFamousInner({ look, props }: { look: StallLook; props: ThemeLayoutPro
         image: p.image,
         href: sampleHref(p.id),
       }));
-    page = (
-      <LaFamousItemPage
-        item={picked.item}
-        soldOutSizes={picked.soldOutSizes}
-        colours={picked.colours}
-        similarItems={similar}
-        categories={categoryTree}
-        sec={sec}
-        itemHref={itemHref}
-        cartHref={cartHref}
-        isNew={Boolean(LFB_SAMPLE_PRODUCTS.find((p) => p.id === picked.item.id)?.isNew)}
-        isSampleView={!isPreview && isLiveEmpty}
-      />
-    );
+    const itemSectionType = "lfb_item_page" as const;
+    switch (itemSectionType) {
+      case "lfb_item_page":
+        page = (
+          <LaFamousItemPage
+            item={picked.item}
+            soldOutSizes={picked.soldOutSizes}
+            colours={picked.colours}
+            similarItems={similar}
+            categories={categoryTree}
+            sec={sec}
+            itemHref={itemHref}
+            cartHref={cartHref}
+            isNew={Boolean(LFB_SAMPLE_PRODUCTS.find((p) => p.id === picked.item.id)?.isNew)}
+            isSampleView={!isPreview && isLiveEmpty}
+          />
+        );
+        break;
+    }
   } else if (liveProduct) {
     const directOffer = (props as { acceptedOffer?: import("@/lib/stalls/itemChoice").StallAcceptedOffer | null }).acceptedOffer;
     const childProps = React.isValidElement(props.children)

@@ -368,10 +368,16 @@ export function StallDomainBuyCard({
     }
   }
 
+  // The stall dashboard has its own quieter look; the website and store Domains page keeps the fuller one.
+  const isStall = lane === "stall";
   const canBuy = searchData ? searchData.purchaseAvailable : purchaseAvailable;
 
   return (
     <section className="pc-sd-card" aria-labelledby="buy-domain-heading">
+      {isStall ? (
+        <h2 id="buy-domain-heading">Buy a domain</h2>
+      ) : (
+        <>
       <div className="pc-sd-feature-head">
         <h2 id="buy-domain-heading">Buy a new domain</h2>
         <span className="pc-sd-badge is-neutral">From £15/yr</span>
@@ -383,6 +389,8 @@ export function StallDomainBuyCard({
         Availability is confirmed by hand before registration (full refund if
         unavailable).
       </p>
+        </>
+      )}
 
       {orders.length > 0 ? (
         <div className="pc-sd-group" aria-live="polite">
@@ -430,7 +438,7 @@ export function StallDomainBuyCard({
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="mybrand"
+            placeholder={isStall ? "Enter a domain name" : "mybrand"}
             inputMode="url"
             autoCapitalize="none"
             autoCorrect="off"
@@ -447,7 +455,7 @@ export function StallDomainBuyCard({
         >
           {searching ? (
             <Loader2 size={16} className="animate-spin" aria-hidden="true" />
-          ) : (
+          ) : isStall ? null : (
             <Search size={16} aria-hidden="true" />
           )}
           {searching ? "Searching..." : "Search domains"}
@@ -467,7 +475,7 @@ export function StallDomainBuyCard({
       ) : null}
 
       {searchData && !selected ? (
-        <div className="pc-sd-group" style={{ display: "grid", gap: 8 }}>
+        <div className="pc-sd-group pc-ad-domain-results" style={{ display: "grid", gap: 8 }}>
           {searchData.results.map((item) => (
             <div
               key={item.domain}
@@ -485,7 +493,7 @@ export function StallDomainBuyCard({
                       {formatMoney(item.renewalMinor, item.currency)}/yr until cancelled ·{" "}
                       {item.availabilityConfirmed === false || item.unavailableReason === "unconfirmed"
                         ? "We will confirm availability before registering"
-                        : "Looks available — we confirm when registering"}
+                        : "Looks available. We confirm when registering"}
                     </>
                   ) : item.unavailableReason === "lookup_failed" ? (
                     "We could not check automatically. Our team will confirm availability before registering."
@@ -505,7 +513,7 @@ export function StallDomainBuyCard({
                     setAcceptTerms(false);
                   }}
                 >
-                  Choose · {formatMoney(item.priceMinor, item.currency)}
+                  {isStall ? "Buy" : <>Choose · {formatMoney(item.priceMinor, item.currency)}</>}
                 </button>
               ) : (
                 <span className="pc-sd-badge is-neutral">
@@ -514,6 +522,13 @@ export function StallDomainBuyCard({
               )}
             </div>
           ))}
+
+          {isStall && canBuy ? (
+            <p className="pc-sd-hint">
+              You pay through Stripe, then our team registers the domain in your name and emails you when it is live. If
+              we cannot register it, we refund you in full.
+            </p>
+          ) : null}
 
           {searchData.unsupported && searchData.unsupported.length > 0 ? (
             <div

@@ -1,19 +1,30 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { ArrowLeft, ArrowRight, Ellipsis, Pin, Plus, Search } from "lucide-react";
 import { DashIcon } from "@/components/stalls/StallIcon";
+import {
+  ADMIN_ICON,
+  AdminDropdown,
+  AdminMenu,
+  AdminMenuItem,
+  AdminMenuLink,
+  AdminMenuSeparator,
+  type AdminOption,
+} from "@/components/stalls/StallAdminMenu";
 import { StallItemMeter } from "@/components/stalls/StallItemMeter";
-import { StallLoadState, StallMessage, StallPageHead } from "@/components/stalls/StallDashboardShell";
-import { StallConfirm, StallSheet } from "@/components/stalls/StallSheet";
+import { StallLoadState, StallMessage } from "@/components/stalls/StallDashboardShell";
+import { StallConfirm } from "@/components/stalls/StallSheet";
 import { StallCategoryManager } from "@/components/stalls/StallCategoryManager";
-import type { StallCategoryRow } from "@/lib/stalls/categories";
+import { buildStallCategoryTree, stallItemMatchesCategoryFilter, type StallCategoryRow } from "@/lib/stalls/categories";
 import { useActiveStall, useStallData } from "@/components/stalls/useActiveStall";
 import type { StallSavedItem } from "@/components/stalls/StallAddItemForm";
 import { getPinActionState, getStallPlanLimits } from "@/lib/stalls/plans";
 import { formatStallMoney } from "@/lib/stalls/currencies";
-import { poundsToPence, stallHeadlinePrice, stallPostageLabel } from "@/lib/stalls/pricing";
+import { poundsToPence } from "@/lib/stalls/pricing";
+import { LOW_STOCK } from "@/lib/stalls/itemState";
 
 type ItemsData = { items: StallSavedItem[]; itemCount: number; pinnedCount: number; categories?: StallCategoryRow[] };
 type Action = "publish" | "unpublish" | "pin" | "unpin" | "sold" | "available";
@@ -24,22 +35,70 @@ const SAVED_TEXT: Record<string, string> = {
   draft: "Saved as a draft. Buyers cannot see it yet.",
 };
 
+const STATUS_OPTIONS: AdminOption[] = [
+  { value: "all", label: "Status" },
+  { value: "on-sale", label: "On sale" },
+  { value: "draft", label: "Draft" },
+  { value: "sold", label: "Sold" },
+];
+
+const SORT_OPTIONS: AdminOption[] = [
+  { value: "pinned", label: "Pinned first" },
+  { value: "newest", label: "Newest first" },
+  { value: "name", label: "Name A to Z" },
+  { value: "price-low", label: "Price: low to high" },
+  { value: "price-high", label: "Price: high to low" },
+];
+
+const PAGE_SIZES: AdminOption[] = [10, 25, 50].map((n) => ({ value: String(n), label: String(n) }));
+
+
+type ItemState = "on-sale" | "draft" | "sold";
+/** A draft is a draft even when it has no stock left. */
+const stateOf = (item: StallSavedItem): ItemState => (item.status !== "active" ? "draft" : item.stock <= 0 ? "sold" : "on-sale");
+const STATE_LABEL: Record<ItemState, string> = { "on-sale": "On sale", draft: "Draft", sold: "Sold" };
+
+function StatusTag({ state }: { state: ItemState }) {
+  return (
+    <span className={`pc-ad-tag is-${state}`}>
+      <i aria-hidden="true" />
+      {STATE_LABEL[state]}
+    </span>
+  );
+}
+
 function ItemsScreen() {
   const stall = useActiveStall();
   const currency = stall.currency ?? "GBP";
   const limits = getStallPlanLimits(stall.planName);
   const unlimited = stall.unlimitedItems === true;
-  const savedText = SAVED_TEXT[useSearchParams()?.get("saved") ?? ""];
+  const params = useSearchParams();
+  const savedText = SAVED_TEXT[params?.get("saved") ?? ""];
   const { data, error, reload } = useStallData<ItemsData>(stall.id, "stall-items");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(
     savedText ? { ok: true, text: savedText } : null
   );
-  const [menuFor, setMenuFor] = useState<StallSavedItem | null>(null);
   const [deleting, setDeleting] = useState<StallSavedItem | null>(null);
+  const [query, setQuery] = useState(params?.get("q") ?? "");
+  const [status, setStatus] = useState("all");
+  const [category, setCategory] = useState("all");
+  const [sort, setSort] = useState("pinned");
+  const [pageSize, setPageSize] = useState(10);
+  const [page, setPage] = useState(1);
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  // The top bar sends a search here (?q=) or asks for the search field to be focused (?focus=1).
+  const urlQuery = params?.get("q");
+  useEffect(() => {
+    if (urlQuery !== null && urlQuery !== undefined) setQuery(urlQuery);
+  }, [urlQuery]);
+  const wantsFocus = params?.get("focus") === "1";
+  useEffect(() => {
+    if (wantsFocus) searchRef.current?.focus();
+  }, [wantsFocus, data]);
 
   async function send(init: RequestInit, query: string, done: string) {
-    setMenuFor(null);
     setBusy(true);
     setMessage(null);
     try {
@@ -98,153 +157,274 @@ function ItemsScreen() {
     };
   }
 
+  const categoryTree = useMemo(() => buildStallCategoryTree(data?.categories ?? []), [data?.categories]);
+  const categoryOptions = useMemo<AdminOption[]>(() => {
+    const options: AdminOption[] = [{ value: "all", label: "Category" }];
+    for (const node of categoryTree) {
+      options.push({ value: node.id, label: node.name });
+      for (const child of node.children) options.push({ value: child.id, label: `${node.name} / ${child.name}` });
+    }
+    return options;
+  }, [categoryTree]);
+
+  const filtered = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    const rows = (data?.items ?? []).filter((item) => {
+      if (needle && !`${item.name} ${item.category ?? ""}`.toLowerCase().includes(needle)) return false;
+      if (status !== "all" && stateOf(item) !== status) return false;
+      return stallItemMatchesCategoryFilter({ category: item.category, categoryId: item.category_id }, category, categoryTree);
+    });
+    const byDate = (item: StallSavedItem) => Date.parse(item.created_at ?? "") || 0;
+    const sorted = [...rows];
+    if (sort === "pinned") sorted.sort((a, b) => Number(b.pinned === true) - Number(a.pinned === true));
+    else if (sort === "newest") sorted.sort((a, b) => byDate(b) - byDate(a));
+    else if (sort === "name") sorted.sort((a, b) => a.name.localeCompare(b.name));
+    else if (sort === "price-low") sorted.sort((a, b) => Number(a.price) - Number(b.price));
+    else if (sort === "price-high") sorted.sort((a, b) => Number(b.price) - Number(a.price));
+    return sorted;
+  }, [data?.items, query, status, category, sort, categoryTree]);
+
+  const total = filtered.length;
+  const pageCount = Math.max(1, Math.ceil(total / pageSize));
+  const current = Math.min(page, pageCount);
+  const first = total === 0 ? 0 : (current - 1) * pageSize + 1;
+  const last = Math.min(total, current * pageSize);
+  const visibleRows = filtered.slice((current - 1) * pageSize, current * pageSize);
+  const filtering = query.trim() !== "" || status !== "all" || category !== "all";
+  function clearFilters() {
+    setQuery("");
+    setStatus("all");
+    setCategory("all");
+    setPage(1);
+  }
+  const pageNumbers = Array.from({ length: pageCount }, (_, i) => i + 1).filter(
+    (n) => n === 1 || n === pageCount || Math.abs(n - current) <= 1
+  );
+
   const pinsFull = Boolean(data && limits.maxPinnedItems > 0 && data.pinnedCount >= limits.maxPinnedItems);
+
+  const atLimit = Boolean(data && !unlimited && data.itemCount >= limits.maxItems);
+
+  function rowMenu(item: StallSavedItem) {
+    const menu = actionsFor(item);
+    const by = (action: Action) => menu.rows.find((row) => row.action === action);
+    const editHref = `/dashboard/stall/items/new?item=${item.id}`;
+    const toggles = [by("pin") ?? by("unpin"), by("sold") ?? by("available"), by("unpublish") ?? by("publish")];
+    return (
+      <AdminMenu
+        label={`Actions for ${item.name}`}
+        trigger={
+          <button type="button" className="pc-ad-icon-btn is-quiet" aria-label={`Actions for ${item.name}`} disabled={busy}>
+            <Ellipsis {...ADMIN_ICON} aria-hidden="true" />
+          </button>
+        }
+      >
+        <AdminMenuLink href={editHref}>Edit</AdminMenuLink>
+        {toggles.map((row) =>
+          row ? (
+            <AdminMenuItem key={row.action} disabled={row.disabled} title={row.disabled ? row.note : undefined} onSelect={() => act(item, row.action, row.done)}>
+              {row.label}
+            </AdminMenuItem>
+          ) : null
+        )}
+        {stall.url ? (
+          <AdminMenuLink href={stall.url} external>
+            View on stall
+          </AdminMenuLink>
+        ) : null}
+        {menu.lockedNote ? <p className="pc-ad-menu-note">{menu.lockedNote}</p> : null}
+        <AdminMenuSeparator />
+        <AdminMenuItem danger onSelect={() => setDeleting(item)}>
+          Delete
+        </AdminMenuItem>
+      </AdminMenu>
+    );
+  }
 
   return (
     <>
-      <StallPageHead
-        title="Items"
-        badge={`${stall.name} · ${limits.shortLabel}`}
-        action={
-          stall.coOwner && data && !unlimited && data.itemCount >= limits.maxItems ? undefined : (
+      <div className="pc-ad-head">
+        <div className="pc-ad-head-text">
+          <h1>Items</h1>
+          <StallItemMeter
+            variant="head"
+            planName={stall.planName}
+            count={data?.itemCount ?? 0}
+            unlimited={unlimited}
+          />
+        </div>
+        {stall.coOwner && atLimit ? null : (
           <Link
-            href={data && !unlimited && data.itemCount >= limits.maxItems ? "/dashboard/stall/plan" : "/dashboard/stall/items/new"}
-            className="pc-sd-btn is-primary"
+            href={atLimit ? "/dashboard/stall/plan" : "/dashboard/stall/items/new"}
+            className="pc-ad-btn is-primary"
           >
-            {data && !unlimited && data.itemCount >= limits.maxItems ? (
+            {atLimit ? (
               "Get more room"
             ) : (
               <>
-                <DashIcon name="plus" />
+                <Plus {...ADMIN_ICON} aria-hidden="true" />
                 <span>Add item</span>
               </>
             )}
           </Link>
-          )
-        }
-      />
+        )}
+      </div>
       <StallMessage message={message} />
       {!data ? (
         <StallLoadState error={error} onRetry={reload} />
+      ) : data.items.length === 0 ? (
+        <section className="pc-ad-card pc-ad-empty">
+          <h2>No items yet</h2>
+          <p>Your stall shows sample items until you publish your first one. Add a photo, a title and a price to start.</p>
+        </section>
       ) : (
-        <div className="pc-sd-column">
-          <section className="pc-sd-card">
-            <StallItemMeter planName={stall.planName} count={data.itemCount} unlimited={stall.unlimitedItems === true} />
-            {pinsFull ? (
-              <p className="pc-sd-hint" role="status">
-                All {limits.maxPinnedItems} pins used. Unpin an item to pin another.
-              </p>
-            ) : limits.maxPinnedItems <= 0 ? (
-              <p className="pc-sd-hint">Pins come with Plus.</p>
+        <>
+          {pinsFull ? (
+            <p className="pc-ad-note" role="status">
+              All {limits.maxPinnedItems} pins used. Unpin an item to pin another.
+            </p>
+          ) : limits.maxPinnedItems <= 0 ? (
+            <p className="pc-ad-note">Pins come with Plus.</p>
+          ) : null}
+          <section className="pc-ad-card pc-ad-table-card" aria-label="Items">
+            <div className="pc-ad-toolbar">
+              <label className="pc-ad-field">
+                <Search {...ADMIN_ICON} size={16} aria-hidden="true" />
+                <input
+                  ref={searchRef}
+                  id="pc-ad-items-search"
+                  type="search"
+                  placeholder="Search items"
+                  aria-label="Search items"
+                  value={query}
+                  autoComplete="off"
+                  onChange={(event) => {
+                    setQuery(event.target.value);
+                    setPage(1);
+                  }}
+                />
+              </label>
+              <div className="pc-ad-filters">
+                <AdminDropdown label="Status" value={status} options={STATUS_OPTIONS} onChange={(v) => { setStatus(v); setPage(1); }} />
+                <AdminDropdown label="Category" value={category} options={categoryOptions} onChange={(v) => { setCategory(v); setPage(1); }} />
+                <AdminDropdown label="Sort" value={sort} options={SORT_OPTIONS} onChange={(v) => { setSort(v); setPage(1); }} />
+              </div>
+            </div>
+            <p className="pc-ad-results is-phone" aria-live="polite">
+              {filtering
+                ? `${total} ${total === 1 ? "item" : "items"} found`
+                : `Results ${first}\u2013${last} of ${total}`}
+            </p>
+            {total === 0 ? (
+              <div className="pc-ad-empty is-inline">
+                <h2>No items match</h2>
+                <p>Try a different word or clear the filters.</p>
+                <button type="button" className="pc-ad-btn" onClick={clearFilters}>
+                  Clear filters
+                </button>
+              </div>
+            ) : (
+              <table className="pc-ad-table">
+                <thead>
+                  <tr>
+                    <th className="c-item">Item</th>
+                    <th className="c-cat">Category</th>
+                    <th className="c-stock">Stock</th>
+                    <th className="c-price">Price</th>
+                    <th className="c-status">Status</th>
+                    <th className="c-action">Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {visibleRows.map((item) => {
+                    const state = stateOf(item);
+                    return (
+                      <tr key={item.id}>
+                        <td className="c-item">
+                          {item.image_url ? (
+                            <img src={item.image_url} alt="" loading="lazy" className="pc-ad-thumb" />
+                          ) : (
+                            <span className="pc-ad-thumb is-empty" aria-hidden="true" />
+                          )}
+                          <span className="pc-ad-item-text">
+                            <span className="pc-ad-item-name">
+                              <Link href={`/dashboard/stall/items/new?item=${item.id}`}>{item.name}</Link>
+                              {item.pinned ? <Pin {...ADMIN_ICON} size={14} aria-label="Pinned" /> : null}
+                            </span>
+                            <span className="pc-ad-item-cat">{item.category || "No category"}</span>
+                          </span>
+                        </td>
+                        <td className="c-cat">{item.category || "None"}</td>
+                        <td className="c-stock">
+                          {state === "sold" ? (
+                            <strong>Sold</strong>
+                          ) : (
+                            <>
+                              <strong>{item.stock} left</strong>
+                              {state === "on-sale" && item.stock <= LOW_STOCK ? <em className="pc-ad-low">Low stock</em> : null}
+                            </>
+                          )}
+                        </td>
+                        <td className="c-price">{formatStallMoney(poundsToPence(Number(item.price)), currency)}</td>
+                        <td className="c-status">
+                          <StatusTag state={state} />
+                        </td>
+                        <td className="c-action">{rowMenu(item)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            )}
+            {total > 0 ? (
+              <footer className="pc-ad-foot">
+                <p className="pc-ad-results is-desktop">
+                  {filtering ? `${total} ${total === 1 ? "item" : "items"} found` : `Results ${first}\u2013${last} of ${total}`}
+                </p>
+                <AdminDropdown
+                  label="Rows per page"
+                  value={String(pageSize)}
+                  options={PAGE_SIZES}
+                  onChange={(v) => {
+                    setPageSize(Number(v));
+                    setPage(1);
+                  }}
+                  className="pc-ad-rows"
+                />
+                <nav className="pc-ad-pager" aria-label="Pages">
+                  <button type="button" className="pc-ad-btn is-small" disabled={current <= 1} onClick={() => setPage(current - 1)}>
+                    <ArrowLeft {...ADMIN_ICON} size={14} aria-hidden="true" />
+                    <span>Previous</span>
+                  </button>
+                  <span className="pc-ad-pages">
+                    {pageNumbers.map((n, i) => (
+                      <span key={n} className="pc-ad-pages-item">
+                        {i > 0 && n - pageNumbers[i - 1] > 1 ? <span aria-hidden="true">...</span> : null}
+                        <button
+                          type="button"
+                          className={`pc-ad-btn is-small is-square${n === current ? " is-current" : ""}`}
+                          aria-current={n === current ? "page" : undefined}
+                          aria-label={`Page ${n}`}
+                          onClick={() => setPage(n)}
+                        >
+                          {n}
+                        </button>
+                      </span>
+                    ))}
+                  </span>
+                  <span className="pc-ad-pages-phone">
+                    Page {current} of {pageCount}
+                  </span>
+                  <button type="button" className="pc-ad-btn is-small" disabled={current >= pageCount} onClick={() => setPage(current + 1)}>
+                    <span>Next</span>
+                    <ArrowRight {...ADMIN_ICON} size={14} aria-hidden="true" />
+                  </button>
+                </nav>
+              </footer>
             ) : null}
           </section>
-          {data.items.length === 0 ? (
-            <section className="pc-sd-card">
-              <h2>No items yet</h2>
-              <p className="pc-sd-hint">
-                Your stall shows sample items until you publish your first one. Add a photo, a title and a price to
-                start.
-              </p>
-            </section>
-          ) : (
-            <ul className="pc-sd-items">
-              {data.items.map((item) => {
-                const draft = item.status !== "active";
-                const sold = item.stock <= 0;
-                const editHref = `/dashboard/stall/items/new?item=${item.id}`;
-                return (
-                  <li key={item.id} className="pc-sd-card pc-sd-item">
-                    {item.image_url ? (
-                      <img src={item.image_url} alt="" loading="lazy" />
-                    ) : (
-                      <span className="pc-sd-item-noimg">No photo</span>
-                    )}
-                    <div className="pc-sd-item-text">
-                      <h2>{item.name}</h2>
-                      <p>
-                        <strong>{stallHeadlinePrice(Number(item.price), currency, stall.buyerProtection !== false).formattedAllIn}</strong>
-                        {stall.buyerProtection !== false ? " incl. Buyer Protection" : ""}
-                      </p>
-                      <p className="pc-sd-hint">
-                        Your price {formatStallMoney(poundsToPence(Number(item.price)), currency)},{" "}
-                        {stallPostageLabel(limits.freePostageRules && item.free_postage ? 0 : Number(item.postage_price) || 0, item.item_type === "digital", currency).toLowerCase()}
-                      </p>
-                      <p className="pc-sd-marks">
-                        {draft ? <span className="pc-sd-badge is-neutral">Draft</span> : null}
-                        {sold ? <span className="pc-sd-badge is-neutral">Sold</span> : null}
-                        {!draft && !sold ? <span className="pc-sd-badge is-ok">{item.stock} for sale</span> : null}
-                        {item.pinned ? <span className="pc-sd-badge">Pinned</span> : null}
-                        {item.category ? <span className="pc-sd-badge is-neutral">{item.category}</span> : null}
-                      </p>
-                    </div>
-                    <div className="pc-sd-item-actions">
-                      <Link href={editHref} className="pc-sd-btn" aria-label={`Edit ${item.name}`}>
-                        Edit
-                      </Link>
-                      <button
-                        type="button"
-                        className="pc-sd-btn"
-                        aria-haspopup="dialog"
-                        aria-label={`More actions for ${item.name}`}
-                        disabled={busy}
-                        onClick={() => setMenuFor(item)}
-                      >
-                        More
-                      </button>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </div>
+        </>
       )}
-
-      <StallSheet open={menuFor !== null} title={menuFor?.name ?? "Item"} onClose={() => setMenuFor(null)}>
-        {menuFor ? (() => {
-          const menu = actionsFor(menuFor);
-          return (
-            <ul className="pc-sd-picker">
-              {menu.rows.map((row) => (
-                <li key={row.action}>
-                  <button
-                    type="button"
-                    className="pc-sd-btn"
-                    disabled={row.disabled}
-                    aria-describedby={row.note ? "stall-pin-limit-note" : undefined}
-                    onClick={() => act(menuFor, row.action, row.done)}
-                  >
-                    {row.label}
-                  </button>
-                  {row.note ? (
-                    <p id="stall-pin-limit-note" className="pc-sd-hint" role="status">
-                      {row.note}
-                    </p>
-                  ) : null}
-                </li>
-              ))}
-              {menu.lockedNote ? (
-                <li>
-                  <p className="pc-sd-hint">{menu.lockedNote}</p>
-                </li>
-              ) : null}
-              <li>
-                <button
-                  type="button"
-                  className="pc-sd-btn is-danger"
-                  onClick={() => {
-                    setDeleting(menuFor);
-                    setMenuFor(null);
-                  }}
-                >
-                  Delete
-                  <DashIcon name="trash" />
-                </button>
-              </li>
-            </ul>
-          );
-        })() : null}
-      </StallSheet>
 
       <StallConfirm
         open={deleting !== null}

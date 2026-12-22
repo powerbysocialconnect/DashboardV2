@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { StallLoadState, StallMessage, StallPageHead } from "@/components/stalls/StallDashboardShell";
 import { StallConfirm } from "@/components/stalls/StallSheet";
 import { useActiveStall, useStallData } from "@/components/stalls/useActiveStall";
@@ -31,6 +31,23 @@ const FALLBACK_NAMES: Record<string, string> = {
   "editorial-lookbook": "Editorial Lookbook",
 };
 
+/** The part of each 1600 by 1000 preview the card shows: left edge, top edge and width, so the stall fills the card. */
+const PREVIEW_CROP: Record<string, readonly [number, number, number]> = {
+  "replay-rack": [169, 76, 1000],
+  "half-frame": [232, 82, 1128],
+  "still-kiln": [240, 86, 1115],
+};
+const DEFAULT_CROP = [220, 80, 1160] as const;
+
+function cropStyle(code: string): CSSProperties {
+  const [x, y, width] = PREVIEW_CROP[code] ?? DEFAULT_CROP;
+  return {
+    "--crop-left": `${(-x / width) * 100}%`,
+    "--crop-width": `${(1600 / width) * 100}%`,
+    "--crop-top": `${(-y / 1000) * 100}%`,
+  } as CSSProperties;
+}
+
 function LockIcon() {
   return (
     <svg
@@ -53,11 +70,9 @@ function LockIcon() {
 function stateNote(theme: ShopTheme) {
   switch (theme.state) {
     case "owned":
-      return "Bought for your stall. Yours to keep.";
     case "included":
-      return "Included in your stall plan.";
     case "starter":
-      return "Free for every stall.";
+      return "";
     case "pro_only":
       return "Included on Stall Pro. Upgrade your stall to unlock.";
     case "buy":
@@ -148,7 +163,7 @@ export default function StallThemePage() {
   );
 
   return (
-    <>
+    <div className="pc-ad-page is-theme">
       <StallPageHead title="Theme" badge={`${stall.name} · ${limits.shortLabel}`} />
       <StallMessage message={message} />
       {!shop || !branding ? (
@@ -169,7 +184,7 @@ export default function StallThemePage() {
               >
                 <div className="pc-sd-theme-media">
                   {def ? (
-                    <img src={`/themes/${theme.code}/preview.png`} alt={`${name} stall preview`} />
+                    <img style={cropStyle(theme.code)} src={`/themes/${theme.code}/preview.png`} alt={`${name} stall preview`} />
                   ) : (
                     <div className="pc-sd-theme-soon" aria-hidden="true">
                       {name.slice(0, 1)}
@@ -186,7 +201,7 @@ export default function StallThemePage() {
                   <div className="pc-sd-feature-head">
                     <h2>{name}</h2>
                     {current ? (
-                      <span className="pc-sd-badge is-ok">On your stall</span>
+                      <span className="pc-sd-badge is-ok">In use</span>
                     ) : theme.state === "buy" ? (
                       <span className="pc-sd-badge is-locked">
                         <LockIcon />
@@ -199,8 +214,7 @@ export default function StallThemePage() {
                       </span>
                     ) : null}
                   </div>
-                  <p className="pc-sd-hint">{def?.description ?? ""}</p>
-                  <p className="pc-sd-hint">{stateNote(theme)}</p>
+                  {locked && stateNote(theme) ? <p className="pc-sd-hint">{stateNote(theme)}</p> : null}
                   <div className="pc-sd-row">
                     {current ? (
                       <Link href="/dashboard/theme/editor" className="pc-sd-btn is-primary">
@@ -209,7 +223,7 @@ export default function StallThemePage() {
                     ) : theme.allowed ? (
                       <button
                         type="button"
-                        className="pc-sd-btn is-primary"
+                        className="pc-sd-btn"
                         disabled={busy !== null}
                         onClick={() => setWanted({ code: theme.code, name })}
                       >
@@ -242,9 +256,9 @@ export default function StallThemePage() {
                         ) : null}
                       </>
                     )}
-                    {def && !current ? (
+                    {def ? (
                       <a
-                        className="pc-sd-btn"
+                        className="pc-sd-btn pc-ad-preview"
                         href={`/theme-preview/${theme.code}?showcase=1`}
                         target="_blank"
                         rel="noopener noreferrer"
@@ -265,13 +279,13 @@ export default function StallThemePage() {
       <StallConfirm
         open={wanted !== null}
         title={`Use ${wanted?.name ?? "this theme"}?`}
-        body="Your items, bio and links stay. Colours, pictures and text you changed in the current theme go back to the new theme's own."
+        body={`${wanted?.name ?? "This theme"} will become the theme visitors see on your stall. Colours, pictures and text you changed go back to its own. Your items, bio and links stay.`}
         confirmLabel="Use this theme"
         onClose={() => setWanted(null)}
         onConfirm={() => {
           if (wanted) void activate(wanted);
         }}
       />
-    </>
+    </div>
   );
 }

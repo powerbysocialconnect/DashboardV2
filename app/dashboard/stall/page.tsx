@@ -2,50 +2,53 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { DashIcon } from "@/components/stalls/StallIcon";
-import { StallItemMeter } from "@/components/stalls/StallItemMeter";
+import { Plus } from "lucide-react";
+import { ADMIN_ICON } from "@/components/stalls/StallAdminMenu";
+import { OrderThumb, StageTag, orderDate, orderRef, orderTitle, orderTotal, type StallOrder } from "@/components/stalls/StallOrderUi";
 import { StallSetupServiceCard } from "@/components/stalls/StallSetupServiceCard";
-import { StallLoadState, StallPageHead } from "@/components/stalls/StallDashboardShell";
+import { StallLoadState } from "@/components/stalls/StallDashboardShell";
 import { useActiveStall, useStallData } from "@/components/stalls/useActiveStall";
-import { summarizeStallOrders, type StallOrderSummaryInput } from "@/lib/stalls/orderSummary";
+import { formatStallMoney, type StallCurrency } from "@/lib/stalls/currencies";
+import { countStallItemStock } from "@/lib/stalls/itemState";
+import { summarizeStallOrders } from "@/lib/stalls/orderSummary";
 import { getStallPlanLimits } from "@/lib/stalls/plans";
 
 type ItemsData = { items: Array<{ status: string; stock: number }>; itemCount: number };
-type OrdersData = { orders: StallOrderSummaryInput[] };
-type SettingsData = {
-  store: {
-    subdomain: string;
-    stall_open: boolean | null;
-    stall_bio: string | null;
-    stall_social_config: { items?: unknown[] } | null;
-  };
+type OrdersData = { orders: StallOrder[] };
+type ConnectData = {
+  payoutsEnabled: boolean;
+  currency: StallCurrency;
+  balances: { heldMinor: number; releasedMinor: number };
 };
+type SettingsData = { store: { subdomain: string; stall_open: boolean | null } };
+
+const SEGMENTS = [
+  { key: "onSale", label: "On sale", tone: "on" },
+  { key: "low", label: "Low stock", tone: "low" },
+  { key: "sold", label: "Sold", tone: "sold" },
+  { key: "draft", label: "Draft", tone: "draft" },
+] as const;
 
 export default function StallOverviewPage() {
   const stall = useActiveStall();
   const items = useStallData<ItemsData>(stall.id, "stall-items");
   const settings = useStallData<SettingsData>(stall.id, "stall-settings");
   const orders = useStallData<OrdersData>(stall.id, "stall-orders");
+  const connect = useStallData<ConnectData>(stall.id, "stall-connect");
   const [copied, setCopied] = useState<string | null>(null);
   const limits = getStallPlanLimits(stall.planName);
 
   const ready = items.data && settings.data;
-  const live = items.data?.items.filter((i) => i.status === "active" && i.stock > 0).length ?? 0;
-  const drafts = items.data?.items.filter((i) => i.status !== "active").length ?? 0;
-  const orderSummary = summarizeStallOrders(orders.data?.orders);
-  const itemsSold = orderSummary.itemsSold;
+  const counts = countStallItemStock(items.data?.items ?? []);
+  const summary = summarizeStallOrders(orders.data?.orders);
+  const recent = (orders.data?.orders ?? [])
+    .filter((o) => o.payment_status === "paid")
+    .sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at))
+    .slice(0, 3);
   const store = settings.data?.store;
-
-  const steps = [
-    { done: live + itemsSold > 0, label: "Publish your first item", href: "/dashboard/stall/items/new" },
-    { done: Boolean(store?.stall_bio), label: "Write a short bio", href: "/dashboard/stall/settings" },
-    {
-      done: Boolean(store?.stall_social_config?.items?.length),
-      label: "Add your social links",
-      href: "/dashboard/stall/social-icons",
-    },
-    { done: false, label: "Make the theme yours", href: "/dashboard/stall/theme", optional: true },
-  ];
+  const itemCount = items.data?.itemCount ?? counts.total;
+  const unlimited = stall.unlimitedItems === true;
+  const currency = connect.data?.currency ?? stall.currency ?? "GBP";
 
   async function copyLink() {
     if (!stall.url) return;
@@ -59,16 +62,16 @@ export default function StallOverviewPage() {
 
   return (
     <>
-      <StallPageHead
-        title="Overview"
-        badge={`${stall.name} · ${limits.shortLabel}`}
-        action={
-          <Link href="/dashboard/stall/items/new" className="pc-sd-btn is-primary">
-            <DashIcon name="plus" />
-            <span>Add item</span>
-          </Link>
-        }
-      />
+      <div className="pc-ad-head is-overview">
+        <div className="pc-ad-head-text">
+          <h1>Overview</h1>
+        </div>
+        <Link href="/dashboard/stall/items/new" className="pc-ad-btn is-primary">
+          <Plus {...ADMIN_ICON} aria-hidden="true" />
+          <span>Add item</span>
+        </Link>
+      </div>
+
       {!ready ? (
         <StallLoadState
           error={items.error ?? settings.error}
@@ -78,97 +81,134 @@ export default function StallOverviewPage() {
           }}
         />
       ) : (
-        <div className="pc-sd-columns">
-          <div className="pc-sd-column">
-            <section className="pc-sd-card">
-              <div className="pc-sd-feature-head">
-                <h2>Your stall</h2>
-                <span className={`pc-sd-badge${store?.stall_open === false ? "" : " is-ok"}`}>
-                  {store?.stall_open === false ? "Closed" : "Open"}
-                </span>
-              </div>
-              <p className="pc-sd-stall-url">{store?.subdomain}.pixeocommerce.com</p>
-              <div className="pc-sd-row">
-                <button type="button" className="pc-sd-btn" onClick={copyLink}>
-                  <DashIcon name="copy" />
-                  <span>Copy link</span>
-                </button>
-                <Link href="/dashboard/stall/settings" className="pc-sd-btn">
-                  {store?.stall_open === false ? "Open your stall" : "Change link or hours"}
-                </Link>
-              </div>
-              <p className="pc-sd-hint" role="status">
-                {copied}
-              </p>
-            </section>
-            <section className="pc-sd-card">
-              <h2>Get your stall ready</h2>
-              <ul className="pc-sd-steps">
-                {steps.map((step) => (
-                  <li key={step.label}>
-                    <Link href={step.href} className={step.done ? "is-done" : undefined}>
-                      <span className="pc-sd-step-mark">{step.done ? <DashIcon name="check" /> : null}</span>
-                      <span>
-                        {step.label}
-                        {step.done ? <span className="sr-only"> (done)</span> : null}
-                        {step.optional ? <small>Optional</small> : null}
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          </div>
-          <div className="pc-sd-column">
-            <section className="pc-sd-card">
-              <h2>Items</h2>
-              <dl className="pc-sd-stats">
-                <div>
-                  <dt>For sale</dt>
-                  <dd>{live}</dd>
-                </div>
-                <div>
-                  <dt>Drafts</dt>
-                  <dd>{drafts}</dd>
-                </div>
-                <div>
-                  <dt>Items sold</dt>
-                  <dd>{itemsSold}</dd>
-                </div>
-              </dl>
-              <StallItemMeter planName={stall.planName} count={items.data?.itemCount ?? 0} unlimited={stall.unlimitedItems === true} />
-              {stall.coOwner ? null : (
-                <Link href="/dashboard/stall/plan" className="pc-sd-btn is-text">
-                  See plans
-                </Link>
-              )}
-            </section>
-            <section className="pc-sd-card">
-              <h2>Sales</h2>
-              {orders.data && orderSummary.paidOrderCount > 0 ? (
-                <dl className="pc-sd-stats">
-                  <div>
-                    <dt>Paid orders</dt>
-                    <dd>{orderSummary.paidOrderCount}</dd>
-                  </div>
-                  <div>
-                    <dt>Items sold</dt>
-                    <dd>{orderSummary.itemsSold}</dd>
-                  </div>
-                  <div>
-                    <dt>To ship</dt>
-                    <dd>{orderSummary.toShipCount}</dd>
-                  </div>
-                </dl>
+        <div className="pc-ad-overview">
+          <section className="pc-ad-card pc-ad-stat" aria-label="Sales">
+            <p className="pc-ad-stat-label">Sales</p>
+            <p className="pc-ad-stat-num">{summary.itemsSold}</p>
+            <p className="pc-ad-stat-sub">Items sold</p>
+          </section>
+          <section className="pc-ad-card pc-ad-stat" aria-label="Orders">
+            <p className="pc-ad-stat-label">Orders</p>
+            <p className="pc-ad-stat-num">{summary.paidOrderCount}</p>
+            <p className="pc-ad-stat-sub">Paid orders</p>
+          </section>
+          <section className="pc-ad-card pc-ad-stat is-wide" aria-label="Items">
+            <p className="pc-ad-stat-title">
+              {counts.total} {counts.total === 1 ? "item" : "items"}
+            </p>
+            <div className="pc-ad-segbar" role="img" aria-label={SEGMENTS.map((s) => `${s.label}: ${counts[s.key]}`).join(", ")}>
+              {counts.total === 0 ? (
+                <i className="is-empty" style={{ flexGrow: 1 }} />
               ) : (
-                <p className="pc-sd-hint">Your orders and payouts show here.</p>
+                SEGMENTS.map((s) => (counts[s.key] > 0 ? <i key={s.key} className={`is-${s.tone}`} style={{ flexGrow: counts[s.key] }} /> : null))
               )}
-              <Link href="/dashboard/stall/orders" className="pc-sd-btn is-text">
-                View orders
-              </Link>
+            </div>
+            <ul className="pc-ad-seglegend">
+              {SEGMENTS.map((s) => (
+                <li key={s.key}>
+                  <i className={`is-${s.tone}`} aria-hidden="true" />
+                  {s.label}: {counts[s.key]}
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <div className="pc-ad-overview-main">
+            <section className="pc-ad-card pc-ad-recent">
+              <div className="pc-ad-card-head">
+                <h2>Recent orders</h2>
+                <Link href="/dashboard/stall/orders" className="pc-ad-link-accent">
+                  View orders
+                </Link>
+              </div>
+              {recent.length === 0 ? (
+                <p className="pc-ad-note pc-ad-pad">Your orders show here once buyers check out.</p>
+              ) : (
+                <ul className="pc-ad-recent-list">
+                  {recent.map((o) => (
+                    <li key={o.id}>
+                      <OrderThumb order={o} />
+                      <div className="pc-ad-recent-name">
+                        <strong>{orderTitle(o)}</strong>
+                        <span>
+                          {orderRef(o)} · {orderDate(o.created_at)}
+                        </span>
+                      </div>
+                      <div className="pc-ad-recent-tag">
+                        <StageTag order={o} />
+                      </div>
+                      <strong className="pc-ad-recent-total">{orderTotal(o)}</strong>
+                      <Link href={`/dashboard/stall/orders?order=${o.id}`} className="pc-ad-link-accent pc-ad-recent-view">
+                        View order
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </section>
-            {stall.coOwner ? null : <StallSetupServiceCard />}
+
+            <div className="pc-ad-side">
+              <section className="pc-ad-card pc-ad-pad">
+                <h2>Payout status</h2>
+                <p>
+                  <span className={`pc-ad-tag ${connect.data?.payoutsEnabled ? "is-on-sale" : "is-draft"}`}>
+                    <i aria-hidden="true" />
+                    {connect.data?.payoutsEnabled ? "Connected" : "Setup incomplete"}
+                  </span>
+                </p>
+                <p className="pc-ad-line">
+                  {formatStallMoney(connect.data?.balances.heldMinor ?? 0, currency)} held ·{" "}
+                  {formatStallMoney(connect.data?.balances.releasedMinor ?? 0, currency)} released
+                </p>
+                <Link href="/dashboard/stall/payouts" className="pc-ad-link-accent">
+                  View payouts
+                </Link>
+              </section>
+              <section className="pc-ad-card pc-ad-pad">
+                <h2>{limits.shortLabel} plan</h2>
+                <p className="pc-ad-note">
+                  {unlimited ? `${itemCount} items, no limit on your plan` : `${itemCount} of ${limits.maxItems} items on your plan`}
+                </p>
+                {unlimited ? null : (
+                  <div className="pc-ad-meter-bar is-full" aria-hidden="true">
+                    <i style={{ width: `${Math.min(100, (itemCount / Math.max(1, limits.maxItems)) * 100)}%` }} />
+                  </div>
+                )}
+                {stall.coOwner ? null : (
+                  <Link href="/dashboard/stall/plan" className="pc-ad-link-accent">
+                    View plan
+                  </Link>
+                )}
+              </section>
+            </div>
           </div>
+
+          <section className="pc-ad-card pc-ad-pad pc-ad-yourstall">
+            <div className="pc-ad-card-head">
+              <h2>Your stall</h2>
+              <span className={`pc-ad-tag ${store?.stall_open === false ? "is-draft" : "is-on-sale"}`}>
+                <i aria-hidden="true" />
+                {store?.stall_open === false ? "Closed" : "Open"}
+              </span>
+            </div>
+            <p className="pc-ad-note">{store?.subdomain}.pixeocommerce.com</p>
+            <div className="pc-ad-actions">
+              <button type="button" className="pc-ad-btn" onClick={copyLink}>
+                <span>Copy link</span>
+              </button>
+              <Link href="/dashboard/stall/settings" className="pc-ad-link-accent">
+                {store?.stall_open === false ? "Open your stall" : "Change link or hours"}
+              </Link>
+            </div>
+            <p className="pc-ad-hint" role="status">
+              {copied}
+            </p>
+          </section>
+          {stall.coOwner ? null : (
+            <div className="pc-ad-span">
+              <StallSetupServiceCard />
+            </div>
+          )}
         </div>
       )}
     </>

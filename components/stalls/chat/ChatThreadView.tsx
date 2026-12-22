@@ -487,6 +487,7 @@ export function ChatThreadView({
   buyHref = null,
   look = "chat",
   head = null,
+  sendLabel,
 }: {
   chat: ChatView;
   role: "buyer" | "seller";
@@ -497,6 +498,8 @@ export function ChatThreadView({
   head?: ReactNode;
   /** Where the buyer pays an accepted price. */
   buyHref?: string | null;
+  /** Seller dashboard: a words-only Send button instead of the paper-plane icon. */
+  sendLabel?: string;
 }) {
   const [text, setText] = useState("");
   const [amount, setAmount] = useState("");
@@ -722,8 +725,13 @@ export function ChatThreadView({
               Send
             </button>
           ) : (
-            <button type="submit" className="pc-chat-icon is-primary" aria-label="Send message" disabled={busy || !text.trim()}>
-              <Send aria-hidden="true" />
+            <button
+              type="submit"
+              className={sendLabel ? "pc-chat-btn is-primary pc-chat-send" : "pc-chat-icon is-primary"}
+              aria-label={sendLabel ? undefined : "Send message"}
+              disabled={busy || !text.trim()}
+            >
+              {sendLabel ?? <Send aria-hidden="true" />}
             </button>
           )}
         </form>

@@ -11,11 +11,6 @@ interface StallCategoryManagerProps {
   onChanged: () => Promise<void> | void;
 }
 
-const INPUT_STYLE: React.CSSProperties = {
-  outline: "none",
-  boxShadow: "none",
-};
-
 export function StallCategoryManager({ storeId, categories, onChanged }: StallCategoryManagerProps) {
   const tree = buildStallCategoryTree(categories);
   const [newMain, setNewMain] = useState("");
@@ -99,304 +94,168 @@ export function StallCategoryManager({ storeId, categories, onChanged }: StallCa
 
   const mainIds = tree.map((n) => n.id);
 
+  /** One category on one row: its name (or the rename form) and its icon buttons. */
+  function row(id: string, name: string, ids: string[], index: number, onAddSub?: () => void) {
+    if (editingId === id) {
+      return (
+        <form className="pc-ad-cat-row" onSubmit={(e) => saveRename(e, id)}>
+          <input
+            className="pc-ad-input"
+            type="text"
+            aria-label={`Rename ${name}`}
+            maxLength={MAX_STALL_CATEGORY_NAME}
+            value={editingName}
+            onChange={(e) => setEditingName(e.target.value)}
+            autoComplete="off"
+            autoFocus
+          />
+          <button type="submit" className="pc-ad-icon-btn" aria-label="Save name" disabled={busy || !editingName.trim()}>
+            <Check size={15} strokeWidth={1.6} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className="pc-ad-icon-btn"
+            aria-label="Cancel rename"
+            onClick={() => {
+              setEditingId(null);
+              setEditingName("");
+            }}
+          >
+            <X size={15} strokeWidth={1.6} aria-hidden="true" />
+          </button>
+        </form>
+      );
+    }
+    const confirming = confirmDeleteId === id;
+    return (
+      <div className="pc-ad-cat-row">
+        <span className="pc-ad-cat-name">{name}</span>
+        {confirming ? (
+          <>
+            <button type="button" className="pc-ad-btn is-small is-danger" disabled={busy} onClick={() => void removeCategory(id, name)}>
+              Remove
+            </button>
+            <button type="button" className="pc-ad-btn is-small" onClick={() => setConfirmDeleteId(null)}>
+              Cancel
+            </button>
+          </>
+        ) : (
+          <>
+            <button
+              type="button"
+              className="pc-ad-icon-btn"
+              aria-label={`Move ${name} up`}
+              disabled={busy || index === 0}
+              onClick={() => void moveSibling(ids, index, -1)}
+            >
+              <ArrowUp size={15} strokeWidth={1.6} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="pc-ad-icon-btn"
+              aria-label={`Move ${name} down`}
+              disabled={busy || index === ids.length - 1}
+              onClick={() => void moveSibling(ids, index, 1)}
+            >
+              <ArrowDown size={15} strokeWidth={1.6} aria-hidden="true" />
+            </button>
+            {onAddSub ? (
+              <button type="button" className="pc-ad-icon-btn" aria-label={`Add subcategory to ${name}`} title="Add subcategory" onClick={onAddSub}>
+                <Plus size={15} strokeWidth={1.6} aria-hidden="true" />
+              </button>
+            ) : null}
+            <button
+              type="button"
+              className="pc-ad-icon-btn"
+              aria-label={`Rename ${name}`}
+              onClick={() => {
+                setEditingId(id);
+                setEditingName(name);
+              }}
+            >
+              <Pencil size={15} strokeWidth={1.6} aria-hidden="true" />
+            </button>
+            <button type="button" className="pc-ad-icon-btn" aria-label={`Delete ${name}`} onClick={() => setConfirmDeleteId(id)}>
+              <Trash2 size={15} strokeWidth={1.6} aria-hidden="true" />
+            </button>
+          </>
+        )}
+      </div>
+    );
+  }
+
   return (
-    <section id="categories" className="pc-sd-card" style={{ marginTop: 24 }}>
-      <header className="pc-sd-feature-head" style={{ marginBottom: 12 }}>
-        <div>
-          <h2>Categories</h2>
-          <p className="pc-sd-hint" style={{ marginTop: 4 }}>
-            Organise your stall with main categories and optional subcategories (for example, Dresses &gt; Midi Dresses).
-          </p>
-        </div>
-      </header>
+    <section id="categories" className="pc-ad-card pc-ad-cats">
+      <h2>Categories</h2>
+      <p className="pc-ad-cats-hint">
+        Organise your stall with main categories and optional subcategories (for example, Dresses &gt; Midi Dresses).
+      </p>
 
       <StallMessage message={message} />
 
-      <form
-        onSubmit={addMain}
-        style={{ display: "flex", gap: 8, marginBottom: 16, flexWrap: "wrap", alignItems: "center" }}
-      >
-        <label className="pc-sd-field" style={{ flex: "1 1 200px", margin: 0 }}>
-          <span className="sr-only">New main category</span>
-          <input
-            type="text"
-            maxLength={MAX_STALL_CATEGORY_NAME}
-            value={newMain}
-            onChange={(e) => setNewMain(e.target.value)}
-            placeholder="New main category (e.g. Dresses)"
-            autoComplete="off"
-            style={INPUT_STYLE}
-          />
-        </label>
-        <button type="submit" className="pc-sd-btn is-primary" disabled={busy || !newMain.trim()}>
-          <Plus size={15} strokeWidth={1.75} aria-hidden="true" />
-          <span>Add category</span>
+      <form className="pc-ad-cats-add" onSubmit={addMain}>
+        <input
+          className="pc-ad-input"
+          type="text"
+          aria-label="New main category"
+          maxLength={MAX_STALL_CATEGORY_NAME}
+          value={newMain}
+          onChange={(e) => setNewMain(e.target.value)}
+          placeholder="New category"
+          autoComplete="off"
+        />
+        <button type="submit" className="pc-ad-btn is-primary" disabled={busy || !newMain.trim()}>
+          Add category
         </button>
       </form>
 
       {tree.length === 0 ? (
-        <p className="pc-sd-hint">No categories yet. Add one above to group items on your stall menu.</p>
+        <p className="pc-ad-cats-hint">No categories yet. Add one above to group items on your stall menu.</p>
       ) : (
-        <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 10 }}>
+        <ul className="pc-ad-cat-list">
           {tree.map((node, mainIdx) => {
             const subIds = node.children.map((c) => c.id);
             return (
-              <li
-                key={node.id}
-                style={{
-                  border: "1px solid var(--pc-sd-line, #e5e5e5)",
-                  borderRadius: 6,
-                  padding: "10px 12px",
-                  background: "var(--pc-sd-surface, #fff)",
-                }}
-              >
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
-                  {editingId === node.id ? (
-                    <form
-                      onSubmit={(e) => saveRename(e, node.id)}
-                      style={{ display: "flex", alignItems: "center", gap: 6, flex: "1 1 180px" }}
-                    >
-                      <label className="pc-sd-field" style={{ flex: 1, minWidth: 120, margin: 0 }}>
-                        <span className="sr-only">Rename category</span>
-                        <input
-                          type="text"
-                          maxLength={MAX_STALL_CATEGORY_NAME}
-                          value={editingName}
-                          onChange={(e) => setEditingName(e.target.value)}
-                          autoComplete="off"
-                          autoFocus
-                          style={INPUT_STYLE}
-                        />
-                      </label>
-                      <button type="submit" className="pc-sd-btn" aria-label="Save name" disabled={busy || !editingName.trim()}>
-                        <Check size={14} strokeWidth={1.75} aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        className="pc-sd-btn"
-                        aria-label="Cancel rename"
-                        onClick={() => {
-                          setEditingId(null);
-                          setEditingName("");
-                        }}
-                      >
-                        <X size={14} strokeWidth={1.75} aria-hidden="true" />
-                      </button>
-                    </form>
-                  ) : (
-                    <strong style={{ fontSize: 14, fontWeight: 600 }}>{node.name}</strong>
-                  )}
-
-                  <div style={{ display: "flex", alignItems: "center", gap: 4, flexWrap: "wrap" }}>
-                    <button
-                      type="button"
-                      className="pc-sd-btn"
-                      aria-label={`Move ${node.name} up`}
-                      disabled={busy || mainIdx === 0}
-                      onClick={() => void moveSibling(mainIds, mainIdx, -1)}
-                    >
-                      <ArrowUp size={14} strokeWidth={1.75} aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      className="pc-sd-btn"
-                      aria-label={`Move ${node.name} down`}
-                      disabled={busy || mainIdx === tree.length - 1}
-                      onClick={() => void moveSibling(mainIds, mainIdx, 1)}
-                    >
-                      <ArrowDown size={14} strokeWidth={1.75} aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      className="pc-sd-btn"
-                      onClick={() => {
-                        setAddingSubFor(addingSubFor === node.id ? null : node.id);
-                        setNewSub("");
-                      }}
-                    >
-                      <Plus size={14} strokeWidth={1.75} aria-hidden="true" />
-                      <span>Subcategory</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="pc-sd-btn"
-                      aria-label={`Rename ${node.name}`}
-                      onClick={() => {
-                        setEditingId(node.id);
-                        setEditingName(node.name);
-                      }}
-                    >
-                      <Pencil size={14} strokeWidth={1.75} aria-hidden="true" />
-                    </button>
-                    {confirmDeleteId === node.id ? (
-                      <>
-                        <button
-                          type="button"
-                          className="pc-sd-btn is-danger"
-                          disabled={busy}
-                          onClick={() => void removeCategory(node.id, node.name)}
-                        >
-                          Remove
-                        </button>
-                        <button type="button" className="pc-sd-btn" onClick={() => setConfirmDeleteId(null)}>
-                          Cancel
-                        </button>
-                      </>
-                    ) : (
-                      <button
-                        type="button"
-                        className="pc-sd-btn"
-                        aria-label={`Delete ${node.name}`}
-                        onClick={() => setConfirmDeleteId(node.id)}
-                      >
-                        <Trash2 size={14} strokeWidth={1.75} aria-hidden="true" />
-                      </button>
-                    )}
-                  </div>
-                </div>
+              <li key={node.id}>
+                {row(node.id, node.name, mainIds, mainIdx, () => {
+                  setAddingSubFor(addingSubFor === node.id ? null : node.id);
+                  setNewSub("");
+                })}
 
                 {node.children.length > 0 ? (
-                  <ul
-                    style={{
-                      listStyle: "none",
-                      margin: "10px 0 0",
-                      padding: "0 0 0 16px",
-                      borderLeft: "2px solid var(--pc-sd-line, #e5e5e5)",
-                      display: "grid",
-                      gap: 6,
-                    }}
-                  >
+                  <ul className="pc-ad-cat-subs">
                     {node.children.map((sub, subIdx) => (
-                      <li
-                        key={sub.id}
-                        style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}
-                      >
-                        {editingId === sub.id ? (
-                          <form
-                            onSubmit={(e) => saveRename(e, sub.id)}
-                            style={{ display: "flex", alignItems: "center", gap: 6, flex: "1 1 160px" }}
-                          >
-                            <label className="pc-sd-field" style={{ flex: 1, minWidth: 120, margin: 0 }}>
-                              <span className="sr-only">Rename category</span>
-                              <input
-                                type="text"
-                                maxLength={MAX_STALL_CATEGORY_NAME}
-                                value={editingName}
-                                onChange={(e) => setEditingName(e.target.value)}
-                                autoComplete="off"
-                                autoFocus
-                                style={INPUT_STYLE}
-                              />
-                            </label>
-                            <button type="submit" className="pc-sd-btn" aria-label="Save name" disabled={busy || !editingName.trim()}>
-                              <Check size={14} strokeWidth={1.75} aria-hidden="true" />
-                            </button>
-                            <button
-                              type="button"
-                              className="pc-sd-btn"
-                              aria-label="Cancel rename"
-                              onClick={() => {
-                                setEditingId(null);
-                                setEditingName("");
-                              }}
-                            >
-                              <X size={14} strokeWidth={1.75} aria-hidden="true" />
-                            </button>
-                          </form>
-                        ) : (
-                          <span style={{ fontSize: 13 }}>{sub.name}</span>
-                        )}
-
-                        <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
-                          <button
-                            type="button"
-                            className="pc-sd-btn"
-                            aria-label={`Move ${sub.name} up`}
-                            disabled={busy || subIdx === 0}
-                            onClick={() => void moveSibling(subIds, subIdx, -1)}
-                          >
-                            <ArrowUp size={13} strokeWidth={1.75} aria-hidden="true" />
-                          </button>
-                          <button
-                            type="button"
-                            className="pc-sd-btn"
-                            aria-label={`Move ${sub.name} down`}
-                            disabled={busy || subIdx === node.children.length - 1}
-                            onClick={() => void moveSibling(subIds, subIdx, 1)}
-                          >
-                            <ArrowDown size={13} strokeWidth={1.75} aria-hidden="true" />
-                          </button>
-                          <button
-                            type="button"
-                            className="pc-sd-btn"
-                            aria-label={`Rename ${sub.name}`}
-                            onClick={() => {
-                              setEditingId(sub.id);
-                              setEditingName(sub.name);
-                            }}
-                          >
-                            <Pencil size={13} strokeWidth={1.75} aria-hidden="true" />
-                          </button>
-                          {confirmDeleteId === sub.id ? (
-                            <>
-                              <button
-                                type="button"
-                                className="pc-sd-btn is-danger"
-                                disabled={busy}
-                                onClick={() => void removeCategory(sub.id, sub.name)}
-                              >
-                                Remove
-                              </button>
-                              <button type="button" className="pc-sd-btn" onClick={() => setConfirmDeleteId(null)}>
-                                Cancel
-                              </button>
-                            </>
-                          ) : (
-                            <button
-                              type="button"
-                              className="pc-sd-btn"
-                              aria-label={`Delete ${sub.name}`}
-                              onClick={() => setConfirmDeleteId(sub.id)}
-                            >
-                              <Trash2 size={13} strokeWidth={1.75} aria-hidden="true" />
-                            </button>
-                          )}
-                        </div>
-                      </li>
+                      <li key={sub.id}>{row(sub.id, sub.name, subIds, subIdx)}</li>
                     ))}
                   </ul>
                 ) : null}
 
                 {addingSubFor === node.id ? (
-                  <form
-                    onSubmit={(e) => addSub(e, node.id)}
-                    style={{ display: "flex", gap: 6, marginTop: 10, paddingLeft: 16, flexWrap: "wrap" }}
-                  >
-                    <label className="pc-sd-field" style={{ flex: "1 1 180px", margin: 0 }}>
-                      <span className="sr-only">Subcategory under {node.name}</span>
-                      <input
-                        type="text"
-                        maxLength={MAX_STALL_CATEGORY_NAME}
-                        value={newSub}
-                        onChange={(e) => setNewSub(e.target.value)}
-                        placeholder={`New subcategory in ${node.name}`}
-                        autoComplete="off"
-                        autoFocus
-                        style={INPUT_STYLE}
-                      />
-                    </label>
-                    <button type="submit" className="pc-sd-btn is-primary" disabled={busy || !newSub.trim()}>
+                  <form className="pc-ad-cats-add is-sub" onSubmit={(e) => addSub(e, node.id)}>
+                    <input
+                      className="pc-ad-input"
+                      type="text"
+                      aria-label={`Subcategory under ${node.name}`}
+                      maxLength={MAX_STALL_CATEGORY_NAME}
+                      value={newSub}
+                      onChange={(e) => setNewSub(e.target.value)}
+                      placeholder={`Add to ${node.name}`}
+                      autoComplete="off"
+                      autoFocus
+                    />
+                    <button type="submit" className="pc-ad-btn is-primary" disabled={busy || !newSub.trim()}>
                       Add
                     </button>
                     <button
                       type="button"
-                      className="pc-sd-btn"
+                      className="pc-ad-icon-btn"
+                      aria-label="Cancel"
                       onClick={() => {
                         setAddingSubFor(null);
                         setNewSub("");
                       }}
                     >
-                      Cancel
+                      <X size={15} strokeWidth={1.6} aria-hidden="true" />
                     </button>
                   </form>
                 ) : null}

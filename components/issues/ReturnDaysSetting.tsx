@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { StallFieldSelect } from "@/components/stalls/StallFieldSelect";
 import { IssueFailure, issueCall } from "./api";
 import "./issues.css";
 
@@ -15,7 +16,7 @@ interface Setting {
  * refuses and nothing is shown. Business stalls have a fixed rule, private stalls an on/off switch,
  * Stores a choice of days.
  */
-export function ReturnDaysSetting({ storeId }: { storeId: string }) {
+export function ReturnDaysSetting({ storeId, dropdown = false }: { storeId: string; /** Stall settings: the choices as one dropdown. */ dropdown?: boolean }) {
   const [setting, setSetting] = useState<Setting | null>(null);
   const [hidden, setHidden] = useState(false);
   const [error, setError] = useState("");
@@ -51,6 +52,29 @@ export function ReturnDaysSetting({ storeId }: { storeId: string }) {
   if (hidden) return null;
   const fixed = setting && setting.choices.length === 1;
   const toggle = setting && !fixed && setting.choices.length === 2 && setting.choices[0] === 0;
+
+  if (dropdown && setting && !fixed) {
+    return (
+      <div className="pc-sd-group">
+        <div className="pc-sd-field">
+          <label htmlFor="stall-return-window">Return window</label>
+          <StallFieldSelect
+            id="stall-return-window"
+            value={String(setting.returnDays)}
+            disabled={busy}
+            onValueChange={(value) => void choose(Number(value))}
+            options={setting.choices.map((d) => ({ value: String(d), label: d === 0 ? "No change-of-mind returns" : `${d} days` }))}
+          />
+          {saved ? (
+            <p className="pc-sd-hint" role="status">
+              {saved} Orders already placed keep what the buyer was promised, and problems can always be reported for {setting.problemDays} days.
+            </p>
+          ) : null}
+          {error ? <p className="pc-sd-hint is-error" role="alert">{error}</p> : null}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="pc-is">

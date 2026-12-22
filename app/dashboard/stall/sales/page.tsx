@@ -1,14 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { DashIcon } from "@/components/stalls/StallIcon";
-import { StallLoadState, StallMessage, StallPageHead } from "@/components/stalls/StallDashboardShell";
+import { StallLoadState, StallMessage } from "@/components/stalls/StallDashboardShell";
 import { StallProLock } from "@/components/stalls/StallProLock";
 import { StallConfirm, StallSheet } from "@/components/stalls/StallSheet";
 import { StallSelect } from "@/components/stalls/StallSelect";
 import { StallDateTime } from "@/components/stalls/StallDateTime";
+import { PromoHead, PromoMenu, PromoMultiSelect, PromoTag, promoRange } from "@/components/stalls/StallPromoUi";
 import { useActiveStall, useStallData } from "@/components/stalls/useActiveStall";
-import { getStallPlanLimits } from "@/lib/stalls/plans";
 
 type Scope = "all" | "items" | "categories";
 
@@ -54,9 +53,6 @@ function toLocalInput(iso: string | null): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-const dateLabel = (iso: string) =>
-  new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
-
 function blank(): Draft {
   return { name: "", percent: "20", scope: "all", productIds: [], categoryIds: [], starts: toLocalInput(new Date().toISOString()), ends: "" };
 }
@@ -81,7 +77,6 @@ export default function StallSalePage() {
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState("");
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
-  const badge = `${stall.name} · ${getStallPlanLimits(stall.planName).shortLabel}`;
 
   const categories = (() => {
     const map = new Map<string, string>();
@@ -153,20 +148,26 @@ export default function StallSalePage() {
   const pick = (key: "productIds" | "categoryIds", id: string) =>
     setDraft((d) => ({ ...d, [key]: d[key].includes(id) ? d[key].filter((x) => x !== id) : [...d[key], id] }));
 
+  const menu = (s: Sale) => (
+    <PromoMenu
+      name={s.name}
+      active={s.is_active}
+      busy={busy}
+      onEdit={() => open(s)}
+      onToggle={() =>
+        void call(
+          `/api/dashboard/stores/${stall.id}/stall-sales/${s.id}`,
+          { method: "PATCH", body: JSON.stringify({ is_active: !s.is_active }) },
+          s.is_active ? "Sale switched off." : "Sale switched on."
+        )
+      }
+      onDelete={() => setDeleting(s)}
+    />
+  );
+
   return (
     <>
-      <StallPageHead
-        title="Stall sale"
-        badge={badge}
-        action={
-          data?.allowed ? (
-            <button type="button" className="pc-sd-btn is-primary" onClick={() => open("new")}>
-              <DashIcon name="plus" />
-              <span>Add sale</span>
-            </button>
-          ) : undefined
-        }
-      />
+      <PromoHead title="Stall sale" action={data?.allowed ? "Add sale" : undefined} onAction={() => open("new")} />
       <StallMessage message={message} />
       {!data ? (
         <StallLoadState error={error} onRetry={reload} />
@@ -176,145 +177,166 @@ export default function StallSalePage() {
           body="Run a timed sale across your whole stall, chosen items or categories. Buyers see the old price crossed out and a sale badge. Sale prices on single items stay on Plus."
         />
       ) : data.sales.length === 0 ? (
-        <section className="pc-sd-card">
+        <section className="pc-ad-card pc-ad-promo-empty">
           <h2>No sales yet</h2>
-          <p className="pc-sd-hint">
+          <p>
             Pick a percentage and a start and end time. Items in the sale show the old price crossed out and a sale
             badge on your stall, and checkout charges the sale price.
           </p>
         </section>
       ) : (
-        <div>
-          {data.sales.map((s) => {
-            const st = statusOf(s);
-            return (
-              <section key={s.id} className="pc-sd-card pc-sd-record">
-                <div className="pc-sd-record-text">
-                  <h2>{s.name}</h2>
-                  <p>
-                    <strong>{Number(s.percent_off)}% off</strong>, {SCOPE_LABEL[s.scope].toLowerCase()}
+        <>
+          <section className="pc-ad-card pc-ad-table-card pc-ad-promo-card">
+            <table className="pc-ad-table pc-ad-promo-table is-sales">
+              <thead>
+                <tr>
+                  <th className="c-name">Sale</th>
+                  <th>Discount</th>
+                  <th>Applies to</th>
+                  <th className="c-dates">Dates</th>
+                  <th>Status</th>
+                  <th className="c-more">
+                    <span className="sr-only">Actions</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.sales.map((s) => {
+                  const st = statusOf(s);
+                  return (
+                    <tr key={s.id}>
+                      <td className="c-name">{s.name}</td>
+                      <td>{Number(s.percent_off)}% off</td>
+                      <td>{SCOPE_LABEL[s.scope]}</td>
+                      <td className="c-dates">{promoRange(s.starts_at, s.ends_at)}</td>
+                      <td>
+                        <PromoTag live={st.ok}>{st.label}</PromoTag>
+                      </td>
+                      <td className="c-more">{menu(s)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </section>
+          <ul className="pc-ad-pcards">
+            {data.sales.map((s) => {
+              const st = statusOf(s);
+              return (
+                <li key={s.id}>
+                  <div className="pc-ad-pcard-top">
+                    <strong>{s.name}</strong>
+                    <PromoTag live={st.ok}>{st.label}</PromoTag>
+                    {menu(s)}
+                  </div>
+                  <p className="pc-ad-pcard-deal">
+                    {Number(s.percent_off)}% off &middot; {SCOPE_LABEL[s.scope]}
                   </p>
-                  <p className="pc-sd-hint">
-                    From {dateLabel(s.starts_at)}
-                    {s.ends_at ? `, until ${dateLabel(s.ends_at)}` : ", no end date"}
-                  </p>
-                  <p className="pc-sd-marks">
-                    <span className={`pc-sd-badge ${st.ok ? "is-ok" : "is-neutral"}`}>{st.label}</span>
-                  </p>
-                </div>
-                <div className="pc-sd-item-actions">
-                  <button
-                    type="button"
-                    className="pc-sd-btn"
-                    disabled={busy}
-                    onClick={() =>
-                      void call(
-                        `/api/dashboard/stores/${stall.id}/stall-sales/${s.id}`,
-                        { method: "PATCH", body: JSON.stringify({ is_active: !s.is_active }) },
-                        s.is_active ? "Sale switched off." : "Sale switched on."
-                      )
-                    }
-                  >
-                    {s.is_active ? "Switch off" : "Switch on"}
-                  </button>
-                  <button type="button" className="pc-sd-btn" onClick={() => open(s)} aria-label={`Edit ${s.name}`}>
-                    Edit
-                  </button>
-                  <button type="button" className="pc-sd-btn is-danger" onClick={() => setDeleting(s)} aria-label={`Delete ${s.name}`}>
-                    <DashIcon name="trash" />
-                  </button>
-                </div>
-              </section>
-            );
-          })}
-        </div>
+                  <p>{promoRange(s.starts_at, s.ends_at)}</p>
+                </li>
+              );
+            })}
+          </ul>
+        </>
       )}
 
-      <StallSheet open={editing !== null} title={editing === "new" ? "Add a stall sale" : "Edit stall sale"} onClose={() => setEditing(null)}>
+      <StallSheet
+        variant="panel"
+        open={editing !== null}
+        title={editing === "new" ? "Add a stall sale" : "Edit stall sale"}
+        onClose={() => setEditing(null)}
+      >
         <form
-          className="pc-sd-group"
+          className="pc-ad-panel-body pc-ad-promo-form"
           onSubmit={(e) => {
             e.preventDefault();
             void save();
           }}
         >
-          <label className="pc-sd-field">
-            <span>Sale name</span>
-            <input value={draft.name} maxLength={80} placeholder="Summer clear-out" onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
+          <label className="pc-ad-flabel">
+            Sale name
+            <input
+              className="pc-ad-input"
+              autoComplete="off"
+              value={draft.name}
+              maxLength={80}
+              placeholder="Summer clear-out"
+              onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+            />
           </label>
-          <div className="pc-sd-field-pair">
-            <label className="pc-sd-field">
-              <span>Percent off (1 to 90)</span>
-              <input inputMode="decimal" required value={draft.percent} onChange={(e) => setDraft({ ...draft, percent: e.target.value })} />
-            </label>
-            <div className="pc-sd-field">
-              <span id="sd-sale-scope">What is on sale</span>
-              <StallSelect
-                labelledBy="sd-sale-scope"
-                value={draft.scope}
-                onChange={(v) => setDraft({ ...draft, scope: v as Scope })}
-                options={[
-                  { value: "all", label: "Every item" },
-                  { value: "items", label: "Chosen items" },
-                  { value: "categories", label: "Chosen categories" },
-                ]}
-              />
-            </div>
+          <label className="pc-ad-flabel">
+            Percent off (1 to 90)
+            <input
+              className="pc-ad-input"
+              inputMode="decimal"
+              autoComplete="off"
+              required
+              value={draft.percent}
+              onChange={(e) => setDraft({ ...draft, percent: e.target.value })}
+            />
+          </label>
+          <div className="pc-ad-flabel">
+            <span id="sd-sale-scope">Applies to</span>
+            <StallSelect
+              labelledBy="sd-sale-scope"
+              value={draft.scope}
+              onChange={(v) => setDraft({ ...draft, scope: v as Scope })}
+              options={[
+                { value: "all", label: "Every item" },
+                { value: "items", label: "Chosen items" },
+                { value: "categories", label: "Chosen categories" },
+              ]}
+            />
           </div>
           {draft.scope === "items" ? (
-            <fieldset className="pc-sd-field">
-              <span>Items in the sale</span>
-              <div className="pc-sd-scope-list">
-                {(items.data?.items ?? []).length === 0 ? <p className="pc-sd-hint">Add items first.</p> : null}
-                {(items.data?.items ?? []).map((it) => (
-                  <label key={it.id}>
-                    <input type="checkbox" checked={draft.productIds.includes(it.id)} onChange={() => pick("productIds", it.id)} />
-                    {it.name}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-          ) : null}
-          {draft.scope === "categories" ? (
-            <fieldset className="pc-sd-field">
-              <span>Categories in the sale</span>
-              <div className="pc-sd-scope-list">
-                {categories.length === 0 ? <p className="pc-sd-hint">Give an item a category first.</p> : null}
-                {categories.map((c) => (
-                  <label key={c.id}>
-                    <input type="checkbox" checked={draft.categoryIds.includes(c.id)} onChange={() => pick("categoryIds", c.id)} />
-                    {c.name}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-          ) : null}
-          <div className="pc-sd-field-pair">
-            <div className="pc-sd-field">
-              <span id="sd-sale-starts">Starts</span>
-              <StallDateTime labelledBy="sd-sale-starts" value={draft.starts} onChange={(v) => setDraft({ ...draft, starts: v })} />
-            </div>
-            <div className="pc-sd-field">
-              <span id="sd-sale-ends">Ends, optional</span>
-              <StallDateTime
-                labelledBy="sd-sale-ends"
-                optional
-                placeholder="No end"
-                value={draft.ends}
-                onChange={(v) => setDraft({ ...draft, ends: v })}
+            <div className="pc-ad-flabel">
+              <span id="sd-sale-items">Items in the sale</span>
+              <PromoMultiSelect
+                labelledBy="sd-sale-items"
+                options={items.data?.items ?? []}
+                selected={draft.productIds}
+                onToggle={(id) => pick("productIds", id)}
+                placeholder="Choose items"
+                emptyText="Add items first."
               />
             </div>
+          ) : null}
+          {draft.scope === "categories" ? (
+            <div className="pc-ad-flabel">
+              <span id="sd-sale-categories">Categories in the sale</span>
+              <PromoMultiSelect
+                labelledBy="sd-sale-categories"
+                options={categories}
+                selected={draft.categoryIds}
+                onToggle={(id) => pick("categoryIds", id)}
+                placeholder="Choose categories"
+                emptyText="Give an item a category first."
+              />
+            </div>
+          ) : null}
+          <div className="pc-ad-flabel">
+            <span id="sd-sale-starts">Starts</span>
+            <StallDateTime compact labelledBy="sd-sale-starts" value={draft.starts} onChange={(v) => setDraft({ ...draft, starts: v })} />
+          </div>
+          <div className="pc-ad-flabel">
+            <span id="sd-sale-ends">Ends, optional</span>
+            <StallDateTime
+              compact
+              labelledBy="sd-sale-ends"
+              optional
+              defaultTime="23:59"
+              placeholder="No end"
+              value={draft.ends}
+              onChange={(v) => setDraft({ ...draft, ends: v })}
+            />
           </div>
           {formError ? (
-            <p className="pc-sd-message is-error" role="alert">
+            <p className="pc-ad-error" role="alert">
               {formError}
             </p>
           ) : null}
-          <div className="pc-sd-sheet-actions">
-            <button type="button" className="pc-sd-btn" onClick={() => setEditing(null)}>
-              Cancel
-            </button>
-            <button type="submit" className="pc-sd-btn is-primary" disabled={busy}>
+          <div className="pc-ad-panel-actions">
+            <button type="submit" className="pc-ad-btn is-primary" disabled={busy}>
               {busy ? "Saving..." : "Save sale"}
             </button>
           </div>

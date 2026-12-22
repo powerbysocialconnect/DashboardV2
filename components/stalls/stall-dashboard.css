@@ -42,52 +42,6 @@
   color: #e09aad;
 }
 
-.pc-sd-sidebar {
-  position: fixed;
-  inset: 0 auto 0 0;
-  width: 240px;
-  background: #151413;
-  color: #ffffff;
-  padding: 31px 16px;
-  z-index: 30;
-  overflow-y: auto;
-}
-
-.pc-sd-sidebar .pc-sd-brand {
-  padding: 0 11px;
-  display: block;
-}
-
-.pc-sd-nav {
-  display: grid;
-  gap: 6px;
-  border-top: 1px solid #3b3632;
-  margin-top: 26px;
-  padding-top: 16px;
-}
-
-.pc-sd-nav-link {
-  min-height: 44px;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  background: transparent;
-  color: #ddd7d0;
-  font-weight: 640;
-  font-size: 15px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 9px;
-  padding: 7px 12px;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.pc-sd-nav-link.is-selected {
-  background: #ffffff;
-  color: #141414;
-}
-
 .pc-sd-nav-link svg,
 .pc-sd-btn svg,
 .pc-sd-icon-btn svg {
@@ -96,61 +50,8 @@
   flex: none;
 }
 
-.pc-sd-bar {
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  height: 69px;
-  background: #ffffff;
-  border-bottom: 1px solid var(--sd-border);
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  padding: 0 34px;
-}
-
-.pc-sd-page {
-  margin-left: 240px;
-  min-width: 0;
-}
-
-.pc-sd-bar-end {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.pc-sd-view {
-  border-radius: 8px;
-}
-
-.pc-sd-dot {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: #b3261e;
-}
-
 .pc-sd-switcher {
   margin-top: 20px;
-}
-
-.pc-sd-count {
-  margin-left: auto;
-  min-width: 22px;
-  padding: 2px 6px;
-  border-radius: 6px;
-  background: #e09aad;
-  color: #171715;
-  font-size: 12px;
-  text-align: center;
-}
-
-.pc-sd-mobile-only {
-  display: none;
 }
 
 .pc-sd-shell {
@@ -1364,6 +1265,39 @@
   margin-top: 18px;
 }
 
+/* A short question: only its two buttons, side by side. */
+.pc-sd-sheet.is-confirm {
+  border-radius: 12px;
+}
+
+.pc-sd-sheet.is-confirm .pc-sd-sheet-body {
+  padding: 22px;
+}
+
+.pc-sd-sheet.is-confirm h2 {
+  font-weight: 700;
+  line-height: 24px;
+}
+
+.pc-sd-sheet.is-confirm p {
+  margin: 8px 0 0;
+  color: #615e65;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 21px;
+}
+
+.pc-sd-sheet.is-confirm .pc-sd-sheet-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.pc-sd-sheet.is-confirm .pc-sd-sheet-actions .pc-sd-btn {
+  width: auto;
+}
+
 .pc-sd-picker {
   list-style: none;
   margin: 12px 0 0;
@@ -1378,32 +1312,10 @@
   justify-content: space-between;
 }
 
-.pc-sd-sheet .pc-sd-nav {
-  border: 0;
-  margin-top: 10px;
-  padding: 0;
-  gap: 2px;
-}
-
-.pc-sd-sheet .pc-sd-nav-link {
-  color: var(--sd-ink);
-  min-height: 48px;
-  font-size: 16px;
-}
-
-.pc-sd-sheet .pc-sd-nav-link.is-selected {
-  background: #151413;
-  color: #ffffff;
-}
-
 .pc-sd-sheet .pc-sd-switcher {
   background: #151413;
   border-radius: 10px;
   padding: 4px;
-}
-
-.pc-sd-bnav {
-  display: none;
 }
 
 /* Add item: Publish and Save draft stay under the top bar while the long form scrolls. */
@@ -1415,7 +1327,7 @@
 
   .has-savebar > .pc-sd-savebar {
     position: sticky;
-    top: 69px;
+    top: 64px;
     z-index: 15;
     order: -1;
     margin-block: -13px 0;
@@ -1449,7 +1361,7 @@
 
 @media (max-width: 767px) {
   .pc-sd-wrap {
-    --sd-bnav-h: 65px;
+    --sd-bnav-h: 0px;
   }
 
   /* Guarantee >= 16px on every phone input/select/textarea (including embedded Messages) to prevent iOS zoom. */
@@ -1460,109 +1372,6 @@
   .pc-sd-sidebar,
   .pc-sd-desktop-chat {
     display: none;
-  }
-
-  .pc-sd-page {
-    margin-left: 0;
-  }
-
-  /* Bottom navigation for phones (< 768px) */
-  .pc-sd-bnav {
-    position: fixed;
-    inset: auto 0 0 0;
-    z-index: 30;
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    align-items: center;
-    background: #ffffff;
-    border-top: 1px solid var(--sd-border);
-    padding: 5px 4px calc(5px + env(safe-area-inset-bottom));
-  }
-
-  .pc-sd-bnav-item {
-    min-height: 52px;
-    min-width: 44px;
-    border: 0;
-    background: transparent;
-    color: var(--sd-muted);
-    font-family: inherit;
-    font-size: 11px;
-    font-weight: 620;
-    line-height: 1.15;
-    display: inline-flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 3px;
-    padding: 4px 2px;
-    text-decoration: none;
-    cursor: pointer;
-    position: relative;
-    border-radius: 10px;
-  }
-
-  .pc-sd-bnav-item svg {
-    width: 20px;
-    height: 20px;
-    flex: none;
-  }
-
-  .pc-sd-bnav-item.is-active {
-    color: #151413;
-    font-weight: 720;
-  }
-
-  .pc-sd-bnav-item.is-active:not(.pc-sd-bnav-add)::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    width: 24px;
-    height: 2.5px;
-    border-radius: 99px;
-    background: #151413;
-  }
-
-  .pc-sd-bnav-add-pill {
-    width: 34px;
-    height: 30px;
-    border-radius: 6px;
-    background: #151413;
-    color: #ffffff;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .pc-sd-bnav-add.is-active .pc-sd-bnav-add-pill {
-    background: #9d5267;
-  }
-
-  .pc-sd-bnav-add-pill svg {
-    width: 18px;
-    height: 18px;
-  }
-
-  .pc-sd-bnav-icon {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .pc-sd-bnav-badge {
-    position: absolute;
-    top: -5px;
-    right: -10px;
-    min-width: 16px;
-    height: 16px;
-    padding: 0 4px;
-    border-radius: 6px;
-    background: #b3261e;
-    color: #ffffff;
-    font-size: 10px;
-    font-weight: 750;
-    line-height: 16px;
-    text-align: center;
   }
 
   /* Save buttons stay in reach above the bottom nav while the form scrolls. */
@@ -1650,6 +1459,18 @@
     padding: 12px 18px calc(18px + env(safe-area-inset-bottom));
   }
 
+  .pc-sd-sheet.is-confirm {
+    border-radius: 12px 12px 0 0;
+  }
+
+  .pc-sd-sheet.is-confirm .pc-sd-sheet-body {
+    padding: 22px 22px calc(28px + env(safe-area-inset-bottom));
+  }
+
+  .pc-sd-sheet.is-confirm .pc-sd-sheet-actions {
+    flex-direction: row-reverse;
+  }
+
   .pc-sd-sheet-handle {
     display: block;
     width: 38px;
@@ -1678,16 +1499,6 @@
 
   .pc-sd-theme-card {
     grid-template-columns: 96px minmax(0, 1fr);
-  }
-
-  .pc-sd-bar {
-    height: 70px;
-    padding: 0 16px;
-    justify-content: space-between;
-  }
-
-  .pc-sd-mobile-only {
-    display: inline-flex;
   }
 
   .pc-sd-shell {

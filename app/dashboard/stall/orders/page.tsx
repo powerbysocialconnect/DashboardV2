@@ -1,69 +1,80 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { ArrowLeft, ArrowRight, Search } from "lucide-react";
 import { IssueInbox } from "@/components/issues/IssueInbox";
 import { issueCall } from "@/components/issues/api";
-import { StallPageHead } from "@/components/stalls/StallDashboardShell";
-import { StallSheet } from "@/components/stalls/StallSheet";
+import { StallLoadState } from "@/components/stalls/StallDashboardShell";
+import { ADMIN_ICON, AdminDropdown, type AdminOption } from "@/components/stalls/StallAdminMenu";
+import {
+  OrderThumb,
+  PayoutTag,
+  StageTag,
+  orderBuyer,
+  orderDate,
+  orderRef,
+  orderStage,
+  orderTitle,
+  orderTotal,
+  type StallOrder,
+} from "@/components/stalls/StallOrderUi";
+import { StallConfirm, StallSheet } from "@/components/stalls/StallSheet";
 import { useActiveStall } from "@/components/stalls/useActiveStall";
-import { formatStallMoney, type StallCurrency } from "@/lib/stalls/currencies";
-import { getStallPlanLimits } from "@/lib/stalls/plans";
+import { formatStallMoney } from "@/lib/stalls/currencies";
 
-interface StallOrder {
-  id: string;
-  created_at: string;
-  status: string;
-  payment_status: string;
-  fulfillment_status: string | null;
-  total: number;
-  subtotal: number;
-  shipping_cost: number;
-  currency: StallCurrency;
-  products: Array<{ name: string; quantity: number; price: number; digital?: boolean; meta?: string }>;
-  address: { name?: string; line1?: string; city?: string; postal_code?: string; country?: string } | null;
-  tracking_number: string | null;
-  shipping_carrier: string | null;
-  shipping_service_name: string | null;
-  shipping_tracked: boolean;
-  seller_payout_minor: number;
-  buyer_protection_fee_minor: number;
-  payout_status: string | null;
-  release_at: string | null;
-  problem_reason: string | null;
-  withdrawal_status: string | null;
-  withdrawal_reason: string | null;
+type Tab = "all" | "to-ship" | "shipped" | "delivered" | "requests";
+type Action = "ship" | "cancel" | "approve_withdrawal" | "refund_withdrawal";
+
+const PAGE_SIZE = 10;
+
+const PAYOUT_OPTIONS: AdminOption[] = [
+  { value: "all", label: "All payouts" },
+  { value: "held", label: "Held" },
+  { value: "released", label: "Released" },
+  { value: "frozen", label: "Frozen" },
+];
+
+function payoutWord(status: string | null) {
+  if (!status) return "No payout";
+  return status.charAt(0).toUpperCase() + status.slice(1);
 }
 
-const FILTERS = ["all", "to_ship", "shipped", "held", "frozen", "released"] as const;
+const canShip = (o: StallOrder) => o.payment_status === "paid" && o.fulfillment_status === "unfulfilled";
 
-export default function StallOrdersPage() {
+function OrdersScreen() {
   const stall = useActiveStall();
-  const [orders, setOrders] = useState<StallOrder[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState<(typeof FILTERS)[number]>("all");
+  const pathname = usePathname() ?? "/dashboard/stall/orders";
+  const params = useSearchParams();
+  const openId = params?.get("order") ?? null;
+
+  const [orders, setOrders] = useState<StallOrder[] | null>(null);
+  const [loadError, setLoadError] = useState("");
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [tab, setTab] = useState<"orders" | "requests">("orders");
+  const [tab, setTab] = useState<Tab>("all");
+  const [payout, setPayout] = useState("all");
+  const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
   const [openRequests, setOpenRequests] = useState(0);
 
-  // "Mark shipped" bottom sheet
+  // Tracking panel
   const [shipOrder, setShipOrder] = useState<StallOrder | null>(null);
   const [trackingNumber, setTrackingNumber] = useState("");
   const [carrier, setCarrier] = useState("");
+  const [cancelling, setCancelling] = useState<StallOrder | null>(null);
 
   const load = useCallback(async () => {
     if (!stall.id) return;
-    setLoading(true);
-    setError("");
+    setLoadError("");
     try {
       const res = await fetch(`/api/dashboard/stores/${stall.id}/stall-orders`);
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Could not load orders.");
       setOrders(json.orders ?? []);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not load orders.");
-    } finally {
-      setLoading(false);
+      setLoadError(e instanceof Error ? e.message : "Could not load orders.");
     }
   }, [stall.id]);
 
@@ -79,11 +90,7 @@ export default function StallOrdersPage() {
       .catch(() => setOpenRequests(0));
   }, [stall.id, tab]);
 
-  async function runAction(
-    orderId: string,
-    action: "ship" | "cancel" | "approve_withdrawal" | "refund_withdrawal",
-    extra: Record<string, unknown> = {}
-  ) {
+  async function runAction(orderId: string, action: Action, extra: Record<string, unknown> = {}) {
     if (!stall.id) return;
     setBusyId(orderId);
     setError("");
@@ -106,231 +113,471 @@ export default function StallOrdersPage() {
     }
   }
 
-  const visible = orders.filter((o) => {
-    if (filter === "all") return true;
-    if (filter === "to_ship") return o.payment_status === "paid" && o.fulfillment_status === "unfulfilled";
-    if (filter === "shipped") return o.fulfillment_status === "shipped" || o.fulfillment_status === "delivered";
-    return o.payout_status === filter;
-  });
+  function startShip(o: StallOrder) {
+    setError("");
+    setShipOrder(o);
+    setCarrier(o.shipping_service_name?.split("\u2014")[0]?.trim() || "");
+    setTrackingNumber("");
+  }
+
+  const list = useMemo(() => orders ?? [], [orders]);
+  const counts = useMemo(() => {
+    const c = { all: list.length, "to-ship": 0, shipped: 0, delivered: 0 };
+    for (const o of list) {
+      const s = orderStage(o);
+      if (s === "to-ship") c["to-ship"] += 1;
+      else if (s === "shipped") c.shipped += 1;
+      else if (s === "delivered") c.delivered += 1;
+    }
+    return c;
+  }, [list]);
+
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return list.filter((o) => {
+      if (tab !== "all" && tab !== "requests" && orderStage(o) !== tab) return false;
+      if (payout !== "all" && o.payout_status !== payout) return false;
+      if (!q) return true;
+      const haystack = [
+        orderTitle(o),
+        orderRef(o),
+        o.id,
+        orderBuyer(o),
+        o.tracking_number ?? "",
+        ...(Array.isArray(o.products) ? o.products.map((p) => p.name) : []),
+      ]
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [list, tab, payout, query]);
+
+  const total = visible.length;
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const current = Math.min(page, pageCount);
+  const first = total === 0 ? 0 : (current - 1) * PAGE_SIZE + 1;
+  const last = Math.min(total, current * PAGE_SIZE);
+  const rows = visible.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
+
+  const tabs: Array<{ id: Tab; label: string; count: number | null }> = [
+    { id: "all", label: "All", count: counts.all },
+    { id: "to-ship", label: "To ship", count: counts["to-ship"] },
+    { id: "shipped", label: "Shipped", count: counts.shipped },
+    { id: "delivered", label: "Delivered", count: counts.delivered },
+    { id: "requests", label: "Refund requests", count: openRequests || null },
+  ];
+
+  const trackingPanel = (
+    <StallSheet open={shipOrder !== null} onClose={() => setShipOrder(null)} title="Add tracking & mark shipped" variant="panel">
+      {shipOrder ? (
+        <form
+          className="pc-ad-panel-body"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void runAction(shipOrder.id, "ship", { trackingNumber, carrier });
+          }}
+        >
+          <label className="pc-ad-flabel">
+            <span>Carrier</span>
+            <input
+              type="text"
+              className="pc-ad-input"
+              value={carrier}
+              onChange={(e) => setCarrier(e.target.value)}
+              placeholder="e.g. Royal Mail"
+              autoComplete="off"
+            />
+          </label>
+          <label className="pc-ad-flabel">
+            <span>Tracking code</span>
+            <input
+              type="text"
+              className="pc-ad-input"
+              value={trackingNumber}
+              onChange={(e) => setTrackingNumber(e.target.value)}
+              autoComplete="off"
+              aria-describedby="pc-ad-track-hint"
+            />
+          </label>
+          <p className="pc-ad-ohint" id="pc-ad-track-hint">
+            {shipOrder.shipping_tracked
+              ? "A tracking code is needed for tracked services. Your payout is released when the buyer confirms, or 2 days after the expected delivery date."
+              : "This is an untracked service. Your payout is released when the buyer taps All good, or 7 days after dispatch."}
+          </p>
+          {error ? (
+            <p className="pc-ad-error" role="alert">
+              {error}
+            </p>
+          ) : null}
+          <div className="pc-ad-panel-actions">
+            <button type="submit" className="pc-ad-btn is-primary" disabled={busyId === shipOrder.id}>
+              Mark shipped
+            </button>
+            <button type="button" className="pc-ad-btn" onClick={() => setShipOrder(null)}>
+              Cancel
+            </button>
+          </div>
+        </form>
+      ) : null}
+    </StallSheet>
+  );
+
+  // ---- One order ----
+  if (openId) {
+    const order = list.find((o) => o.id === openId);
+    const back = (
+      <Link href={pathname} className="pc-ad-link-accent pc-ad-back">
+        Back to orders
+      </Link>
+    );
+    if (!orders) {
+      return (
+        <>
+          <div className="pc-ad-head is-crumb">
+            <div className="pc-ad-head-text">
+              <h1>Order</h1>
+            </div>
+          </div>
+          {back}
+          <StallLoadState error={loadError} onRetry={() => void load()} />
+        </>
+      );
+    }
+    if (!order) {
+      return (
+        <>
+          <div className="pc-ad-head is-crumb">
+            <div className="pc-ad-head-text">
+              <h1>Order not found</h1>
+            </div>
+          </div>
+          {back}
+          <section className="pc-ad-card pc-ad-empty">
+            <h2>We could not find that order</h2>
+            <p>It may belong to another stall, or the link is old.</p>
+          </section>
+        </>
+      );
+    }
+    const cur = order.currency || "GBP";
+    const lines = Array.isArray(order.products) ? order.products : [];
+    const addr = order.address;
+    const addressLine = [addr?.line1, addr?.city, addr?.postal_code].filter(Boolean).join(" \u00b7 ");
+    const busy = busyId === order.id;
+    return (
+      <>
+        <div className="pc-ad-head is-crumb">
+          <div className="pc-ad-head-text">
+            <h1>Order {orderRef(order)}</h1>
+          </div>
+        </div>
+        {back}
+        <div className="pc-ad-detail">
+          <section className="pc-ad-card pc-ad-box is-items" aria-label="Items">
+            <h2>Items</h2>
+            <ul className="pc-ad-lines">
+              {lines.map((line, i) => (
+                <li key={`${line.product_id ?? line.name}-${i}`}>
+                  {line.image_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img className="pc-ad-thumb is-large" src={line.image_url} alt="" />
+                  ) : (
+                    <span className="pc-ad-thumb is-large is-empty" aria-hidden="true" />
+                  )}
+                  <span className="pc-ad-line-text">
+                    <strong>{line.name}</strong>
+                    <span>
+                      Quantity {line.quantity}
+                      {line.meta ? ` \u00b7 ${line.meta}` : ""}
+                    </span>
+                  </span>
+                  <span className="pc-ad-line-price">{formatStallMoney(Math.round(line.price * 100), cur)}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="pc-ad-postage">
+              <span>{order.shipping_service_name || "Postage"}</span>
+              <span>{formatStallMoney(Math.round(Number(order.shipping_cost) * 100), cur)}</span>
+            </div>
+          </section>
+
+          <section className="pc-ad-card pc-ad-box is-post" aria-label="Post to">
+            <h2>Post to</h2>
+            {addr && (addr.name || addressLine) ? (
+              <address>
+                {addr.name ? <span>{addr.name}</span> : null}
+                {addressLine ? <span>{addressLine}</span> : null}
+                {addr.country ? <span>{addr.country}</span> : null}
+              </address>
+            ) : (
+              <p className="pc-ad-ohint">No postal address on this order (digital items).</p>
+            )}
+          </section>
+
+          <section className="pc-ad-card pc-ad-box is-summary" aria-label="Order summary">
+            <h2>Order summary</h2>
+            <div className="pc-ad-tags">
+              <StageTag order={order} />
+              <PayoutTag status={order.payout_status} prefix="Payout" />
+            </div>
+            <div className="pc-ad-receive">
+              <span>You receive</span>
+              <strong>{formatStallMoney(order.seller_payout_minor, cur)}</strong>
+            </div>
+            {order.buyer_protection_fee_minor > 0 ? (
+              <p className="pc-ad-ohint">Buyer Protection {formatStallMoney(order.buyer_protection_fee_minor, cur)} is paid by the buyer.</p>
+            ) : null}
+            {order.tracking_number ? (
+              <p className="pc-ad-ohint">
+                Tracking: <strong>{order.tracking_number}</strong>
+                {order.shipping_carrier ? ` (${order.shipping_carrier})` : ""}
+              </p>
+            ) : null}
+            {order.problem_reason ? (
+              <p className="pc-ad-alert is-problem">Buyer reported a problem: {order.problem_reason}</p>
+            ) : null}
+            {order.withdrawal_status ? (
+              <p className="pc-ad-alert">
+                EU 14-day withdrawal ({order.withdrawal_status}): {order.withdrawal_reason || "Requested by buyer"}
+              </p>
+            ) : null}
+            {error && !shipOrder ? (
+              <p className="pc-ad-error" role="alert">
+                {error}
+              </p>
+            ) : null}
+            <div className="pc-ad-oactions">
+              {canShip(order) ? (
+                <button type="button" className="pc-ad-btn is-primary" disabled={busy} onClick={() => startShip(order)}>
+                  Add tracking
+                </button>
+              ) : null}
+              {order.withdrawal_status === "requested" ? (
+                <button type="button" className="pc-ad-btn is-primary" disabled={busy} onClick={() => void runAction(order.id, "approve_withdrawal")}>
+                  Approve EU return
+                </button>
+              ) : null}
+              {order.withdrawal_status === "approved" && !stall.coOwner ? (
+                <button type="button" className="pc-ad-btn is-primary" disabled={busy} onClick={() => void runAction(order.id, "refund_withdrawal")}>
+                  Confirm return &amp; refund
+                </button>
+              ) : null}
+              {order.payout_status === "held" && !stall.coOwner ? (
+                <button type="button" className="pc-ad-btn" disabled={busy} onClick={() => setCancelling(order)}>
+                  Cancel &amp; refund 100%
+                </button>
+              ) : null}
+              <Link href={`/dashboard/stall/messages?buyer=${encodeURIComponent(orderBuyer(order))}`} className="pc-ad-btn">
+                Message buyer
+              </Link>
+            </div>
+          </section>
+        </div>
+        {trackingPanel}
+        <StallConfirm
+          open={cancelling !== null}
+          title="Cancel and refund this order?"
+          body="The buyer gets 100% back and the order is cancelled. This cannot be undone."
+          confirmLabel="Cancel & refund"
+          danger
+          onClose={() => setCancelling(null)}
+          onConfirm={() => {
+            if (cancelling) void runAction(cancelling.id, "cancel");
+          }}
+        />
+      </>
+    );
+  }
+
+  // ---- The list ----
+  const empty = orders !== null && list.length === 0;
+  const filtering = query.trim() !== "" || payout !== "all" || tab !== "all";
 
   return (
     <>
-      <StallPageHead title="Orders" badge={`${stall.name} · ${getStallPlanLimits(stall.planName).shortLabel}`} />
-
-      <div className="pc-sd-tabs" role="tablist" aria-label="Orders and requests" style={{ display: "flex", gap: 8, marginBottom: 16 }}>
-        <button type="button" role="tab" aria-selected={tab === "orders"} className={`pc-sd-btn${tab === "orders" ? " is-primary" : ""}`} style={{ minHeight: 44 }} onClick={() => setTab("orders")}>
-          Orders
-        </button>
-        <button type="button" role="tab" aria-selected={tab === "requests"} className={`pc-sd-btn${tab === "requests" ? " is-primary" : ""}`} style={{ minHeight: 44 }} onClick={() => setTab("requests")}>
-          Refund requests{openRequests ? ` (${openRequests})` : ""}
-        </button>
-      </div>
-
-      {tab === "requests" ? (
-        stall.id ? <IssueInbox role="seller" base={`/api/dashboard/stores/${stall.id}/issues`} /> : null
-      ) : (
-      <>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 16 }}>
-        {FILTERS.map((f) => (
-          <button
-            key={f}
-            type="button"
-            className={`pc-sd-btn${filter === f ? " is-primary" : ""}`}
-            style={{ minHeight: 44 }}
-            onClick={() => setFilter(f)}
-          >
-            {f === "to_ship" ? "To ship" : f.charAt(0).toUpperCase() + f.slice(1)}
-          </button>
-        ))}
-      </div>
-
-      {error ? (
-        <div className="pc-sd-card" role="alert" style={{ borderColor: "#dc2626", marginBottom: 16 }}>
-          <p style={{ color: "#b91c1c", margin: 0 }}>{error}</p>
+      <div className="pc-ad-head is-plain">
+        <div className="pc-ad-head-text">
+          <h1>Orders</h1>
         </div>
+      </div>
+      {error && !shipOrder ? (
+        <p className="pc-ad-note" role="alert" style={{ color: "#b42318" }}>
+          {error}
+        </p>
       ) : null}
-
-      {loading ? (
-        <section className="pc-sd-card">
-          <p className="pc-sd-hint">Loading orders…</p>
-        </section>
-      ) : visible.length === 0 ? (
-        <section className="pc-sd-card">
+      {!orders ? (
+        <StallLoadState error={loadError} onRetry={() => void load()} />
+      ) : empty && openRequests === 0 ? (
+        <section className="pc-ad-card pc-ad-empty">
           <h2>No orders yet</h2>
-          <p className="pc-sd-hint">
-            When buyers check out on your stall, each order appears here as a card with shipping details,
-            tracking, and payout status.
-          </p>
+          <p>When buyers check out on your stall, each order shows here with its postage, tracking and payout.</p>
         </section>
       ) : (
-        <div style={{ display: "grid", gap: 14 }}>
-          {visible.map((o) => {
-            const cur = o.currency || "GBP";
-            const items = Array.isArray(o.products) ? o.products : [];
-            return (
-              <article key={o.id} className="pc-sd-card" style={{ display: "grid", gap: 10 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                  <div>
-                    <strong>Order #{o.id.slice(0, 8)}</strong>
-                    <span className="pc-sd-hint" style={{ marginLeft: 8 }}>
-                      {new Date(o.created_at).toLocaleDateString()}
-                    </span>
-                  </div>
-                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                    <span className="pc-sd-badge">{o.fulfillment_status || "unfulfilled"}</span>
-                    {o.payout_status ? <span className="pc-sd-badge">Payout: {o.payout_status}</span> : null}
-                  </div>
-                </div>
-
-                <ul className="pc-sd-list" style={{ margin: 0 }}>
-                  {items.map((it, idx) => (
-                    <li key={idx}>
-                      {it.quantity}× {it.name}
-                      {it.meta ? <strong> {it.meta}</strong> : null} ({formatStallMoney(Math.round(it.price * 100), cur)})
-                    </li>
-                  ))}
-                </ul>
-
-                <div className="pc-sd-hint" style={{ margin: 0 }}>
-                  You receive <strong>{formatStallMoney(o.seller_payout_minor, cur)}</strong> (0% seller fee)
-                  {o.buyer_protection_fee_minor > 0
-                    ? ` · Buyer Protection ${formatStallMoney(o.buyer_protection_fee_minor, cur)}`
-                    : ""}
-                  {o.shipping_service_name ? ` · ${o.shipping_service_name}` : ""}
-                </div>
-
-                {o.address?.line1 ? (
-                  <p className="pc-sd-hint" style={{ margin: 0 }}>
-                    Post to: {[o.address.name, o.address.line1, o.address.city, o.address.postal_code, o.address.country].filter(Boolean).join(", ")}
-                  </p>
-                ) : null}
-
-                {o.tracking_number ? (
-                  <p className="pc-sd-hint" style={{ margin: 0 }}>
-                    Tracking: <strong>{o.tracking_number}</strong>
-                    {o.shipping_carrier ? ` (${o.shipping_carrier})` : ""}
-                  </p>
-                ) : null}
-
-                {o.problem_reason ? (
-                  <p style={{ color: "#b91c1c", margin: 0 }}>
-                    Buyer reported a problem: {o.problem_reason}
-                  </p>
-                ) : null}
-
-                {o.withdrawal_status ? (
-                  <p style={{ color: "#b45309", margin: 0 }}>
-                    EU 14-day withdrawal ({o.withdrawal_status}): {o.withdrawal_reason || "Requested by buyer"}
-                  </p>
-                ) : null}
-
-                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                  {o.payment_status === "paid" && o.fulfillment_status === "unfulfilled" ? (
-                    <button
-                      type="button"
-                      className="pc-sd-btn is-primary"
-                      style={{ minHeight: 44 }}
-                      disabled={busyId === o.id}
-                      onClick={() => {
-                        setShipOrder(o);
-                        setCarrier(o.shipping_service_name?.split("—")[0]?.trim() || "");
-                        setTrackingNumber("");
-                      }}
-                    >
-                      Add tracking
-                    </button>
-                  ) : null}
-
-                  {o.withdrawal_status === "requested" ? (
-                    <button
-                      type="button"
-                      className="pc-sd-btn is-primary"
-                      style={{ minHeight: 44 }}
-                      disabled={busyId === o.id}
-                      onClick={() => void runAction(o.id, "approve_withdrawal")}
-                    >
-                      Approve EU return
-                    </button>
-                  ) : null}
-
-                  {o.withdrawal_status === "approved" && !stall.coOwner ? (
-                    <button
-                      type="button"
-                      className="pc-sd-btn is-primary"
-                      style={{ minHeight: 44 }}
-                      disabled={busyId === o.id}
-                      onClick={() => void runAction(o.id, "refund_withdrawal")}
-                    >
-                      Confirm return &amp; refund
-                    </button>
-                  ) : null}
-
-                  {o.payout_status === "held" && !stall.coOwner ? (
-                    <button
-                      type="button"
-                      className="pc-sd-btn"
-                      style={{ minHeight: 44 }}
-                      disabled={busyId === o.id}
-                      onClick={() => void runAction(o.id, "cancel")}
-                    >
-                      Cancel &amp; refund 100%
-                    </button>
-                  ) : null}
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      )}
-      </>
-      )}
-
-      <StallSheet
-        open={Boolean(shipOrder)}
-        onClose={() => setShipOrder(null)}
-        title="Add tracking & mark shipped"
-      >
-        {shipOrder ? (
-          <div style={{ display: "grid", gap: 12 }}>
-            <p className="pc-sd-hint" style={{ margin: 0 }}>
-              {shipOrder.shipping_tracked
-                ? "Tracking number is required for tracked services. Payout releases when the buyer confirms, or 2 days after the expected delivery date."
-                : "Untracked service. Payout releases when the buyer taps All good or 7 days after dispatch."}
-            </p>
-            <label className="pc-sd-field">
-              <span>Carrier</span>
+        <section className="pc-ad-card pc-ad-table-card is-orders" aria-label="Orders">
+          <div className="pc-ad-toolbar">
+            <label className="pc-ad-field">
+              <Search {...ADMIN_ICON} size={16} aria-hidden="true" />
               <input
-                type="text"
-                value={carrier}
-                onChange={(e) => setCarrier(e.target.value)}
-                placeholder="e.g. Royal Mail"
-                style={{ fontSize: 16, minHeight: 44 }}
+                type="search"
+                placeholder="Search orders"
+                aria-label="Search orders"
+                value={query}
+                autoComplete="off"
+                onChange={(event) => {
+                  setQuery(event.target.value);
+                  setPage(1);
+                }}
               />
             </label>
-            <label className="pc-sd-field">
-              <span>Tracking number{shipOrder.shipping_tracked ? " (required)" : " (optional)"}</span>
-              <input
-                type="text"
-                value={trackingNumber}
-                onChange={(e) => setTrackingNumber(e.target.value)}
-                placeholder="Enter tracking code"
-                style={{ fontSize: 16, minHeight: 44 }}
-              />
-            </label>
-            <button
-              type="button"
-              className="pc-sd-btn is-primary"
-              style={{ minHeight: 44 }}
-              disabled={busyId === shipOrder.id}
-              onClick={() =>
-                void runAction(shipOrder.id, "ship", { trackingNumber, carrier })
-              }
-            >
-              Confirm dispatch
-            </button>
+            <AdminDropdown
+              label="Payout"
+              prefix="Payout"
+              align="end"
+              value={payout}
+              options={PAYOUT_OPTIONS}
+              onChange={(v) => {
+                setPayout(v);
+                setPage(1);
+              }}
+            />
           </div>
-        ) : null}
-      </StallSheet>
+          <div className="pc-ad-utabs" role="tablist" aria-label="Orders">
+            {tabs.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={tab === t.id}
+                className={tab === t.id ? "is-active" : undefined}
+                onClick={() => {
+                  setTab(t.id);
+                  setPage(1);
+                }}
+              >
+                {t.label}
+                {t.count !== null ? <span> {t.count}</span> : null}
+              </button>
+            ))}
+          </div>
+
+          {tab === "requests" ? (
+            <div className="pc-ad-requests">
+              {stall.id ? <IssueInbox role="seller" base={`/api/dashboard/stores/${stall.id}/issues`} /> : null}
+            </div>
+          ) : total === 0 ? (
+            <div className="pc-ad-empty is-inline">
+              <h2>{filtering ? "No orders match" : "No orders yet"}</h2>
+              <p>Try a different word or clear the filters.</p>
+              <button
+                type="button"
+                className="pc-ad-btn"
+                onClick={() => {
+                  setQuery("");
+                  setPayout("all");
+                  setTab("all");
+                  setPage(1);
+                }}
+              >
+                Clear filters
+              </button>
+            </div>
+          ) : (
+            <>
+              <table className="pc-ad-table pc-ad-orders-table">
+                <thead>
+                  <tr>
+                    <th className="c-order">Order</th>
+                    <th className="c-buyer">Buyer</th>
+                    <th className="c-date">Date</th>
+                    <th className="c-ostatus">Status</th>
+                    <th className="c-opayout">Payout</th>
+                    <th className="c-total">Total</th>
+                    <th className="c-view">
+                      <span className="pc-ad-sr">View</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((o) => (
+                    <tr key={o.id}>
+                      <td className="c-order">
+                        <Link href={`${pathname}?order=${o.id}`} className="pc-ad-cell-item pc-ad-order-link" aria-label={`Open order ${orderRef(o)}`}>
+                          <OrderThumb order={o} />
+                          <span className="pc-ad-item-text">
+                            <span className="pc-ad-item-name">{orderTitle(o)}</span>
+                            <span className="pc-ad-item-cat">{orderRef(o)}</span>
+                          </span>
+                        </Link>
+                      </td>
+                      <td className="c-buyer">{orderBuyer(o)}</td>
+                      <td className="c-date">{orderDate(o.created_at)}</td>
+                      <td className="c-ostatus">
+                        <StageTag order={o} />
+                      </td>
+                      <td className="c-opayout">
+                        <PayoutTag status={o.payout_status} />
+                      </td>
+                      <td className="c-total">{orderTotal(o)}</td>
+                      <td className="c-view">
+                        <Link href={`${pathname}?order=${o.id}`} className="pc-ad-link-accent">
+                          View
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <ul className="pc-ad-ocards">
+                {rows.map((o) => (
+                  <li key={o.id}>
+                    <OrderThumb order={o} />
+                    <div className="pc-ad-ocard-main">
+                      <strong>{orderTitle(o)}</strong>
+                      <span className="pc-ad-ocard-meta">
+                        {orderRef(o)} &middot; {orderDate(o.created_at)}
+                      </span>
+                      <span>{orderBuyer(o)}</span>
+                      <StageTag order={o} />
+                    </div>
+                    <div className="pc-ad-ocard-side">
+                      <strong>{orderTotal(o)}</strong>
+                      <span>{payoutWord(o.payout_status)}</span>
+                      <Link href={`${pathname}?order=${o.id}`} className="pc-ad-link-accent">
+                        View order
+                      </Link>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <footer className="pc-ad-foot">
+                <p className="pc-ad-results">
+                  Showing {first}&ndash;{last} of {total}
+                </p>
+                <nav className="pc-ad-pager" aria-label="Pages">
+                  <button type="button" className="pc-ad-btn is-small" disabled={current <= 1} onClick={() => setPage(current - 1)}>
+                    <ArrowLeft {...ADMIN_ICON} size={14} aria-hidden="true" />
+                    <span className="pc-ad-long">Previous</span>
+                    <span className="pc-ad-short">Prev</span>
+                  </button>
+                  <button type="button" className="pc-ad-btn is-small" disabled={current >= pageCount} onClick={() => setPage(current + 1)}>
+                    <span>Next</span>
+                    <ArrowRight {...ADMIN_ICON} size={14} aria-hidden="true" />
+                  </button>
+                </nav>
+              </footer>
+            </>
+          )}
+        </section>
+      )}
+      {trackingPanel}
     </>
+  );
+}
+
+export default function StallOrdersPage() {
+  return (
+    <Suspense fallback={null}>
+      <OrdersScreen />
+    </Suspense>
   );
 }

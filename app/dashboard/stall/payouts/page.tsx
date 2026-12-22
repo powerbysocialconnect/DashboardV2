@@ -71,7 +71,7 @@ export default function StallPayoutsPage() {
 
   const [page, setPage] = useState(1);
   // Payout rows carry no item name or photo, so they are matched to the stall's orders.
-  const { data: orderData } = useStallData<{ orders: StallOrder[] }>(stall.id, "stall-orders");
+  const { data: orderData } = useStallData<{ orders: StallOrder[] }>(stall.id, "stall-orders", { cache: true });
 
   const seqRef = useRef(0);
 

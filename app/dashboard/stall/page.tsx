@@ -31,10 +31,10 @@ const SEGMENTS = [
 
 export default function StallOverviewPage() {
   const stall = useActiveStall();
-  const items = useStallData<ItemsData>(stall.id, "stall-items");
-  const settings = useStallData<SettingsData>(stall.id, "stall-settings");
-  const orders = useStallData<OrdersData>(stall.id, "stall-orders");
-  const connect = useStallData<ConnectData>(stall.id, "stall-connect");
+  const items = useStallData<ItemsData>(stall.id, "stall-items", { cache: true });
+  const settings = useStallData<SettingsData>(stall.id, "stall-settings", { cache: true });
+  const orders = useStallData<OrdersData>(stall.id, "stall-orders", { cache: true });
+  const connect = useStallData<ConnectData>(stall.id, "stall-connect", { cache: true });
   const [copied, setCopied] = useState<string | null>(null);
   const limits = getStallPlanLimits(stall.planName);
 

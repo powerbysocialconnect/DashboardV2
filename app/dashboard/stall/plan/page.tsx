@@ -44,7 +44,7 @@ type Upgrade =
 
 function Plans() {
   const stall = useActiveStall();
-  const { data: itemData } = useStallData<{ itemCount: number }>(stall.id, "stall-items");
+  const { data: itemData } = useStallData<{ itemCount: number }>(stall.id, "stall-items", { cache: true });
   const search = useSearchParams();
   const wanted = parseStallPlanParam(search?.get("plan"));
   const subscribed = parseStallPlanParam(search?.get("subscribed"));

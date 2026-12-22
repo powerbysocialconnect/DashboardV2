@@ -5,6 +5,7 @@ import {
   getCachedStallData,
   getStallDataCacheVersion,
   invalidateStallDataCache,
+  resolveInitialStallData,
   setCachedStallData,
   stallDataCacheKey,
   stallDataCacheSize,
@@ -91,6 +92,18 @@ describe("stallDataCache", () => {
     assert.equal(getCachedStallData("s1", "stall-items"), undefined);
     assert.equal(getCachedStallData("s1", "stall-orders"), undefined);
     assert.deepEqual(getCachedStallData("s2", "stall-items"), { c: 3 });
+  });
+
+  it("keeps cached data out of forms unless cache is explicitly opted in", () => {
+    setCachedStallData("s1", "stall-settings", { store: { name: "Old" } });
+
+    // Default (forms/editors) never seeds from cache, avoiding stale useDraft values.
+    assert.equal(resolveInitialStallData("s1", "stall-settings", false), null);
+
+    // Read-only views opt in explicitly and receive the cached entry immediately.
+    assert.deepEqual(resolveInitialStallData("s1", "stall-settings", true), {
+      store: { name: "Old" },
+    });
   });
 });
 

@@ -17,6 +17,20 @@ export function getCachedStallData<T>(stallId: string, endpoint: string): T | un
   return cache.get(stallDataCacheKey(stallId, endpoint)) as T | undefined;
 }
 
+/**
+ * Resolve initial state for useStallData.
+ * Forms and editors stay on fresh loads (cache = false) so stale cached data
+ * never seeds useDraft or overwrites newer edits; only read-only views opt in.
+ */
+export function resolveInitialStallData<T>(
+  stallId: string,
+  endpoint: string,
+  cacheEnabled: boolean
+): T | null {
+  if (!cacheEnabled) return null;
+  return getCachedStallData<T>(stallId, endpoint) ?? null;
+}
+
 /** Monotonic version for a key; changes whenever that key or the whole cache is invalidated. */
 export function getStallDataCacheVersion(stallId: string, endpoint: string): number {
   const key = stallDataCacheKey(stallId, endpoint);

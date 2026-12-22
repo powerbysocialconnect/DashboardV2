@@ -3,9 +3,9 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import type { StallCurrency } from "@/lib/stalls/currencies";
 import {
-  getCachedStallData,
   getStallDataCacheVersion,
   invalidateStallDataCache,
+  resolveInitialStallData,
   setCachedStallData,
 } from "@/lib/stalls/stallDataCache";
 
@@ -43,11 +43,19 @@ export function useActiveStall(): ActiveStall {
 
 /**
  * Loads one of the stall's own endpoints, such as "stall-items" or "stall-settings".
- * Shows the last cached data for the same stall and endpoint immediately while refreshing
- * in the background. Drops out-of-order replies and clears the key on reload (after saves).
+ * Cache is opt-in ({ cache: true }) for read-only views only; forms and editors always
+ * load fresh so stale cached values never seed useDraft or overwrite newer edits.
+ * Drops out-of-order replies and clears the key on reload (after saves).
  */
-export function useStallData<T>(stallId: string, endpoint: string) {
-  const [data, setData] = useState<T | null>(() => getCachedStallData<T>(stallId, endpoint) ?? null);
+export function useStallData<T>(
+  stallId: string,
+  endpoint: string,
+  options?: { cache?: boolean }
+) {
+  const useCache = options?.cache === true;
+  const [data, setData] = useState<T | null>(() =>
+    resolveInitialStallData<T>(stallId, endpoint, useCache)
+  );
   const [error, setError] = useState<string | null>(null);
   const seqRef = useRef(0);
   const activeKeyRef = useRef(`${stallId}::${endpoint}`);
@@ -70,7 +78,9 @@ export function useStallData<T>(stallId: string, endpoint: string) {
         const fresh = json as T;
         // Ignore replies from an older request or a previous stall/endpoint.
         if (seq !== seqRef.current || activeKeyRef.current !== requestKey) return;
-        setCachedStallData(stallId, endpoint, fresh, startedAtVersion);
+        if (useCache) {
+          setCachedStallData(stallId, endpoint, fresh, startedAtVersion);
+        }
         setError(null);
         setData(fresh);
       } catch (cause) {
@@ -80,7 +90,7 @@ export function useStallData<T>(stallId: string, endpoint: string) {
         setError(message || "We could not load this. Check your connection and try again.");
       }
     },
-    [stallId, endpoint]
+    [stallId, endpoint, useCache]
   );
 
   const reload = useCallback(async () => {
@@ -88,15 +98,15 @@ export function useStallData<T>(stallId: string, endpoint: string) {
   }, [fetchFresh]);
 
   useEffect(() => {
-    // Switch immediately to this stall/endpoint's cached data (or null), never showing another stall's data.
-    setData(getCachedStallData<T>(stallId, endpoint) ?? null);
+    // Switch immediately to this stall/endpoint's cached data (read-only views only) or null.
+    setData(resolveInitialStallData<T>(stallId, endpoint, useCache));
     setError(null);
     void fetchFresh();
     return () => {
       // Invalidate any in-flight request for the previous key on unmount or key change.
       seqRef.current += 1;
     };
-  }, [stallId, endpoint, fetchFresh]);
+  }, [stallId, endpoint, useCache, fetchFresh]);
 
   return { data, error, loading: !data && !error, reload };
 }

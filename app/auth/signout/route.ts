@@ -11,7 +11,7 @@ export async function POST(request: Request) {
   const answer = (ok: boolean, status: number) =>
     json
       ? NextResponse.json({ ok }, { status, headers: { "Cache-Control": "no-store" } })
-      : NextResponse.redirect(new URL("/", new URL(request.url).origin), { status: 303 });
+      : NextResponse.redirect(new URL(ok ? "/" : "/?error=sign-out", new URL(request.url).origin), { status: 303 });
   if (!sameOrigin(request)) return answer(false, 403);
 
   const supabase = await createServerSupabaseClient();

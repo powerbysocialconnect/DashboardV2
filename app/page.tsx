@@ -100,6 +100,11 @@ export default async function HomePage(
                   Not you? Sign out
                 </button>
               </form>
+              {searchParams.error === "sign-out" ? (
+                <p role="alert" className="mt-3 text-sm font-medium text-red-700">
+                  We could not sign you out. Please try again.
+                </p>
+              ) : null}
             </div>
           </div>
         ) : (

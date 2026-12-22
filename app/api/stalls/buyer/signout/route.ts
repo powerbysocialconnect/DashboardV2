@@ -15,7 +15,6 @@ export async function POST(request: NextRequest) {
     if (!sameOrigin(request)) return refuse("Please try again.", 403);
     const supabase = await createServerSupabaseClient();
     const { error: notEnded } = await supabase.auth.signOut({ scope: "local" });
-    if (notEnded) return forgetCookie(chatFailure(notEnded));
     const cookie = verifyBuyerCookie(request.cookies.get(BUYER_COOKIE)?.value);
     if (cookie) {
       const { error } = await createAdminClient().rpc("stall_end_session", {
@@ -25,6 +24,7 @@ export async function POST(request: NextRequest) {
       // The browser forgets the cookie even when the session could not be ended.
       if (error) return forgetCookie(chatFailure(error));
     }
+    if (notEnded) return forgetCookie(chatFailure(notEnded));
     const response = forgetCookie(reply({ ok: true }));
     markSignedOut(request, response);
     return response;

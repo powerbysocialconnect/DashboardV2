@@ -245,7 +245,9 @@ export function StallContactSheet({
   }
 
   async function notYou() {
-    await fetch("/api/stalls/buyer/signout", { method: "POST" }).catch(() => null);
+    setError("");
+    const res = await fetch("/api/stalls/buyer/signout", { method: "POST" }).catch(() => null);
+    if (!res?.ok) return setError("We could not sign you out. Check your connection and try again.");
     setBuyer(null);
     setConfirm(null);
   }

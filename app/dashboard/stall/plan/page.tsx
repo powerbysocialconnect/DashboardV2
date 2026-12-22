@@ -192,12 +192,8 @@ function Plans() {
   }
 
   return (
-    <>
-      <StallPageHead
-        title="Plans"
-        badge={`${stall.name} · ${current.shortLabel}`}
-        back={{ href: "/dashboard/stall", label: "Overview" }}
-      />
+    <div className="pc-ad-page is-plan">
+      <StallPageHead title="Plans" />
       <StallMessage message={message} />
       {subscribed && (subscribed === "plus" || subscribed === "pro") && !subscribedReady ? (
         <div className="pc-sd-lock-note is-top" role="status">
@@ -320,7 +316,7 @@ function Plans() {
         })}
       </div>
       {sub && !gifted ? (
-        <div className="pc-sd-plan-actions" style={{ maxWidth: 620 }}>
+        <div className="pc-sd-plan-actions">
           <button type="button" className="pc-sd-btn" disabled={busy !== null} onClick={() => void post("stall-billing/portal", {}, "portal")}>
             {busy === "portal" ? "One moment..." : "Manage billing"}
           </button>
@@ -356,7 +352,7 @@ function Plans() {
         onClose={() => setConfirmUpgrade(false)}
         onConfirm={() => void post("stall-upgrade", {}, "upgrade")}
       />
-    </>
+    </div>
   );
 }
 

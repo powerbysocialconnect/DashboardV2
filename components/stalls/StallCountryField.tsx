@@ -1,5 +1,6 @@
 "use client";
 
+import { StallFieldSelect } from "@/components/stalls/StallFieldSelect";
 import { useEffect, useState } from "react";
 import { defaultStallCountry, stallCountryName, stallCountryOptions } from "@/lib/stalls/places/countries";
 
@@ -44,31 +45,19 @@ export function StallCountryField({
   return (
     <div className="pc-sd-field">
       <label htmlFor="stall-country">Country</label>
-      <select
+      <StallFieldSelect
         id="stall-country"
         required={required}
         disabled={disabled || Boolean(lockedNote)}
         value={value}
-        autoComplete="country"
+        placeholder="Choose a country"
         aria-describedby={[lockedNote ? "stall-country-locked" : "", unsupported ? "stall-country-note" : "", hint ? "stall-country-hint" : ""].filter(Boolean).join(" ") || undefined}
-        onChange={(e) => onChange(e.target.value)}
-      >
-        {value === "" ? (
-          <option value="" disabled>
-            Choose a country
-          </option>
-        ) : null}
-        {unsupported ? (
-          <option value={value} disabled>
-            {stallCountryName(value) || value}
-          </option>
-        ) : null}
-        {options.map((c) => (
-          <option key={c.code} value={c.code}>
-            {c.name}
-          </option>
-        ))}
-      </select>
+        onValueChange={onChange}
+        options={[
+          ...(unsupported ? [{ value, label: stallCountryName(value) || value, disabled: true }] : []),
+          ...options.map((c) => ({ value: c.code, label: c.name })),
+        ]}
+      />
       {lockedNote ? (
         <p id="stall-country-locked" className="pc-sd-hint" role="status">
           {lockedNote}

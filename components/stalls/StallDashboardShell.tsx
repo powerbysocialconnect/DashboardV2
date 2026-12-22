@@ -431,7 +431,7 @@ export function StallPageHead({
   action,
 }: {
   title: string;
-  badge: string;
+  badge?: string;
   back?: { href: string; label: string };
   action?: ReactNode;
 }) {

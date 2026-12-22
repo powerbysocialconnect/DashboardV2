@@ -28,6 +28,7 @@ function threadTime(iso: string) {
 }
 
 type Tab = "buyers" | "support";
+type Filter = "all" | "unread";
 
 /** Unread replies from our team, so the support tab can say so before it is opened. */
 function useSupportUnread(storeId: string) {
@@ -56,7 +57,7 @@ function SupportPanel({ storeId }: { storeId: string }) {
   }, []);
   return (
     <div ref={ref} className="pc-ad-support" role="tabpanel" aria-labelledby="tab-support">
-      <ProjectChatWidget storeId={storeId} mode="embedded" siteWord="stall" plain />
+      <ProjectChatWidget storeId={storeId} mode="embedded" siteWord="stall" />
     </div>
   );
 }
@@ -120,6 +121,7 @@ function MessagesInner() {
   const [picked, setPicked] = useState<string | null>(null);
   // On a phone the inbox is its own screen; a thread opens only when chosen or linked.
   const [opened, setOpened] = useState(Boolean(wantBuyer || wantThread));
+  const [filter, setFilter] = useState<Filter>("all");
 
   const threads = data?.threads ?? [];
   const isAttention = (t: ThreadSummary) => t.unread > 0 || t.offerPence !== null;
@@ -128,10 +130,14 @@ function MessagesInner() {
     (wantThread && threads.find((t) => t.id === wantThread)) ||
     (wantBuyer && threads.find((t) => t.buyerName.trim().toLowerCase() === wantBuyer)) ||
     null;
-  const selectedId = picked ?? linked?.id ?? threads[0]?.id ?? null;
+  // Nothing opens by itself: opening a thread marks it read, and a link must never land on another buyer.
+  const selectedId = picked ?? linked?.id ?? null;
+  const missedLink = Boolean(data && (wantBuyer || wantThread) && !linked && !picked);
+  const unreadCount = threads.filter(isAttention).length;
+  const shown = filter === "unread" ? threads.filter(isAttention) : threads;
 
   const tabs: Array<{ id: Tab; label: string; unread: number }> = [
-    { id: "buyers", label: "Buyers", unread: 0 },
+    { id: "buyers", label: "Buyers", unread: unreadCount },
     { id: "support", label: "PixeoCommerce support", unread: supportUnread },
   ];
 
@@ -177,15 +183,31 @@ function MessagesInner() {
           <p>Questions and offers from your stall and item pages show here.</p>
         </section>
       ) : (
-        <div className={`pc-ad-msgs${opened ? " is-thread" : " is-list"}`}>
+        <div className={`pc-ad-msgs${opened && selectedId ? " is-thread" : " is-list"}`}>
           <section className="pc-ad-card pc-ad-inbox" aria-label="Seller inbox">
-            <h2 className="pc-ad-pane-title">Seller inbox</h2>
+            <div className="pc-ad-inbox-head">
+              <h2 className="pc-ad-pane-title">Seller inbox</h2>
+              <div className="pc-ad-inbox-filter" role="group" aria-label="Show">
+                <button type="button" aria-pressed={filter === "all"} onClick={() => setFilter("all")}>
+                  All
+                </button>
+                <button type="button" aria-pressed={filter === "unread"} onClick={() => setFilter("unread")}>
+                  Unread
+                </button>
+              </div>
+            </div>
+            {missedLink ? (
+              <p className="pc-ad-inbox-note is-phone" role="status">
+                No conversation with that buyer yet.
+              </p>
+            ) : null}
+            {shown.length === 0 ? <p className="pc-ad-inbox-note">No unread messages.</p> : null}
             <ul className="pc-ad-inbox-list">
-              {threads.map((t) => (
+              {shown.map((t) => (
                 <li key={t.id}>
                   <button
                     type="button"
-                    className={`pc-ad-inbox-row${t.id === selectedId ? " is-active" : ""}`}
+                    className={`pc-ad-inbox-row${t.id === selectedId || isAttention(t) ? " is-active" : ""}`}
                     aria-current={t.id === selectedId ? "true" : undefined}
                     aria-label={`Open thread with ${t.buyerName} about ${t.itemTitle ?? "your stall"}`}
                     onClick={() => {
@@ -227,7 +249,14 @@ function MessagesInner() {
               </button>
               <ThreadPane key={selectedId} stallId={stall.id} threadId={selectedId} onLoaded={() => void reload()} />
             </div>
-          ) : null}
+          ) : (
+            <section className="pc-ad-card pc-ad-thread pc-ad-thread-none" aria-label="Conversation">
+              <h2 className="pc-ad-pane-title">Buyer conversations</h2>
+              <p role="status">
+                {missedLink ? "No conversation with that buyer yet. Choose one from the inbox." : "Choose a conversation from the inbox."}
+              </p>
+            </section>
+          )}
         </div>
       )}
     </>

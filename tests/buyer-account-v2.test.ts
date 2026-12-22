@@ -156,6 +156,13 @@ test("buyer v2 enforces data-theme, receipt ownership check, and no fake account
   const hub = fs.readFileSync(path.join(process.cwd(), "app/buying/(account)/account/page.tsx"), "utf8");
   assert.equal(/Saved addresses|Addresses/i.test(hub), false);
   assert.equal(/Payment methods/i.test(hub), false);
+  assert.equal(hub.includes("pc-buy-hub-icon"), false);
+  assert.equal(hub.includes("AccountHubIllustration"), true);
+
+  const illu = fs.readFileSync(path.join(process.cwd(), "components/stalls/buyer/AccountHubIllustration.tsx"), "utf8");
+  assert.equal(illu.includes("prefers-color-scheme"), false);
+  assert.equal(css.includes(".pc-buy-hub-icon"), false);
+  assert.equal(css.includes(".pc-buy[data-theme=\"dark\"] .pc-buy-illu-dark"), true);
 
   const receipt = fs.readFileSync(
     path.join(process.cwd(), "app/buying/(account)/orders/[orderId]/receipt/page.tsx"),

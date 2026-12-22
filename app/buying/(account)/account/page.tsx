@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { ChevronRight, MessageSquare, Package, RotateCcw, UserRound } from "lucide-react";
+import { ChevronRight } from "lucide-react";
+import { AccountHubIllustration } from "@/components/stalls/buyer/AccountHubIllustration";
 import { ItemPhoto } from "@/components/stalls/buyer/BuyIcon";
 import { buildRecentOrderCards, type RecentOrderInput } from "@/components/stalls/buyer/orderActions";
 import { requireBuyer } from "@/lib/stalls/buyer";
@@ -51,9 +52,7 @@ export default async function BuyingAccountHubPage() {
 
       <div className="pc-buy-hub-grid">
         <Link href="/buying" className="pc-buy-hub-card">
-          <span className="pc-buy-hub-icon" aria-hidden="true">
-            <Package size={22} strokeWidth={1.8} />
-          </span>
+          <AccountHubIllustration kind="orders" />
           <div className="pc-buy-hub-copy">
             <h2>Your orders</h2>
             <p>See purchases, tracking and receipts.</p>
@@ -62,9 +61,7 @@ export default async function BuyingAccountHubPage() {
         </Link>
 
         <Link href="/buying/messages" className="pc-buy-hub-card">
-          <span className="pc-buy-hub-icon" aria-hidden="true">
-            <MessageSquare size={22} strokeWidth={1.8} />
-          </span>
+          <AccountHubIllustration kind="messages" />
           <div className="pc-buy-hub-copy">
             <h2>
               Messages
@@ -80,9 +77,7 @@ export default async function BuyingAccountHubPage() {
         </Link>
 
         <Link href="/buying/details" className="pc-buy-hub-card">
-          <span className="pc-buy-hub-icon" aria-hidden="true">
-            <UserRound size={22} strokeWidth={1.8} />
-          </span>
+          <AccountHubIllustration kind="details" />
           <div className="pc-buy-hub-copy">
             <h2>Your details &amp; sign-in</h2>
             <p>Edit your profile and email settings.</p>
@@ -91,9 +86,7 @@ export default async function BuyingAccountHubPage() {
         </Link>
 
         <Link href="/buying?tab=problem" className="pc-buy-hub-card">
-          <span className="pc-buy-hub-icon" aria-hidden="true">
-            <RotateCcw size={22} strokeWidth={1.8} />
-          </span>
+          <AccountHubIllustration kind="returns" />
           <div className="pc-buy-hub-copy">
             <h2>Problems &amp; returns</h2>
             <p>Check your requests and returns.</p>

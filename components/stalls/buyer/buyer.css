@@ -3225,16 +3225,23 @@ section.pc-buy-od-state h1 + p {
   background: var(--buy-hover);
 }
 
-.pc-buy-hub-icon {
-  display: grid;
-  place-items: center;
+.pc-buy-illu {
+  display: block;
   flex: none;
-  width: 48px;
-  height: 48px;
-  border: 0;
-  border-radius: 2px;
-  background: var(--buy-icon-bg);
-  color: var(--buy-accent);
+  width: 52px;
+  height: 52px;
+}
+
+.pc-buy-illu-dark {
+  display: none;
+}
+
+.pc-buy[data-theme="dark"] .pc-buy-illu-light {
+  display: none;
+}
+
+.pc-buy[data-theme="dark"] .pc-buy-illu-dark {
+  display: inline;
 }
 
 .pc-buy-hub-copy {

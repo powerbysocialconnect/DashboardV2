@@ -24,6 +24,7 @@ import type { StallSavedItem } from "@/components/stalls/StallAddItemForm";
 import { getPinActionState, getStallPlanLimits } from "@/lib/stalls/plans";
 import { formatStallMoney } from "@/lib/stalls/currencies";
 import { poundsToPence } from "@/lib/stalls/pricing";
+import { LOW_STOCK } from "@/lib/stalls/itemState";
 
 type ItemsData = { items: StallSavedItem[]; itemCount: number; pinnedCount: number; categories?: StallCategoryRow[] };
 type Action = "publish" | "unpublish" | "pin" | "unpin" | "sold" | "available";
@@ -50,7 +51,7 @@ const SORT_OPTIONS: AdminOption[] = [
 ];
 
 const PAGE_SIZES: AdminOption[] = [10, 25, 50].map((n) => ({ value: String(n), label: String(n) }));
-const LOW_STOCK = 3;
+
 
 type ItemState = "on-sale" | "draft" | "sold";
 /** A draft is a draft even when it has no stock left. */
@@ -238,7 +239,7 @@ function ItemsScreen() {
         <AdminMenuLink href={editHref}>Edit</AdminMenuLink>
         {toggles.map((row) =>
           row ? (
-            <AdminMenuItem key={row.action} disabled={row.disabled} onSelect={() => act(item, row.action, row.done)}>
+            <AdminMenuItem key={row.action} disabled={row.disabled} title={row.disabled ? row.note : undefined} onSelect={() => act(item, row.action, row.done)}>
               {row.label}
             </AdminMenuItem>
           ) : null

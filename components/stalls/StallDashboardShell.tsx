@@ -151,7 +151,10 @@ export function StallDashboardShell({
   const [folded, setFolded] = useState<Record<string, boolean>>({});
   const [query, setQuery] = useState("");
   const hiddenSet = new Set(hiddenHrefs ?? []);
-  const closeDrawer = () => setDrawerOpen(false);
+  const closeDrawer = () => {
+    setDrawerOpen(false);
+    openerRef.current?.focus();
+  };
   const drawerRef = useRef<HTMLElement>(null);
   const openerRef = useRef<HTMLButtonElement>(null);
 

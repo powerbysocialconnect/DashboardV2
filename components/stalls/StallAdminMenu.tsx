@@ -1,6 +1,7 @@
 "use client";
 
 import { type ReactNode } from "react";
+import Link from "next/link";
 import * as Menu from "@radix-ui/react-dropdown-menu";
 import { Check, ChevronDown } from "lucide-react";
 
@@ -43,17 +44,21 @@ export function AdminMenuItem({
   danger,
   disabled,
   icon,
+  title,
 }: {
   children: ReactNode;
   onSelect?: () => void;
   danger?: boolean;
   disabled?: boolean;
   icon?: ReactNode;
+  /** Tooltip, for example the reason an item is disabled. */
+  title?: string;
 }) {
   return (
     <Menu.Item
       className={`pc-ad-menu-item${danger ? " is-danger" : ""}`}
       disabled={disabled}
+      title={title}
       onSelect={() => onSelect?.()}
     >
       {icon}
@@ -65,10 +70,17 @@ export function AdminMenuItem({
 export function AdminMenuLink({ href, children, icon, external }: { href: string; children: ReactNode; icon?: ReactNode; external?: boolean }) {
   return (
     <Menu.Item className="pc-ad-menu-item" asChild>
-      <a href={href} {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
-        {icon}
-        <span>{children}</span>
-      </a>
+      {external ? (
+        <a href={href} target="_blank" rel="noopener noreferrer">
+          {icon}
+          <span>{children}</span>
+        </a>
+      ) : (
+        <Link href={href}>
+          {icon}
+          <span>{children}</span>
+        </Link>
+      )}
     </Menu.Item>
   );
 }
@@ -106,7 +118,7 @@ export function AdminDropdown({
       label={label}
       align="start"
       trigger={
-        <button type="button" className={`pc-ad-select ${className}`.trim()} aria-label={`${label}: ${current?.label ?? ""}`}>
+        <button type="button" className={`pc-ad-select ${className}`.trim()} aria-label={current && current.label !== label ? `${label}: ${current.label}` : label}>
           <span>{prefix && value === options[0]?.value ? prefix : (current?.label ?? prefix ?? label)}</span>
           <ChevronDown {...ADMIN_ICON} size={14} aria-hidden="true" />
         </button>

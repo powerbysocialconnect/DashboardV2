@@ -145,7 +145,7 @@ export default function StallMessagesPage() {
             >
               {t.label}
               {t.unread ? (
-                <span className="pc-sd-count" aria-label={`${t.unread} new`}>
+                <span className="pc-ad-count" aria-label={`${t.unread} new`}>
                   {t.unread > 9 ? "9+" : t.unread}
                 </span>
               ) : null}

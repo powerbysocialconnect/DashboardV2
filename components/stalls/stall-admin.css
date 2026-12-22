@@ -979,6 +979,291 @@
 }
 
 /* ---- Phone: sidebar becomes a slide-in drawer ---- */
+
+/* ---- Overview ---- */
+.pc-ad-pad {
+  padding: 16px;
+}
+
+.pc-ad h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+
+.pc-ad-overview {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px 12px;
+  align-items: start;
+}
+
+.pc-ad-stat {
+  padding: 16px 14px 14px;
+  min-height: 105px;
+}
+
+.pc-ad-stat p {
+  margin: 0;
+}
+
+.pc-ad-stat-label {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.pc-ad-stat-num {
+  margin-top: 2px !important;
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.pc-ad-stat-sub {
+  margin-top: 4px !important;
+  font-size: 12px;
+  color: var(--ad-muted);
+}
+
+.pc-ad-stat.is-wide {
+  grid-column: span 2;
+}
+
+.pc-ad-stat-title {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.pc-ad-segbar {
+  display: flex;
+  gap: 2px;
+  height: 5px;
+  margin-top: 8px;
+}
+
+.pc-ad-segbar i {
+  min-width: 4px;
+}
+
+.pc-ad-segbar i.is-on,
+.pc-ad-seglegend i.is-on {
+  background: #4b7d5e;
+}
+
+.pc-ad-segbar i.is-low,
+.pc-ad-seglegend i.is-low {
+  background: #b07a1c;
+}
+
+.pc-ad-segbar i.is-sold,
+.pc-ad-seglegend i.is-sold {
+  background: #984a39;
+}
+
+.pc-ad-segbar i.is-draft,
+.pc-ad-seglegend i.is-draft {
+  background: #77737d;
+}
+
+.pc-ad-segbar i.is-empty {
+  background: var(--ad-line);
+}
+
+.pc-ad-seglegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 11px;
+  color: var(--ad-muted);
+}
+
+.pc-ad-seglegend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.pc-ad-seglegend i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.pc-ad-recent {
+  grid-column: span 3;
+  padding-bottom: 6px;
+}
+
+.pc-ad-side {
+  grid-column: span 1;
+  display: grid;
+  gap: 12px;
+}
+
+.pc-ad-yourstall,
+.pc-ad-span {
+  grid-column: 1 / -1;
+}
+
+.pc-ad-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pc-ad-recent .pc-ad-card-head {
+  padding: 16px 16px 6px;
+}
+
+.pc-ad-side h2 + p,
+.pc-ad-yourstall .pc-ad-card-head + p {
+  margin: 8px 0 0;
+}
+
+.pc-ad-side .pc-ad-note,
+.pc-ad-yourstall .pc-ad-note {
+  margin: 6px 0 0;
+  font-size: 12px;
+}
+
+.pc-ad-line {
+  margin: 8px 0 0;
+  font-size: 13px;
+}
+
+.pc-ad-side .pc-ad-link-accent {
+  display: inline-block;
+  margin-top: 10px;
+}
+
+.pc-ad-side .pc-ad-meter-bar {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.pc-ad-meter-bar.is-full {
+  height: 5px;
+  border-radius: 3px;
+  background: var(--ad-line);
+  overflow: hidden;
+}
+
+.pc-ad-link-accent {
+  color: var(--ad-accent);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.pc-ad-link-accent:hover {
+  text-decoration: underline;
+}
+
+.pc-ad-actions {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  margin-top: 12px;
+}
+
+.pc-ad-hint {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--ad-muted);
+}
+
+.pc-ad-hint:empty {
+  display: none;
+}
+
+.pc-ad-recent-list {
+  margin: 0;
+  padding: 0 6px;
+  list-style: none;
+}
+
+.pc-ad-recent-list li {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 230px 90px 100px;
+  align-items: center;
+  gap: 12px;
+  height: 63px;
+  padding: 0 10px;
+  border-top: 1px solid var(--ad-line);
+}
+
+.pc-ad-recent-list li:first-child {
+  border-top: 0;
+}
+
+.pc-ad-recent-name {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pc-ad-recent-name strong {
+  font-size: 14px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pc-ad-recent-name span {
+  font-size: 12px;
+  color: var(--ad-muted);
+}
+
+.pc-ad-recent-total {
+  font-size: 14px;
+  text-align: right;
+}
+
+.pc-ad-recent-view {
+  text-align: right;
+}
+
+.pc-ad-thumb.is-empty {
+  display: inline-block;
+}
+
+/* Order and payout tags (shared by Overview, Orders and Payouts). */
+.pc-ad-tag.is-to-ship {
+  background: #fbefd9;
+  color: #774910;
+}
+
+.pc-ad-tag.is-shipped {
+  background: #e8eef5;
+  color: #33475b;
+}
+
+.pc-ad-tag.is-delivered,
+.pc-ad-tag.is-payout-released {
+  background: #eaf5ee;
+  color: #27563b;
+}
+
+.pc-ad-tag.is-other,
+.pc-ad-tag.is-payout-held,
+.pc-ad-tag.is-payout-refunded {
+  background: #efeef1;
+  color: #514b59;
+}
+
+.pc-ad-tag.is-payout-frozen {
+  background: #f2ece9;
+  color: #754f42;
+}
+
 @media (max-width: 767px) {
   .pc-sd-page {
     margin-left: 0;
@@ -1273,5 +1558,61 @@
 
   .pc-ad-pages-phone {
     display: block;
+  }
+
+  .pc-ad-overview {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .pc-ad-stat {
+    min-height: 0;
+    padding: 14px 16px;
+  }
+
+  .pc-ad-stat-num {
+    font-size: 28px;
+  }
+
+  .pc-ad-stat.is-wide,
+  .pc-ad-recent,
+  .pc-ad-side,
+  .pc-ad-yourstall {
+    grid-column: 1 / -1;
+  }
+
+  .pc-ad-recent-list {
+    padding: 0 16px;
+  }
+
+  .pc-ad-recent-list li {
+    grid-template-columns: 45px minmax(0, 1fr) auto;
+    grid-template-areas: "thumb name total" "thumb tag tag";
+    height: auto;
+    gap: 6px 11px;
+    padding: 12px 0;
+    align-items: start;
+  }
+
+  .pc-ad-recent-list li > .pc-ad-thumb {
+    grid-area: thumb;
+    width: 45px;
+    height: 45px;
+  }
+
+  .pc-ad-recent-name {
+    grid-area: name;
+  }
+
+  .pc-ad-recent-tag {
+    grid-area: tag;
+  }
+
+  .pc-ad-recent-total {
+    grid-area: total;
+  }
+
+  .pc-ad-recent-view {
+    display: none;
   }
 }

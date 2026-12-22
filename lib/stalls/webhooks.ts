@@ -20,9 +20,11 @@ import {
   aggregateCheckoutQuantities,
   computeStallReleaseAt,
   refundStallOrder,
+  releaseStallOrderPayout,
   restoreStallOrderStock,
   unreversedAmount,
 } from "./money";
+import { isNoHoldStall } from "./noHold";
 import { markOfferUsed, releaseReservedOffer } from "./offers";
 import { redeemStallDiscountSlot, releaseStallDiscountSlot } from "./discounts";
 import { isIssueRefund } from "@/lib/issues/refund";
@@ -209,6 +211,19 @@ async function attemptAutoRefundOrFreeze(
   }
 }
 
+/** Pays the seller right after payment. A refusal leaves the order "held" for the daily job and never fails the webhook. */
+async function releaseNoHoldPayout(supabase: SupabaseClient, orderId: string): Promise<void> {
+  try {
+    const res = await releaseStallOrderPayout(supabase, orderId);
+    if (!res.ok) console.error(`[stall-webhook] Payout for order ${orderId} did not go out, the daily job retries it:`, res.error);
+  } catch (err) {
+    console.error(
+      `[stall-webhook] Payout for order ${orderId} did not go out, the daily job retries it:`,
+      err instanceof Error ? err.message : err
+    );
+  }
+}
+
 export async function handleStallCheckoutCompleted(
   supabase: SupabaseClient,
   session: Stripe.Checkout.Session,
@@ -246,11 +261,15 @@ export async function handleStallCheckoutCompleted(
 
   const now = new Date();
   const isDigitalOnly = session.metadata.is_digital_only === "true";
-  const releaseAt = computeStallReleaseAt({
-    isDigitalOnly,
-    tracked: !isDigitalOnly,
-    paidAt: now,
-  });
+  const noHold = isNoHoldStall(order.store_id);
+  // Without a hold the payout is due now, so the daily job retries it if the attempt below fails.
+  const releaseAt = noHold
+    ? now
+    : computeStallReleaseAt({
+        isDigitalOnly,
+        tracked: !isDigitalOnly,
+        paidAt: now,
+      });
 
   const shippingAddr =
     session.collected_information?.shipping_details?.address ??
@@ -380,6 +399,7 @@ export async function handleStallCheckoutCompleted(
         },
         options?.emailDeps
       );
+      if (noHold) await releaseNoHoldPayout(supabase, orderId);
     }
     return true;
   }
@@ -449,6 +469,9 @@ export async function handleStallCheckoutCompleted(
     },
     options?.emailDeps
   );
+
+  // Last, so nothing above depends on it: stock is taken and an oversold order has already returned.
+  if (noHold) await releaseNoHoldPayout(supabase, orderId);
 
   return true;
 }

@@ -1,45 +1,102 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import {
+  BadgePercent,
+  Bell,
+  ChevronDown,
+  Database,
+  ExternalLink,
+  Globe,
+  House,
+  Lock,
+  LogOut,
+  Mail,
+  Menu as MenuIcon,
+  Palette,
+  Search,
+  Settings,
+  Share2,
+  ShoppingBag,
+  PencilRuler,
+  Store,
+  CreditCard,
+  Users,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import { SignOutConfirmDialog } from "@/components/auth/SignOutConfirmDialog";
-import { DashIcon, type StallDashIconName } from "@/components/stalls/StallIcon";
-import { StallSheet } from "@/components/stalls/StallSheet";
+import { DashIcon } from "@/components/stalls/StallIcon";
+import {
+  ADMIN_ICON,
+  AdminMenu,
+  AdminMenuItem,
+  AdminMenuLink,
+  AdminMenuSeparator,
+} from "@/components/stalls/StallAdminMenu";
 import "./stall-dashboard.css";
+import "./stall-admin.css";
 
-const NAV_ITEMS: Array<{ label: string; href: string; icon: StallDashIconName }> = [
-  { label: "Overview", href: "/dashboard/stall", icon: "overview" },
-  { label: "Items", href: "/dashboard/stall/items", icon: "items" },
-  { label: "Orders", href: "/dashboard/stall/orders", icon: "orders" },
-  { label: "Messages", href: "/dashboard/stall/messages", icon: "messages" },
-  { label: "Payouts", href: "/dashboard/stall/payouts", icon: "payouts" },
-  { label: "Shipping", href: "/dashboard/stall/shipping", icon: "orders" },
-  { label: "Discount codes", href: "/dashboard/stall/discounts", icon: "plan" },
-  { label: "Stall sale", href: "/dashboard/stall/sales", icon: "plan" },
-  { label: "Co-owners", href: "/dashboard/stall/co-owners", icon: "team" },
-  { label: "Theme", href: "/dashboard/stall/theme", icon: "theme" },
-  { label: "Social icons", href: "/dashboard/stall/social-icons", icon: "share" },
-  { label: "Settings", href: "/dashboard/stall/settings", icon: "settings" },
-  { label: "Custom stall", href: "/dashboard/stall/custom-request", icon: "theme" },
-  { label: "Buying", href: "/buying", icon: "orders" },
+type NavLeaf = { label: string; href: string; icon?: LucideIcon; external?: boolean; badge?: "messages" };
+type NavGroup = { label: string; icon: LucideIcon; children: NavLeaf[] };
+type NavEntry = NavLeaf | NavGroup;
+type NavSection = { title: string; entries: NavEntry[] };
+
+const isGroup = (entry: NavEntry): entry is NavGroup => "children" in entry;
+
+/** The menu, in the order of the approved frames. Pages that are not built yet are simply not listed. */
+const NAV: NavSection[] = [
+  {
+    title: "Main menu",
+    entries: [
+      { label: "Overview", href: "/dashboard/stall", icon: House },
+      {
+        label: "My stall",
+        icon: Store,
+        children: [
+          { label: "Items", href: "/dashboard/stall/items" },
+          { label: "Orders", href: "/dashboard/stall/orders" },
+          { label: "Messages", href: "/dashboard/stall/messages", badge: "messages" },
+          { label: "Shipping", href: "/dashboard/stall/shipping" },
+        ],
+      },
+      { label: "Payouts", href: "/dashboard/stall/payouts", icon: Database },
+      {
+        label: "Promotions",
+        icon: BadgePercent,
+        children: [
+          { label: "Discount codes", href: "/dashboard/stall/discounts" },
+          { label: "Stall sale", href: "/dashboard/stall/sales" },
+        ],
+      },
+    ],
+  },
+  {
+    title: "Stall",
+    entries: [
+      { label: "Theme", href: "/dashboard/stall/theme", icon: Palette },
+      { label: "Social icons", href: "/dashboard/stall/social-icons", icon: Share2 },
+      { label: "Own domain", href: "/dashboard/stall/domain", icon: Globe },
+      { label: "Co-owners", href: "/dashboard/stall/co-owners", icon: Users },
+      { label: "Plan", href: "/dashboard/stall/plan", icon: CreditCard },
+      { label: "Settings", href: "/dashboard/stall/settings", icon: Settings },
+      { label: "Custom stall", href: "/dashboard/stall/custom-request", icon: PencilRuler },
+    ],
+  },
+  {
+    title: "Stall channels",
+    entries: [
+      { label: "My stall page", href: "@stall", icon: ExternalLink, external: true },
+      // Booth stays out of the menu until its branch is merged: no dead links.
+      { label: "Buying", href: "/buying", icon: ShoppingBag },
+    ],
+  },
 ];
 
-const MORE_ITEMS: Array<{ label: string; href: string; icon: StallDashIconName }> = [
-  { label: "Orders", href: "/dashboard/stall/orders", icon: "orders" },
-  { label: "Shipping", href: "/dashboard/stall/shipping", icon: "orders" },
-  { label: "Discount codes", href: "/dashboard/stall/discounts", icon: "plan" },
-  { label: "Stall sale", href: "/dashboard/stall/sales", icon: "plan" },
-  { label: "Co-owners", href: "/dashboard/stall/co-owners", icon: "team" },
-  { label: "Theme", href: "/dashboard/stall/theme", icon: "theme" },
-  { label: "Social icons", href: "/dashboard/stall/social-icons", icon: "share" },
-  { label: "Own domain", href: "/dashboard/stall/domain", icon: "globe" },
-  { label: "Plan", href: "/dashboard/stall/plan", icon: "plan" },
-  { label: "Payouts", href: "/dashboard/stall/payouts", icon: "payouts" },
-  { label: "Settings", href: "/dashboard/stall/settings", icon: "settings" },
-  { label: "Custom stall", href: "/dashboard/stall/custom-request", icon: "theme" },
-  { label: "Buying", href: "/buying", icon: "orders" },
-];
+const ITEMS_HREF = "/dashboard/stall/items";
+const MESSAGES_HREF = "/dashboard/stall/messages";
 
 function isSelected(href: string, pathname: string) {
   if (href === "/dashboard/stall") return pathname === href;
@@ -47,13 +104,24 @@ function isSelected(href: string, pathname: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-/** Frame for every stall screen: a sidebar on computers, bottom nav + More sheet on phones. */
+function initialsOf(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "ME";
+  return ((parts[0][0] ?? "") + (parts.length > 1 ? (parts[parts.length - 1][0] ?? "") : "")).toUpperCase();
+}
+
+/**
+ * Frame for every stall screen: a light sidebar with folding groups, a top bar with search, notifications
+ * and messages, and on phones the same sidebar as a slide-in drawer. Styles: stall-admin.css (.pc-owner-*).
+ */
 export function StallDashboardShell({
   pathname,
   homeHref = "/dashboard/stall",
   stallUrl,
   isAdmin = false,
   unreadMessages = 0,
+  ownerName,
+  coOwner = false,
   topBanner,
   siteSwitcher,
   hiddenHrefs,
@@ -66,6 +134,9 @@ export function StallDashboardShell({
   stallUrl?: string;
   isAdmin?: boolean;
   unreadMessages?: number;
+  /** Shown at the foot of the sidebar. */
+  ownerName?: string;
+  coOwner?: boolean;
   topBanner?: ReactNode;
   siteSwitcher?: ReactNode;
   hiddenHrefs?: string[];
@@ -75,168 +146,274 @@ export function StallDashboardShell({
   children: ReactNode;
 }) {
   const router = useRouter();
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [isPhone, setIsPhone] = useState(false);
   const [confirmSignOut, setConfirmSignOut] = useState(false);
-  const closeMenu = () => setMenuOpen(false);
+  const [folded, setFolded] = useState<Record<string, boolean>>({});
+  const [query, setQuery] = useState("");
   const hiddenSet = new Set(hiddenHrefs ?? []);
-  const visibleNavItems = bare ? [] : NAV_ITEMS.filter((it) => !hiddenSet.has(it.href));
-  const visibleMoreItems = bare ? [] : MORE_ITEMS.filter((it) => !hiddenSet.has(it.href));
+  const closeDrawer = () => {
+    setDrawerOpen(false);
+    openerRef.current?.focus();
+  };
+  const drawerRef = useRef<HTMLElement>(null);
+  const openerRef = useRef<HTMLButtonElement>(null);
 
-  const renderNav = (items: Array<{ label: string; href: string; icon: StallDashIconName }>) => (
-    <>
-      {siteSwitcher ? <div className="pc-sd-switcher">{siteSwitcher}</div> : null}
-      <nav className="pc-sd-nav" aria-label="Stall dashboard">
-        {items.map((item) => {
-          const selected = isSelected(item.href, pathname);
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={selected ? "page" : undefined}
-              className={`pc-sd-nav-link${selected ? " is-selected" : ""}`}
-              onClick={closeMenu}
-            >
-              <DashIcon name={item.icon} />
-              <span>{item.label}</span>
-              {item.icon === "messages" && unreadMessages > 0 ? (
-                <span className="pc-sd-count" aria-label={`${unreadMessages} unread`}>
-                  {unreadMessages}
-                </span>
-              ) : null}
-            </Link>
-          );
-        })}
-        {isAdmin ? (
-          <Link href="/admin" className="pc-sd-nav-link" onClick={closeMenu}>
-            <DashIcon name="lock" />
-            <span>Admin dashboard</span>
-          </Link>
+  // The drawer only exists on phones (< 768px).
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 767px)");
+    const update = () => setIsPhone(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+
+  // Close the drawer after a page change, on Escape, and when the window grows past a phone.
+  useEffect(() => setDrawerOpen(false), [pathname]);
+  useEffect(() => {
+    if (!isPhone) setDrawerOpen(false);
+  }, [isPhone]);
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setDrawerOpen(false);
+        openerRef.current?.focus();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    const previous = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    drawerRef.current?.querySelector<HTMLElement>("a, button")?.focus();
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.documentElement.style.overflow = previous;
+    };
+  }, [drawerOpen]);
+
+  const resolveHref = (leaf: NavLeaf) => (leaf.href === "@stall" ? stallUrl : leaf.href);
+  const visible = (leaf: NavLeaf) => !hiddenSet.has(leaf.href) && resolveHref(leaf) !== undefined;
+
+  const sections = bare
+    ? []
+    : NAV.map((section) => ({
+        ...section,
+        entries: section.entries
+          .map((entry) =>
+            isGroup(entry) ? { ...entry, children: entry.children.filter(visible) } : entry
+          )
+          .filter((entry) => (isGroup(entry) ? entry.children.length > 0 : visible(entry))),
+      })).filter((section) => section.entries.length > 0);
+
+  const renderLeaf = (leaf: NavLeaf, sub: boolean) => {
+    const href = resolveHref(leaf) as string;
+    const selected = !leaf.external && isSelected(href, pathname);
+    const Icon = leaf.icon;
+    const content = (
+      <>
+        {Icon ? <Icon {...ADMIN_ICON} size={18} aria-hidden="true" /> : null}
+        <span>{leaf.label}</span>
+        {leaf.badge === "messages" && unreadMessages > 0 ? (
+          <span className="pc-owner-count" aria-label={`${unreadMessages} unread`}>
+            {unreadMessages > 99 ? "99+" : unreadMessages}
+          </span>
         ) : null}
+      </>
+    );
+    const className = `pc-owner-link${sub ? " is-sub" : ""}${selected ? " is-selected" : ""}`;
+    return leaf.external ? (
+      <a key={leaf.label} href={href} target="_blank" rel="noopener noreferrer" className={className}>
+        {content}
+      </a>
+    ) : (
+      <Link key={leaf.label} href={href} prefetch={false} className={className} aria-current={selected ? "page" : undefined}>
+        {content}
+      </Link>
+    );
+  };
+
+  const renderGroup = (group: NavGroup) => {
+    const holdsCurrent = group.children.some((c) => isSelected(c.href, pathname));
+    // Open by default; the owner can fold it. The group holding the current page never stays shut.
+    const open = holdsCurrent || folded[group.label] !== true;
+    const Icon = group.icon;
+    const id = `pc-owner-group-${group.label.toLowerCase().replace(/\s+/g, "-")}`;
+    return (
+      <div key={group.label} className="pc-owner-group">
         <button
           type="button"
-          className="pc-sd-nav-link"
-          onClick={() => {
-            closeMenu();
-            setConfirmSignOut(true);
-          }}
+          className="pc-owner-link is-group"
+          aria-expanded={open}
+          aria-controls={id}
+          onClick={() => setFolded((prev) => ({ ...prev, [group.label]: open }))}
         >
-          <DashIcon name="logout" />
-          <span>Sign out</span>
+          <Icon {...ADMIN_ICON} size={18} aria-hidden="true" />
+          <span>{group.label}</span>
+          <ChevronDown className="pc-owner-chevron" {...ADMIN_ICON} size={14} aria-hidden="true" />
         </button>
-      </nav>
-    </>
-  );
-
-  const isHomeActive = pathname === "/dashboard/stall";
-  const isAddActive = pathname === "/dashboard/stall/items/new" || pathname.startsWith("/dashboard/stall/items/new/");
-  const isItemsActive =
-    pathname === "/dashboard/stall/items" ||
-    (pathname.startsWith("/dashboard/stall/items/") && !isAddActive);
-  const isMessagesActive = isSelected("/dashboard/stall/messages", pathname);
-  const isMoreActive = menuOpen || MORE_ITEMS.some((item) => isSelected(item.href, pathname));
+        <div id={id} className="pc-owner-sub" hidden={!open}>
+          {group.children.map((child) => renderLeaf(child, true))}
+        </div>
+      </div>
+    );
+  };
 
   const brand = (
-    <Link href={homeHref} className="pc-sd-brand">
-      PixeoCommerce<b>.</b>
+    <Link href={homeHref} prefetch={false} className="pc-owner-brand">
+      <img src="/pixeo-mark.png" alt="" width={28} height={28} />
+      <span>PixeoCommerce</span>
     </Link>
   );
 
+  const name = ownerName?.trim() || "Your account";
+  const roleLabel = coOwner ? "Co-owner" : "Stall owner";
+  const showMessages = !bare && !hiddenSet.has(MESSAGES_HREF);
+
+  const focusSearch = () => {
+    const field = document.getElementById("pc-owner-items-search") as HTMLInputElement | null;
+    if (field) {
+      field.scrollIntoView({ block: "center", behavior: "smooth" });
+      field.focus();
+    } else {
+      router.push(`${ITEMS_HREF}?focus=1`);
+    }
+  };
+
   return (
-    <div className={`pc-sd-wrap${bare ? " is-bare" : ""}`}>
-      <aside className="pc-sd-sidebar">
-        {brand}
-        {renderNav(visibleNavItems)}
+    <div className={`pc-sd-wrap pc-owner${bare ? " is-bare" : ""}`}>
+      <div className={`pc-owner-scrim${drawerOpen ? " is-open" : ""}`} onClick={closeDrawer} aria-hidden="true" />
+      <aside
+        ref={drawerRef}
+        id="pc-owner-sidebar"
+        className={`pc-owner-sidebar${drawerOpen ? " is-open" : ""}`}
+        aria-label="Stall menu"
+        role={isPhone ? "dialog" : undefined}
+        aria-modal={isPhone && drawerOpen ? true : undefined}
+        // Closed drawers must not take focus on a phone.
+        {...(isPhone && !drawerOpen ? { inert: true } : {})}
+      >
+        <div className="pc-owner-sidebar-head">
+          {brand}
+          <button type="button" className="pc-owner-icon-btn pc-owner-close" aria-label="Close menu" onClick={closeDrawer}>
+            <X {...ADMIN_ICON} size={18} aria-hidden="true" />
+          </button>
+        </div>
+        {siteSwitcher ? <div className="pc-sd-switcher">{siteSwitcher}</div> : null}
+        <nav className="pc-owner-nav" aria-label="Stall dashboard">
+          {sections.map((section) => (
+            <div key={section.title} className="pc-owner-section">
+              <p className="pc-owner-label">{section.title}</p>
+              {section.entries.map((entry) => (isGroup(entry) ? renderGroup(entry) : renderLeaf(entry, false)))}
+            </div>
+          ))}
+        </nav>
+        <div className="pc-owner-owner">
+          <AdminMenu
+            label="Account"
+            side="top"
+            align="start"
+            trigger={
+              <button type="button" className="pc-owner-owner-btn">
+                <span className="pc-owner-avatar" aria-hidden="true">
+                  {initialsOf(name)}
+                </span>
+                <span className="pc-owner-owner-text">
+                  <strong>{name}</strong>
+                  <small>{roleLabel}</small>
+                </span>
+                <ChevronDown {...ADMIN_ICON} size={14} aria-hidden="true" />
+              </button>
+            }
+          >
+            {isAdmin ? (
+              <AdminMenuLink href="/admin" icon={<Lock {...ADMIN_ICON} aria-hidden="true" />}>
+                Admin dashboard
+              </AdminMenuLink>
+            ) : null}
+            {isAdmin ? <AdminMenuSeparator /> : null}
+            <AdminMenuItem icon={<LogOut {...ADMIN_ICON} aria-hidden="true" />} onSelect={() => setConfirmSignOut(true)}>
+              Sign out
+            </AdminMenuItem>
+          </AdminMenu>
+        </div>
       </aside>
+
       <div className="pc-sd-page">
         {topBanner}
-        <header className="pc-sd-bar">
-          <span className="pc-sd-mobile-only">{brand}</span>
-          <span className="pc-sd-bar-end">
-            {stallUrl ? (
-              <a href={stallUrl} target="_blank" rel="noopener noreferrer" className="pc-sd-btn pc-sd-view">
-                <DashIcon name="external" />
-                <span>View stall</span>
-              </a>
-            ) : null}
-            {bare ? (
-              <button
-                type="button"
-                className="pc-sd-icon-btn pc-sd-mobile-only"
-                aria-label="Open menu"
-                aria-haspopup="dialog"
-                onClick={() => setMenuOpen(true)}
-              >
-                <DashIcon name="menu" />
+        <header className="pc-owner-bar">
+          <button
+            ref={openerRef}
+            type="button"
+            className="pc-owner-icon-btn pc-owner-opener"
+            aria-label="Open menu"
+            aria-controls="pc-owner-sidebar"
+            aria-expanded={drawerOpen}
+            onClick={() => setDrawerOpen(true)}
+          >
+            <MenuIcon {...ADMIN_ICON} size={18} aria-hidden="true" />
+          </button>
+          <span className="pc-owner-bar-brand">{brand}</span>
+          {bare ? null : (
+            <form
+              className="pc-owner-search"
+              role="search"
+              onSubmit={(event) => {
+                event.preventDefault();
+                const q = query.trim();
+                router.push(q ? `${ITEMS_HREF}?q=${encodeURIComponent(q)}` : ITEMS_HREF);
+              }}
+            >
+              <Search {...ADMIN_ICON} size={16} aria-hidden="true" />
+              <input
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Search..."
+                aria-label="Search your items"
+                autoComplete="off"
+              />
+            </form>
+          )}
+          {bare ? null : (
+            <span className="pc-owner-bar-end">
+              <button type="button" className="pc-owner-icon-btn pc-owner-bar-search" aria-label="Search items" onClick={focusSearch}>
+                <Search {...ADMIN_ICON} size={18} aria-hidden="true" />
               </button>
-            ) : null}
-          </span>
+              <AdminMenu
+                label="Notifications"
+                trigger={
+                  <button type="button" className="pc-owner-icon-btn" aria-label="Notifications">
+                    <Bell {...ADMIN_ICON} size={18} aria-hidden="true" />
+                  </button>
+                }
+              >
+                {showMessages && unreadMessages > 0 ? (
+                  <AdminMenuLink href={MESSAGES_HREF}>
+                    {unreadMessages} unread {unreadMessages === 1 ? "message" : "messages"}
+                  </AdminMenuLink>
+                ) : (
+                  <p className="pc-owner-menu-note">Nothing new right now.</p>
+                )}
+              </AdminMenu>
+              {showMessages ? (
+                <Link
+                  href={MESSAGES_HREF}
+                  prefetch={false}
+                  className="pc-owner-icon-btn"
+                  aria-label={unreadMessages > 0 ? `Messages, ${unreadMessages} unread` : "Messages"}
+                >
+                  <Mail {...ADMIN_ICON} size={18} aria-hidden="true" />
+                  {unreadMessages > 0 ? <span className="pc-owner-dot" aria-hidden="true" /> : null}
+                </Link>
+              ) : null}
+            </span>
+          )}
         </header>
         <main id="main-content" className="pc-sd-shell">
           {children}
         </main>
       </div>
 
-      {bare ? null : (
-        <nav className="pc-sd-bnav" aria-label="Stall mobile navigation">
-          <Link
-            href="/dashboard/stall"
-            aria-current={isHomeActive ? "page" : undefined}
-            className={`pc-sd-bnav-item${isHomeActive ? " is-active" : ""}`}
-          >
-            <DashIcon name="overview" />
-            <span>Home</span>
-          </Link>
-          <Link
-            href="/dashboard/stall/items"
-            aria-current={isItemsActive ? "page" : undefined}
-            className={`pc-sd-bnav-item${isItemsActive ? " is-active" : ""}`}
-          >
-            <DashIcon name="items" />
-            <span>Items</span>
-          </Link>
-          <Link
-            href="/dashboard/stall/items/new"
-            aria-current={isAddActive ? "page" : undefined}
-            className={`pc-sd-bnav-item pc-sd-bnav-add${isAddActive ? " is-active" : ""}`}
-          >
-            <span className="pc-sd-bnav-add-pill">
-              <DashIcon name="plus" />
-            </span>
-            <span>Add</span>
-          </Link>
-          {hiddenSet.has("/dashboard/stall/messages") ? null : (
-            <Link
-              href="/dashboard/stall/messages"
-              aria-current={isMessagesActive ? "page" : undefined}
-              className={`pc-sd-bnav-item${isMessagesActive ? " is-active" : ""}`}
-            >
-              <span className="pc-sd-bnav-icon">
-                <DashIcon name="messages" />
-                {unreadMessages > 0 ? (
-                  <span className="pc-sd-bnav-badge" aria-label={`${unreadMessages} unread`}>
-                    {unreadMessages > 9 ? "9+" : unreadMessages}
-                  </span>
-                ) : null}
-              </span>
-              <span>Messages</span>
-            </Link>
-          )}
-          <button
-            type="button"
-            aria-haspopup="dialog"
-            aria-expanded={menuOpen}
-            className={`pc-sd-bnav-item${isMoreActive ? " is-active" : ""}`}
-            onClick={() => setMenuOpen(true)}
-          >
-            <DashIcon name="more" />
-            <span>More</span>
-          </button>
-        </nav>
-      )}
-
-      <StallSheet open={menuOpen} title={bare ? "Menu" : "More"} onClose={closeMenu}>
-        {renderNav(visibleMoreItems)}
-      </StallSheet>
       <SignOutConfirmDialog
         open={confirmSignOut}
         onOpenChange={setConfirmSignOut}
@@ -247,29 +424,28 @@ export function StallDashboardShell({
   );
 }
 
-/** Back link, "Stall name · Plan" badge, title and main button at the top of each screen. */
+/** Back link, title and main button at the top of each screen. The approved frames drop the "Stall name · Plan" tag, so `badge` is kept only so pages need no change. */
 export function StallPageHead({
   title,
-  badge,
+  badge: _badge,
   back,
   action,
 }: {
   title: string;
-  badge: string;
+  badge?: string;
   back?: { href: string; label: string };
   action?: ReactNode;
 }) {
   return (
     <>
-      <div className="pc-sd-crumb">
-        {back ? (
-          <Link href={back.href} className="pc-sd-crumb-link">
+      {back ? (
+        <div className="pc-sd-crumb">
+          <Link href={back.href} prefetch={false} className="pc-sd-crumb-link">
             <DashIcon name="back" />
             <span>{back.label}</span>
           </Link>
-        ) : null}
-        <span className="pc-sd-badge is-neutral">{badge}</span>
-      </div>
+        </div>
+      ) : null}
       <div className="pc-sd-title">
         <h1>{title}</h1>
         {action}
@@ -280,7 +456,11 @@ export function StallPageHead({
 
 export function StallLoadState({ error, onRetry }: { error: string | null; onRetry: () => void }) {
   return (
-    <div className="pc-sd-card" role={error ? "alert" : "status"}>
+    <div
+      className="pc-sd-card"
+      role={error ? "alert" : "status"}
+      aria-label={error ? undefined : "Loading"}
+    >
       {error ? (
         <>
           <p>{error}</p>
@@ -289,7 +469,20 @@ export function StallLoadState({ error, onRetry }: { error: string | null; onRet
           </button>
         </>
       ) : (
-        "Loading..."
+        <div className="pc-sd-skel-stack" aria-hidden="true">
+          <span className="pc-sd-skel pc-sd-skel-title" />
+          <span className="pc-sd-skel pc-sd-skel-sub" />
+          <span className="pc-sd-skel-list">
+            <span className="pc-sd-skel-row">
+              <span className="pc-sd-skel pc-sd-skel-line" />
+              <span className="pc-sd-skel pc-sd-skel-input" />
+            </span>
+            <span className="pc-sd-skel-row">
+              <span className="pc-sd-skel pc-sd-skel-line" />
+              <span className="pc-sd-skel pc-sd-skel-input" />
+            </span>
+          </span>
+        </div>
       )}
     </div>
   );
@@ -315,7 +508,7 @@ export function PlanBadge({ plan }: { plan: "Plus" | "Pro" }) {
 
 export function UpgradeLink({ plan }: { plan: "Plus" | "Pro" }) {
   return (
-    <Link href={`/dashboard/stall/plan?plan=${plan.toLowerCase()}`} className="pc-sd-btn is-text">
+    <Link href={`/dashboard/stall/plan?plan=${plan.toLowerCase()}`} prefetch={false} className="pc-sd-btn is-text">
       Upgrade to {plan}
     </Link>
   );

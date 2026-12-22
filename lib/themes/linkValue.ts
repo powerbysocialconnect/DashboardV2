@@ -84,6 +84,7 @@ export function builtInLinkLabel(url: string): string | null {
   if (clean === "/projects") return "Projects";
   if (clean === "#lfb-arrivals" || clean === "/#lfb-arrivals") return "New Arrivals section";
   if (clean === "#lfb-hype" || clean === "/#lfb-hype") return "Shop the Hype section";
+  if (clean === "#lfb-hype-2" || clean === "/#lfb-hype-2") return "Second product row section";
   if (clean === "#lfb-looks" || clean === "/#lfb-looks") return "IRL Looks section";
   if (clean === "#lfb-promo" || clean === "/#lfb-promo") return "Promo banner section";
   if (clean === "#lfb-collection" || clean === "/#lfb-collection") return "Collection edit section";

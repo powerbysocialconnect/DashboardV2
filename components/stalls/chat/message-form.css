@@ -23,7 +23,7 @@
 
 .pc-msg .pc-chat-sheet-head {
   margin: 0;
-  padding: 4px 6px 4px 18px;
+  padding: 9px 6px 9px 18px;
   border-bottom: 1px solid var(--chat-line);
 }
 
@@ -61,6 +61,13 @@
   resize: none;
 }
 
+/* A stall theme may give placeholders the text colour, which reads as filled in. */
+dialog.pc-msg .pc-chat-field input::placeholder {
+  color: var(--chat-mute);
+  font-weight: 400;
+  opacity: 0.8;
+}
+
 .pc-msg .pc-chat-field textarea {
   min-height: 70px;
 }
@@ -87,9 +94,15 @@
   opacity: 1;
 }
 
+/* Keyboard focus shows as an underline and a shade, not a ring. */
 .pc-msg :is(button, a):focus-visible {
-  outline: 2px solid var(--stall-accent, currentColor);
-  outline-offset: 2px;
+  outline: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.pc-msg .pc-chat-sheet-head .pc-chat-icon:focus-visible {
+  background: var(--chat-tint);
 }
 
 .pc-msg-item {

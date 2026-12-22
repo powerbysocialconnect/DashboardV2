@@ -1,6 +1,8 @@
 import { buildTrackingUrl } from "@/lib/commerce/carriers";
 import { productPath } from "@/lib/products/handle";
 import { formatStallMoney, type StallCurrency } from "@/lib/stalls/currencies";
+import { issueDeadline, UNDECIDED, type IssuePolicy, type IssueStatus } from "@/lib/issues/rules";
+import { isNoHoldStall } from "@/lib/stalls/noHold";
 import { buildStorefrontUrl } from "@/lib/stores/routing";
 import { orderStatus, shortOrderId, type OrderGroup, type OrderTone } from "./orderStatus";
 
@@ -54,6 +56,10 @@ export interface OrderForActions {
   refunded_amount?: number | string | null;
   payout_released_at?: string | null;
   buyer_confirmed_at?: string | null;
+  withdrawal_requested_at?: string | null;
+  status?: string | null;
+  release_at?: string | null;
+  shipping_tracked?: boolean | null;
 }
 
 export type ProblemActionKind = "view" | "report" | null;
@@ -114,6 +120,9 @@ export interface RecentOrderInput {
   fulfillment_status: string | null;
   payout_status: string | null;
   withdrawal_status: string | null;
+  store_id: string;
+  is_stall_order: boolean;
+  buyer_confirmed_at: string | null;
 }
 
 export interface RecentOrderCardView {
@@ -138,6 +147,8 @@ export function buildRecentOrderCards(orders: RecentOrderInput[], limit = 3): Re
         payoutStatus: order.payout_status,
         fulfillmentStatus: order.fulfillment_status,
         withdrawalStatus: order.withdrawal_status,
+        noHold: order.is_stall_order && isNoHoldStall(order.store_id),
+        buyerConfirmedAt: order.buyer_confirmed_at,
       });
       return {
         id: order.id,
@@ -171,11 +182,7 @@ export function canBuyAgain(product: OrderActionProduct | null | undefined): boo
   if (!product) return false;
   if (product.status !== "active") return false;
   if (product.item_type === "digital") return true;
-  const stock = Number(product.stock ?? 0);
-  if (product.one_of_one) {
-    return stock > 0;
-  }
-  return stock > 0;
+  return Number(product.stock ?? 0) > 0;
 }
 
 export function buildBuyAgainHref(input: {
@@ -194,7 +201,7 @@ export function buildBuyAgainHref(input: {
   return `${base}${productPath({ id: product.id, handle: product.handle })}`;
 }
 
-export function buildOrderMilestone(order: OrderForActions, statusLabel: string): string {
+export function buildOrderMilestone(order: OrderForActions, statusLabel: string, canConfirm = false): string {
   const cur = String(order.currency || "GBP").toUpperCase() as StallCurrency;
   const refundedMinor = Math.round(Number(order.refunded_amount ?? 0) * 100);
   if (statusLabel === "Refunded") {
@@ -215,8 +222,7 @@ export function buildOrderMilestone(order: OrderForActions, statusLabel: string)
   }
   if (statusLabel === "Delivered") {
     const day = formatShortDay(order.delivered_at);
-    const awaiting = order.payment_status === "paid" && order.payout_status === "held" && !order.problem_reported_at;
-    return [day ? `Delivered ${day}` : "Delivered", awaiting ? "Awaiting confirmation" : ""].filter(Boolean).join(" · ");
+    return [day ? `Delivered ${day}` : "Delivered", canConfirm ? "Awaiting confirmation" : ""].filter(Boolean).join(" · ");
   }
   if (statusLabel === "Posted") {
     const day = formatShortDay(order.fulfilled_at);
@@ -226,6 +232,28 @@ export function buildOrderMilestone(order: OrderForActions, statusLabel: string)
   return paidDay ? `Paid ${paidDay}` : "Preparing order";
 }
 
+/** The same limits as the order page: paid, not disputed, and still inside the time to report. */
+export function canReportProblem(order: OrderForActions, policy: IssuePolicy, now = Date.now()): boolean {
+  if (!["paid", "partially_refunded"].includes(order.payment_status)) return false;
+  if (["refunded", "cancelled", "expired"].includes(order.status ?? "") || order.payout_status === "disputed") return false;
+  if (Number(order.total) - Number(order.refunded_amount ?? 0) <= 0) return false;
+  const until = issueDeadline(
+    {
+      created_at: order.created_at,
+      fulfilled_at: order.fulfilled_at ?? null,
+      delivered_at: order.delivered_at ?? null,
+      buyer_confirmed_at: order.buyer_confirmed_at ?? null,
+      is_stall_order: order.is_stall_order,
+      release_at: order.release_at ?? null,
+      shipping_tracked: order.shipping_tracked ?? null,
+    },
+    "other",
+    policy,
+    0
+  );
+  return until !== null && until.getTime() > now;
+}
+
 export function deriveOrderRowActions(input: {
   order: OrderForActions;
   store?: OrderActionStore | null;
@@ -233,6 +261,9 @@ export function deriveOrderRowActions(input: {
   issue?: OrderIssueSummary | null;
   product?: OrderActionProduct | null;
   currentHost?: string | null;
+  /** The seller is paid straight away, so a paid-out order can still be confirmed or have a problem. */
+  noHold?: boolean;
+  policy: IssuePolicy;
 }): {
   orderNumber: string;
   status: string;
@@ -247,7 +278,7 @@ export function deriveOrderRowActions(input: {
   buyAgainHref: string | null;
   storeHref: string | null;
 } {
-  const { order, store, threadId, issue, product, currentHost } = input;
+  const { order, store, threadId, issue, product, currentHost, noHold = false, policy } = input;
   const products = order.products ?? [];
   const digital = products.length > 0 && products.every((p) => p.digital);
   const status = orderStatus({
@@ -255,14 +286,18 @@ export function deriveOrderRowActions(input: {
     payoutStatus: order.payout_status,
     fulfillmentStatus: order.fulfillment_status,
     withdrawalStatus: order.withdrawal_status,
+    noHold,
+    buyerConfirmedAt: order.buyer_confirmed_at,
   });
 
+  // Opens the order, where the buyer confirms. The server decides again there.
   const canConfirm =
     !digital &&
     status.label === "Delivered" &&
     order.payment_status === "paid" &&
-    order.payout_status === "held" &&
+    (order.payout_status === "held" || (noHold && order.payout_status === "released")) &&
     !order.problem_reported_at &&
+    !order.withdrawal_requested_at &&
     !order.withdrawal_status;
 
   const trackUrl = order.tracking_number
@@ -279,18 +314,16 @@ export function deriveOrderRowActions(input: {
 
   const messageHref = threadId ? `/buying/messages/${threadId}` : null;
 
+  const openIssue = Boolean(issue && UNDECIDED.includes(issue.status as IssueStatus));
   const hasIssue =
     Boolean(order.problem_reported_at) ||
     Boolean(order.withdrawal_status) ||
-    Boolean(issue && !["cancelled"].includes(issue.status));
+    Boolean(issue && issue.status !== "cancelled");
 
   let problemAction: ProblemActionKind = null;
   if (hasIssue) {
     problemAction = "view";
-  } else if (
-    order.payment_status === "paid" &&
-    (!order.is_stall_order || order.payout_status === "held")
-  ) {
+  } else if (canReportProblem(order, policy)) {
     problemAction = "report";
   }
 
@@ -298,8 +331,9 @@ export function deriveOrderRowActions(input: {
     orderNumber: shortOrderId(order.id),
     status: status.label,
     tone: status.tone,
-    group: status.group,
-    milestone: buildOrderMilestone(order, status.label),
+    // An open request belongs under Problems even when the payout is not paused, as on Store orders.
+    group: openIssue ? "problem" : status.group,
+    milestone: openIssue ? "Problem under review" : buildOrderMilestone(order, status.label, canConfirm),
     canConfirm,
     trackUrl,
     messageHref,

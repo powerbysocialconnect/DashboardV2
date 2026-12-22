@@ -13,9 +13,10 @@
  */
 
 import type { DashboardSite } from "./ownerSites";
+import { invalidateStallDataCache } from "@/lib/stalls/stallDataCache";
 
 export type ActiveStoreTarget =
-  | { mode: "owner"; storeId?: string; sites?: DashboardSite[] }
+  | { mode: "owner"; storeId?: string; role?: "owner" | "co_owner"; sites?: DashboardSite[] }
   | { mode: "admin"; storeId: string; storeName: string; subdomain: string };
 
 let pending: Promise<ActiveStoreTarget> | null = null;
@@ -35,6 +36,7 @@ async function loadActiveStoreTarget(): Promise<ActiveStoreTarget> {
     return {
       mode: "owner",
       storeId: body.storeId,
+      ...(body.role === "owner" || body.role === "co_owner" ? { role: body.role } : {}),
       sites: Array.isArray(body.sites) ? (body.sites as DashboardSite[]) : [],
     };
   }
@@ -67,6 +69,7 @@ export function getActiveStoreTarget(): Promise<ActiveStoreTarget> {
 
 export function resetActiveStoreTarget() {
   pending = null;
+  invalidateStallDataCache();
 }
 
 /**

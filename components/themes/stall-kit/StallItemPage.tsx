@@ -4,7 +4,7 @@ import React, { useRef, useState } from "react";
 import type { StallItemData } from "@/lib/stalls/item";
 import { normalizeStallCurrency } from "@/lib/stalls/currencies";
 import {
-  BUYER_PROTECTION_LEGAL_NOTE,
+  buyerProtectionNote,
   buyerProtectionFormulaLabel,
   calculateSingleItemTotals,
   formatStallMoney,
@@ -12,6 +12,7 @@ import {
   stallHeadlinePrice,
   stallPostageLabel,
 } from "@/lib/stalls/pricing";
+import { isNoHoldStall } from "@/lib/stalls/noHold";
 import { stallCardPostageMajor } from "@/lib/stalls/shipping";
 import { DEMO_STALL_NOTE, useStall } from "./StallContext";
 import { StallContactSheet, type ContactMode } from "./StallContactSheet";
@@ -154,6 +155,11 @@ export function StallItemPage({ item, moreItems, reviews: initialReviews = EMPTY
     choice.pick(option, value);
   }
 
+  function openMessage() {
+    if (isDemo) return setNotice(DEMO_STALL_NOTE);
+    setContactMode("message");
+  }
+
   function makeOffer() {
     if (isDemo) return setNotice(DEMO_STALL_NOTE);
     setNotice(choice.prompt);
@@ -228,7 +234,8 @@ export function StallItemPage({ item, moreItems, reviews: initialReviews = EMPTY
             onPick={pick}
             onAdd={addToCart}
             notice={notice}
-            onNotice={(text) => setNotice(isDemo ? DEMO_STALL_NOTE : text)}
+            onMessage={openMessage}
+            onOffer={item.acceptOffers && !heldOffer ? makeOffer : undefined}
           />
         ) : (
         <section className="pc-stall-details">
@@ -308,7 +315,7 @@ export function StallItemPage({ item, moreItems, reviews: initialReviews = EMPTY
             {bpOn ? (
               <div className="pc-stall-price-tip">
                 <StallIcon set={iconSet} name="info" />
-                <span>{BUYER_PROTECTION_LEGAL_NOTE}</span>
+                <span>{buyerProtectionNote(storeId)}</span>
               </div>
             ) : null}
           </div>
@@ -329,7 +336,7 @@ export function StallItemPage({ item, moreItems, reviews: initialReviews = EMPTY
             <button
               type="button"
               className="pc-stall-btn"
-              onClick={() => (isDemo ? setNotice(DEMO_STALL_NOTE) : setContactMode("message"))}
+              onClick={openMessage}
             >
               <StallIcon set={iconSet} name="message" />
               Message seller
@@ -357,7 +364,7 @@ export function StallItemPage({ item, moreItems, reviews: initialReviews = EMPTY
           {item.digital ? (
             <div className="pc-stall-digital-note">
               <span className="pc-stall-digital-badge">Includes digital download</span>
-              <span>Download link sent after purchase, held 2 days.</span>
+              <span>Download link sent after purchase{isNoHoldStall(storeId) ? "" : ", held 2 days"}.</span>
             </div>
           ) : null}
         </section>

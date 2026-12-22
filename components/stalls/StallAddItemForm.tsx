@@ -49,6 +49,7 @@ export interface StallSavedItem {
   category: string | null;
   category_id?: string | null;
   description: string | null;
+  care_notes?: string | null;
   image_url: string | null;
   image_urls: string[] | null;
   stock: number;
@@ -88,6 +89,7 @@ interface FormValues {
   subcategoryId: string;
   newCategory: string;
   description: string;
+  careNotes: string;
   itemType: "physical" | "digital";
   condition: string;
   size: string;
@@ -118,6 +120,7 @@ const EMPTY: FormValues = {
   subcategoryId: "",
   newCategory: "",
   description: "",
+  careNotes: "",
   itemType: "physical",
   condition: "",
   size: "",
@@ -150,6 +153,7 @@ function fromSaved(item: StallSavedItem): FormValues {
     subcategoryId: "",
     newCategory: "",
     description: item.description ?? "",
+    careNotes: item.care_notes ?? "",
     itemType: item.item_type === "digital" ? "digital" : "physical",
     condition: item.condition ?? "",
     size: item.size_label ?? "",
@@ -314,6 +318,7 @@ export function StallAddItemForm({
           category: creatingPreset ? preset.category : addingCategory ? form.newCategory : selectedSubNode?.name ?? selectedMainNode?.name ?? form.category,
           categoryId: creatingPreset || addingCategory ? null : selectedSubNode?.id ?? selectedMainNode?.id ?? null,
           description: form.description,
+          careNotes: digital ? "" : form.careNotes,
           photos: form.photos,
           itemType: form.itemType,
           condition: form.condition,
@@ -652,7 +657,7 @@ export function StallAddItemForm({
 
           <section className="pc-sd-card">
             <h2>Description</h2>
-            <div className="pc-sd-group">
+            <div className={digital ? "pc-sd-group" : "pc-sd-field-pair"}>
               <label className="pc-sd-field">
                 <span>Tell buyers more (optional)</span>
                 <textarea
@@ -662,6 +667,17 @@ export function StallAddItemForm({
                   placeholder="Condition, fit, measurements"
                 />
               </label>
+              {digital ? null : (
+                <label className="pc-sd-field">
+                  <span>Fabric &amp; care (optional)</span>
+                  <textarea
+                    maxLength={2000}
+                    value={form.careNotes}
+                    onChange={(e) => update({ careNotes: e.target.value })}
+                    placeholder="Fabric mix, washing and care notes"
+                  />
+                </label>
+              )}
             </div>
             <section className={`pc-sd-feature-group${lockedSale ? " is-locked" : ""}`}>
               <header className="pc-sd-feature-head">

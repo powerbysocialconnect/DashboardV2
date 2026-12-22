@@ -2,14 +2,26 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BuyerPlainFrame } from "@/components/stalls/buyer/BuyerFrame";
-import { BuyerSignIn, fetchBuyer } from "@/components/stalls/chat/BuyerSignIn";
+import { BuyerSignIn, GOOGLE_DOWN, fetchSignIn, startGoogle } from "@/components/stalls/chat/BuyerSignIn";
 
 type Handoff = { subdomain: string; returnUrl: string; state: string };
 
-export function SignInClient({ next, handoff }: { next: string; handoff: Handoff | null }) {
+export function SignInClient({
+  next,
+  handoff,
+  withGoogle = false,
+}: {
+  next: string;
+  handoff: Handoff | null;
+  /** Google was already picked on the stall, so do not ask again. */
+  withGoogle?: boolean;
+}) {
   const [error, setError] = useState("");
   const [ready, setReady] = useState(false);
+  const [confirm, setConfirm] = useState<string | null>(null);
+  const [startError, setStartError] = useState("");
   const [step, setStep] = useState<"email" | "code">("email");
+  const [here, setHere] = useState<string>();
   const started = useRef(false);
 
   const finish = useCallback(async () => {
@@ -28,28 +40,49 @@ export function SignInClient({ next, handoff }: { next: string; handoff: Handoff
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    void fetchBuyer().then((buyer) => (buyer ? finish() : setReady(true)));
-  }, [finish]);
-
-  // Come back here after Google, with the hand-off still in the address.
-  const [here, setHere] = useState<string>();
-  useEffect(() => setHere(`${window.location.pathname}${window.location.search}`), []);
+    // Come back here after Google, with the hand-off still in the address. Without "with", so Google starts only once.
+    const url = new URL(window.location.href);
+    url.searchParams.delete("with");
+    const path = `${url.pathname}${url.search}`;
+    setHere(path);
+    void fetchSignIn().then(async (found) => {
+      if (found.buyer) return finish();
+      if (withGoogle) {
+        window.history.replaceState(null, "", path);
+        if (await startGoogle(path)) return;
+        setStartError(GOOGLE_DOWN);
+      }
+      setConfirm(found.confirm);
+      setReady(true);
+    });
+  }, [finish, withGoogle]);
 
   return (
     <BuyerPlainFrame>
       <section className="pc-buy-sign-in">
-        <h1>{step === "code" ? "Check your email" : "Sign in"}</h1>
-        {step === "email" ? <p className="pc-buy-text">See your orders and messages from every stall.</p> : null}
+        <h1>
+          {step === "code" ? "Check your email" : confirm ? "Confirm your email" : handoff && !ready && !error ? "One moment" : "Sign in"}
+        </h1>
+        {step === "email" && !confirm && (ready || !handoff) ? (
+          <p className="pc-buy-text">See your orders and messages from every stall.</p>
+        ) : null}
         {error ? (
           <p className="pc-buy-error" role="alert">
             {error}
           </p>
         ) : null}
         {ready ? (
-          <BuyerSignIn look="dashboard" next={here} onStep={setStep} onSignedIn={() => void finish()} />
-        ) : (
+          <BuyerSignIn
+            look="dashboard"
+            next={here}
+            confirm={confirm}
+            startError={startError}
+            onStep={setStep}
+            onSignedIn={() => void finish()}
+          />
+        ) : error ? null : (
           <p className="pc-buy-hint" role="status">
-            One moment...
+            {handoff ? "Checking your PixeoCommerce sign-in..." : "One moment..."}
           </p>
         )}
       </section>

@@ -103,3 +103,14 @@ export function canAcceptMagicLinkTokenHash(
     return false;
   }
 }
+
+const withNext = (path: string, rawNext: string | null | undefined) => {
+  const safe = sanitizeCallbackNextPath(rawNext);
+  return safe && !isAuthLoopPath(safe) ? `${path}?next=${encodeURIComponent(safe)}` : path;
+};
+
+/** `/login`, keeping a safe `next`. */
+export const buildLoginPath = (rawNext: string | null | undefined) => withNext("/login", rawNext);
+
+/** The page that sets a new password, keeping a safe `next` for afterwards. */
+export const buildNewPasswordPath = (rawNext: string | null | undefined) => withNext("/login/new-password", rawNext);

@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { normalizeStallCurrency } from "@/lib/stalls/currencies";
 import {
-  BUYER_PROTECTION_LEGAL_NOTE,
+  buyerProtectionNote,
   buyerProtectionFormulaLabel,
   calculateStallOrderTotals,
   formatStallMoney,
@@ -35,7 +35,7 @@ export function FoilCart({ text }: { text: FoilCartText }) {
 }
 
 function OpenCart({ text }: { text: FoilCartText }) {
-  const { cart, name, avatar, postage, stall, isPreview, isSample, isDemo } = useStall();
+  const { storeId, cart, name, avatar, postage, stall, isPreview, isSample, isDemo } = useStall();
   const { items, setOpen, setQuantity, remove } = cart;
   const currency = normalizeStallCurrency(stall?.currency);
   const bpOn = stall?.buyerProtection !== false;
@@ -240,7 +240,7 @@ function OpenCart({ text }: { text: FoilCartText }) {
                 <div>
                   <dt>
                     Buyer Protection ({buyerProtectionFormulaLabel(currency).replace(/^Buyer Protection:?\s*/i, "")})
-                    <small>{BUYER_PROTECTION_LEGAL_NOTE}</small>
+                    <small>{buyerProtectionNote(storeId)}</small>
                   </dt>
                   <dd>{formatStallMoney(totals.buyerProtectionPence, currency)}</dd>
                 </div>

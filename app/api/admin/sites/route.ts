@@ -3,7 +3,7 @@ import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/se
 import { requireAdmin } from "@/lib/admin/auth";
 import { findStores } from "@/lib/admin/findStore";
 import { resolveStorePlan } from "@/lib/billing/resolveStorePlan";
-import { filterStoresByType, parseSiteTypeFilter } from "@/lib/admin/sitesList";
+import { filterStoresByType, parseSiteTypeFilter, selectAdminSiteRows } from "@/lib/admin/sitesList";
 
 const PAGE_SIZE = 15;
 
@@ -45,33 +45,46 @@ export async function GET(request: NextRequest) {
     const pageNum = Math.max(0, Number.parseInt(params.get("page") || "0", 10) || 0);
     const admin = createAdminClient();
 
-    if (type === "custom") return NextResponse.json({ rows: [], total: 0, pageSize: PAGE_SIZE });
+    if (type === "custom") {
+      return NextResponse.json({ rows: [], total: 0, pageSize: PAGE_SIZE, matchedOnlyStalls: false });
+    }
 
     let matchedIds: string[] | null = null;
     if (q) {
       const found = await findStores(admin, q, { limit: 50 });
       matchedIds = (found || []).map((s: { id: string }) => s.id);
-      if (matchedIds.length === 0) return NextResponse.json({ rows: [], total: 0, pageSize: PAGE_SIZE });
+      if (matchedIds.length === 0) {
+        return NextResponse.json({ rows: [], total: 0, pageSize: PAGE_SIZE, matchedOnlyStalls: false });
+      }
     }
 
-    // Light pass over every store: just enough to work out the type and order.
+    // Light pass over every store: select lane + plan + branding.kind so stalls are excluded
+    // from every filter, count and page.
     let light = admin
       .from("stores")
-      .select("id, current_plan_name, created_at, branding_kind:branding->>kind")
+      .select("id, lane, current_plan_name, created_at, branding_kind:branding->>kind")
       .order("created_at", { ascending: false });
     if (status !== "all") light = light.eq("status", status);
     if (matchedIds) light = light.in("id", matchedIds);
     const { data: lightRows, error: lightError } = await light;
     if (lightError) throw lightError;
 
-    const typed = filterStoresByType(
-      ((lightRows || []) as unknown as { id: string; current_plan_name: string | null; branding_kind: string | null }[]),
-      type
-    );
-    const total = typed.length;
-    const pageRows = typed.slice(pageNum * PAGE_SIZE, (pageNum + 1) * PAGE_SIZE);
+    const { pageRows, total, matchedOnlyStalls } = selectAdminSiteRows({
+      rows: ((lightRows || []) as unknown as {
+        id: string;
+        lane: string | null;
+        current_plan_name: string | null;
+        branding_kind: string | null;
+      }[]),
+      type,
+      query: q,
+      page: pageNum,
+      pageSize: PAGE_SIZE,
+    });
     const ids = pageRows.map((r) => r.id);
-    if (ids.length === 0) return NextResponse.json({ rows: [], total, pageSize: PAGE_SIZE });
+    if (ids.length === 0) {
+      return NextResponse.json({ rows: [], total, pageSize: PAGE_SIZE, matchedOnlyStalls });
+    }
 
     const [{ data: detailData }, { data: domainData }] = await Promise.all([
       admin

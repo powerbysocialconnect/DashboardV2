@@ -14,11 +14,23 @@ import {
   type OrderForActions,
 } from "@/components/stalls/buyer/orderActions";
 
+const POLICY = {
+  trader_return_days: 14,
+  store_return_days: 14,
+  delivery_allowance_days: 14,
+  problem_window_days: 30,
+  max_age_days: 90,
+  evidence_retention_days: 180,
+  max_photos: 5,
+};
+const NO_HOLD_STALL = "9b5469b4-ddaf-4f41-b3de-b7ace2b74e54";
+const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+
 function makeOrder(overrides: Partial<OrderForActions> = {}): OrderForActions {
   return {
     id: "12345678-1111-2222-3333-444455556666",
     store_id: "store-1",
-    created_at: "2026-12-10T12:00:00.000Z",
+    created_at: daysAgo(12),
     total: 42.5,
     currency: "GBP",
     products: [{ product_id: "prod-1", name: "Waxed Canvas Tote", quantity: 1 }],
@@ -30,8 +42,8 @@ function makeOrder(overrides: Partial<OrderForActions> = {}): OrderForActions {
     withdrawal_status: null,
     tracking_number: "RM123456789GB",
     shipping_carrier: "Royal Mail",
-    fulfilled_at: "2026-12-11T09:00:00.000Z",
-    delivered_at: "2026-12-14T14:00:00.000Z",
+    fulfilled_at: daysAgo(11),
+    delivered_at: daysAgo(8),
     refunded_amount: 0,
     ...overrides,
   };
@@ -70,6 +82,7 @@ test("canBuyAgain blocks inactive, sold-out, and sold one-of-one items", () => {
 
 test("deriveOrderRowActions computes order number, tracking, message, problem, confirm, and buy-again", () => {
   const actions = deriveOrderRowActions({
+    policy: POLICY,
     order: makeOrder(),
     store: { name: "After Hours", subdomain: "after-hours" },
     threadId: "thread-9",
@@ -88,6 +101,7 @@ test("deriveOrderRowActions computes order number, tracking, message, problem, c
 
 test("deriveOrderRowActions switches problem action to view and hides buy-again for sold one-of-one", () => {
   const actions = deriveOrderRowActions({
+    policy: POLICY,
     order: makeOrder({ problem_reported_at: "2026-12-15T10:00:00.000Z", payout_status: "frozen" }),
     store: { name: "After Hours", subdomain: "after-hours" },
     product: makeProduct({ one_of_one: true, stock: 0 }),
@@ -101,6 +115,7 @@ test("deriveOrderRowActions switches problem action to view and hides buy-again 
 
 test("deriveOrderRowActions formats refund milestone cleanly", () => {
   const actions = deriveOrderRowActions({
+    policy: POLICY,
     order: makeOrder({ payment_status: "refunded", refunded_amount: 12.5 }),
     store: { name: "After Hours", subdomain: "after-hours" },
   });
@@ -228,6 +243,9 @@ test("buildRecentOrderCards sorts newest first and keeps each card paired to its
       fulfillment_status: "delivered",
       payout_status: "held",
       withdrawal_status: null,
+      store_id: "store-1",
+      is_stall_order: true,
+      buyer_confirmed_at: null,
     },
     {
       id: "ord-refunded",
@@ -237,6 +255,9 @@ test("buildRecentOrderCards sorts newest first and keeps each card paired to its
       fulfillment_status: null,
       payout_status: "refunded",
       withdrawal_status: null,
+      store_id: "store-1",
+      is_stall_order: true,
+      buyer_confirmed_at: null,
     },
     {
       id: "ord-posted",
@@ -246,6 +267,9 @@ test("buildRecentOrderCards sorts newest first and keeps each card paired to its
       fulfillment_status: "shipped",
       payout_status: "held",
       withdrawal_status: null,
+      store_id: "store-1",
+      is_stall_order: true,
+      buyer_confirmed_at: null,
     },
   ]);
 
@@ -258,4 +282,38 @@ test("buildRecentOrderCards sorts newest first and keeps each card paired to its
       ["ord-delivered", "Pine Court Low", "/pine.jpg", "Delivered", "19 Dec 2026"],
     ]
   );
+});
+
+test("a stall paid straight away stays confirmable and reportable after the payout", () => {
+  const base = makeOrder({ store_id: NO_HOLD_STALL, payout_status: "released", payout_released_at: daysAgo(12) });
+  const before = deriveOrderRowActions({ policy: POLICY, order: base, noHold: true });
+  assert.equal(before.status, "Delivered");
+  assert.equal(before.canConfirm, true);
+  assert.match(before.milestone, /Awaiting confirmation/);
+  assert.equal(before.problemAction, "report");
+
+  const done = deriveOrderRowActions({ policy: POLICY, order: { ...base, buyer_confirmed_at: daysAgo(1) }, noHold: true });
+  assert.equal(done.status, "Completed");
+  assert.equal(done.canConfirm, false);
+
+  const [recent] = buildRecentOrderCards([{ ...base, buyer_confirmed_at: null, withdrawal_status: null }]);
+  assert.equal(recent!.statusLabel, "Delivered");
+});
+
+test("report a problem is offered only while the order page would still accept it", () => {
+  const act = (o: Partial<OrderForActions>) => deriveOrderRowActions({ policy: POLICY, order: makeOrder(o) }).problemAction;
+  assert.equal(act({ delivered_at: daysAgo(31), fulfilled_at: daysAgo(40), created_at: daysAgo(41) }), null);
+  assert.equal(act({ is_stall_order: false, payout_status: null }), "report");
+  assert.equal(act({ status: "cancelled" }), null);
+  assert.equal(act({ payout_status: "disputed" }), null);
+});
+
+test("an open request puts a Store order under Problems, a settled one does not", () => {
+  const order = makeOrder({ is_stall_order: false, payout_status: null });
+  const open = deriveOrderRowActions({ policy: POLICY, order, issue: { id: "i", order_id: order.id, status: "requested" } });
+  assert.equal(open.group, "problem");
+  assert.equal(open.milestone, "Problem under review");
+  assert.equal(open.problemAction, "view");
+  const settled = deriveOrderRowActions({ policy: POLICY, order, issue: { id: "i", order_id: order.id, status: "rejected" } });
+  assert.equal(settled.group, "way");
 });

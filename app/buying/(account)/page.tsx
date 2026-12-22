@@ -13,6 +13,8 @@ import {
   type OrderIssueSummary,
 } from "@/components/stalls/buyer/orderActions";
 import type { OrderGroup } from "@/components/stalls/buyer/orderStatus";
+import { isNoHoldStall } from "@/lib/stalls/noHold";
+import { loadPolicy } from "@/lib/issues/data";
 import { stallNames } from "../stallNames";
 
 export const dynamic = "force-dynamic";
@@ -39,7 +41,7 @@ export default async function BuyingOrdersPage({
   const { data, error } = await admin
     .from("orders")
     .select(
-      "id, store_id, created_at, total, currency, products, payment_status, fulfillment_status, payout_status, problem_reported_at, withdrawal_status, is_stall_order, tracking_number, shipping_carrier, fulfilled_at, delivered_at, refunded_amount, payout_released_at, buyer_confirmed_at"
+      "id, store_id, created_at, total, currency, products, payment_status, fulfillment_status, payout_status, problem_reported_at, withdrawal_status, is_stall_order, tracking_number, shipping_carrier, fulfilled_at, delivered_at, refunded_amount, payout_released_at, buyer_confirmed_at, withdrawal_requested_at, status, release_at, shipping_tracked"
     )
     .eq("buyer_user_id", buyer.userId)
     .not("payment_status", "in", "(pending,failed)")
@@ -60,7 +62,7 @@ export default async function BuyingOrdersPage({
   ];
 
   // One batch query per kind — no N+1.
-  const [stalls, threadsRes, issuesRes, productsRes] = await Promise.all([
+  const [stalls, threadsRes, issuesRes, productsRes, policy] = await Promise.all([
     stallNames(admin, storeIds),
     storeIds.length
       ? admin
@@ -83,6 +85,7 @@ export default async function BuyingOrdersPage({
           .select("id, store_id, handle, status, stock, one_of_one, item_type")
           .in("id", productIds)
       : Promise.resolve({ data: [], error: null }),
+    loadPolicy(admin),
   ]);
   if (threadsRes.error) throw threadsRes.error;
   if (issuesRes.error) throw issuesRes.error;
@@ -121,6 +124,8 @@ export default async function BuyingOrdersPage({
       issue: latestIssueByOrder.get(order.id) ?? null,
       product: firstProduct,
       currentHost,
+      noHold: order.is_stall_order && isNoHoldStall(order.store_id),
+      policy,
     });
     const sellerKind = order.is_stall_order ? "stall" : "store";
     const sellerName = store?.name || (order.is_stall_order ? "Stall" : "Store");

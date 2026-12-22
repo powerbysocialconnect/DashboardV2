@@ -8,11 +8,45 @@ export function StallItemMeter({
   planName,
   count,
   unlimited = false,
+  loading = false,
+  variant = "card",
 }: {
   planName: string | null;
   count: number;
   unlimited?: boolean;
+  /** The count is not known yet, so the unlimited head leaves its line blank instead of saying 0. */
+  loading?: boolean;
+  /** "head" is the one-line meter beside the Items title ("18 of 25 items on your plan"). */
+  variant?: "card" | "head";
 }) {
+  if (variant === "head") {
+    const limits = getStallPlanLimits(planName);
+    if (unlimited) {
+      return (
+        <div className="pc-owner-meter is-unlimited" data-unlimited-items>
+          <strong>No limit on your plan</strong>
+          <span>{loading ? "\u00a0" : `${count} ${count === 1 ? "item" : "items"} so far`}</span>
+        </div>
+      );
+    }
+    return (
+      <div className="pc-owner-meter">
+        <span>
+          {count} of {limits.maxItems} items on your plan
+        </span>
+        <div
+          className="pc-owner-meter-bar"
+          role="progressbar"
+          aria-valuenow={Math.min(count, limits.maxItems)}
+          aria-valuemin={0}
+          aria-valuemax={limits.maxItems}
+          aria-label={`${count} of ${limits.maxItems} items`}
+        >
+          <i style={{ width: `${Math.min(100, Math.round((count / limits.maxItems) * 100))}%` }} />
+        </div>
+      </div>
+    );
+  }
   if (unlimited) {
     return (
       <div className="pc-sd-group" data-unlimited-items>

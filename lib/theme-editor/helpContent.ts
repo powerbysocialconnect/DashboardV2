@@ -37,6 +37,7 @@ export type ThemeEditorHelpKey =
   | "section.share_stall"
   | "section.shop_page"
   | "section.cart_page"
+  | "section.wishlist_page"
   | "section.item_page"
   | "section.promo_banner"
   | "section.ticker_strip"
@@ -133,6 +134,7 @@ export type ThemeEditorHelpKey =
   | "section.contact_help"
   | "section.contact_faq"
   | "section.hype_row"
+  | "section.hype_row_2"
   | "section.collections_edit"
   | "section.irl_looks"
   | "section.it_girl_hero"
@@ -427,6 +429,10 @@ export const THEME_EDITOR_HELP: Record<ThemeEditorHelpKey, ThemeEditorHelpConten
     title: "Bag page",
     text: "The wording shown on your bag page, including when it is empty.",
   },
+  "section.wishlist_page": {
+    title: "Wishlist page",
+    text: "The wording shown on the page where buyers see the items they saved, including when it is empty.",
+  },
   "section.latest_posts": {
     title: "Latest posts",
     text: "Your blog posts on your home page. Show the newest automatically, or choose posts and drag them into your own order. It stays hidden until you publish a post.",
@@ -626,6 +632,10 @@ export const THEME_EDITOR_HELP: Record<ThemeEditorHelpKey, ThemeEditorHelpConten
   "section.hype_row": {
     title: "Shop the Hype row",
     text: "Pick up to four featured pieces to highlight in a square-framed row on your home page.",
+  },
+  "section.hype_row_2": {
+    title: "Second product row",
+    text: "Works like Shop the Hype. Give it its own heading and pick up to four items to show below your collections edit.",
   },
   "section.collections_edit": {
     title: "Collections edit",

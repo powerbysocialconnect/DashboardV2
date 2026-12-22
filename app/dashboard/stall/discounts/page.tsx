@@ -1,15 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { DashIcon } from "@/components/stalls/StallIcon";
-import { StallLoadState, StallMessage, StallPageHead } from "@/components/stalls/StallDashboardShell";
+import { StallLoadState, StallMessage } from "@/components/stalls/StallDashboardShell";
 import { StallProLock } from "@/components/stalls/StallProLock";
 import { StallConfirm, StallSheet } from "@/components/stalls/StallSheet";
 import { StallSelect } from "@/components/stalls/StallSelect";
 import { StallDateTime } from "@/components/stalls/StallDateTime";
+import { PromoHead, PromoMenu, PromoTag, promoDate } from "@/components/stalls/StallPromoUi";
 import { useActiveStall, useStallData } from "@/components/stalls/useActiveStall";
 import { currencySymbol, type StallCurrency } from "@/lib/stalls/currencies";
-import { getStallPlanLimits } from "@/lib/stalls/plans";
 
 interface Discount {
   id: string;
@@ -52,10 +51,6 @@ function toLocalInput(iso: string | null): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-function dateLabel(iso: string) {
-  return new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
-}
-
 function valueLabel(d: Discount, symbol: string) {
   const v = Number(d.value);
   return d.type === "percentage" ? `${v}% off` : `${symbol}${v.toFixed(2)} off`;
@@ -78,7 +73,6 @@ export default function StallDiscountsPage() {
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState("");
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
-  const badge = `${stall.name} · ${getStallPlanLimits(stall.planName).shortLabel}`;
   const currency = (data?.currency || stall.currency || "GBP") as StallCurrency;
   const symbol = currencySymbol(currency);
 
@@ -152,20 +146,30 @@ export default function StallDiscountsPage() {
     if (!ok) setMessage({ ok: false, text: "We could not change this code. Try again." });
   }
 
+  const minSpend = (d: Discount) =>
+    d.min_order_amount !== null && Number(d.min_order_amount) > 0 ? `${symbol}${Number(d.min_order_amount).toFixed(2)}` : null;
+  const expiry = (d: Discount) => (d.expires_at ? promoDate(d.expires_at) : "No expiry");
+  const uses = (d: Discount) => (d.max_uses !== null ? `${d.uses_count} of ${d.max_uses}` : String(d.uses_count));
+  const usageBar = (d: Discount) =>
+    d.max_uses ? (
+      <span className="pc-owner-use-bar" aria-hidden="true">
+        <i style={{ width: `${Math.min(100, (d.uses_count / d.max_uses) * 100)}%` }} />
+      </span>
+    ) : null;
+  const menu = (d: Discount) => (
+    <PromoMenu
+      name={d.code}
+      active={d.is_active}
+      busy={busy}
+      onEdit={() => open(d)}
+      onToggle={() => void toggle(d)}
+      onDelete={() => setDeleting(d)}
+    />
+  );
+
   return (
     <>
-      <StallPageHead
-        title="Discount codes"
-        badge={badge}
-        action={
-          data?.allowed ? (
-            <button type="button" className="pc-sd-btn is-primary" onClick={() => open("new")}>
-              <DashIcon name="plus" />
-              <span>Add code</span>
-            </button>
-          ) : undefined
-        }
-      />
+      <PromoHead title="Discount codes" action={data?.allowed ? "Add code" : undefined} onAction={() => open("new")} />
       <StallMessage message={message} />
       {!data ? (
         <StallLoadState error={error} onRetry={reload} />
@@ -175,129 +179,177 @@ export default function StallDiscountsPage() {
           body="Give buyers a code at the cart, with an expiry date, a usage limit and a minimum spend. Codes you made before stay saved and switch back on when you upgrade."
         />
       ) : data.discounts.length === 0 ? (
-        <section className="pc-sd-card">
+        <section className="pc-owner-card pc-owner-promo-empty">
           <h2>No discount codes yet</h2>
-          <p className="pc-sd-hint">
+          <p>
             Add a code and share it with your buyers. They type it in at the cart, and the discount comes off the
             item total. Codes cannot be used on an item bought through an accepted offer.
           </p>
         </section>
       ) : (
-        <div>
-          {data.discounts.map((d) => {
-            const status = statusOf(d);
-            return (
-              <section key={d.id} className="pc-sd-card pc-sd-record">
-                <div className="pc-sd-record-text">
-                  <h2 className="pc-sd-code">{d.code}</h2>
-                  <p>
-                    <strong>{valueLabel(d, symbol)}</strong>
-                    {d.min_order_amount !== null && Number(d.min_order_amount) > 0
-                      ? `, spend ${symbol}${Number(d.min_order_amount).toFixed(2)} or more`
-                      : ""}
+        <>
+          <section className="pc-owner-card pc-owner-table-card pc-owner-promo-card">
+            <table className="pc-owner-table pc-owner-promo-table">
+              <thead>
+                <tr>
+                  <th className="c-name">Code</th>
+                  <th>Discount</th>
+                  <th>Min spend</th>
+                  <th>Uses</th>
+                  <th>Expires</th>
+                  <th>Status</th>
+                  <th className="c-more">
+                    <span className="sr-only">Actions</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.discounts.map((d) => {
+                  const status = statusOf(d);
+                  return (
+                    <tr key={d.id}>
+                      <td className="c-name">{d.code}</td>
+                      <td>{valueLabel(d, symbol)}</td>
+                      <td>{minSpend(d) ?? "None"}</td>
+                      <td>
+                        {uses(d)}
+                        {usageBar(d)}
+                      </td>
+                      <td>{expiry(d)}</td>
+                      <td>
+                        <PromoTag live={status.tone === "ok"}>{status.label}</PromoTag>
+                      </td>
+                      <td className="c-more">{menu(d)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </section>
+          <ul className="pc-owner-pcards">
+            {data.discounts.map((d) => {
+              const status = statusOf(d);
+              return (
+                <li key={d.id}>
+                  <div className="pc-owner-pcard-top">
+                    <strong>{d.code}</strong>
+                    <PromoTag live={status.tone === "ok"}>{status.label}</PromoTag>
+                    {menu(d)}
+                  </div>
+                  <p className="pc-owner-pcard-deal">
+                    {valueLabel(d, symbol)}
+                    {minSpend(d) ? ` · ${minSpend(d)} minimum spend` : ""}
                   </p>
-                  <p className="pc-sd-hint">
-                    Used {d.uses_count}
-                    {d.max_uses !== null ? ` of ${d.max_uses}` : " times"}
-                    {d.expires_at ? `, ends ${dateLabel(d.expires_at)}` : ", no end date"}
+                  <p className="pc-owner-pcard-uses">
+                    {uses(d)} uses
+                    {usageBar(d)}
                   </p>
-                  <p className="pc-sd-marks">
-                    <span className={`pc-sd-badge ${status.tone === "ok" ? "is-ok" : "is-neutral"}`}>{status.label}</span>
-                  </p>
-                </div>
-                <div className="pc-sd-item-actions">
-                  <button type="button" className="pc-sd-btn" disabled={busy} onClick={() => void toggle(d)}>
-                    {d.is_active ? "Switch off" : "Switch on"}
-                  </button>
-                  <button type="button" className="pc-sd-btn" onClick={() => open(d)} aria-label={`Edit ${d.code}`}>
-                    Edit
-                  </button>
-                  <button type="button" className="pc-sd-btn is-danger" onClick={() => setDeleting(d)} aria-label={`Delete ${d.code}`}>
-                    <DashIcon name="trash" />
-                  </button>
-                </div>
-              </section>
-            );
-          })}
-        </div>
+                  <p>{expiry(d)}</p>
+                </li>
+              );
+            })}
+          </ul>
+        </>
       )}
 
-      <StallSheet open={editing !== null} title={editing === "new" ? "Add a discount code" : "Edit discount code"} onClose={() => setEditing(null)}>
+      <StallSheet
+        variant="panel"
+        open={editing !== null}
+        title={editing === "new" ? "Add a discount code" : "Edit discount code"}
+        onClose={() => setEditing(null)}
+      >
         <form
-          className="pc-sd-group"
+          className="pc-owner-panel-body pc-owner-promo-form"
           onSubmit={(e) => {
             e.preventDefault();
             void save();
           }}
         >
-          <label className="pc-sd-field">
-            <span>Code</span>
+          <label className="pc-owner-flabel">
+            Code
             <input
+              className="pc-owner-input"
               value={draft.code}
               maxLength={40}
               required
+              autoComplete="off"
               autoCapitalize="characters"
               placeholder="SPRING10"
               onChange={(e) => setDraft({ ...draft, code: e.target.value.toUpperCase() })}
             />
           </label>
-          <div className="pc-sd-field-pair">
-            <div className="pc-sd-field">
-              <span id="sd-discount-type">Discount type</span>
-              <StallSelect
-                labelledBy="sd-discount-type"
-                value={draft.type}
-                onChange={(v) => setDraft({ ...draft, type: v as Draft["type"] })}
-                options={[
-                  { value: "percentage", label: "Percentage off" },
-                  { value: "fixed", label: `Fixed amount off (${symbol})` },
-                ]}
-              />
-            </div>
-            <label className="pc-sd-field">
-              <span>{draft.type === "percentage" ? "Percent off" : `Amount off (${symbol})`}</span>
-              <input
-                inputMode="decimal"
-                value={draft.value}
-                required
-                onChange={(e) => setDraft({ ...draft, value: e.target.value })}
-              />
-            </label>
+          <div className="pc-owner-flabel">
+            <span id="sd-discount-type">Discount type</span>
+            <StallSelect
+              labelledBy="sd-discount-type"
+              value={draft.type}
+              onChange={(v) => setDraft({ ...draft, type: v as Draft["type"] })}
+              options={[
+                { value: "percentage", label: "Percentage off" },
+                { value: "fixed", label: `Fixed amount off (${symbol})` },
+              ]}
+            />
           </div>
-          <div className="pc-sd-field-pair">
-            <label className="pc-sd-field">
-              <span>Minimum spend ({symbol}), optional</span>
-              <input inputMode="decimal" value={draft.minSpend} onChange={(e) => setDraft({ ...draft, minSpend: e.target.value })} />
-            </label>
-            <label className="pc-sd-field">
-              <span>Usage limit, optional</span>
-              <input inputMode="numeric" value={draft.maxUses} onChange={(e) => setDraft({ ...draft, maxUses: e.target.value.replace(/\D/g, "") })} />
-            </label>
-          </div>
-          <div className="pc-sd-field">
+          <label className="pc-owner-flabel">
+            {draft.type === "percentage" ? "Percent off" : `Amount off (${symbol})`}
+            <input
+              className="pc-owner-input"
+              inputMode="decimal"
+              autoComplete="off"
+              value={draft.value}
+              required
+              onChange={(e) => setDraft({ ...draft, value: e.target.value })}
+            />
+          </label>
+          <label className="pc-owner-flabel">
+            Minimum spend ({symbol}), optional
+            <input
+              className="pc-owner-input"
+              inputMode="decimal"
+              autoComplete="off"
+              value={draft.minSpend}
+              onChange={(e) => setDraft({ ...draft, minSpend: e.target.value })}
+            />
+          </label>
+          <label className="pc-owner-flabel">
+            Usage limit, optional
+            <input
+              className="pc-owner-input"
+              inputMode="numeric"
+              autoComplete="off"
+              value={draft.maxUses}
+              onChange={(e) => setDraft({ ...draft, maxUses: e.target.value.replace(/\D/g, "") })}
+            />
+          </label>
+          <div className="pc-owner-flabel">
             <span id="sd-discount-expires">Expires, optional</span>
             <StallDateTime
+              compact
               labelledBy="sd-discount-expires"
               optional
+              defaultTime="23:59"
               placeholder="No expiry"
               value={draft.expires}
               onChange={(v) => setDraft({ ...draft, expires: v })}
             />
           </div>
-          <label className="pc-sd-field">
-            <span>Note for yourself, optional</span>
-            <input value={draft.description} maxLength={160} onChange={(e) => setDraft({ ...draft, description: e.target.value })} />
+          <label className="pc-owner-flabel">
+            Note for yourself, optional
+            <input
+              className="pc-owner-input"
+              autoComplete="off"
+              value={draft.description}
+              maxLength={160}
+              onChange={(e) => setDraft({ ...draft, description: e.target.value })}
+            />
           </label>
           {formError ? (
-            <p className="pc-sd-message is-error" role="alert">
+            <p className="pc-owner-error" role="alert">
               {formError}
             </p>
           ) : null}
-          <div className="pc-sd-sheet-actions">
-            <button type="button" className="pc-sd-btn" onClick={() => setEditing(null)}>
-              Cancel
-            </button>
-            <button type="submit" className="pc-sd-btn is-primary" disabled={busy}>
+          <div className="pc-owner-panel-actions">
+            <button type="submit" className="pc-owner-btn is-primary" disabled={busy}>
               {busy ? "Saving..." : "Save code"}
             </button>
           </div>

@@ -7,6 +7,9 @@ import { buildOAuthCallbackUrl } from "@/lib/auth/callbackNext";
 import Image from "next/image";
 import { Icon, ui } from "@/components/dashboard/dashboard-shell";
 import { setAuthNotice, takeAuthNotice } from "@/lib/auth-notice";
+import { EmailCodeForm, sendEmailCode, textLink, type CodePurpose } from "@/components/auth/EmailCodeForm";
+
+const looksLikeEmail = (value: string) => /^\S+@\S+\.\S+$/.test(value.trim());
 
 const oauthProviders = {
   google: {
@@ -22,9 +25,10 @@ const oauthProviders = {
 export function WelcomeAuthCard({ nextPath }: { nextPath?: string | null } = {}) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [loading, setLoading] = useState<"email" | "google" | "github" | null>(
-    null
-  );
+  const [loading, setLoading] = useState<
+    "email" | "code" | "google" | "github" | null
+  >(null);
+  const [codeStep, setCodeStep] = useState<{ purpose: CodePurpose; sent: boolean } | null>(null);
   const [errors, setErrors] = useState<{
     email?: string;
     password?: string;
@@ -79,6 +83,33 @@ export function WelcomeAuthCard({ nextPath }: { nextPath?: string | null } = {})
     reloadAfterSignIn();
   };
 
+  const handleEmailCode = async () => {
+    if (!looksLikeEmail(email)) {
+      setErrors({ email: "Enter your email, then we can send the code." });
+      document.getElementById("login-email")?.focus();
+      return;
+    }
+    setLoading("code");
+    setErrors({});
+    const problem = await sendEmailCode(email);
+    setLoading(null);
+    if (problem) setErrors({ form: problem });
+    else setCodeStep({ purpose: "sign-in", sent: true });
+  };
+
+  if (codeStep) {
+    return (
+      <EmailCodeForm
+        purpose={codeStep.purpose}
+        sent={codeStep.sent}
+        email={email}
+        onEmailChange={setEmail}
+        nextPath={nextPath}
+        onBack={() => setCodeStep(null)}
+      />
+    );
+  }
+
   return (
     <div aria-busy={Boolean(loading)}>
       <form onSubmit={handleLogin} noValidate className="space-y-5">
@@ -114,9 +145,22 @@ export function WelcomeAuthCard({ nextPath }: { nextPath?: string | null } = {})
         </div>
 
         <div>
-          <label htmlFor="login-password" className={ui.label}>
-            Password
-          </label>
+          <div className="flex items-baseline justify-between gap-4">
+            <label htmlFor="login-password" className={ui.label}>
+              Password
+            </label>
+            <button
+              type="button"
+              onClick={() => {
+                setErrors({});
+                setCodeStep({ purpose: "new-password", sent: false });
+              }}
+              disabled={Boolean(loading)}
+              className={textLink}
+            >
+              Forgot password?
+            </button>
+          </div>
           <input
             id="login-password"
             type="password"
@@ -144,6 +188,14 @@ export function WelcomeAuthCard({ nextPath }: { nextPath?: string | null } = {})
         >
           {loading === "email" ? "Signing in…" : "Sign in"}
           {loading !== "email" && <Icon name="arrow" />}
+        </button>
+        <button
+          type="button"
+          onClick={handleEmailCode}
+          disabled={Boolean(loading)}
+          className={`${ui.button} !mt-3 w-full`}
+        >
+          {loading === "code" ? "Sending…" : "Email me a code"}
         </button>
       </form>
 

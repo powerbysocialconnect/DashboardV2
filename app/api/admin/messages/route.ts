@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/server";
 import {
   MessageValidationError,
+  findStoreFormId,
   getLondonMonthWindow,
   getMessageLimitsForPlan,
   getThreadUsage,
@@ -53,15 +54,7 @@ export async function GET(req: NextRequest) {
           .eq("id", storeId)
           .maybeSingle();
         storeMeta = st;
-        if (!linkedVfId && st?.subdomain) {
-          const { data: vf } = await admin
-            .from("vision_forms")
-            .select("id")
-            .eq("subdomain", st.subdomain)
-            .limit(1)
-            .maybeSingle();
-          linkedVfId = vf?.id ?? null;
-        }
+        linkedVfId = await findStoreFormId(admin, st, visionFormId);
       }
 
       const [notes, usage] = await Promise.all([
@@ -122,9 +115,13 @@ export async function GET(req: NextRequest) {
 
     for (const raw of (notes || []) as ProjectNoteRow[]) {
       const vf = raw.vision_form_id ? vfById.get(raw.vision_form_id) : null;
+      // A subdomain can pass to another owner. A form only joins a store of the same owner; otherwise its
+      // notes stay their own thread, so a reply reaches the person who wrote them.
+      const sameSubdomain = vf?.subdomain ? storeBySubdomain.get(vf.subdomain) : null;
       const store =
         (raw.store_id ? storeById.get(raw.store_id) : null) ||
-        (vf?.subdomain ? storeBySubdomain.get(vf.subdomain) : null);
+        (vf?.user_id && sameSubdomain?.owner_id === vf.user_id ? sameSubdomain : null);
+      const formId = !store || vf?.user_id === store.owner_id ? raw.vision_form_id || null : null;
 
       const key = store ? `store:${store.id}` : `vf:${raw.vision_form_id || raw.id}`;
       let bucket = buckets.get(key);
@@ -134,7 +131,7 @@ export async function GET(req: NextRequest) {
         bucket = {
           key,
           storeId: store?.id || null,
-          visionFormId: raw.vision_form_id || null,
+          visionFormId: formId,
           storeName: store?.name || vf?.brand_name || "Pre-Store Lead",
           subdomain: store?.subdomain || vf?.subdomain || null,
           ownerEmail: prof?.email || store?.contact_email || null,
@@ -143,6 +140,7 @@ export async function GET(req: NextRequest) {
         };
         buckets.set(key, bucket);
       }
+      bucket.visionFormId ??= formId;
       bucket.notes.push(raw);
     }
 
@@ -201,7 +199,7 @@ export async function POST(req: NextRequest) {
 
     const body = await req.json();
     const storeId = body?.storeId ? String(body.storeId) : null;
-    const visionFormId = body?.visionFormId ? String(body.visionFormId) : null;
+    let visionFormId = body?.visionFormId ? String(body.visionFormId) : null;
     const message = String(body?.message || "");
     const attachmentUrl = body?.attachmentUrl ? String(body.attachmentUrl) : null;
 
@@ -216,9 +214,10 @@ export async function POST(req: NextRequest) {
     if (storeId) {
       const { data: st } = await admin
         .from("stores")
-        .select("name, owner_id, current_plan_name, contact_email")
+        .select("name, subdomain, owner_id, current_plan_name, contact_email")
         .eq("id", storeId)
         .maybeSingle();
+      visionFormId = visionFormId ? await findStoreFormId(admin, st, visionFormId) : null;
       if (st) {
         planName = st.current_plan_name;
         storeName = st.name;
@@ -302,8 +301,13 @@ export async function PATCH(req: NextRequest) {
 
     const body = await req.json().catch(() => ({}));
     const storeId = body?.storeId ? String(body.storeId) : null;
-    const visionFormId = body?.visionFormId ? String(body.visionFormId) : null;
+    let visionFormId = body?.visionFormId ? String(body.visionFormId) : null;
     const noteId = body?.noteId ? String(body.noteId) : undefined;
+
+    if (storeId && visionFormId && !noteId) {
+      const { data: st } = await admin.from("stores").select("subdomain, owner_id").eq("id", storeId).maybeSingle();
+      visionFormId = await findStoreFormId(admin, st, visionFormId);
+    }
 
     await markRead(admin, {
       storeId,

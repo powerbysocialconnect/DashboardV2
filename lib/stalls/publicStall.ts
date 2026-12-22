@@ -10,6 +10,7 @@ import { isStallBlocked } from "./moderation";
 import { getStallPlanLimits, stallHasFeature } from "./plans";
 import type { PublicStallSale } from "./saleDisplay";
 import { readStallShippingConfig, type StallShippingConfig } from "./shipping";
+import { loadCachedSocialNetworks } from "./publicLookupCache";
 import { buildSocialProfileUrl, sanitizeHex, sanitizeSvgMarkup, type StallSocialConfig } from "./social";
 
 export interface StallContact {
@@ -73,12 +74,10 @@ export async function loadPublicStall(admin: SupabaseClient, storeId: string): P
   const wanted = (config?.items ?? []).filter((i) => i && !i.hidden && text(i.handle));
   let socials: PublicStallInfo["socials"] = null;
   if (wanted.length > 0) {
-    const { data: networks } = await admin
-      .from("stall_social_networks")
-      .select("slug, name, svg_markup, url_pattern")
-      .eq("enabled", true)
-      .in("slug", wanted.map((i) => i.slug));
-    const bySlug = new Map((networks ?? []).map((n) => [n.slug as string, n]));
+    const wantedSet = new Set(wanted.map((i) => i.slug));
+    const allNetworks = await loadCachedSocialNetworks(admin);
+    const networks = allNetworks.filter((n) => wantedSet.has(n.slug));
+    const bySlug = new Map(networks.map((n) => [n.slug, n]));
     const all = config?.colourMode === "all";
     socials = {
       // A downgraded stall shows a free shape, whatever was saved before.

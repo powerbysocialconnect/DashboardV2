@@ -43,13 +43,15 @@ export default function WishlistView() {
     let cancelled = false;
     setLoading(true);
     fetch(`/api/headless/stores/${store.id}/products?ids=${missing.map(encodeURIComponent).join(",")}&limit=100`)
-      .then((r) => (r.ok ? r.json() : { products: [] }))
-      .catch(() => ({ products: [] }))
-      .then((body: { products?: any[] }) => {
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null)
+      .then((body: { products?: any[] } | null) => {
         if (cancelled) return;
         const next: Record<string, any> = {};
-        for (const id of missing) next[id] = null; // remember misses so we don't refetch
-        for (const p of body.products || []) if (p?.id) next[p.id] = p;
+        // Remember misses so we don't refetch: null is "not listed any more", false is "lookup failed".
+        const found = Array.isArray(body?.products) ? body.products : null;
+        for (const id of missing) next[id] = found ? null : false;
+        for (const p of found || []) if (p?.id) next[p.id] = p;
         setFetched((prev) => ({ ...prev, ...next }));
         setLoading(false);
       });
@@ -65,10 +67,13 @@ export default function WishlistView() {
     .map((id) => catalogById[id] || fetched[id])
     .filter(Boolean);
 
+  const goneIds = wishlist.ids.filter((id) => !catalogById[id] && fetched[id] === null);
+  const failed = wishlist.ids.some((id) => !catalogById[id] && fetched[id] === false);
+
   const ready = mounted && !(items.length === 0 && loading && missing.length > 0);
 
   return (
-    <PageViewSlot view="wishlist" data={{ products: items, ready }}>
+    <PageViewSlot view="wishlist" data={{ products: items, ready, goneIds, failed }}>
     <section data-pc-wishlist-page className="mx-auto w-full max-w-[1600px] px-4 py-10 md:px-8 md:py-16 lg:px-12">
       <h1 className="pc-heading mb-8 text-3xl text-[var(--pc-text)] md:mb-12 md:text-4xl">{t.wishlist}</h1>
 

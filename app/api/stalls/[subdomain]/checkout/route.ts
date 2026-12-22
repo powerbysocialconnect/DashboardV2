@@ -646,7 +646,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
         ]
       : []),
     // No Buyer Protection line at all on a stall where an admin switched it off.
-    ...buyerProtectionStripeLines(totals.buyerProtectionPence, buyerProtectionOn, currency),
+    ...buyerProtectionStripeLines(totals.buyerProtectionPence, buyerProtectionOn, currency, store.id),
   ];
 
   // Stripe Tax for EU VAT (inclusive on Buyer Protection) and Pro digital downloads.

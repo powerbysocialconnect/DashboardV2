@@ -341,6 +341,8 @@ if (laFamousTheme.editableTokens) {
   );
 }
 
+laFamousTheme.supportsWishlist = true;
+
 const announcementSec = laFamousTheme.editableSections?.find((s) => s.id === "announcement_bar");
 if (announcementSec) {
   announcementSec.defaultEnabled = true;
@@ -521,6 +523,29 @@ if (laFamousTheme.editableSections) {
       ],
     },
     {
+      id: "hype_row_2",
+      type: "lfb_hype_row_2",
+      zone: "page" as const,
+      pages: ["home" as const],
+      label: "Second product row",
+      helpTip: { text: "A second row of 4 items below The collection edit, with its own heading and items." },
+      supportsToggle: true,
+      defaultEnabled: true,
+      reorderable: false,
+      fields: [
+        { key: "heading", label: "Heading", type: "text" as const, defaultValue: "Shop the Hype", isSample: true },
+        {
+          key: "productIds",
+          label: "Featured items (up to 4)",
+          type: "product_multi" as const,
+          max: 4,
+          photoOverrideKey: "photoOverrides",
+          defaultValue: [],
+          hint: "Pick up to 4 items and optionally set a photo for this section only. Leave empty to show your newest items automatically.",
+        },
+      ],
+    },
+    {
       id: "irl_looks",
       type: "lfb_irl_looks",
       zone: "page" as const,
@@ -566,6 +591,44 @@ if (laFamousTheme.editableSections) {
         { key: "continueLabel", label: "Continue shopping label", type: "text" as const, defaultValue: "CONTINUE SHOPPING" },
         { key: "summaryHeading", label: "Summary heading", type: "text" as const, defaultValue: "Order Summary" },
         { key: "checkoutLabel", label: "Checkout button label", type: "text" as const, defaultValue: "PROCEED TO CHECKOUT" },
+      ],
+    },
+    {
+      id: "wishlist_page",
+      type: "lfb_wishlist_page",
+      zone: "page" as const,
+      label: "Wishlist page (/wishlist)",
+      previewPage: "wishlist",
+      helpTip: { text: "Labels shown on the page where buyers see the items they saved with the heart." },
+      supportsToggle: false,
+      defaultEnabled: true,
+      reorderable: false,
+      fields: [
+        { key: "heading", label: "Page heading", type: "text" as const, defaultValue: "MY WISHLIST" },
+        { key: "emptyHeading", label: "Empty wishlist heading", type: "text" as const, defaultValue: "Your Wishlist Is Empty." },
+        { key: "emptyBody", label: "Empty wishlist message", type: "text" as const, defaultValue: "Tap the heart on any item to save it here." },
+        { key: "continueLabel", label: "Continue shopping label", type: "text" as const, defaultValue: "CONTINUE SHOPPING" },
+      ],
+    },
+    {
+      id: "item_page",
+      type: "lfb_item_page",
+      zone: "page" as const,
+      pages: ["product" as const],
+      label: "Item page",
+      helpTip: { text: "Shared delivery and returns text shown on every item on your stall." },
+      supportsToggle: false,
+      defaultEnabled: true,
+      reorderable: false,
+      fields: [
+        {
+          key: "deliveryReturns",
+          label: "Delivery & returns",
+          type: "textarea" as const,
+          defaultValue: "",
+          liveValue: "",
+          hint: "Shows under Delivery & Returns on every item on this stall. Leave blank to keep the neutral checkout note.",
+        },
       ],
     },
   ];

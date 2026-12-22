@@ -36,6 +36,7 @@ async function uploadPhoto(storeId: string, original: File): Promise<string> {
   const form = new FormData();
   form.set("file", file);
   form.set("storeId", storeId);
+  form.set("makeSizes", "1");
   const res = await fetch("/api/upload", { method: "POST", body: form });
   const json = await res.json().catch(() => ({}));
   if (!res.ok || typeof json.url !== "string") {

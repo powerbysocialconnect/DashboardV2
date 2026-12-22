@@ -196,27 +196,27 @@ export async function getStoreConfig(
     reviews_addon_active: (adminStoreMeta as { reviews_addon_active?: boolean | null } | null)?.reviews_addon_active ?? false,
   });
 
-  // Fetch section overrides for the active theme (published only)
-  let sectionOverrides: StoreSectionOverride[] = [];
+  // Start section overrides read in parallel with theme link resolution and public stall read.
+  let overridesPromise: PromiseLike<StoreSectionOverride[]> = Promise.resolve([]);
   if (storedThemeConfig) {
-    const { data: overrides } = await supabase
+    overridesPromise = supabase
       .from("store_section_overrides")
       .select("*")
       .eq("store_id", storeId)
       .eq("theme_code", themeConfig.theme_code)
-      .eq("is_draft", false);
-
-    sectionOverrides = (overrides || []) as StoreSectionOverride[];
-    const stallMeta = {
-      lane: (adminStoreMeta as { lane?: string | null } | null)?.lane,
-      current_plan_name: adminStoreMeta?.current_plan_name ?? null,
-      branding: storeBranding,
-    };
-    if (isStallStore(stallMeta) && !stallHasFeature(stallMeta.current_plan_name, "announcementBar")) {
-      sectionOverrides = sectionOverrides.filter(
-        (ov) => ov.section_type !== "announcement_bar"
-      );
-    }
+      .eq("is_draft", false)
+      .then(({ data: overrides }) => {
+        let list = (overrides || []) as StoreSectionOverride[];
+        const stallMeta = {
+          lane: (adminStoreMeta as { lane?: string | null } | null)?.lane,
+          current_plan_name: adminStoreMeta?.current_plan_name ?? null,
+          branding: storeBranding,
+        };
+        if (isStallStore(stallMeta) && !stallHasFeature(stallMeta.current_plan_name, "announcementBar")) {
+          list = list.filter((ov) => ov.section_type !== "announcement_bar");
+        }
+        return list;
+      });
   }
 
   if (themeConfig) {
@@ -237,7 +237,7 @@ export async function getStoreConfig(
           ? { ...stored, ...applyStallPlanToConfig(themeDef, stored, adminStoreMeta?.current_plan_name) }
           : stored;
         const resolved = mergeThemeConfigWithDefaults(themeDef, sanitized);
-        const [resolvedSections, resolvedStoredSections] = await Promise.all([
+        const [resolvedSections, resolvedStoredSections, stall, sectionOverrides] = await Promise.all([
           resolveThemeConfigLinks(
             adminClient,
             store.id,
@@ -252,6 +252,8 @@ export async function getStoreConfig(
             sanitized.sections as Record<string, Record<string, unknown>>,
             { isStall: Boolean(themeDef.stallOnly) }
           ),
+          themeDef.stallOnly ? loadPublicStall(adminClient, store.id) : Promise.resolve(null),
+          overridesPromise,
         ]);
 
         const fallback = getFallbackCoreConfig();
@@ -274,7 +276,6 @@ export async function getStoreConfig(
           themeDef.stallOnly && !getStallPlanLimits(adminStoreMeta?.current_plan_name).allowFullCustomisation
             ? undefined
             : storedOrder;
-        const stall = themeDef.stallOnly ? await loadPublicStall(adminClient, store.id) : null;
         const mappedLayout = mapResolvedSectionsToHomepageLayout(
           activeThemeCode,
           resolvedSections,
@@ -304,6 +305,7 @@ export async function getStoreConfig(
     }
 
     // Legacy settings shape fallback
+    const sectionOverrides = await overridesPromise;
     const fallback = getFallbackCoreConfig();
     const siteContent = extractRawSiteContent(rawThemeSettings);
     const legacyRawLayout = (themeConfig.homepage_layout as HomepageSection[]) || [];

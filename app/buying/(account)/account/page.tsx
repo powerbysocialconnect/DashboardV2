@@ -21,12 +21,15 @@ export default async function BuyingAccountHubPage() {
     admin.from("stall_threads").select("id").eq("buyer_user_id", buyer.userId).limit(100),
     admin
       .from("orders")
-      .select("id, created_at, products, payment_status, fulfillment_status, payout_status, withdrawal_status")
+      .select("id, store_id, is_stall_order, created_at, products, payment_status, fulfillment_status, payout_status, withdrawal_status, buyer_confirmed_at")
       .eq("buyer_user_id", buyer.userId)
       .not("payment_status", "in", "(pending,failed)")
       .order("created_at", { ascending: false })
       .limit(3),
   ]);
+
+  if (threadsRes.error) throw threadsRes.error;
+  if (recentRes.error) throw recentRes.error;
 
   const threadIds = ((threadsRes.data ?? []) as Array<{ id: string }>).map((t) => t.id);
   let unreadCount = 0;

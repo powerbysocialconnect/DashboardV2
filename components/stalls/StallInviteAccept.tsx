@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { signOutHere } from "@/lib/auth/signOutHere";
 import { buildLoginRedirectSearch } from "@/lib/auth/callbackNext";
 import "./stall-invite.css";
 
@@ -115,7 +116,15 @@ export function StallInviteAccept() {
   }
 
   async function signOutAndBack() {
-    await createClient().auth.signOut();
+    try {
+      await signOutHere(createClient());
+    } catch {
+      return setView({
+        kind: "problem",
+        email: null,
+        problem: { title: "We could not sign you out", body: "Check your connection and try again.", fix: "sign-out" },
+      });
+    }
     const search = buildLoginRedirectSearch("/stalls/invite", `?token=${encodeURIComponent(token)}`);
     router.push(`/login${search}`);
   }

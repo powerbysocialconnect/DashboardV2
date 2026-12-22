@@ -25,6 +25,7 @@ import { LaFamousCartPage } from "./LaFamousCartPage";
 import { LaFamousHome } from "./LaFamousHome";
 import { LaFamousItemPage } from "./LaFamousItemPage";
 import { LaFamousShopPage } from "./LaFamousShopPage";
+import { LaFamousWishlistPage, LaFamousWishToast } from "./LaFamousWishlistPage";
 import { LfbIcon } from "./icons";
 import "./la-famous.css";
 
@@ -162,6 +163,7 @@ function LaFamousInner({ look, props }: { look: StallLook; props: ThemeLayoutPro
   const isCartRoute = Boolean(pathname?.match(/\/cart\/?$/i));
   const cartView = view === "cart" || view === "cart-empty";
   const showCartPage = cartView || (!isPreview && isCartRoute);
+  const showWishlistPage = view === "wishlist" || (!isPreview && Boolean(pathname?.match(/\/wishlist\/?$/i)));
   const cartHref = isPreview ? previewHref("cart") : buildLink("/cart");
   const startItems = useMemo(
     () => (isPreview && view !== "cart-empty" ? sampleCartItems() : []),
@@ -247,6 +249,24 @@ function LaFamousInner({ look, props }: { look: StallLook; props: ThemeLayoutPro
         );
         break;
     }
+  } else if (showWishlistPage) {
+    const wishlistSectionType = "lfb_wishlist_page" as const;
+    switch (wishlistSectionType) {
+      case "lfb_wishlist_page":
+        page = (
+          <LaFamousWishlistPage
+            items={items}
+            categories={categoryTree}
+            sec={sec}
+            itemHref={itemHref}
+            sampleHref={sampleHref}
+            cartHref={cartHref}
+          >
+            {props.children}
+          </LaFamousWishlistPage>
+        );
+        break;
+    }
   } else if (view === "product" || sampleSlug) {
     const picked = sampleItemToStall(view === "product" ? search?.get("item") : sampleSlug);
     const similar = LFB_SAMPLE_PRODUCTS.filter((p) => p.id !== picked.item.id)
@@ -258,20 +278,25 @@ function LaFamousInner({ look, props }: { look: StallLook; props: ThemeLayoutPro
         image: p.image,
         href: sampleHref(p.id),
       }));
-    page = (
-      <LaFamousItemPage
-        item={picked.item}
-        soldOutSizes={picked.soldOutSizes}
-        colours={picked.colours}
-        similarItems={similar}
-        categories={categoryTree}
-        sec={sec}
-        itemHref={itemHref}
-        cartHref={cartHref}
-        isNew={Boolean(LFB_SAMPLE_PRODUCTS.find((p) => p.id === picked.item.id)?.isNew)}
-        isSampleView={!isPreview && isLiveEmpty}
-      />
-    );
+    const itemSectionType = "lfb_item_page" as const;
+    switch (itemSectionType) {
+      case "lfb_item_page":
+        page = (
+          <LaFamousItemPage
+            item={picked.item}
+            soldOutSizes={picked.soldOutSizes}
+            colours={picked.colours}
+            similarItems={similar}
+            categories={categoryTree}
+            sec={sec}
+            itemHref={itemHref}
+            cartHref={cartHref}
+            isNew={Boolean(LFB_SAMPLE_PRODUCTS.find((p) => p.id === picked.item.id)?.isNew)}
+            isSampleView={!isPreview && isLiveEmpty}
+          />
+        );
+        break;
+    }
   } else if (liveProduct) {
     const directOffer = (props as { acceptedOffer?: import("@/lib/stalls/itemChoice").StallAcceptedOffer | null }).acceptedOffer;
     const childProps = React.isValidElement(props.children)
@@ -352,6 +377,7 @@ function LaFamousInner({ look, props }: { look: StallLook; props: ThemeLayoutPro
             </button>
           </div>
         ) : null}
+        {!showWishlistPage && !(cart.open && !showCartPage) ? <LaFamousWishToast /> : null}
         {showCartPage ? (
           <StallContactSheet mode={cartMessaging ? "message" : null} onClose={() => setCartMessaging(false)} />
         ) : null}

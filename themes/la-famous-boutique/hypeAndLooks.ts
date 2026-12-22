@@ -320,6 +320,12 @@ export function buildStallShopHref(homeHref: string, isPreview: boolean): string
   return `${homeHref.replace(/\/$/, "")}/shop`;
 }
 
+/** The buyer's saved items page. */
+export function buildLfbWishlistHref(homeHref: string, isPreview: boolean): string {
+  if (isPreview) return `${homeHref}${homeHref.includes("?") ? "&" : "?"}pf=wishlist`;
+  return `${homeHref.replace(/\/$/, "")}/wishlist`;
+}
+
 /**
  * Resolves the selectable sizes for a non-variant La Famous item page.
  * Live items only show real sizes (`item.sizes`, else `[item.size]` if set, else empty).

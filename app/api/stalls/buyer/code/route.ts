@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
-import { createClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
-import { chatFailure, digest, ipLimited, overLimit, readBody, refuse, reply } from "@/lib/stalls/chatHttp";
+import { codeClient, codeRequestLimited } from "@/lib/auth/emailCode";
+import { chatFailure, readBody, refuse, reply } from "@/lib/stalls/chatHttp";
 import { cleanEmail } from "@/lib/stalls/messageRules";
 import { sameOrigin } from "@/lib/stalls/buyerTokens";
 
@@ -11,17 +11,10 @@ export async function POST(request: NextRequest) {
     if (!sameOrigin(request)) return refuse("Please try again from the stall page.", 403);
     const email = cleanEmail((await readBody(request)).email);
     if (!email) return refuse("Enter a valid email address.");
-    const admin = createAdminClient();
-    if (
-      (await ipLimited(admin, request, "buyer-code", 5)) ||
-      (await overLimit(admin, `buyer-code:${digest(email)}`, 5, 3600))
-    ) {
+    if (await codeRequestLimited(createAdminClient(), request, email)) {
       return refuse("Too many codes requested. Please wait a while and try again.", 429);
     }
-    const auth = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
-    const { error } = await auth.auth.signInWithOtp({
+    const { error } = await codeClient().auth.signInWithOtp({
       email,
       options: { shouldCreateUser: true, data: { signup_as: "buyer" } },
     });

@@ -5,6 +5,7 @@ import {
   MessageLimitError,
   MessageValidationError,
   assertThreadAccess,
+  findStoreFormId,
   getThreadUsage,
   listThread,
   markRead,
@@ -29,16 +30,7 @@ async function resolveMerchantContext(userId: string, requestedStoreId?: string 
         .maybeSingle()
     : { data: null };
 
-  let visionFormId: string | null = null;
-  if (store?.subdomain) {
-    const { data: vf } = await admin
-      .from("vision_forms")
-      .select("id")
-      .eq("subdomain", store.subdomain)
-      .limit(1)
-      .maybeSingle();
-    visionFormId = vf?.id ?? null;
-  }
+  let visionFormId = await findStoreFormId(admin, store);
   if (!visionFormId) {
     // Skip a form that belongs to another of this owner's sites: its messages
     // must not show up here.

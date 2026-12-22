@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { stripe } from "@/lib/stripe";
 import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/server";
 import { currencyForCountry, isLaunchCountryEnabled } from "@/lib/stalls/currencies";
+import { isNoHoldStall } from "@/lib/stalls/noHold";
 import { isStallStore } from "@/lib/stalls/plans";
 import { stripeBusinessTypeForSeller } from "@/lib/stalls/sellerKind";
 
@@ -39,61 +40,23 @@ async function verifyOwnerOrAdmin(storeId: string) {
 
 /**
  * GET /api/dashboard/stores/[id]/stall-connect
- * Syncs Stripe Connect Express status and returns held/released/frozen payout totals.
+ * Returns saved Stripe Connect Express status and held/released/frozen payout totals immediately.
+ * Pass ?refresh=1 to sync live status from Stripe (writing only when values change).
  */
-export async function GET(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
+export async function GET(req: NextRequest, props: { params: Promise<{ id: string }> }) {
   const { id } = await props.params;
   const auth = await verifyOwnerOrAdmin(id);
   if ("error" in auth) return auth.error;
   const { admin, store } = auth;
 
+  const shouldRefreshStripe = req.nextUrl.searchParams.get("refresh") === "1";
+
   let chargesEnabled = Boolean(store.stripe_charges_enabled);
   let payoutsEnabled = Boolean(store.stripe_payouts_enabled);
   let detailsSubmitted = Boolean(store.stripe_details_submitted);
-
   let verifiedAt = store.trader_verified_at as string | null;
 
-  if (store.stripe_account_id) {
-    try {
-      const acct = await stripe.accounts.retrieve(store.stripe_account_id);
-      chargesEnabled = Boolean(acct.charges_enabled);
-      payoutsEnabled = Boolean(acct.payouts_enabled);
-      detailsSubmitted = Boolean(acct.details_submitted);
-      const ready = chargesEnabled && payoutsEnabled;
-      const autoVerifyIndividual =
-        ready && store.seller_type === "trader" && store.trader_kind === "individual" && !verifiedAt;
-      const biz = (store.business_contact && typeof store.business_contact === "object"
-        ? store.business_contact
-        : {}) as Record<string, unknown>;
-      if (autoVerifyIndividual) {
-        verifiedAt = new Date().toISOString();
-      }
-      await admin
-        .from("stores")
-        .update({
-          stripe_charges_enabled: chargesEnabled,
-          stripe_payouts_enabled: payoutsEnabled,
-          stripe_details_submitted: detailsSubmitted,
-          stripe_connected: ready,
-          ...(autoVerifyIndividual
-            ? {
-                trader_verified_at: verifiedAt,
-                ...(!store.trader_business_name && typeof biz.businessName === "string" && biz.businessName.trim()
-                  ? { trader_business_name: biz.businessName.trim() }
-                  : {}),
-                ...(!store.trader_business_address && typeof biz.address === "string" && biz.address.trim()
-                  ? { trader_business_address: biz.address.trim() }
-                  : {}),
-              }
-            : {}),
-        })
-        .eq("id", store.id);
-    } catch (err) {
-      console.warn("[stall-connect] Unable to refresh Stripe account:", err);
-    }
-  }
-
-  const { data: orders } = await admin
+  const ordersPromise = admin
     .from("orders")
     .select(
       "id, created_at, currency, seller_payout_minor, buyer_protection_fee_minor, payout_status, release_at, stripe_transfer_id, shipping_service_name"
@@ -102,6 +65,60 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ id: stri
     .eq("is_stall_order", true)
     .order("created_at", { ascending: false })
     .limit(50);
+
+  if (shouldRefreshStripe && store.stripe_account_id) {
+    try {
+      const acct = await stripe.accounts.retrieve(store.stripe_account_id);
+      const nextChargesEnabled = Boolean(acct.charges_enabled);
+      const nextPayoutsEnabled = Boolean(acct.payouts_enabled);
+      const nextDetailsSubmitted = Boolean(acct.details_submitted);
+      const ready = nextChargesEnabled && nextPayoutsEnabled;
+      const autoVerifyIndividual =
+        ready && store.seller_type === "trader" && store.trader_kind === "individual" && !verifiedAt;
+      const changed =
+        nextChargesEnabled !== chargesEnabled ||
+        nextPayoutsEnabled !== payoutsEnabled ||
+        nextDetailsSubmitted !== detailsSubmitted ||
+        autoVerifyIndividual;
+
+      chargesEnabled = nextChargesEnabled;
+      payoutsEnabled = nextPayoutsEnabled;
+      detailsSubmitted = nextDetailsSubmitted;
+
+      if (changed) {
+        const biz = (store.business_contact && typeof store.business_contact === "object"
+          ? store.business_contact
+          : {}) as Record<string, unknown>;
+        if (autoVerifyIndividual) {
+          verifiedAt = new Date().toISOString();
+        }
+        await admin
+          .from("stores")
+          .update({
+            stripe_charges_enabled: chargesEnabled,
+            stripe_payouts_enabled: payoutsEnabled,
+            stripe_details_submitted: detailsSubmitted,
+            stripe_connected: ready,
+            ...(autoVerifyIndividual
+              ? {
+                  trader_verified_at: verifiedAt,
+                  ...(!store.trader_business_name && typeof biz.businessName === "string" && biz.businessName.trim()
+                    ? { trader_business_name: biz.businessName.trim() }
+                    : {}),
+                  ...(!store.trader_business_address && typeof biz.address === "string" && biz.address.trim()
+                    ? { trader_business_address: biz.address.trim() }
+                    : {}),
+                }
+              : {}),
+          })
+          .eq("id", store.id);
+      }
+    } catch (err) {
+      console.warn("[stall-connect] Unable to refresh Stripe account:", err);
+    }
+  }
+
+  const { data: orders } = await ordersPromise;
 
   let heldMinor = 0;
   let releasedMinor = 0;
@@ -133,6 +150,7 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ id: stri
       registrationNumber: store.trader_registration_number || "",
       verifiedAt,
     },
+    noHold: isNoHoldStall(store.id),
     balances: { heldMinor, releasedMinor, frozenMinor, refundedMinor },
     payouts: orders ?? [],
   });

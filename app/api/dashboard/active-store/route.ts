@@ -39,9 +39,14 @@ export async function GET() {
         subdomain: target.subdomain,
       });
     }
-    const { site, sites } = await resolveOwnerSite(userId, admin);
+    const { site, sites, role } = await resolveOwnerSite(userId, admin);
     if (!site) return NextResponse.json({ mode: "owner" });
-    return NextResponse.json({ mode: "owner", storeId: site.id, sites: listDashboardSites(sites) });
+    return NextResponse.json({
+      mode: "owner",
+      storeId: site.id,
+      ...(role ? { role } : {}),
+      sites: listDashboardSites(sites),
+    });
   } catch {
     return NextResponse.json({ error: "Could not check which store to open." }, { status: 503 });
   }

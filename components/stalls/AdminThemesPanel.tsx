@@ -74,9 +74,12 @@ function ThemeCard({ theme, onSaved }: { theme: AdminThemeRow; onSaved: (msg: st
         ) : (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={`/themes/${theme.code}/preview.png`}
+            src={`/themes/${theme.code}/preview-thumb.webp`}
             alt={`${theme.name} theme preview`}
             loading="lazy"
+            decoding="async"
+            width={640}
+            height={400}
             onError={() => setImgFailed(true)}
             className="h-full w-full object-cover object-top"
           />

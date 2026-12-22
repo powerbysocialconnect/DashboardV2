@@ -16,6 +16,7 @@ import {
   formatStallMoney,
   normalizeStallCurrency,
 } from "./currencies";
+import { isNoHoldStall } from "./noHold";
 
 export type { StallCurrency };
 export { buyerProtectionFormulaLabel, formatCompactStallMoney, formatStallMoney };
@@ -26,6 +27,11 @@ export const BUYER_PROTECTION_FIXED_MINOR = 50;
 export const BUYER_PROTECTION_FORMULA_LABEL = "5% + 50p per order";
 export const BUYER_PROTECTION_LEGAL_NOTE =
   "Held-payment and dispute service. Not insurance.";
+export const BUYER_PROTECTION_NO_HOLD_NOTE = "Dispute service. Not insurance.";
+
+/** The same note for one stall. Nothing may say a payment is held where it goes straight to the seller. */
+export const buyerProtectionNote = (storeId: string | null | undefined): string =>
+  isNoHoldStall(storeId) ? BUYER_PROTECTION_NO_HOLD_NOTE : BUYER_PROTECTION_LEGAL_NOTE;
 
 export interface StallOrderTotals {
   currency: StallCurrency;
@@ -206,7 +212,8 @@ export function calculateSingleItemTotals(
 export function buyerProtectionStripeLines(
   feeMinor: number,
   enabled: boolean,
-  currency: StallCurrency
+  currency: StallCurrency,
+  storeId?: string
 ) {
   if (enabled === false || !(feeMinor > 0)) return [];
   return [
@@ -219,7 +226,7 @@ export function buyerProtectionStripeLines(
         tax_behavior: "inclusive" as const,
         product_data: {
           name: "Buyer Protection",
-          description: `${buyerProtectionFormulaLabel(currency)}. ${BUYER_PROTECTION_LEGAL_NOTE}`,
+          description: `${buyerProtectionFormulaLabel(currency)}. ${buyerProtectionNote(storeId)}`,
           tax_code: "txcd_10000000",
         },
       },

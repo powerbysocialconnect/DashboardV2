@@ -1,7 +1,13 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import type { StallCurrency } from "@/lib/stalls/currencies";
+import {
+  getStallDataCacheVersion,
+  invalidateStallDataCache,
+  resolveInitialStallData,
+  setCachedStallData,
+} from "@/lib/stalls/stallDataCache";
 
 /**
  * The stall the dashboard is open on. app/dashboard/layout.tsx works it out from the
@@ -35,40 +41,72 @@ export function useActiveStall(): ActiveStall {
   return stall;
 }
 
-/** Loads one of the stall's own endpoints, such as "stall-items" or "stall-settings". */
-export function useStallData<T>(stallId: string, endpoint: string) {
-  const [data, setData] = useState<T | null>(null);
+/**
+ * Loads one of the stall's own endpoints, such as "stall-items" or "stall-settings".
+ * Cache is opt-in ({ cache: true }) for read-only views only; forms and editors always
+ * load fresh so stale cached values never seed useDraft or overwrite newer edits.
+ * Drops out-of-order replies and clears the key on reload (after saves).
+ */
+export function useStallData<T>(
+  stallId: string,
+  endpoint: string,
+  options?: { cache?: boolean }
+) {
+  const useCache = options?.cache === true;
+  const [data, setData] = useState<T | null>(() =>
+    resolveInitialStallData<T>(stallId, endpoint, useCache)
+  );
   const [error, setError] = useState<string | null>(null);
+  const seqRef = useRef(0);
+  const activeKeyRef = useRef(`${stallId}::${endpoint}`);
+  activeKeyRef.current = `${stallId}::${endpoint}`;
 
-  const load = useCallback(async () => {
-    try {
-      const res = await fetch(`/api/dashboard/stores/${stallId}/${endpoint}`);
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json.error);
-      return { data: json as T, error: null };
-    } catch (cause) {
-      const message = cause instanceof Error && cause.message !== "Failed to fetch" ? cause.message : "";
-      return { data: null, error: message || "We could not load this. Check your connection and try again." };
-    }
-  }, [stallId, endpoint]);
+  const fetchFresh = useCallback(
+    async (opts?: { invalidateFirst?: boolean }) => {
+      const requestKey = `${stallId}::${endpoint}`;
+      if (opts?.invalidateFirst) {
+        invalidateStallDataCache(stallId, endpoint);
+      }
+      const seq = ++seqRef.current;
+      const startedAtVersion = getStallDataCacheVersion(stallId, endpoint);
+      try {
+        const res = await fetch(`/api/dashboard/stores/${stallId}/${endpoint}`, {
+          cache: "no-store",
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(json.error);
+        const fresh = json as T;
+        // Ignore replies from an older request or a previous stall/endpoint.
+        if (seq !== seqRef.current || activeKeyRef.current !== requestKey) return;
+        if (useCache) {
+          setCachedStallData(stallId, endpoint, fresh, startedAtVersion);
+        }
+        setError(null);
+        setData(fresh);
+      } catch (cause) {
+        if (seq !== seqRef.current || activeKeyRef.current !== requestKey) return;
+        const message =
+          cause instanceof Error && cause.message !== "Failed to fetch" ? cause.message : "";
+        setError(message || "We could not load this. Check your connection and try again.");
+      }
+    },
+    [stallId, endpoint, useCache]
+  );
 
   const reload = useCallback(async () => {
-    const result = await load();
-    setError(result.error);
-    if (result.data) setData(result.data);
-  }, [load]);
+    await fetchFresh({ invalidateFirst: true });
+  }, [fetchFresh]);
 
   useEffect(() => {
-    let cancelled = false;
-    void load().then((result) => {
-      if (cancelled) return;
-      setError(result.error);
-      if (result.data) setData(result.data);
-    });
+    // Switch immediately to this stall/endpoint's cached data (read-only views only) or null.
+    setData(resolveInitialStallData<T>(stallId, endpoint, useCache));
+    setError(null);
+    void fetchFresh();
     return () => {
-      cancelled = true;
+      // Invalidate any in-flight request for the previous key on unmount or key change.
+      seqRef.current += 1;
     };
-  }, [load]);
+  }, [stallId, endpoint, useCache, fetchFresh]);
 
   return { data, error, loading: !data && !error, reload };
 }

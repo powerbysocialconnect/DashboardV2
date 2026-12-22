@@ -1,5 +1,11 @@
 import { type NextRequest, NextResponse } from "next/server";
-import { updateSession } from "@/lib/supabase/middleware";
+import {
+  dropHostOnlyCopies,
+  settleSession,
+  updateSession,
+  writeSessionCookies,
+  type SessionCookie,
+} from "@/lib/supabase/middleware";
 import { findOfflineStoreForHost } from "@/lib/storefront/paused-store";
 import { resolveStorefrontHostGate, type StorefrontHostGate } from "@/lib/storefront/resolveHostGate";
 import {
@@ -16,7 +22,7 @@ import {
 import { isStorePubliclyAccessible, type EffectiveStoreState } from "@/lib/stores/storeState";
 import { ACCESS_COOKIE, verifyAccessToken } from "@/lib/storefront/access";
 import { getStorefrontSessionRole } from "@/lib/storefront/storefrontSession";
-import { createServerClient } from "@supabase/ssr";
+import { createServerClient, DEFAULT_COOKIE_OPTIONS } from "@supabase/ssr";
 
 function rewriteToGate(
   request: NextRequest,
@@ -93,7 +99,9 @@ export interface ProxyDeps {
 
 export async function runProxy(
   request: NextRequest,
-  deps?: ProxyDeps
+  deps?: ProxyDeps,
+  /** Receives the sign-in cookies when an old sign-in was renewed here. The browser must get them, or it is signed out later. */
+  onRenewed: (cookies: SessionCookie[]) => void = () => {}
 ): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
 
@@ -167,8 +175,9 @@ export async function runProxy(
             getAll() {
               return request.cookies.getAll();
             },
-            setAll(cookiesToSet: { name: string; value: string; options?: Record<string, unknown> }[]) {
+            setAll(cookiesToSet: SessionCookie[]) {
               cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
+              onRenewed(cookiesToSet);
             },
           },
         }
@@ -375,7 +384,34 @@ export async function runProxy(
 }
 
 export async function proxy(request: NextRequest) {
-  return runProxy(request);
+  const { pathname } = request.nextUrl;
+  // Pages only: an API or auth route may be writing a new sign-in itself.
+  const page = request.method === "GET" && !pathname.startsWith("/api/") && !pathname.startsWith("/auth/");
+  const { names: replaced, settled } = page ? settleSession(request) : { names: [], settled: false };
+  let renewed: SessionCookie[] = [];
+  const response = await runProxy(request, undefined, (cookies) => {
+    renewed = cookies;
+  });
+  if (renewed.length) {
+    // A later step may have written newer ones already.
+    writeSessionCookies(request, response, renewed.filter(({ name }) => !response.cookies.get(name)));
+    response.headers.set("Cache-Control", "private, no-store");
+  }
+  if (replaced.length) {
+    // Keep the one the server used, as the shared cookie, and clear what is left of the other.
+    const kept = settled
+      ? replaced
+          .filter((name) => !response.cookies.get(name))
+          .map((name) => {
+            const value = request.cookies.get(name)?.value;
+            return { name, value: value ?? "", options: value ? DEFAULT_COOKIE_OPTIONS : { path: "/", maxAge: 0 } };
+          })
+      : [];
+    writeSessionCookies(request, response, kept);
+    dropHostOnlyCopies(request, response, replaced);
+    response.headers.set("Cache-Control", "private, no-store");
+  }
+  return response;
 }
 
 export const config = {

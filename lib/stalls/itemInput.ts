@@ -25,6 +25,8 @@ export interface StallItemInput {
   wasPrice: number | null;
   category: string | null;
   description: string;
+  /** Undefined: leave saved care_notes alone. Null: clear it. */
+  careNotes?: string | null;
   itemType: "physical" | "digital";
   condition: string;
   sizeLabel: string | null;
@@ -211,6 +213,11 @@ export function parseStallItemInput(raw: unknown): StallItemParse {
       wasPrice: oldPrice,
       category: text(body.category, 40) || null,
       description: text(body.description, 5000),
+      ...(digital
+        ? { careNotes: null }
+        : body.careNotes !== undefined
+          ? { careNotes: text(body.careNotes, 2000) || null }
+          : {}),
       itemType: digital ? "digital" : "physical",
       condition: (STALL_ITEM_CONDITIONS as readonly string[]).includes(condition) ? condition : body.condition === "" ? "" : "Very good",
       sizeLabel: text(body.size, 40) || null,
@@ -259,6 +266,7 @@ export function stallItemColumns(item: StallItemInput) {
     sale_price: null,
     category: item.category,
     description: item.description,
+    ...(item.careNotes !== undefined ? { care_notes: item.careNotes } : {}),
     image_url: item.photos[0] ?? null,
     image_urls: item.photos,
     stock: item.stock,

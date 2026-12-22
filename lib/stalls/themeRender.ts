@@ -1,7 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getStallPlanTier, isStallStore } from "./plans";
 import { loadOwnedThemeCodes } from "./stallBilling";
-import { mergeStallThemeCatalog, resolveStallThemeAccess, type StallThemeCatalogRow } from "./themeShop";
+import { loadCachedStallThemeCatalog } from "./publicLookupCache";
+import { mergeStallThemeCatalog, resolveStallThemeAccess } from "./themeShop";
 
 export const STALL_FALLBACK_THEME = "replay-rack";
 
@@ -17,8 +18,8 @@ export async function stallRenderThemeCode(
   themeCode: string
 ): Promise<string> {
   if (!isStallStore(store)) return themeCode;
-  const { data: rows } = await admin.from("stall_theme_catalog").select("theme_code, price_tier, included_in_plus, pro_only");
-  const catalog = mergeStallThemeCatalog((rows ?? []) as StallThemeCatalogRow[]);
+  const rows = await loadCachedStallThemeCatalog(admin);
+  const catalog = mergeStallThemeCatalog(rows);
   const offer = catalog[themeCode.toLowerCase()];
   if (!offer || offer.kind !== "paid") return themeCode;
   const owned = await loadOwnedThemeCodes(admin, store.id);

@@ -75,50 +75,62 @@ export default async function ProductPage(props: PageProps) {
   const access = await getStorefrontRequest(params.subdomain);
   if (!access?.client) return null;
   if (isSiteModeStore(access.store)) notFound();
-  const storefront = await getStorefrontCatalog(params.subdomain);
-  if (!storefront) notFound();
   const supabase = access.client;
+  const storeId = access.store.id;
 
+  // Run catalog, product, store tabs, and searchParams reads in parallel (all independent).
+  const [storefront, productRes, storeTabsRes, resolvedSearchParams] = await Promise.all([
+    getStorefrontCatalog(params.subdomain),
+    supabase
+      .from("products")
+      .select(`
+        *,
+        categories(name),
+        product_categories(categories(name)),
+        product_option_groups(
+          id,
+          name,
+          position,
+          product_option_values(id, value, position)
+        ),
+        product_variants(
+          id,
+          sku,
+          price,
+          compare_at_price,
+          sale_price,
+          weight,
+          stock,
+          image_url,
+          active,
+          position,
+          is_default,
+          product_variant_options(
+            option_value_id,
+            product_option_values(id, value, option_group_id)
+          )
+        ),
+        product_modifiers(id, kind, label, help_text, required, max_length, price_delta, options, position),
+        product_tab_overrides(${TAB_OVERRIDES_SELECT})
+      `)
+      .eq(isUuid(params.id) ? "id" : "handle", params.id.toLowerCase())
+      .eq("store_id", storeId)
+      .eq("active", true)
+      .neq("visibility", "hidden")
+      .maybeSingle(),
+    supabase
+      .from("store_product_tabs")
+      .select(STORE_TABS_SELECT)
+      .eq("store_id", storeId)
+      .eq("enabled", true)
+      .order("position", { ascending: true }),
+    props.searchParams ? props.searchParams : Promise.resolve({} as { offer?: string | string[] }),
+  ]);
+
+  if (!storefront) notFound();
   const { config, products, categories, headerPages, footerPages } = storefront;
   const store = config.store;
-
-  const { data: product, error: productError } = await supabase
-    .from("products")
-    .select(`
-      *,
-      categories(name),
-      product_categories(categories(name)),
-      product_option_groups(
-        id,
-        name,
-        position,
-        product_option_values(id, value, position)
-      ),
-      product_variants(
-        id,
-        sku,
-        price,
-        compare_at_price,
-        sale_price,
-        weight,
-        stock,
-        image_url,
-        active,
-        position,
-        is_default,
-        product_variant_options(
-          option_value_id,
-          product_option_values(id, value, option_group_id)
-        )
-      ),
-      product_modifiers(id, kind, label, help_text, required, max_length, price_delta, options, position),
-      product_tab_overrides(${TAB_OVERRIDES_SELECT})
-    `)
-    .eq(isUuid(params.id) ? "id" : "handle", params.id.toLowerCase())
-    .eq("store_id", store.id)
-    .eq("active", true)
-    .neq("visibility", "hidden")
-    .maybeSingle();
+  const { data: product, error: productError } = productRes;
 
   // A read error (for example a Postgres statement timeout) is not a missing product: throw so the error page can retry.
   if (productError) throw productError;
@@ -139,22 +151,21 @@ export default async function ProductPage(props: PageProps) {
     permanentRedirect(`${onStoreHost ? "" : `/store/${params.subdomain}`}${productPath(product)}`);
   }
 
-  const storeCustomContent = getContentSchema(store)
-    ? await loadGlobalContent(createAdminClient(), store.id)
-    : null;
-
-  // Store tabs are optional: if the read fails the view falls back to the 4 standard tabs.
-  const { data: storeTabs } = await supabase
-    .from("store_product_tabs")
-    .select(STORE_TABS_SELECT)
-    .eq("store_id", store.id)
-    .eq("enabled", true)
-    .order("position", { ascending: true });
-
+  const storeTabs = storeTabsRes.data;
   const themeCode = config.themeConfig?.theme_code || "core";
 
   if (STALL_THEME_CODES.has(themeCode)) {
-    const onStoreHost = Boolean((await headers()).get("x-store-pathname"));
+    const [hdrs, accepted] = await Promise.all([
+      headers(),
+      typeof resolvedSearchParams?.offer === "string"
+        ? getAcceptedOfferByToken(createAdminClient(), {
+            storeId: store.id,
+            itemId: product.id,
+            token: resolvedSearchParams.offer,
+          })
+        : Promise.resolve(null),
+    ]);
+    const onStoreHost = Boolean(hdrs.get("x-store-pathname"));
     const prefix = onStoreHost ? "" : `/store/${params.subdomain}`;
 
     const names = new Map(categories.map((c) => [String(c.id), c.name]));
@@ -183,11 +194,7 @@ export default async function ProductPage(props: PageProps) {
         };
       });
 
-    const offer = (await props.searchParams)?.offer;
-    const accepted =
-      typeof offer === "string"
-        ? await getAcceptedOfferByToken(createAdminClient(), { storeId: store.id, itemId: product.id, token: offer })
-        : null;
+    const offer = resolvedSearchParams?.offer;
     const acceptedOffer =
       accepted && typeof offer === "string"
         ? { pricePence: accepted.pricePence, expiresAt: accepted.expiresAt, token: offer, variantId: accepted.variantId }
@@ -215,10 +222,18 @@ export default async function ProductPage(props: PageProps) {
     );
   }
 
-  // A theme with its own product page can show the latest posts under the product.
-  const posts = themeDrawsPage(themeCode, "product") && (await blogIsOpen(access))
-    ? await loadHomePosts(createAdminClient(), store.id, config.effectiveHomepageLayout as unknown as Record<string, unknown>[])
-    : [];
+  // Non-stall product page: load global custom content and optional blog posts in parallel.
+  const adminClient = createAdminClient();
+  const [storeCustomContent, posts] = await Promise.all([
+    getContentSchema(store) ? loadGlobalContent(adminClient, store.id) : Promise.resolve(null),
+    themeDrawsPage(themeCode, "product")
+      ? blogIsOpen(access).then((open) =>
+          open
+            ? loadHomePosts(adminClient, store.id, config.effectiveHomepageLayout as unknown as Record<string, unknown>[])
+            : []
+        )
+      : Promise.resolve([]),
+  ]);
 
   return (
     <ThemeShell

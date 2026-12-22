@@ -23,6 +23,8 @@ import {
 import { LaFamousFooter, LaFamousHeader } from "./LaFamousChrome";
 import { LaFamousItemReviews } from "./LaFamousItemReviews";
 import { LfbIcon } from "./icons";
+import { useLfbWishlist } from "./useLfbWishlist";
+import { stallPhotoSrcSet } from "@/lib/stalls/photoVariants";
 
 const BASE = "/themes/la-famous-boutique";
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
@@ -70,6 +72,12 @@ export function LaFamousItemPage({
   const hdrSec = sec("header");
   const profSec = sec("profile");
   const catSec = sec("catalog");
+  const itemSec = sec("item_page");
+  const deliveryReturnsText = str(itemSec.deliveryReturns);
+  const descriptionText = (item.description ?? "").trim();
+  const careText = (item.careNotes ?? "").trim();
+  const showDetails = isSample || Boolean(descriptionText);
+  const showCare = isSample || Boolean(careText);
 
   const hasVariants = Boolean(item.variants?.length && item.options?.length);
   const [photoIdx, setPhotoIdx] = useState(0);
@@ -90,10 +98,13 @@ export function LaFamousItemPage({
     sizes.length === 1 ? sizes[0] : ""
   );
   const [selectedColour, setSelectedColour] = useState(colours[0]?.name ?? "");
-  const [wished, setWished] = useState(false);
+  const wishlist = useLfbWishlist();
+  const wished = wishlist.has(item.id);
   const [sizeError, setSizeError] = useState("");
   const choicesRef = useRef<HTMLDivElement | null>(null);
-  const [openAcc, setOpenAcc] = useState<"details" | "delivery" | "care" | null>("details");
+  const [openAcc, setOpenAcc] = useState<"details" | "delivery" | "care" | null>(
+    showDetails ? "details" : "delivery"
+  );
   const [contactMode, setContactMode] = useState<ContactMode | null>(null);
   const [demoNotice, setDemoNotice] = useState("");
   const soldOut = new Set(soldOutSizes);
@@ -237,7 +248,16 @@ export function LaFamousItemPage({
                     aria-current={i === safePhotoIdx ? "true" : undefined}
                     onClick={() => setPhotoIdx(i)}
                   >
-                    <img src={src} alt={`${item.title} view ${i + 1}`} />
+                    <img
+                      src={src}
+                      srcSet={stallPhotoSrcSet(src)}
+                      sizes={stallPhotoSrcSet(src) ? "80px" : undefined}
+                      alt={`${item.title} view ${i + 1}`}
+                      width={80}
+                      height={107}
+                      loading="lazy"
+                      decoding="async"
+                    />
                   </button>
                 ))}
               </div>
@@ -245,7 +265,16 @@ export function LaFamousItemPage({
 
             <div className="lfb-stage">
               <div className="lfb-track">
-                <StallPhoto src={photos[safePhotoIdx] ?? photos[0] ?? ""} alt={item.title} />
+                <StallPhoto
+                  src={photos[safePhotoIdx] ?? photos[0] ?? ""}
+                  alt={item.title}
+                  sizes="(max-width: 767px) 100vw, 50vw"
+                  width={900}
+                  height={1200}
+                  loading="eager"
+                  decoding="sync"
+                  fetchPriority="high"
+                />
               </div>
               {isNew ? <span className="lfb-tag">{str(catSec.newTagLabel) || "NEW"}</span> : null}
               {photos.length > 1 ? (
@@ -310,13 +339,17 @@ export function LaFamousItemPage({
               {freePostage ? <span className="lfb-free-post">Free postage</span> : null}
               {item.oneOfOne || item.digital || sold || hasVariants ? (
                 <span className="lfb-item-flags">
-                  {hasVariants ? <span>{choice.view.stockLabel}</span> : sold ? <span>Sold</span> : null}
-                  {item.oneOfOne ? <span>One of one</span> : null}
-                  {item.digital ? <span>Digital download</span> : null}
+                  {item.oneOfOne ? <span className="lfb-item-badge is-one">One of one</span> : null}
+                  {hasVariants ? (
+                    <span className="lfb-item-badge is-stock">{choice.view.stockLabel}</span>
+                  ) : sold ? (
+                    <span className="lfb-item-badge is-sold">Sold</span>
+                  ) : null}
+                  {item.digital ? <span className="lfb-item-badge is-quiet">Digital download</span> : null}
                 </span>
               ) : null}
               {bpEnabled ? (
-                <span style={{ display: "block", marginTop: 4, font: "400 12px/16px Arial, sans-serif", color: "var(--lfb-text2)" }}>
+                <span className="lfb-buy-p-bp" style={{ display: "block", marginTop: 2, font: "400 12px/16px Arial, sans-serif", color: "var(--lfb-text2)" }}>
                   Buyer Protection available at checkout
                 </span>
               ) : null}
@@ -406,15 +439,17 @@ export function LaFamousItemPage({
                     ? (hasVariants ? choice.view.stockLabel.toUpperCase() : "SOLD")
                     : "ADD TO BAG"}
               </button>
-              <button
-                type="button"
-                className="lfb-wr"
-                aria-pressed={wished}
-                aria-label={wished ? "Remove from saved" : "Save item"}
-                onClick={() => setWished((v) => !v)}
-              >
-                <LfbIcon name={wished ? "heart-full" : "heart"} />
-              </button>
+              {wishlist.enabled ? (
+                <button
+                  type="button"
+                  className="lfb-wr"
+                  aria-pressed={wished}
+                  aria-label={wished ? "Remove from wishlist" : "Save to wishlist"}
+                  onClick={() => wishlist.toggle(item.id)}
+                >
+                  <LfbIcon name={wished ? "heart-full" : "heart"} />
+                </button>
+              ) : null}
             </div>
             {isSampleView ? (
               <p className="lfb-item-note" role="status">
@@ -450,18 +485,26 @@ export function LaFamousItemPage({
               {demoNotice ? <p className="lfb-item-note" role="status">{demoNotice}</p> : null}
             </div>
 
-            <div className="lfb-accs">
-              <div className="lfb-acc">
-                <button
-                  type="button"
-                  aria-expanded={openAcc === "details"}
-                  onClick={() => setOpenAcc(openAcc === "details" ? null : "details")}
-                >
-                  <span>Product Details</span>
-                  <LfbIcon name="chevron-down" />
-                </button>
-                {openAcc === "details" ? <p>{item.description || "Details added by the stall owner."}</p> : null}
-              </div>
+            <div
+              className="lfb-accs"
+              data-pc-section="item_page"
+              data-editor-section={isPreview ? "item_page" : undefined}
+            >
+              {showDetails ? (
+                <div className="lfb-acc">
+                  <button
+                    type="button"
+                    aria-expanded={openAcc === "details"}
+                    onClick={() => setOpenAcc(openAcc === "details" ? null : "details")}
+                  >
+                    <span>Product Details</span>
+                    <LfbIcon name="chevron-down" />
+                  </button>
+                  {openAcc === "details" ? (
+                    <p>{descriptionText || "Details added by the stall owner."}</p>
+                  ) : null}
+                </div>
+              ) : null}
               <div className="lfb-acc">
                 <button
                   type="button"
@@ -473,23 +516,28 @@ export function LaFamousItemPage({
                 </button>
                 {openAcc === "delivery" ? (
                   <p>
-                    {bpEnabled
-                      ? "UK delivery options and Buyer Protection appear at checkout."
-                      : "UK delivery options and returns details appear at checkout."}
+                    {deliveryReturnsText ||
+                      (bpEnabled
+                        ? "UK delivery options and Buyer Protection appear at checkout."
+                        : "UK delivery options and returns details appear at checkout.")}
                   </p>
                 ) : null}
               </div>
-              <div className="lfb-acc">
-                <button
-                  type="button"
-                  aria-expanded={openAcc === "care"}
-                  onClick={() => setOpenAcc(openAcc === "care" ? null : "care")}
-                >
-                  <span>Fabric &amp; Care</span>
-                  <LfbIcon name="chevron-down" />
-                </button>
-                {openAcc === "care" ? <p>Sample care note: the stall owner adds fabric and washing details here.</p> : null}
-              </div>
+              {showCare ? (
+                <div className="lfb-acc">
+                  <button
+                    type="button"
+                    aria-expanded={openAcc === "care"}
+                    onClick={() => setOpenAcc(openAcc === "care" ? null : "care")}
+                  >
+                    <span>Fabric &amp; Care</span>
+                    <LfbIcon name="chevron-down" />
+                  </button>
+                  {openAcc === "care" ? (
+                    <p>{careText || "Sample care note: the stall owner adds fabric and washing details here."}</p>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
           </div>
         </div>
@@ -513,7 +561,16 @@ export function LaFamousItemPage({
                 <article key={s.id} className="lfb-card">
                   <div className="lfb-card-m">
                     <a href={s.href}>
-                      <img src={s.image} alt={s.title} />
+                      <img
+                        src={s.image}
+                        srcSet={stallPhotoSrcSet(s.image)}
+                        sizes={stallPhotoSrcSet(s.image) ? "(max-width: 767px) 50vw, 25vw" : undefined}
+                        alt={s.title}
+                        width={600}
+                        height={800}
+                        loading="lazy"
+                        decoding="async"
+                      />
                     </a>
                   </div>
                   <a href={s.href} className="lfb-card-t">
@@ -539,15 +596,17 @@ export function LaFamousItemPage({
               ? (hasVariants ? choice.view.stockLabel.toUpperCase() : "SOLD")
               : `ADD TO BAG · ${hasVariants && choice.view.from ? `From ${priceLabel}` : priceLabel}`}
         </button>
-        <button
-          type="button"
-          className="lfb-wr"
-          aria-pressed={wished}
-          aria-label={wished ? "Remove from saved" : "Save item"}
-          onClick={() => setWished((v) => !v)}
-        >
-          <LfbIcon name={wished ? "heart-full" : "heart"} />
-        </button>
+        {wishlist.enabled ? (
+          <button
+            type="button"
+            className="lfb-wr"
+            aria-pressed={wished}
+            aria-label={wished ? "Remove from wishlist" : "Save to wishlist"}
+            onClick={() => wishlist.toggle(item.id)}
+          >
+            <LfbIcon name={wished ? "heart-full" : "heart"} />
+          </button>
+        ) : null}
       </div>
 
       <LaFamousFooter

@@ -23,6 +23,7 @@ export const LAST_SITE_METADATA_KEY = "pc_last_site_id";
 
 export type OwnerSiteRow = {
   id: string;
+  owner_id?: string | null;
   name: string | null;
   subdomain: string | null;
   branding?: Record<string, unknown> | null;
@@ -30,6 +31,14 @@ export type OwnerSiteRow = {
   public_status?: string | null;
   created_at?: string | null;
 };
+
+/** Server-computed role for the active site. Fail-safe: anything not owned by userId is "co_owner". */
+export function resolveActiveSiteRole(
+  site: Pick<OwnerSiteRow, "owner_id"> | null | undefined,
+  userId: string
+): "owner" | "co_owner" {
+  return site?.owner_id && site.owner_id === userId ? "owner" : "co_owner";
+}
 
 const UNNAMED = { Website: "My website", Store: "My store", Stall: "My stall" } as const;
 

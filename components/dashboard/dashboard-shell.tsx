@@ -302,6 +302,7 @@ export default function DashboardShell({
             <div key={label}>
               <Link
                 href={href}
+                prefetch={false}
                 onClick={mobile ? close : undefined}
                 aria-current={parentActive ? "page" : undefined}
                 className={`flex min-h-12 items-center gap-3 rounded-lg px-4 py-3 font-medium tracking-[0.02em] ${ui.focus} ${
@@ -328,6 +329,7 @@ export default function DashboardShell({
                       <li key={child.href + child.label}>
                         <Link
                           href={child.href}
+                          prefetch={false}
                           onClick={mobile ? close : undefined}
                           aria-current={childActive ? "page" : undefined}
                           className={`flex min-h-10 items-center rounded-md px-3 text-[15px] ${ui.focus} ${
@@ -365,6 +367,7 @@ export default function DashboardShell({
           {isAdmin && (
             <Link
               href="/admin"
+              prefetch={false}
               onClick={mobile ? close : undefined}
               className={`mt-4 flex min-h-11 w-full items-center gap-3 rounded-lg px-2 text-[#A8A29E] hover:bg-[#2A2725] hover:text-white ${ui.focus}`}
             >

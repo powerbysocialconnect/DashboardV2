@@ -30,8 +30,12 @@ export interface PageViewData {
   /** Owner page parts: picture and text, and the contact form. */
   story: { section: Record<string, any> };
   contact: { section: Record<string, any> };
-  /** Saved products, newest first. `ready` is false until this device's list has loaded. */
-  wishlist: { products: any[]; ready: boolean };
+  /**
+   * Saved products, newest first. `ready` is false until this device's list has loaded.
+   * `goneIds`: saved items the store confirmed it no longer lists. `failed`: a lookup did not
+   * go through, so some saved items may be missing from `products`.
+   */
+  wishlist: { products: any[]; ready: boolean; goneIds?: string[]; failed?: boolean };
   /** The full bag page. */
   cart: { store: any; subdomain: string };
 }

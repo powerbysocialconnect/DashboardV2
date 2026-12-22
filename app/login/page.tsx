@@ -7,6 +7,7 @@ import {
   resolvePostLoginPath,
   sanitizeCallbackNextPath,
 } from "@/lib/auth/callbackNext";
+import { signOutHere } from "@/lib/auth/signOutHere";
 import { STALL_PLAN_LIMITS } from "@/lib/stalls/plans";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
@@ -99,8 +100,9 @@ export default function LoginPage() {
 
   async function handleSignOut() {
     setSigningOut(true);
-    const { error } = await supabase.auth.signOut();
-    if (error) {
+    try {
+      await signOutHere(supabase);
+    } catch (error) {
       setSigningOut(false);
       throw error;
     }

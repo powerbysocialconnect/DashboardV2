@@ -5,7 +5,7 @@ import { Send } from "lucide-react";
 import { useStorefront } from "@/components/themes/shared/ThemeFrame";
 import { ChatSheet } from "@/components/stalls/chat/ChatSheet";
 import { BuyIcon } from "@/components/stalls/buyer/BuyIcon";
-import { BuyerSignIn, fetchBuyer, onStallOwnHost, type SignedInBuyer } from "@/components/stalls/chat/BuyerSignIn";
+import { BuyerSignIn, fetchSignIn, onStallOwnHost, type SignedInBuyer } from "@/components/stalls/chat/BuyerSignIn";
 import { OfferFields } from "@/components/stalls/chat/ChatThreadView";
 import { MESSAGE_MAX_CHARS, offerProblem, parseOfferPence } from "@/lib/stalls/messageRules";
 import { calculateSingleItemTotals, poundsToPence } from "@/lib/stalls/pricing";
@@ -18,6 +18,12 @@ import "@/components/stalls/chat/message-form.css";
 export type ContactMode = "offer" | "message";
 type Draft = { mode: ContactMode; name: string; message: string; amount: string; website: string; variantId?: string | null };
 
+/**
+ * Saved messages already put back on this page. A page can hold two of these sheets for the same stall, and only one
+ * may open. Going away to sign in and back loads the page again, which empties this.
+ */
+const restored = new Set<string>();
+
 /** The buyer account lives on dashboard.<root>, while a stall can be on its own address. Only runs in the browser. */
 function buyingUrl() {
   return buildBuyerPagesUrl("/buying/messages", window.location.host, {
@@ -27,7 +33,9 @@ function buyingUrl() {
 
 /**
  * "Message seller" and "Make an offer" on stall pages. The buyer writes first and confirms their email
- * second; the text is kept and then sent. A new buyer adds a name last. The server refuses anyone without a proven email.
+ * second. A new buyer adds a name last. The server refuses anyone without a proven email.
+ * Signing in on another page and coming back only restores the text: the person presses Send. Only a button that says
+ * "Verify and send" also sends.
  */
 export function StallContactSheet({
   mode,
@@ -63,6 +71,8 @@ export function StallContactSheet({
   const [error, setError] = useState("");
   const [sent, setSent] = useState<ContactMode | null>(null);
   const [buyer, setBuyer] = useState<SignedInBuyer | null>(null);
+  /** Signed in with this email, but it still needs one emailed code. */
+  const [confirm, setConfirm] = useState<string | null>(null);
   const [buyerChecked, setBuyerChecked] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [resumed, setResumed] = useState<ContactMode | null>(null);
@@ -72,11 +82,15 @@ export function StallContactSheet({
   const [naming, setNaming] = useState(false);
   const [signStep, setSignStep] = useState<"email" | "code">("email");
   const resumeDone = useRef(false);
+  const sending = useRef(false);
   const body = useRef<HTMLDivElement>(null);
   const opened = mode ?? resumed;
   const active = opened ? picked ?? opened : null;
   const offer = active === "offer";
   const needsAuthGate = !isPreview && !isSample && !buyer;
+  const typed = Boolean(message.trim() || amount.trim());
+  // A buyer only counts as checked after a fetch in the browser, so window is there.
+  const ownHost = buyerChecked && needsAuthGate && onStallOwnHost();
   const step = sent
     ? "sent"
     : naming
@@ -84,11 +98,13 @@ export function StallContactSheet({
       : confirming
         ? signStep
         : needsAuthGate
-          ? buyerChecked
-            ? "gate"
-            : "checking"
+          ? !buyerChecked
+            ? "checking"
+            : confirm || ownHost
+              ? signStep
+              : "gate"
           : "write";
-  // Kept across the trip to Google and back.
+  // Kept across the trip to PixeoCommerce or Google and back.
   const draftKey = `pc-stall-draft:${subdomain}:${item?.id || "stall"}`;
 
   function close() {
@@ -107,20 +123,18 @@ export function StallContactSheet({
     setConfirming(true);
   }
 
-  function openAuthFlow() {
-    const returnTo = `${window.location.pathname}${window.location.search}`;
-    if (onStallOwnHost() && subdomain) {
-      window.location.assign(
-        `/api/stalls/buyer/handoff?${new URLSearchParams({ start: subdomain, next: returnTo })}`
-      );
-      return;
-    }
-    startSignIn();
+  /** Also when nothing is typed yet, so the sheet opens again on return. */
+  function keepDraft(draft: Draft) {
+    sessionStorage.setItem(draftKey, JSON.stringify(draft));
   }
 
   async function send(draft: Draft, signedIn: SignedInBuyer | null) {
+    if (sending.current) return;
+    sending.current = true;
     setBusy(true);
     setError("");
+    // Gone before the request, so a reload while it is on its way cannot bring the text back to send again.
+    sessionStorage.removeItem(draftKey);
     const res = await fetch("/api/stalls/messages", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -135,21 +149,22 @@ export function StallContactSheet({
       }),
     }).catch(() => null);
     const json = res ? await res.json().catch(() => ({})) : {};
+    sending.current = false;
     setBusy(false);
     if (res?.status === 401 && json.code === "sign_in") {
-      sessionStorage.setItem(draftKey, JSON.stringify(draft));
+      keepDraft(draft);
       setBuyer(null);
       setNaming(false);
       return startSignIn();
     }
     setConfirming(false);
     if (json.code === "name") {
+      keepDraft(draft);
       setNaming(true);
       return setError(naming ? json.error : "");
     }
     setNaming(false);
     if (!res?.ok) return setError(json.error || "Could not send. Check your connection and try again.");
-    sessionStorage.removeItem(draftKey);
     const pence = draft.mode === "offer" ? parseOfferPence(draft.amount) : 0;
     setShown(pence ? `Offer ${formatStallMoney(pence, normalizeStallCurrency(stall?.currency))}` : draft.message);
     setMessage("");
@@ -161,9 +176,10 @@ export function StallContactSheet({
     if (!active) return;
     let live = true;
     setBuyerChecked(false);
-    void fetchBuyer(subdomain).then((found) => {
+    void fetchSignIn(subdomain).then((found) => {
       if (!live) return;
-      setBuyer(found);
+      setBuyer(found.buyer);
+      setConfirm(found.confirm);
       setBuyerChecked(true);
     });
     return () => {
@@ -171,31 +187,25 @@ export function StallContactSheet({
     };
   }, [active, subdomain]);
 
-  // Back from Google: restore what was written and send it once.
+  // Back from signing in: put back what was written. It is never sent from here.
   useEffect(() => {
     if (resumeDone.current || isPreview || isSample) return;
     resumeDone.current = true;
+    if (restored.has(draftKey)) return;
     const saved = sessionStorage.getItem(draftKey);
     if (!saved) return;
+    restored.add(draftKey);
     let draft: Draft;
     try {
       draft = JSON.parse(saved) as Draft;
     } catch {
       return sessionStorage.removeItem(draftKey);
     }
-    void fetchBuyer(subdomain).then((found) => {
-      setName(draft.name);
-      setMessage(draft.message);
-      setAmount(draft.amount);
-      onResume?.(draft.variantId);
-      setResumed(draft.mode);
-      if (!found) return startSignIn();
-      setBuyer(found);
-      // Keep the draft until it sends, so a reload on the name step still has it.
-      if (!found.name && !draft.name) return setNaming(true);
-      sessionStorage.removeItem(draftKey);
-      void send(draft, found);
-    });
+    setName(draft.name);
+    setMessage(draft.message);
+    setAmount(draft.amount);
+    onResume?.(draft.variantId);
+    setResumed(draft.mode);
     // Runs once, when the page first shows.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -205,12 +215,12 @@ export function StallContactSheet({
     if (!active) return;
     body.current
       ?.querySelector<HTMLElement>(
-        step === "gate"
+        step === "gate" || (step === "email" && ownHost)
           ? "button.pc-chat-btn.is-primary"
           : ".pc-chat-field input, .pc-chat-field textarea, a.pc-chat-btn"
       )
       ?.focus();
-  }, [active, step]);
+  }, [active, step, ownHost]);
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -235,8 +245,11 @@ export function StallContactSheet({
   }
 
   async function notYou() {
-    await fetch("/api/stalls/buyer/signout", { method: "POST" }).catch(() => null);
+    setError("");
+    const res = await fetch("/api/stalls/buyer/signout", { method: "POST" }).catch(() => null);
+    if (!res?.ok) return setError("We could not sign you out. Check your connection and try again.");
     setBuyer(null);
+    setConfirm(null);
   }
 
   function pick(next: ContactMode) {
@@ -260,7 +273,7 @@ export function StallContactSheet({
         {offer && offerPence && !sent ? <p>Offer {formatStallMoney(offerPence, currency)}</p> : null}
         {sent ? <p>{shown}</p> : message.trim() ? <p>{message}</p> : null}
       </div>
-      {sent ? null : (
+      {naming ? (
         <button
           type="button"
           className="pc-msg-link"
@@ -273,9 +286,24 @@ export function StallContactSheet({
         >
           Edit
         </button>
-      )}
+      ) : null}
     </div>
   );
+  const itemCard =
+    item && totals ? (
+      <div className="pc-msg-item">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {photo ? <img src={photo} alt="" width={48} height={48} /> : null}
+        <div>
+          <h3>{item.title}</h3>
+          <p>
+            <strong>{formatStallMoney(totals.itemSubtotalPence + totals.buyerProtectionPence, currency)}</strong>
+            {protection ? <small>incl. Buyer Protection</small> : null}
+          </p>
+        </div>
+      </div>
+    ) : null;
+  const gateTitle = offer ? "Sign in to make an offer" : "Sign in to message seller";
   const problem = error ? (
     <p className="pc-chat-error" role="alert">
       {error}
@@ -290,10 +318,10 @@ export function StallContactSheet({
         {
           sent: sent === "offer" ? "Offer sent" : "Message sent",
           name: "What’s your name?",
-          email: "Sign in or sign up to send",
+          email: confirm ? "Confirm your email" : typed ? "Sign in or sign up to send" : gateTitle,
           code: "Check your email",
           checking: offer ? "Make an offer" : "Message seller",
-          gate: offer ? "Sign in to make an offer" : "Sign in to message seller",
+          gate: gateTitle,
           write: offer ? "Make an offer" : "Message seller",
         }[step]
       }
@@ -306,26 +334,14 @@ export function StallContactSheet({
           </p>
         ) : step === "gate" ? (
           <div className="pc-msg-form">
-            {item && totals ? (
-              <div className="pc-msg-item">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                {photo ? <img src={photo} alt="" width={48} height={48} /> : null}
-                <div>
-                  <h3>{item.title}</h3>
-                  <p>
-                    <strong>{formatStallMoney(totals.itemSubtotalPence + totals.buyerProtectionPence, currency)}</strong>
-                    {protection ? <small>incl. Buyer Protection</small> : null}
-                  </p>
-                </div>
-              </div>
-            ) : null}
+            {itemCard}
             <p className="pc-msg-text">
               Sign up or log in with a free account to {offer ? "make an offer to" : "message"} {stallName}. You’ll come right back to this page.
             </p>
-            <button type="button" className="pc-chat-btn is-primary is-wide" onClick={openAuthFlow}>
+            <button type="button" className="pc-chat-btn is-primary is-wide" onClick={startSignIn}>
               Sign up
             </button>
-            <button type="button" className="pc-chat-btn is-wide" onClick={openAuthFlow}>
+            <button type="button" className="pc-chat-btn is-wide" onClick={startSignIn}>
               Log in
             </button>
             <p className="pc-msg-legal">One account works on every stall.</p>
@@ -356,19 +372,7 @@ export function StallContactSheet({
           </form>
         ) : step === "write" ? (
           <form className="pc-msg-form" onSubmit={submit} noValidate>
-            {item && totals ? (
-              <div className="pc-msg-item">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                {photo ? <img src={photo} alt="" width={48} height={48} /> : null}
-                <div>
-                  <h3>{item.title}</h3>
-                  <p>
-                    <strong>{formatStallMoney(totals.itemSubtotalPence + totals.buyerProtectionPence, currency)}</strong>
-                    {protection ? <small>incl. Buyer Protection</small> : null}
-                  </p>
-                </div>
-              </div>
-            ) : null}
+            {itemCard}
             {offer && item ? (
               <OfferFields
                 value={amount}
@@ -424,7 +428,7 @@ export function StallContactSheet({
           </form>
         ) : (
           <>
-            {draft}
+            {typed || !item ? draft : itemCard}
             {busy ? (
               <p className="pc-msg-text" role="status">
                 Sending...
@@ -432,13 +436,18 @@ export function StallContactSheet({
             ) : (
               <BuyerSignIn
                 subdomain={subdomain}
-                submitLabel={message.trim() || amount.trim() ? "Verify and send" : "Verify and continue"}
+                confirm={confirm}
+                submitLabel={typed ? "Verify and send" : "Verify and continue"}
                 onStep={setSignStep}
+                onLeave={() => {
+                  if (active) keepDraft({ mode: active, name: name.trim(), message, amount, website, variantId: item?.variantId });
+                }}
                 onSignedIn={(found) => {
                   setBuyer(found);
+                  setConfirm(null);
                   setBuyerChecked(true);
                   if (!active) return;
-                  if (!message.trim() && !amount.trim()) {
+                  if (!typed) {
                     setConfirming(false);
                     setError("");
                     return;
@@ -446,7 +455,7 @@ export function StallContactSheet({
                   const known = name.trim() || found.name;
                   if (!known) {
                     // Saved so a reload on the name step keeps what was written; cleared once it sends.
-                    sessionStorage.setItem(draftKey, JSON.stringify({ mode: active, name: "", message, amount, website, variantId: item?.variantId }));
+                    keepDraft({ mode: active, name: "", message, amount, website, variantId: item?.variantId });
                     return setNaming(true);
                   }
                   void send({ mode: active, name: known, message, amount, website, variantId: item?.variantId }, found);

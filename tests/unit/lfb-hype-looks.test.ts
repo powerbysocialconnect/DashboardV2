@@ -15,6 +15,7 @@ import {
   resolveSectionConfig,
 } from "../../lib/themes/resolveThemeConfig";
 import { sanitizeStoredConfig } from "../../lib/themes/validateThemeConfig";
+import { shortPartLabel } from "../../lib/themes/partLabel";
 import { theme as laFamousBoutiqueTheme } from "../../themes/la-famous-boutique/definition";
 
 const LIVE_CARDS = [
@@ -113,6 +114,38 @@ describe("La Famous hype_row helpers", () => {
     assert.equal(res.cards[0].image, "https://cdn.example.com/override-1.jpg");
     assert.equal(res.cards[1].image, "/img/2.jpg");
     assert.equal(LIVE_CARDS[0].image, originalImg);
+  });
+});
+
+describe("La Famous second product row", () => {
+  const find = (id: string) => laFamousBoutiqueTheme.editableSections?.find((s) => s.id === id);
+
+  it("has the same editor fields as Shop the Hype and sits right after The collection edit", () => {
+    assert.deepEqual(find("hype_row_2")?.fields, find("hype_row")?.fields);
+    const ids = (laFamousBoutiqueTheme.editableSections ?? []).map((s) => s.id);
+    assert.equal(ids.indexOf("hype_row_2"), ids.indexOf("collections_edit") + 1);
+    assert.notEqual(shortPartLabel(find("hype_row_2")?.label ?? ""), shortPartLabel(find("hype_row")?.label ?? ""));
+  });
+
+  it("keeps its own heading, items and photos, and is on for a stall saved before it existed", () => {
+    const own = { heading: "Party picks", productIds: ["p-3"], photoOverrides: { "p-3": "https://cdn.example.com/3.jpg" } };
+    const save = (sections: Record<string, Record<string, unknown>>) =>
+      mergeThemeConfigWithDefaults(
+        laFamousBoutiqueTheme,
+        sanitizeStoredConfig(laFamousBoutiqueTheme, { tokens: {}, sections })
+      ).sections;
+
+    const first = { heading: "Shop the Hype", productIds: ["p-1"] };
+    const both = save({ hype_row: first, hype_row_2: own });
+    assert.equal(both.hype_row.heading, "Shop the Hype");
+    assert.deepEqual(both.hype_row.productIds, ["p-1"]);
+    assert.equal(both.hype_row_2.heading, "Party picks");
+    assert.deepEqual(both.hype_row_2.productIds, ["p-3"]);
+    assert.deepEqual(both.hype_row_2.photoOverrides, own.photoOverrides);
+
+    const older = save({ hype_row: first });
+    assert.notEqual(older.hype_row_2.enabled, false);
+    assert.deepEqual(older.hype_row_2.productIds, []);
   });
 });
 

@@ -42,16 +42,12 @@ export async function resolveStorefrontShell(supabase: SupabaseClient, storeId: 
   if (!config) return null;
 
   const isBeautyKlub = (config.themeConfig?.theme_code as string | undefined) === "beauty-klub";
-  const probe = isBeautyKlub
-    ? await beautyKlubProductList(supabase, config.store.id)
-    : null;
-  const resolvedMenus = await applyLiveMenuLinks(
-    supabase,
-    config,
-    await loadResolvedStoreMenus(supabase, config.store.id),
-    probe
-  );
-  await addPublishedPages(supabase, config);
+  const [probe, baseMenus] = await Promise.all([
+    isBeautyKlub ? beautyKlubProductList(supabase, config.store.id) : Promise.resolve(null),
+    loadResolvedStoreMenus(supabase, config.store.id),
+    addPublishedPages(supabase, config),
+  ]);
+  const resolvedMenus = await applyLiveMenuLinks(supabase, config, baseMenus, probe);
   return {
     config,
     headerPages: menuItemsToNavPages(resolvedMenus.header) as NavPage[],

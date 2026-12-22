@@ -1575,12 +1575,12 @@ export default function AdminStallsPage() {
       <StallSheet
         open={Boolean(overrideTarget)}
         onClose={() => setOverrideTarget(null)}
-        title={overrideTarget ? `Founder edit: ${overrideTarget.name}` : "Founder edit"}
+        title={overrideTarget ? `Edit ${overrideTarget.name}` : "Edit stall"}
       >
         <form onSubmit={submitFounderOverride} className="space-y-4">
           <p className="text-sm text-slate-600">
-            This stall has not booked the Stall Setup Service. Founder override grants 24 hours of audited support
-            editing access and logs your reason.
+            This stall has not booked the Stall Setup Service. You can edit it for 24 hours, and your reason is saved in
+            the audit log.
           </p>
           <label className="block space-y-1.5">
             <span className="text-sm font-semibold text-slate-800">Reason (required)</span>
@@ -1590,7 +1590,7 @@ export default function AdminStallsPage() {
               minLength={5}
               value={overrideReason}
               onChange={(e) => setOverrideReason(e.target.value)}
-              placeholder="Explain why you are opening this stall for support or moderation..."
+              placeholder="Why are you editing this stall?"
               className="w-full rounded-md border border-slate-200 p-3 text-base text-slate-900"
             />
           </label>
@@ -1607,7 +1607,7 @@ export default function AdminStallsPage() {
               disabled={overrideSaving}
               className="min-h-[44px] rounded-md bg-slate-900 px-4 text-sm font-semibold text-white"
             >
-              {overrideSaving ? "Opening..." : "Open stall"}
+              {overrideSaving ? "Opening..." : "Start editing"}
             </button>
           </div>
         </form>

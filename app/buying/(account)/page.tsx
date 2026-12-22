@@ -13,7 +13,7 @@ import {
   type OrderIssueSummary,
 } from "@/components/stalls/buyer/orderActions";
 import type { OrderGroup } from "@/components/stalls/buyer/orderStatus";
-import { stallNames } from "./stallNames";
+import { stallNames } from "../stallNames";
 
 export const dynamic = "force-dynamic";
 

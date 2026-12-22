@@ -3283,6 +3283,8 @@ section.pc-buy-od-state h1 + p {
   display: grid;
   gap: 12px;
   margin-top: 8px;
+  padding-top: 20px;
+  border-top: 1px solid var(--buy-line);
 }
 
 .pc-buy-recent-head {

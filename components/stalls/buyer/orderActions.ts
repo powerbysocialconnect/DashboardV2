@@ -58,6 +58,52 @@ export interface OrderForActions {
 
 export type ProblemActionKind = "view" | "report" | null;
 
+export interface OrderCardButton {
+  label: string;
+  href: string;
+  primary?: boolean;
+  external?: boolean;
+}
+
+/** At most 3 right-hand action buttons, in exact priority order, with no "View order" fallback. */
+export function buildOrderCardButtons(input: {
+  id: string;
+  status: string;
+  canConfirm: boolean;
+  trackUrl: string | null;
+  messageHref: string | null;
+  problemAction: ProblemActionKind;
+  problemHref: string | null;
+  buyAgainHref: string | null;
+}): OrderCardButton[] {
+  const buttons: OrderCardButton[] = [];
+  if (input.canConfirm) {
+    buttons.push({
+      label: "Confirm it arrived",
+      href: `/buying/orders/${input.id}#arrived`,
+      primary: true,
+    });
+  }
+  if (input.status === "Refunded") {
+    buttons.push({ label: "View refund", href: `/buying/orders/${input.id}` });
+  } else if (input.trackUrl) {
+    buttons.push({ label: "Track package", href: input.trackUrl, external: true });
+  }
+  if (input.messageHref) {
+    buttons.push({ label: "Message seller", href: input.messageHref });
+  }
+  if (input.problemAction && input.problemHref) {
+    buttons.push({
+      label: input.problemAction === "view" ? "View problem" : "Report a problem",
+      href: input.problemHref,
+    });
+  }
+  if (input.buyAgainHref) {
+    buttons.push({ label: "Buy again", href: input.buyAgainHref, external: true });
+  }
+  return buttons.slice(0, 3);
+}
+
 export type DateRangeKey = "all" | "30d" | "90d" | `year:${number}`;
 
 export function formatShortDay(iso: string | null | undefined): string | null {

@@ -6,6 +6,7 @@ import { Check, ChevronDown, Search, X } from "lucide-react";
 import { ItemPhoto } from "./BuyIcon";
 import {
   buildDateRangeOptions,
+  buildOrderCardButtons,
   filterOrders,
   type DateRangeKey,
   type ProblemActionKind,
@@ -186,7 +187,7 @@ export function OrdersList({
       ) : (
         <ul className="pc-buy-orders-v2">
           {shown.map((order) => {
-            const isRefunded = order.status === "Refunded";
+            const buttons = buildOrderCardButtons(order);
             return (
               <li key={order.id} className="pc-buy-ocard">
                 <header className="pc-buy-ocard-head">
@@ -258,54 +259,26 @@ export function OrdersList({
                   </div>
 
                   <div className="pc-buy-ocard-actions">
-                    {order.canConfirm ? (
-                      <Link
-                        href={`/buying/orders/${order.id}#arrived`}
-                        className="pc-buy-btn is-primary pc-buy-act-primary"
-                      >
-                        Confirm it arrived
-                      </Link>
-                    ) : null}
-                    {isRefunded ? (
-                      <Link href={`/buying/orders/${order.id}`} className="pc-buy-btn">
-                        View refund
-                      </Link>
-                    ) : null}
-                    {order.trackUrl ? (
-                      <a
-                        href={order.trackUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="pc-buy-btn"
-                      >
-                        Track package
-                      </a>
-                    ) : null}
-                    {order.messageHref ? (
-                      <Link href={order.messageHref} className="pc-buy-btn">
-                        Message seller
-                      </Link>
-                    ) : null}
-                    {order.buyAgainHref ? (
-                      <a
-                        href={order.buyAgainHref}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="pc-buy-btn"
-                      >
-                        Buy again
-                      </a>
-                    ) : null}
-                    {!order.canConfirm && !isRefunded && !order.trackUrl && !order.messageHref && !order.buyAgainHref ? (
-                      <Link href={`/buying/orders/${order.id}`} className="pc-buy-btn">
-                        View order
-                      </Link>
-                    ) : null}
-                    {order.problemAction && order.problemHref ? (
-                      <Link href={order.problemHref} className="pc-buy-btn">
-                        {order.problemAction === "view" ? "View problem" : "Report a problem"}
-                      </Link>
-                    ) : null}
+                    {buttons.map((btn) => {
+                      const cls = btn.primary
+                        ? "pc-buy-btn is-primary pc-buy-act-primary"
+                        : "pc-buy-btn";
+                      return btn.external ? (
+                        <a
+                          key={btn.label}
+                          href={btn.href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={cls}
+                        >
+                          {btn.label}
+                        </a>
+                      ) : (
+                        <Link key={btn.label} href={btn.href} className={cls}>
+                          {btn.label}
+                        </Link>
+                      );
+                    })}
                   </div>
                 </div>
               </li>

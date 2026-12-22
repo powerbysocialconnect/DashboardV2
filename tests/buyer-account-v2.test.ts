@@ -5,6 +5,7 @@ import path from "node:path";
 import { parseBuyerTheme } from "@/components/stalls/buyer/buyerTheme";
 import {
   buildDateRangeOptions,
+  buildOrderCardButtons,
   canBuyAgain,
   deriveOrderRowActions,
   filterOrders,
@@ -162,4 +163,49 @@ test("buyer v2 enforces data-theme, receipt ownership check, and no fake account
   assert.equal(receipt.includes("requireBuyer("), true);
   assert.equal(receipt.includes("isUuid(orderId)"), true);
   assert.equal(receipt.includes('.eq("buyer_user_id", buyer.userId)'), true);
+});
+
+test("buildOrderCardButtons caps at 3 in priority order with no View order fallback", () => {
+  const full = buildOrderCardButtons({
+    id: "ord-1",
+    status: "Delivered",
+    canConfirm: true,
+    trackUrl: "https://track.example/123",
+    messageHref: "/buying/messages/t1",
+    problemAction: "report",
+    problemHref: "/buying/orders/ord-1#issues",
+    buyAgainHref: "https://stall.pixeocommerce.com/product/mug",
+  });
+  assert.deepEqual(
+    full.map((b) => b.label),
+    ["Confirm it arrived", "Track package", "Message seller"]
+  );
+  assert.equal(full[0]?.primary, true);
+
+  const refunded = buildOrderCardButtons({
+    id: "ord-2",
+    status: "Refunded",
+    canConfirm: false,
+    trackUrl: "https://track.example/456",
+    messageHref: "/buying/messages/t2",
+    problemAction: null,
+    problemHref: null,
+    buyAgainHref: "https://stall.pixeocommerce.com/product/dress",
+  });
+  assert.deepEqual(
+    refunded.map((b) => b.label),
+    ["View refund", "Message seller", "Buy again"]
+  );
+
+  const empty = buildOrderCardButtons({
+    id: "ord-3",
+    status: "Completed",
+    canConfirm: false,
+    trackUrl: null,
+    messageHref: null,
+    problemAction: null,
+    problemHref: null,
+    buyAgainHref: null,
+  });
+  assert.equal(empty.length, 0);
 });

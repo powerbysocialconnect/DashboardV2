@@ -8,7 +8,7 @@ import { StallLoadState } from "@/components/stalls/StallDashboardShell";
 import { OrderThumb, PayoutTag, orderDate, orderRef, orderTitle, type StallOrder } from "@/components/stalls/StallOrderUi";
 import { useActiveStall, useStallData } from "@/components/stalls/useActiveStall";
 import { formatStallMoney, type StallCurrency } from "@/lib/stalls/currencies";
-import { BUYER_PROTECTION_LEGAL_NOTE, buyerProtectionFormulaLabel } from "@/lib/stalls/pricing";
+import { BUYER_PROTECTION_LEGAL_NOTE, BUYER_PROTECTION_NO_HOLD_NOTE, buyerProtectionFormulaLabel } from "@/lib/stalls/pricing";
 import { TRACKED_AUTO_RELEASE_DAYS, UNTRACKED_AUTO_RELEASE_DAYS } from "@/lib/stalls/shipping";
 
 interface PayoutOrderRow {
@@ -45,6 +45,8 @@ interface ConnectData {
     refundedMinor: number;
   };
   payouts: PayoutOrderRow[];
+  /** This stall is paid as soon as the buyer pays. */
+  noHold?: boolean;
 }
 
 const PAGE_SIZE = 10;
@@ -164,6 +166,7 @@ export default function StallPayoutsPage() {
   }
 
   const currency = data?.currency ?? "GBP";
+  const noHold = data?.noHold === true;
   const payouts = data?.payouts ?? [];
   const pageCount = Math.max(1, Math.ceil(payouts.length / PAGE_SIZE));
   const current = Math.min(page, pageCount);
@@ -179,14 +182,14 @@ export default function StallPayoutsPage() {
       title: order ? orderTitle(order) : "Order",
       ref: orderRef(p),
       date: orderDate(p.created_at),
-      releases: p.release_at && p.payout_status === "held" ? `Releases ${orderDate(p.release_at)}` : "",
+      releases: p.release_at && p.payout_status === "held" && !noHold ? `Releases ${orderDate(p.release_at)}` : "",
       status: p.payout_status,
       amount: formatStallMoney(p.seller_payout_minor, p.currency || currency),
     };
   });
 
   const summary = [
-    { label: "Held", minor: data?.balances.heldMinor ?? 0, hint: "Awaiting release" },
+    { label: noHold ? "Sending" : "Held", minor: data?.balances.heldMinor ?? 0, hint: noHold ? "On its way to Stripe" : "Awaiting release" },
     { label: "Released", minor: data?.balances.releasedMinor ?? 0, hint: "Sent to Stripe" },
     { label: "Frozen", minor: data?.balances.frozenMinor ?? 0, hint: "Disputed" },
   ];
@@ -303,7 +306,7 @@ export default function StallPayoutsPage() {
                         </td>
                         <td className="c-date">{r.date}</td>
                         <td className="c-ostatus">
-                          <PayoutTag status={r.status} />
+                          <PayoutTag status={r.status} noHold={noHold} />
                           {r.releases ? <span className="pc-owner-releases">{r.releases}</span> : null}
                         </td>
                         <td className="c-total">{r.amount}</td>
@@ -324,7 +327,7 @@ export default function StallPayoutsPage() {
                       </Link>
                       <div className="pc-owner-ocard-side">
                         <strong>{r.amount}</strong>
-                        <PayoutTag status={r.status} />
+                        <PayoutTag status={r.status} noHold={noHold} />
                       </div>
                     </li>
                   ))}
@@ -350,19 +353,29 @@ export default function StallPayoutsPage() {
           </section>
 
           <section className="pc-owner-card pc-owner-pay-card pc-owner-how">
-            <h2>How held payouts work</h2>
+            <h2>{noHold ? "How payouts work" : "How held payouts work"}</h2>
             <ul>
               <li>You receive 100% of the item price and postage. Seller fee is 0%.</li>
               {stall.buyerProtection !== false ? (
                 <li>Buyers pay Buyer Protection on top: {buyerProtectionFormulaLabel(currency)}.</li>
               ) : null}
-              <li>
-                Tracked: paid out when the buyer confirms, or {TRACKED_AUTO_RELEASE_DAYS} days after the expected
-                delivery date. Untracked: paid out on &ldquo;All good&rdquo; or {UNTRACKED_AUTO_RELEASE_DAYS} days after
-                dispatch.
-              </li>
+              {noHold ? (
+                <>
+                  <li>
+                    Each payout goes to your Stripe account as soon as the buyer pays. If Stripe cannot take it then, we
+                    try again every day.
+                  </li>
+                  <li>If you refund an order, its payout comes back out of your Stripe balance first.</li>
+                </>
+              ) : (
+                <li>
+                  Tracked: paid out when the buyer confirms, or {TRACKED_AUTO_RELEASE_DAYS} days after the expected
+                  delivery date. Untracked: paid out on &ldquo;All good&rdquo; or {UNTRACKED_AUTO_RELEASE_DAYS} days
+                  after dispatch.
+                </li>
+              )}
             </ul>
-            {stall.buyerProtection !== false ? <p>{BUYER_PROTECTION_LEGAL_NOTE}</p> : null}
+            {stall.buyerProtection !== false ? <p>{noHold ? BUYER_PROTECTION_NO_HOLD_NOTE : BUYER_PROTECTION_LEGAL_NOTE}</p> : null}
           </section>
 
           {data.sellerType === "trader" ? (

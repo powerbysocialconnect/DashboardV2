@@ -6,6 +6,8 @@ import {
   parseMaxDeliveryDays,
   refundStallOrder,
 } from "@/lib/stalls/money";
+import { blockingIssue } from "@/lib/issues/data";
+import { isNoHoldStall } from "@/lib/stalls/noHold";
 import { isStallStore } from "@/lib/stalls/plans";
 import { readStallShippingConfig } from "@/lib/stalls/shipping";
 import { STALL_SETUP_NOT_BOOKED_ERROR } from "@/lib/stalls/setupService";
@@ -81,6 +83,7 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ id: stri
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   return NextResponse.json({
+    noHold: isNoHoldStall(store.id),
     orders: (orders ?? []).map((o: { problem_reason: string | null }) => ({ ...o, problem_reason: publicProblemReason(o.problem_reason) })),
   });
 }
@@ -140,19 +143,30 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
 
   const now = new Date();
   const nowIso = now.toISOString();
+  // On a stall without a hold the seller is normally paid before posting.
+  const noHold = isNoHoldStall(store.id);
+  const shippable = noHold ? ["held", "releasing", "released"] : ["held"];
 
   if (body.action === "ship") {
     if (
       order.payment_status !== "paid" ||
-      order.payout_status !== "held" ||
+      !shippable.includes(order.payout_status) ||
       order.fulfillment_status !== "unfulfilled" ||
       order.problem_reported_at ||
       order.withdrawal_requested_at
     ) {
       return NextResponse.json(
-        { error: "Only paid, held, unfulfilled orders with no open issue can be marked shipped." },
+        {
+          error: noHold
+            ? "Only paid, unfulfilled orders with no open issue can be marked shipped."
+            : "Only paid, held, unfulfilled orders with no open issue can be marked shipped.",
+        },
         { status: 400 }
       );
+    }
+    // A refund request only marks the order itself while the payout is held, so a paid-out order is checked here.
+    if (noHold && (await blockingIssue(admin, order.id))) {
+      return NextResponse.json({ error: "This order has an open refund request. Settle it first." }, { status: 400 });
     }
 
     const tracking = (body.trackingNumber || "").trim().slice(0, 120);
@@ -170,13 +184,16 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
     );
     const expectedMaxDeliveryDays = parseMaxDeliveryDays(matchedSvc?.days, order.shipping_speed);
 
-    const releaseAt = computeStallReleaseAt({
-      isDigitalOnly: false,
-      tracked: Boolean(order.shipping_tracked),
-      shippedAt: now,
-      expectedMaxDeliveryDays,
-      speed: order.shipping_speed,
-    });
+    // Posting never moves the payout date of a stall without a hold.
+    const releaseAt = noHold
+      ? null
+      : computeStallReleaseAt({
+          isDigitalOnly: false,
+          tracked: Boolean(order.shipping_tracked),
+          shippedAt: now,
+          expectedMaxDeliveryDays,
+          speed: order.shipping_speed,
+        });
 
     const { error } = await admin
       .from("orders")
@@ -185,12 +202,12 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
         tracking_number: tracking || null,
         shipping_carrier: (body.carrier || "").trim().slice(0, 80) || null,
         fulfilled_at: nowIso,
-        release_at: releaseAt?.toISOString() ?? null,
+        ...(noHold ? {} : { release_at: releaseAt?.toISOString() ?? null }),
         updated_at: nowIso,
       })
       .eq("id", order.id)
       .eq("payment_status", "paid")
-      .eq("payout_status", "held")
+      .in("payout_status", shippable)
       .eq("fulfillment_status", "unfulfilled");
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
@@ -200,9 +217,15 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
   }
 
   if (body.action === "cancel") {
-    if (order.payment_status !== "paid" || order.payout_status !== "held") {
+    // refundStallOrder takes a paid-out seller share back first, and refunds nothing when it cannot.
+    const cancellable = order.payout_status === "held" || (noHold && order.payout_status === "released");
+    if (order.payment_status !== "paid" || !cancellable) {
       return NextResponse.json(
-        { error: "Only paid orders with held payouts can be cancelled here." },
+        {
+          error: noHold
+            ? "Only paid orders with no open problem can be cancelled here."
+            : "Only paid orders with held payouts can be cancelled here.",
+        },
         { status: 400 }
       );
     }

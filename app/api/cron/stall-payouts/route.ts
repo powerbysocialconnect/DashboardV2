@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { refundStallOrder, releaseStallOrderPayout } from "@/lib/stalls/money";
+import { isNoHoldStall, noHoldStallIds } from "@/lib/stalls/noHold";
 import { releaseReservedOffer } from "@/lib/stalls/offers";
 import { closeExpiredRejections, runIssueJobs } from "@/lib/issues/maintenance";
 import { cronDeadline, drainQueue, isAuthorizedCronRequest, stockReconcileWindow } from "@/lib/stalls/cronRuns";
@@ -20,10 +21,13 @@ const PENDING_ORDER_EXPIRY_HOURS = 2;
 // right after it. The window (stockReconcileWindow) looks back 3 days and skips orders touched in the
 // last 10 minutes, so a webhook still mid-way is never reconciled a second time.
 const PAGE_SIZE = 50;
+// A payout takes seconds. One still "releasing" after this long was cut off half way.
+const STUCK_RELEASE_MINUTES = 60;
 
 /**
  * GET /api/cron/stall-payouts (scheduled once a day in vercel.json)
  * 1. Releases held stall payouts whose release_at has passed with no reported problem or withdrawal.
+ *    Stalls without a hold are due from the moment of payment, so this is where a refused payout is retried.
  * 2. Expires abandoned pending stall orders older than 2h and releases any reserved accepted offers.
  * 3. Retries the idempotent Stripe refund for orders frozen with 'auto-refund failed'.
  * 4. Reconciles recent paid+held stall orders whose stock_decremented marker was not written after a crash.
@@ -49,17 +53,34 @@ export async function GET(req: NextRequest) {
     });
   const closedIssues = await issueJob(closeExpiredRejections(admin, deadlineMs));
 
+  // Stalls without a hold pay out inside the webhook, so a crash there could leave an order "releasing" for good.
+  // Back to "held" is safe: the release looks for an existing transfer before it makes one.
+  const { error: stuckError } = await admin
+    .from("orders")
+    .update({ payout_status: "held", updated_at: nowIso })
+    .eq("is_stall_order", true)
+    .eq("payout_status", "releasing")
+    .in("store_id", noHoldStallIds())
+    .lt("updated_at", new Date(startMs - STUCK_RELEASE_MINUTES * 60_000).toISOString());
+  if (stuckError) console.error("[cron/stall-payouts] stuck payouts", stuckError.message);
+
   // 1. Auto-release due held payouts. A released order leaves the query; a failed one stays held.
   const released: string[] = [];
   const failed: Array<{ orderId: string; error: string }> = [];
   let releaseQueryError: string | null = null;
-  const releaseRun = await drainQueue<{ id: string }>({
+  const release = async (orderId: string): Promise<boolean> => {
+    const res = await releaseStallOrderPayout(admin, orderId);
+    if (res.ok) released.push(orderId);
+    else failed.push({ orderId, error: res.error || "Unknown error" });
+    return res.ok;
+  };
+  const releaseRun = await drainQueue<{ id: string; store_id: string; products: unknown }>({
     pageSize: PAGE_SIZE,
     deadlineMs,
     fetchPage: async (offset, size) => {
       const { data, error } = await admin
         .from("orders")
-        .select("id")
+        .select("id, store_id, products")
         .eq("is_stall_order", true)
         .eq("payment_status", "paid")
         .eq("payout_status", "held")
@@ -72,16 +93,12 @@ export async function GET(req: NextRequest) {
         releaseQueryError = error.message;
         return [];
       }
-      return (data ?? []) as Array<{ id: string }>;
+      return (data ?? []) as Array<{ id: string; store_id: string; products: unknown }>;
     },
     handle: async (row) => {
-      const res = await releaseStallOrderPayout(admin, row.id);
-      if (res.ok) {
-        released.push(row.id);
-        return true;
-      }
-      failed.push({ orderId: row.id, error: res.error || "Unknown error" });
-      return false;
+      // Not paid out until its stock is taken (step 4): it may turn out to be sold out.
+      if (isNoHoldStall(row.store_id) && hasPendingStockDecrement(row.products)) return false;
+      return release(row.id);
     },
   });
 
@@ -218,6 +235,7 @@ export async function GET(req: NextRequest) {
         row.offer_id ?? null
       );
       if (res.ok || res.oversold) stockReconciledIds.push(row.id);
+      if (res.ok && isNoHoldStall(row.store_id)) return release(row.id);
       return Boolean(res.oversold);
     },
   });

@@ -8,6 +8,7 @@ import {
   releaseStallOrderPayout,
   verifyOrderBuyerToken,
 } from "@/lib/stalls/money";
+import { isNoHoldStall } from "@/lib/stalls/noHold";
 import { buyerOwnsOrder } from "@/lib/stalls/buyerOrders";
 import { sameOrigin } from "@/lib/stalls/buyerTokens";
 import { checkStallRateLimit, extractClientIp } from "@/lib/stalls/rateLimit";
@@ -108,6 +109,29 @@ async function loadBuyerOrder(req: NextRequest, orderId: string, token: string |
   return { admin, order, store };
 }
 
+/** On a stall without a hold, confirming only tells the seller it arrived. It never moves money. */
+function canConfirmArrival(
+  order: {
+    payment_status: string;
+    payout_status: string | null;
+    fulfillment_status: string | null;
+    buyer_confirmed_at: string | null;
+    problem_reported_at: string | null;
+    withdrawal_requested_at: string | null;
+  },
+  isDigitalOnly: boolean
+) {
+  return (
+    !isDigitalOnly &&
+    order.payment_status === "paid" &&
+    ["held", "releasing", "released"].includes(order.payout_status ?? "") &&
+    ["shipped", "delivered"].includes(order.fulfillment_status ?? "") &&
+    !order.buyer_confirmed_at &&
+    !order.problem_reported_at &&
+    !order.withdrawal_requested_at
+  );
+}
+
 /**
  * GET /api/stalls/orders/[orderId]?token=...
  * Buyer order status (no account required).
@@ -123,6 +147,7 @@ export async function GET(req: NextRequest, props: { params: Promise<{ orderId: 
     ? (order.products as Array<{ product_id: string; name: string; quantity: number; price: number; digital?: boolean; meta?: string; image_url?: string | null }>)
     : [];
   const isDigitalOnly = items.length > 0 && items.every((i) => i.digital === true);
+  const noHold = isNoHoldStall(order.store_id);
   const canWithdrawEu = isEuWithdrawalEligible({
     sellerType: order.seller_type_at_purchase ?? store?.seller_type,
     buyerCountry: order.buyer_country,
@@ -174,14 +199,16 @@ export async function GET(req: NextRequest, props: { params: Promise<{ orderId: 
         withdrawalReason: order.withdrawal_reason,
         withdrawalStatus: order.withdrawal_status,
         canWithdrawEu,
-        canConfirmAllGood:
-          order.payment_status === "paid" &&
-          order.payout_status === "held" &&
-          !order.problem_reported_at &&
-          !order.withdrawal_requested_at,
+        noHold,
+        canConfirmAllGood: noHold
+          ? canConfirmArrival(order, isDigitalOnly)
+          : order.payment_status === "paid" &&
+            order.payout_status === "held" &&
+            !order.problem_reported_at &&
+            !order.withdrawal_requested_at,
         canReportProblem:
           order.payment_status === "paid" &&
-          order.payout_status === "held" &&
+          (order.payout_status === "held" || (noHold && order.payout_status === "released")) &&
           !order.problem_reported_at,
       },
       stall: store
@@ -199,7 +226,7 @@ export async function GET(req: NextRequest, props: { params: Promise<{ orderId: 
 
 /**
  * POST /api/stalls/orders/[orderId]
- * Buyer actions: "confirm" (All good -> immediate payout release), "problem" (opens a refund request),
+ * Buyer actions: "confirm" (All good -> immediate payout release, or only "it arrived" on a stall without a hold), "problem" (opens a refund request),
  * or "withdrawal" (EU 14-day return right for Trader stalls). All require payment_status = 'paid'.
  */
 export async function POST(req: NextRequest, props: { params: Promise<{ orderId: string }> }) {
@@ -225,6 +252,20 @@ export async function POST(req: NextRequest, props: { params: Promise<{ orderId:
       { error: "This action is only available on paid orders." },
       { status: 400 }
     );
+  }
+
+  if (body.action === "confirm" && isNoHoldStall(order.store_id)) {
+    const lines = Array.isArray(order.products) ? (order.products as Array<{ digital?: boolean }>) : [];
+    if (!canConfirmArrival(order, lines.length > 0 && lines.every((i) => i.digital === true))) {
+      return NextResponse.json({ error: "This order cannot be confirmed right now." }, { status: 400 });
+    }
+    const { error } = await admin
+      .from("orders")
+      .update({ buyer_confirmed_at: nowIso, updated_at: nowIso })
+      .eq("id", order.id)
+      .eq("payment_status", "paid");
+    if (error) return NextResponse.json({ error: "Could not save that. Please try again." }, { status: 500 });
+    return NextResponse.json({ ok: true, payoutStatus: order.payout_status });
   }
 
   if (body.action === "confirm") {

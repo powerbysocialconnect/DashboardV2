@@ -12,7 +12,7 @@ import { SaveOrderToAccount } from "@/components/stalls/chat/SaveOrderToAccount"
 import { buildTrackingUrl } from "@/lib/commerce/carriers";
 import { clearStallBagOnce, isOrderPaidForBagClear } from "@/lib/stalls/clearBagAfterOrder";
 import { formatStallMoney, type StallCurrency } from "@/lib/stalls/currencies";
-import { BUYER_PROTECTION_LEGAL_NOTE } from "@/lib/stalls/pricing";
+import { BUYER_PROTECTION_LEGAL_NOTE, BUYER_PROTECTION_NO_HOLD_NOTE } from "@/lib/stalls/pricing";
 import { buildStorefrontUrl, isPlatformControlPlaneHost } from "@/lib/stores/routing";
 import "@/components/stalls/stall-dashboard.css";
 
@@ -44,6 +44,8 @@ interface BuyerOrderData {
     problemReportedAt: string | null;
     problemReason: string | null;
     withdrawalStatus: string | null;
+    /** The seller was paid straight away: nothing here may speak of a held or released payment. */
+    noHold?: boolean;
     canWithdrawEu: boolean;
     canConfirmAllGood: boolean;
     canReportProblem: boolean;
@@ -60,15 +62,16 @@ const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "n
 /** Paid, posted, delivered, completed. Dates come from the order; a step without one is still to come. */
 function progress(order: BuyerOrderData["order"]) {
   const posted = order.fulfillmentStatus === "shipped" || order.fulfillmentStatus === "delivered";
-  const delivered = order.fulfillmentStatus === "delivered";
-  const released = order.payoutStatus === "released";
+  const confirmed = order.noHold ? order.buyerConfirmedAt : null;
+  const delivered = order.fulfillmentStatus === "delivered" || Boolean(confirmed);
+  const released = order.noHold ? Boolean(confirmed) : order.payoutStatus === "released";
   const refunded = order.paymentStatus === "refunded";
   const paused = order.payoutStatus === "frozen" || order.payoutStatus === "disputed";
   const completedAt = order.buyerConfirmedAt || order.payoutReleasedAt || null;
   return [
     { label: "Paid", done: true, note: day(order.createdAt) },
     { label: "Posted", done: posted, note: posted ? (order.fulfilledAt ? day(order.fulfilledAt) : "Done") : refunded ? "Not posted" : "Being prepared" },
-    { label: "Delivered", done: delivered, note: delivered ? (order.deliveredAt ? day(order.deliveredAt) : "Done") : posted ? "On its way" : "Not yet" },
+    { label: "Delivered", done: delivered, note: delivered ? (order.deliveredAt || confirmed ? day((order.deliveredAt || confirmed)!) : "Done") : posted ? "On its way" : "Not yet" },
     {
       label: refunded ? "Refunded" : "Completed",
       done: released || refunded,
@@ -173,8 +176,12 @@ export default function BuyerStallOrderPage({
       setWithdrawOpen(false);
       setNotice(
         action === "confirm"
-          ? "Thanks for confirming. Payment has been released to the seller."
-          : "Your EU 14-day withdrawal request has been logged and the payout is paused."
+          ? noHold
+            ? "Thanks for confirming."
+            : "Thanks for confirming. Payment has been released to the seller."
+          : noHold
+            ? "Your EU 14-day withdrawal request has been logged."
+            : "Your EU 14-day withdrawal request has been logged and the payout is paused."
       );
       await load();
     } catch (e) {
@@ -185,6 +192,7 @@ export default function BuyerStallOrderPage({
   }
 
   const order = data?.order;
+  const noHold = Boolean(order?.noHold);
   const stallInfo = data?.stall ?? fallbackStall;
   const currency = order?.currency ?? "GBP";
   // Orders keep the fee they were charged. A stall where Buyer Protection was off charged none, and
@@ -318,11 +326,12 @@ export default function BuyerStallOrderPage({
     const status = orderStatus(order);
     const digitalItems = order.items.filter((i) => i.digital);
     const digital = order.items.length > 0 && digitalItems.length === order.items.length;
-    const released = order.payoutStatus === "released";
+    const released = order.noHold ? Boolean(order.buyerConfirmedAt) : order.payoutStatus === "released";
+    const returning = Boolean(order.noHold) && status.label === "Return requested";
     const paused = order.payoutStatus === "frozen" || order.payoutStatus === "disputed";
     const refunded = order.paymentStatus === "refunded";
     const posted = order.fulfillmentStatus === "shipped" || order.fulfillmentStatus === "delivered";
-    const canAct = !released && !paused && (order.canConfirmAllGood || order.canWithdrawEu);
+    const canAct = (order.noHold || !released) && !paused && (order.canConfirmAllGood || order.canWithdrawEu);
     const trackingUrl = buildTrackingUrl(order.shippingCarrier, order.trackingNumber);
     const itemsMinor = order.items.reduce((sum, it) => sum + Math.round(it.price * 100) * it.quantity, 0);
     const showConfirm = canAct && order.canConfirmAllGood;
@@ -380,8 +389,12 @@ export default function BuyerStallOrderPage({
 
             <section className="pc-buy-sec" id="arrived">
               <h2>
-                {paused
-                  ? "Payment paused"
+                {returning
+                  ? "Return requested"
+                  : paused
+                  ? order.noHold
+                    ? "Problem open"
+                    : "Payment paused"
                   : released
                     ? "Order complete"
                     : refunded
@@ -393,10 +406,16 @@ export default function BuyerStallOrderPage({
                           : "Your order"}
               </h2>
               <p className="pc-buy-text">
-                {paused
-                  ? `Payment is paused while your request is open.`
+                {returning
+                  ? "Message the seller to arrange your return."
+                  : paused
+                  ? order.noHold
+                    ? "This order is being looked into."
+                    : "Payment is paused while your request is open."
                   : released
-                    ? "Payment has been released to the seller."
+                    ? order.noHold
+                      ? "You confirmed that your order arrived."
+                      : "Payment has been released to the seller."
                     : refunded
                       ? "Your money has been returned to the way you paid."
                       : digital
@@ -404,7 +423,9 @@ export default function BuyerStallOrderPage({
                           ? "Message the seller about your file. If it works, confirm to release the payment to the seller."
                           : "Message the seller if you can’t open your file."
                         : order.canConfirmAllGood
-                          ? "Confirm once you’ve checked the item. This releases the payment to the seller."
+                          ? order.noHold
+                            ? "Confirm once it is with you, so the seller knows it arrived."
+                            : "Confirm once you’ve checked the item. This releases the payment to the seller."
                           : posted
                             ? "Message the seller if something is not right."
                             : "The seller is getting your order ready."}
@@ -495,7 +516,7 @@ export default function BuyerStallOrderPage({
                   <dd>{formatStallMoney(Math.round(order.total * 100), currency)}</dd>
                 </div>
               </dl>
-              {hasBp ? <p className="pc-buy-hint">{BUYER_PROTECTION_LEGAL_NOTE}</p> : null}
+              {hasBp ? <p className="pc-buy-hint">{order.noHold ? BUYER_PROTECTION_NO_HOLD_NOTE : BUYER_PROTECTION_LEGAL_NOTE}</p> : null}
             </section>
             {address.length > 0 && !digital ? (
               <section className="pc-buy-sec">
@@ -512,7 +533,7 @@ export default function BuyerStallOrderPage({
 
           {order.paymentStatus === "paid" || order.paymentStatus === "refunded" ? (
             <div className="pc-buy-od-issues">
-              <BuyerIssues orderId={order.id} token={token || undefined} kind={data?.stall?.trader ? "business" : "private"} onChanged={() => void load()} />
+              <BuyerIssues orderId={order.id} noHold={order.noHold} token={token || undefined} kind={data?.stall?.trader ? "business" : "private"} onChanged={() => void load()} />
             </div>
           ) : null}
         </div>

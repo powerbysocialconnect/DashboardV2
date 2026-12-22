@@ -3,6 +3,7 @@ import { formatStallMoney, type StallCurrency } from "@/lib/stalls/currencies";
 import { OrdersEmpty } from "@/components/stalls/buyer/OrdersEmpty";
 import { OrdersList, type OrderRowView } from "@/components/stalls/buyer/OrdersList";
 import { orderStatus } from "@/components/stalls/buyer/orderStatus";
+import { isNoHoldStall } from "@/lib/stalls/noHold";
 import { stallNames } from "../stallNames";
 
 export const dynamic = "force-dynamic";
@@ -27,6 +28,7 @@ type Order = {
   payout_status: string | null;
   problem_reported_at: string | null;
   withdrawal_status: string | null;
+  buyer_confirmed_at: string | null;
 };
 
 export default async function BuyingOrdersPage() {
@@ -34,7 +36,7 @@ export default async function BuyingOrdersPage() {
   const { data, error } = await admin
     .from("orders")
     .select(
-      "id, store_id, created_at, total, currency, products, payment_status, fulfillment_status, payout_status, problem_reported_at, withdrawal_status, is_stall_order"
+      "id, store_id, created_at, total, currency, products, payment_status, fulfillment_status, payout_status, problem_reported_at, withdrawal_status, buyer_confirmed_at, is_stall_order"
     )
     .eq("buyer_user_id", buyer.userId)
     .not("payment_status", "in", "(pending,failed)")
@@ -47,11 +49,14 @@ export default async function BuyingOrdersPage() {
 
   const rows = orders.map((order): OrderRowView => {
     const products = order.products ?? [];
+    const noHold = order.is_stall_order && isNoHoldStall(order.store_id);
     const status = orderStatus({
       paymentStatus: order.payment_status,
       payoutStatus: order.payout_status,
       fulfillmentStatus: order.fulfillment_status,
       withdrawalStatus: order.withdrawal_status,
+      noHold,
+      buyerConfirmedAt: order.buyer_confirmed_at,
     });
     const digital = products.length > 0 && products.every((p) => p.digital);
     const [first] = products;
@@ -78,7 +83,7 @@ export default async function BuyingOrdersPage() {
         !digital &&
         status.label === "Delivered" &&
         order.payment_status === "paid" &&
-        order.payout_status === "held" &&
+        (order.payout_status === "held" || (noHold && order.payout_status === "released")) &&
         !order.problem_reported_at &&
         !order.withdrawal_status,
     };

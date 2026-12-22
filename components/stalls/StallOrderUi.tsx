@@ -91,9 +91,12 @@ export function StageTag({ order }: { order: Pick<StallOrder, "payment_status" |
 
 const PAYOUT_LABEL: Record<string, string> = { held: "Held", released: "Released", frozen: "Frozen", refunded: "Refunded" };
 
-export function PayoutTag({ status, prefix }: { status: string | null; prefix?: string }) {
+/** On a stall without a payout hold, a payout that has not gone out yet is on its way, not held. */
+export const payoutSending = (status: string | null, noHold?: boolean) => Boolean(noHold) && (status === "held" || status === "releasing");
+
+export function PayoutTag({ status, prefix, noHold }: { status: string | null; prefix?: string; noHold?: boolean }) {
   if (!status) return null;
-  const label = PAYOUT_LABEL[status] ?? status.charAt(0).toUpperCase() + status.slice(1);
+  const label = payoutSending(status, noHold) ? "Sending" : PAYOUT_LABEL[status] ?? status.charAt(0).toUpperCase() + status.slice(1);
   return (
     <span className={`pc-owner-tag is-payout-${status}`}>
       <i aria-hidden="true" />

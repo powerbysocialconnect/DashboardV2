@@ -66,9 +66,10 @@ export const STORE_RETURN_DAYS = [14, 28, 30, 60];
 export function issueDeadline(order: IssueOrder, reason: IssueReason, policy: IssuePolicy, returnDays: number): Date | null {
   const days = reason === "changed_mind" ? returnDays : policy.problem_window_days;
   if (days <= 0) return null;
+  // On a stall without a payout hold, release_at is the moment of payment and says nothing about delivery.
   const expected = !order.fulfilled_at
     ? null
-    : order.is_stall_order && order.shipping_tracked && order.release_at
+    : order.is_stall_order && order.shipping_tracked && order.release_at && Date.parse(order.release_at) > Date.parse(order.fulfilled_at)
       ? Date.parse(order.release_at) - TRACKED_AUTO_RELEASE_DAYS * DAY
       : Date.parse(order.fulfilled_at) + policy.delivery_allowance_days * DAY;
   const arrived = order.delivered_at

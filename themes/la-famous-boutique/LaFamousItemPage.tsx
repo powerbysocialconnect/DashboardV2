@@ -23,6 +23,7 @@ import {
 import { LaFamousFooter, LaFamousHeader } from "./LaFamousChrome";
 import { LaFamousItemReviews } from "./LaFamousItemReviews";
 import { LfbIcon } from "./icons";
+import { stallPhotoSrcSet } from "@/lib/stalls/photoVariants";
 
 const BASE = "/themes/la-famous-boutique";
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
@@ -245,7 +246,16 @@ export function LaFamousItemPage({
                     aria-current={i === safePhotoIdx ? "true" : undefined}
                     onClick={() => setPhotoIdx(i)}
                   >
-                    <img src={src} alt={`${item.title} view ${i + 1}`} />
+                    <img
+                      src={src}
+                      srcSet={stallPhotoSrcSet(src)}
+                      sizes={stallPhotoSrcSet(src) ? "80px" : undefined}
+                      alt={`${item.title} view ${i + 1}`}
+                      width={80}
+                      height={107}
+                      loading="lazy"
+                      decoding="async"
+                    />
                   </button>
                 ))}
               </div>
@@ -253,7 +263,16 @@ export function LaFamousItemPage({
 
             <div className="lfb-stage">
               <div className="lfb-track">
-                <StallPhoto src={photos[safePhotoIdx] ?? photos[0] ?? ""} alt={item.title} />
+                <StallPhoto
+                  src={photos[safePhotoIdx] ?? photos[0] ?? ""}
+                  alt={item.title}
+                  sizes="(max-width: 767px) 100vw, 50vw"
+                  width={900}
+                  height={1200}
+                  loading="eager"
+                  decoding="sync"
+                  fetchPriority="high"
+                />
               </div>
               {isNew ? <span className="lfb-tag">{str(catSec.newTagLabel) || "NEW"}</span> : null}
               {photos.length > 1 ? (
@@ -538,7 +557,16 @@ export function LaFamousItemPage({
                 <article key={s.id} className="lfb-card">
                   <div className="lfb-card-m">
                     <a href={s.href}>
-                      <img src={s.image} alt={s.title} />
+                      <img
+                        src={s.image}
+                        srcSet={stallPhotoSrcSet(s.image)}
+                        sizes={stallPhotoSrcSet(s.image) ? "(max-width: 767px) 50vw, 25vw" : undefined}
+                        alt={s.title}
+                        width={600}
+                        height={800}
+                        loading="lazy"
+                        decoding="async"
+                      />
                     </a>
                   </div>
                   <a href={s.href} className="lfb-card-t">

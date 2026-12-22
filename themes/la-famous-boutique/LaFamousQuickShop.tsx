@@ -8,6 +8,7 @@ import { normalizeStallCurrency } from "@/lib/stalls/currencies";
 import { formatStallMoney, poundsToPence } from "@/lib/stalls/pricing";
 import { formatLfbCardPrice, formatLfbSizeMeta } from "./hypeAndLooks";
 import { LfbIcon } from "./icons";
+import { stallPhotoSrcSet } from "@/lib/stalls/photoVariants";
 
 export interface LfbQuickShopItem {
   id: string;
@@ -57,7 +58,16 @@ function QuickShopVariantBody({
 
   return (
     <>
-      <img className="lfb-qs-img" src={img} alt={item.title} />
+      <img
+        className="lfb-qs-img"
+        src={img}
+        srcSet={stallPhotoSrcSet(img)}
+        sizes={stallPhotoSrcSet(img) ? "(max-width: 767px) 100vw, 420px" : undefined}
+        alt={item.title}
+        width={600}
+        height={800}
+        decoding="async"
+      />
       <div className="lfb-qs-id">
         <h3>{item.title}</h3>
         <p>
@@ -176,7 +186,16 @@ export function LaFamousQuickShop({
           <QuickShopVariantBody key={item.stallItem.id} item={item} stallItem={item.stallItem} onClose={onClose} />
         ) : (
           <>
-            <img className="lfb-qs-img" src={item.image} alt={item.title} />
+            <img
+              className="lfb-qs-img"
+              src={item.image}
+              srcSet={stallPhotoSrcSet(item.image)}
+              sizes={stallPhotoSrcSet(item.image) ? "(max-width: 767px) 100vw, 420px" : undefined}
+              alt={item.title}
+              width={600}
+              height={800}
+              decoding="async"
+            />
 
             <div className="lfb-qs-id">
               <h3>{item.title}</h3>

@@ -140,7 +140,15 @@ export function LaFamousShopPage({
             <article className="lfb-card">
               <div className="lfb-card-m">
                 <a href={href}>
-                  <StallPhoto src={item.photos[0] ?? ""} alt={item.title} />
+                  <StallPhoto
+                    src={item.photos[0] ?? ""}
+                    alt={item.title}
+                    sizes="(max-width: 767px) 50vw, 25vw"
+                    width={600}
+                    height={800}
+                    loading="lazy"
+                    decoding="async"
+                  />
                 </a>
                 {sold ? (
                   <span className="lfb-card-tag">SOLD</span>

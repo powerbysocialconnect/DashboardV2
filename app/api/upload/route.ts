@@ -6,6 +6,12 @@ import { noteNonOwnerSave } from "@/lib/admin/editStoreServer";
 import { isStallStore } from "@/lib/stalls/plans";
 import { STALL_SETUP_NOT_BOOKED_ERROR } from "@/lib/stalls/setupService";
 import { hasActiveStallSetupAccess } from "@/lib/stalls/setupServiceServer";
+import {
+  STALL_PHOTO_CACHE_CONTROL,
+  STALL_PHOTO_VARIANT_WIDTHS,
+  makeStallUploadFileName,
+  stallPhotoVariantPath,
+} from "@/lib/stalls/photoVariants";
 
 export async function POST(req: NextRequest) {
   try {
@@ -97,21 +103,52 @@ export async function POST(req: NextRequest) {
     }
 
     // 3. Prepare for upload
+    const makeSizes =
+      formData.get("makeSizes") === "1" &&
+      ["image/jpeg", "image/png", "image/webp"].includes(file.type);
     const buffer = Buffer.from(await file.arrayBuffer());
     const fileExt = file.name.split(".").pop()?.replace(/[^a-zA-Z0-9]/g, "") || "bin";
-    const fileName = `${Math.random().toString(36).substring(2)}-${Date.now()}.${fileExt}`;
+    const baseId = `${Math.random().toString(36).substring(2)}-${Date.now()}`;
+    const fileName = makeStallUploadFileName(baseId, fileExt, makeSizes);
     const filePath = storeId ? `stores/${storeId}/${fileName}` : `${user.id}/${fileName}`;
     
     const { data, error: uploadError } = await adminSupabase.storage
       .from("products")
       .upload(filePath, buffer, {
         contentType: file.type,
+        cacheControl: STALL_PHOTO_CACHE_CONTROL,
         upsert: false
       });
 
     if (uploadError) {
       console.error("Storage upload error:", uploadError);
       return NextResponse.json({ error: "Storage upload failed" }, { status: 500 });
+    }
+
+    if (makeSizes) {
+      // Zero-cost pre-resized WebP siblings (640w for cards on 3x phones, 1080w for item hero).
+      // Best-effort: if sharp fails on an unusual input, the base upload still succeeds.
+      try {
+        const sharpMod = await import("sharp");
+        const sharp = sharpMod.default;
+        await Promise.all(
+          STALL_PHOTO_VARIANT_WIDTHS.map(async (width) => {
+            const resized = await sharp(buffer)
+              .rotate()
+              .resize({ width, withoutEnlargement: true })
+              .webp({ quality: 80 })
+              .toBuffer();
+            const variantPath = stallPhotoVariantPath(filePath, width);
+            await adminSupabase.storage.from("products").upload(variantPath, resized, {
+              contentType: "image/webp",
+              cacheControl: STALL_PHOTO_CACHE_CONTROL,
+              upsert: true,
+            });
+          })
+        );
+      } catch (err) {
+        console.warn("[upload] variant generation skipped:", err instanceof Error ? err.message : err);
+      }
     }
 
     // 5. Get Public URL

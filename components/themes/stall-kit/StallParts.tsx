@@ -120,8 +120,46 @@ export function StallAvatar({ className }: { className: string }) {
 }
 
 /** An item photo, or a plain tile when there is none. */
-export function StallPhoto({ src, alt, className }: { src: string; alt: string; className?: string }) {
-  if (src) return <img className={className} src={src} alt={alt} />;
+import { stallPhotoSrcSet } from "@/lib/stalls/photoVariants";
+
+export function StallPhoto({
+  src,
+  alt,
+  className,
+  sizes,
+  loading,
+  decoding = "async",
+  fetchPriority,
+  width,
+  height,
+}: {
+  src: string;
+  alt: string;
+  className?: string;
+  sizes?: string;
+  loading?: "lazy" | "eager";
+  decoding?: "async" | "sync" | "auto";
+  fetchPriority?: "high" | "low" | "auto";
+  width?: number;
+  height?: number;
+}) {
+  if (src) {
+    const srcSet = stallPhotoSrcSet(src);
+    return (
+      <img
+        className={className}
+        src={src}
+        srcSet={srcSet}
+        sizes={srcSet ? sizes : undefined}
+        alt={alt}
+        loading={loading}
+        decoding={decoding}
+        fetchPriority={fetchPriority}
+        width={width}
+        height={height}
+      />
+    );
+  }
   return (
     <span className="pc-stall-photo-empty">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

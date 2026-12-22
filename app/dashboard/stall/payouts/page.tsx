@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { ADMIN_ICON } from "@/components/stalls/StallAdminMenu";
 import { StallLoadState } from "@/components/stalls/StallDashboardShell";
@@ -73,27 +73,48 @@ export default function StallPayoutsPage() {
   // Payout rows carry no item name or photo, so they are matched to the stall's orders.
   const { data: orderData } = useStallData<{ orders: StallOrder[] }>(stall.id, "stall-orders");
 
+  const seqRef = useRef(0);
+
   const load = useCallback(async () => {
     if (!stall.id) return;
+    const seq = ++seqRef.current;
     setLoading(true);
     setError("");
     try {
-      const res = await fetch(`/api/dashboard/stores/${stall.id}/stall-connect`);
-      const json = await res.json();
+      const res = await fetch(`/api/dashboard/stores/${stall.id}/stall-connect`, {
+        cache: "no-store",
+      });
+      const json = (await res.json()) as ConnectData & { error?: string };
       if (!res.ok) throw new Error(json.error || "Could not load payout details.");
+      if (seq !== seqRef.current) return;
       setData(json);
       setBizName(json.trader?.businessName || "");
       setBizAddr(json.trader?.businessAddress || "");
       setBizReg(json.trader?.registrationNumber || "");
+      setLoading(false);
+
+      // Refresh live status from Stripe in the background without blocking the screen.
+      if (json.accountId) {
+        fetch(`/api/dashboard/stores/${stall.id}/stall-connect?refresh=1`, { cache: "no-store" })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((fresh: ConnectData | null) => {
+            if (!fresh || seq !== seqRef.current) return;
+            setData(fresh);
+          })
+          .catch(() => {});
+      }
     } catch (e) {
+      if (seq !== seqRef.current) return;
       setError(e instanceof Error ? e.message : "Could not load payout details.");
-    } finally {
       setLoading(false);
     }
   }, [stall.id]);
 
   useEffect(() => {
     void load();
+    return () => {
+      seqRef.current += 1;
+    };
   }, [load]);
 
   async function startConnect(action: "onboard" | "dashboard") {

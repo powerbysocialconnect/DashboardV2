@@ -1494,6 +1494,10 @@
   color: #e7e7e7;
 }
 
+.lfb-shop-main {
+  min-height: 60vh;
+}
+
 .lfb-shop-main .pc-stall-shop {
   max-width: var(--lfb-max);
   padding: 24px 18px 56px;

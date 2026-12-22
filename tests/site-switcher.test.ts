@@ -133,6 +133,7 @@ const post = (storeId: unknown) =>
 test("an owner with a store and a website sees both, and opens the newest until they choose", async () => {
   assert.deepEqual(await active(), {
     mode: "owner",
+    role: "owner",
     storeId: WEBSITE,
     sites: [
       { id: WEBSITE, name: "Ana Studio", type: "Website", closed: false },

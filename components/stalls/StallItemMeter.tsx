@@ -20,9 +20,10 @@ export function StallItemMeter({
     const limits = getStallPlanLimits(planName);
     if (unlimited) {
       return (
-        <div className="pc-owner-meter" data-unlimited-items>
+        <div className="pc-owner-meter is-unlimited" data-unlimited-items>
+          <strong>No limit on your plan</strong>
           <span>
-            {count} {count === 1 ? "item" : "items"}, no limit on your plan
+            {count} {count === 1 ? "item" : "items"} so far
           </span>
         </div>
       );

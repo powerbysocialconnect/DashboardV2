@@ -51,6 +51,8 @@ test("summarizeStallOrders counts only paid, non-refunded orders and sums item q
     paidOrderCount: 1,
     itemsSold: 2,
     toShipCount: 1,
+    refundedOrderCount: 3,
+    itemsRefunded: 5,
   });
   assert.equal(
     isPaidNonRefundedStallOrder({ payment_status: "paid", status: "paid", payout_status: "held" }),

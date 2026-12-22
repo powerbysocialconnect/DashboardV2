@@ -550,6 +550,34 @@
   color: var(--ad-muted);
 }
 
+.pc-owner-meter.is-unlimited {
+  gap: 2px;
+}
+
+.pc-owner-meter.is-unlimited strong {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 22px;
+  color: var(--ad-accent);
+}
+
+@media (min-width: 768px) {
+  .pc-owner-head-text:has(> .is-unlimited) {
+    align-items: baseline;
+    gap: 20px;
+  }
+
+  .pc-owner-head-text > .pc-owner-meter.is-unlimited {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+}
+
+.pc-owner-side .pc-owner-meter.is-unlimited {
+  margin: 6px 0 12px;
+}
+
 .pc-owner-meter-bar {
   width: 162px;
   height: 4px;
@@ -2381,6 +2409,7 @@ body:has(.pc-owner-page) .pc-fs-item { min-height: 36px; font-size: 13px; font-w
 /* Plan */
 .pc-owner .pc-owner-page.is-plan .pc-owner-usage { margin-bottom: 15px; padding-bottom: 17px; }
 .pc-owner-page.is-plan .pc-owner-meter { display: block; width: 100%; margin-top: 4px; color: #615e65; font-size: 12px; font-weight: 500; line-height: 15px; }
+.pc-owner-page.is-plan .pc-owner-meter.is-unlimited { display: grid; }
 .pc-owner-page.is-plan .pc-owner-meter-bar { width: 100%; height: 4px; margin-top: 6px; }
 .pc-owner-page.is-plan .pc-sd-plans { gap: 16px; align-items: stretch; }
 .pc-owner-page.is-plan .pc-sd-plan { display: flex; flex-direction: column; align-items: flex-start; gap: 0; }

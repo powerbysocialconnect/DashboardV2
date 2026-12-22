@@ -6,6 +6,7 @@ import { Plus } from "lucide-react";
 import { ADMIN_ICON } from "@/components/stalls/StallAdminMenu";
 import { OrderThumb, StageTag, orderDate, orderRef, orderTitle, orderTotal, type StallOrder } from "@/components/stalls/StallOrderUi";
 import { StallSetupServiceCard } from "@/components/stalls/StallSetupServiceCard";
+import { StallItemMeter } from "@/components/stalls/StallItemMeter";
 import { StallLoadState } from "@/components/stalls/StallDashboardShell";
 import { useActiveStall, useStallData } from "@/components/stalls/useActiveStall";
 import { formatStallMoney, type StallCurrency } from "@/lib/stalls/currencies";
@@ -25,7 +26,7 @@ type SettingsData = { store: { subdomain: string; stall_open: boolean | null } }
 const SEGMENTS = [
   { key: "onSale", label: "On sale", tone: "on" },
   { key: "low", label: "Low stock", tone: "low" },
-  { key: "sold", label: "Sold", tone: "sold" },
+  { key: "sold", label: "Sold out", tone: "sold" },
   { key: "draft", label: "Draft", tone: "draft" },
 ] as const;
 
@@ -85,12 +86,16 @@ export default function StallOverviewPage() {
           <section className="pc-owner-card pc-owner-stat" aria-label="Sales">
             <p className="pc-owner-stat-label">Sales</p>
             <p className="pc-owner-stat-num">{summary.itemsSold}</p>
-            <p className="pc-owner-stat-sub">Items sold</p>
+            <p className="pc-owner-stat-sub">
+              Items sold{summary.itemsRefunded > 0 ? ` (${summary.itemsRefunded} refunded)` : ""}
+            </p>
           </section>
           <section className="pc-owner-card pc-owner-stat" aria-label="Orders">
             <p className="pc-owner-stat-label">Orders</p>
             <p className="pc-owner-stat-num">{summary.paidOrderCount}</p>
-            <p className="pc-owner-stat-sub">Paid orders</p>
+            <p className="pc-owner-stat-sub">
+              Paid orders{summary.refundedOrderCount > 0 ? ` (${summary.refundedOrderCount} refunded)` : ""}
+            </p>
           </section>
           <section className="pc-owner-card pc-owner-stat is-wide" aria-label="Items">
             <p className="pc-owner-stat-title">
@@ -166,9 +171,13 @@ export default function StallOverviewPage() {
               </section>
               <section className="pc-owner-card pc-owner-pad">
                 <h2>{limits.shortLabel} plan</h2>
-                <p className="pc-owner-note">
-                  {unlimited ? `${itemCount} items, no limit on your plan` : `${itemCount} of ${limits.maxItems} items on your plan`}
-                </p>
+                {unlimited ? (
+                  <StallItemMeter variant="head" planName={stall.planName} count={itemCount} unlimited />
+                ) : (
+                  <p className="pc-owner-note">
+                    {itemCount} of {limits.maxItems} items on your plan
+                  </p>
+                )}
                 {unlimited ? null : (
                   <div className="pc-owner-meter-bar is-full" aria-hidden="true">
                     <i style={{ width: `${Math.min(100, (itemCount / Math.max(1, limits.maxItems)) * 100)}%` }} />

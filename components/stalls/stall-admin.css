@@ -69,6 +69,13 @@
   border-color: var(--ad-ink);
 }
 
+/* Filled buttons already have a dark border, so the label is underlined too. Must beat the per-page button rules. */
+.pc-ad :is(.pc-ad-btn, .pc-sd-btn):focus-visible {
+  border-color: var(--ad-ink) !important;
+  text-decoration: underline !important;
+  text-underline-offset: 3px;
+}
+
 .pc-ad-link:focus-visible {
   background: var(--ad-hover);
 }

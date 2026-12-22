@@ -4221,6 +4221,7 @@ body:has(.pc-ad-page) .pc-fs-item { min-height: 36px; font-size: 13px; font-weig
 /* Upright tablets: the table scrolls inside its card, so the page itself never slides sideways. */
 @media (min-width: 768px) and (max-width: 999px) {
   .pc-ad-table-card:has(> .pc-ad-table) {
+    position: relative;
     overflow-x: auto;
   }
 

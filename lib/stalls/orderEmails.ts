@@ -123,6 +123,33 @@ function mapStallEmailItems(products: unknown): { items: EmailItem[]; hasDigital
   return { items, hasDigital };
 }
 
+/**
+ * Resolves a stall's display name for emails (header, intro, Stall information, From header).
+ * Prefers the theme display name when stores.name is empty or matches the slug; falls back to slug only if unset.
+ */
+export function resolveStallDisplayName(
+  storeName: string | null | undefined,
+  subdomain: string | null | undefined,
+  themeSettings?: unknown
+): string {
+  const cleanName = String(storeName || "").trim();
+  const cleanSlug = String(subdomain || "").trim();
+  const norm = (v: string) => v.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const isSlugLike = Boolean(cleanName && cleanSlug && norm(cleanName) === norm(cleanSlug));
+
+  const sections =
+    themeSettings && typeof themeSettings === "object"
+      ? ((themeSettings as { sections?: Record<string, Record<string, unknown> | undefined> }).sections ?? null)
+      : null;
+  const headerName = String(sections?.header?.stallName ?? "").trim();
+  const profileName = String(sections?.profile?.stallName ?? "").trim();
+  const themeDisplayName = headerName || profileName;
+
+  if (cleanName && !isSlugLike) return cleanName;
+  if (themeDisplayName) return themeDisplayName;
+  return cleanName || cleanSlug || "Your stall";
+}
+
 async function loadStallBrandAndOwner(
   admin: SupabaseClient,
   storeId: string,
@@ -133,6 +160,18 @@ async function loadStallBrandAndOwner(
     .select("id, name, subdomain, logo_url, contact_email, owner_id, custom_storefront_url")
     .eq("id", storeId)
     .maybeSingle();
+
+  let themeSettings: unknown = null;
+  try {
+    const { data: config } = await admin
+      .from("store_theme_configs")
+      .select("theme_settings")
+      .eq("store_id", storeId)
+      .maybeSingle();
+    themeSettings = config?.theme_settings ?? null;
+  } catch {
+    themeSettings = null;
+  }
 
   let ownerEmail: string | null = null;
   if (store?.owner_id) {
@@ -172,7 +211,7 @@ async function loadStallBrandAndOwner(
 
   // Never expose the owner's private login email to buyers; only use the public store contact_email.
   const brand: EmailStoreBrand = {
-    name: String(store?.name || "Your stall"),
+    name: resolveStallDisplayName(store?.name, store?.subdomain, themeSettings),
     logoUrl: store?.logo_url ?? null,
     accent: null,
     helpEmail: safeEmail(store?.contact_email),

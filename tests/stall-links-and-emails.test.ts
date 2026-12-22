@@ -14,11 +14,19 @@ import {
 } from "../lib/stalls/moneyRules";
 import {
   buildStallOrderStatusUrl,
+  resolveStallDisplayName,
   sendStallNewOrderEmails,
   sendStallOrderRefundedEmail,
   sendStallOrderShippedEmail,
   type StallEmailSender,
 } from "../lib/stalls/orderEmails";
+import {
+  greetingFirstName,
+  renderOrderConfirmation,
+  renderRefunded,
+  renderShipped,
+  renderStallWelcome,
+} from "../lib/email/render";
 import { sendResendEmail } from "../lib/email/resend";
 
 type SentMail = Parameters<StallEmailSender>[0];
@@ -449,4 +457,96 @@ test("real sendResendEmail retries 429 without a number in message and does not 
     if (origKey === undefined) delete process.env.RESEND_API_KEY;
     else process.env.RESEND_API_KEY = origKey;
   }
+});
+
+test("greetingFirstName skips honorific titles and title-cases the first name", () => {
+  assert.equal(greetingFirstName("MR SAMUSI B SANNI"), "Samusi");
+  assert.equal(greetingFirstName("Mrs. jane-marie smith"), "Jane-Marie");
+  assert.equal(greetingFirstName("MS ALICE"), "Alice");
+  assert.equal(greetingFirstName("miss clara"), "Clara");
+  assert.equal(greetingFirstName("dr. bob jones"), "Bob");
+  assert.equal(greetingFirstName("Mx Taylor"), "Taylor");
+  assert.equal(greetingFirstName("Mr."), null);
+  assert.equal(greetingFirstName("Dr"), null);
+  assert.equal(greetingFirstName(""), null);
+  assert.equal(greetingFirstName(null), null);
+});
+
+test("resolveStallDisplayName prefers theme display name over slug-like stores.name", () => {
+  const themeSettings = {
+    sections: {
+      header: { stallName: "La Famous Boutique" },
+      profile: { stallName: "Profile Name" },
+    },
+  };
+  assert.equal(resolveStallDisplayName("Lafamousboutique", "lafamousboutique", themeSettings), "La Famous Boutique");
+  assert.equal(
+    resolveStallDisplayName("Lafamousboutique", "lafamousboutique", { sections: { profile: { stallName: "La Famous" } } }),
+    "La Famous"
+  );
+  assert.equal(resolveStallDisplayName("Custom Display Name", "lafamousboutique", themeSettings), "Custom Display Name");
+  assert.equal(resolveStallDisplayName("Lafamousboutique", "lafamousboutique", null), "Lafamousboutique");
+  assert.equal(resolveStallDisplayName("", "lafamousboutique", null), "lafamousboutique");
+});
+
+test("email shell removes top accent arch, separates hero from canvas, and protects address lines", () => {
+  const brand = {
+    name: "La Famous Boutique",
+    accent: "#DC2626",
+    isStall: true,
+    storefrontUrl: "https://lafamousboutique.com",
+  };
+  const confirmed = renderOrderConfirmation({
+    brand,
+    orderNumber: "#AB12CD34",
+    orderedAt: "2026-12-22T09:00:00Z",
+    customerName: "MR SAMUSI B SANNI",
+    currency: "GBP",
+    items: [{ name: "500GB SSD", quantity: 1, lineTotal: 0.3 }],
+    total: 0.3,
+    shippingAddress: ["MR SAMUSI B SANNI", "12 High Street", "London, SW1A 1AA", "United Kingdom"],
+    statusUrl: "https://lafamousboutique.com/stall-order/ord-1?token=tok",
+  });
+  const refunded = renderRefunded({
+    brand,
+    orderNumber: "#AB12CD34",
+    currency: "GBP",
+    refundAmount: 0.3,
+    isFullRefund: true,
+    statusUrl: "https://lafamousboutique.com/stall-order/ord-1?token=tok",
+  });
+  const shipped = renderShipped({
+    brand,
+    orderNumber: "#AB12CD34",
+    orderedAt: "2026-12-22T09:00:00Z",
+    shippedAt: "2026-12-22T12:00:00Z",
+    currency: "GBP",
+    items: [{ name: "500GB SSD", quantity: 1, lineTotal: 0.3 }],
+    shippingAddress: ["MR SAMUSI B SANNI", "12 High Street", "London, SW1A 1AA", "United Kingdom"],
+    carrier: "Royal Mail",
+    trackingNumber: "RM123456789GB",
+    statusUrl: "https://lafamousboutique.com/stall-order/ord-1?token=tok",
+  });
+  const welcome = renderStallWelcome({
+    stallName: "La Famous Boutique",
+    firstName: "Samusi",
+    dashboardUrl: "https://dashboard.pixeocommerce.com/dashboard/stall",
+    stallUrl: "https://lafamousboutique.com",
+  });
+
+  for (const mail of [confirmed, refunded, shipped, welcome]) {
+    assert.equal(/border-top\s*:\s*5px/i.test(mail.html), false, "no top accent arch border");
+    assert.equal(/border-radius\s*:\s*14px 14px 0 0/i.test(mail.html), false, "radius lives on shell only");
+    assert.ok(mail.html.includes("border:1px solid #E3E0DA;border-radius:14px;"));
+    assert.ok(mail.html.includes("background-color:#FFFDF9;border-bottom:1px solid #ECEAE4;"));
+    assert.ok(mail.html.includes(".hero{background-color:#23262A!important;border-bottom-color:#34373C!important}"));
+    assert.ok(mail.html.includes("u + #body a{color:inherit!important;text-decoration:none!important}"));
+    assert.ok(mail.html.includes('id="body"'));
+  }
+
+  assert.ok(confirmed.text.includes("Thanks for your order, Samusi!"));
+  assert.equal(confirmed.text.includes("MR!"), false);
+  assert.ok(confirmed.html.includes('class="addr-line"'));
+  assert.ok(confirmed.html.includes("&#8204;"));
+  assert.ok(shipped.html.includes('class="addr-line"'));
 });

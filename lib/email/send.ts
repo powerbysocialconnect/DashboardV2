@@ -33,6 +33,7 @@ import { mergeThemeConfigWithDefaults } from "@/lib/themes/resolveThemeConfig";
 import { sanitizeStoredConfig } from "@/lib/themes/validateThemeConfig";
 import type { ThemeConfigData } from "@/lib/themes/types";
 import { getPrimaryStoreOrigin } from "@/lib/stores/origin";
+import { resolveStallDisplayName } from "@/lib/stalls/orderEmails";
 
 const STRIPE_LOOKUP = { timeout: 4000, maxNetworkRetries: 0 };
 
@@ -99,12 +100,14 @@ async function loadStoreBrand(admin: SupabaseClient, storeId: string) {
       })
     : null;
 
+  let storedThemeSettings: unknown = null;
   const accent = await optional("theme", async () => {
     const { data: config } = await admin
       .from("store_theme_configs")
       .select("theme_code, theme_settings")
       .eq("store_id", storeId)
       .maybeSingle();
+    storedThemeSettings = config?.theme_settings ?? null;
     const theme = getThemeByCode(config?.theme_code || "core") || getThemeByCode("core");
     if (!theme) return null;
     const stored = config?.theme_settings as ThemeConfigData | null | undefined;
@@ -136,7 +139,9 @@ async function loadStoreBrand(admin: SupabaseClient, storeId: string) {
 
   const isStall = isStallStore(store);
   const brand: EmailStoreBrand = {
-    name: store?.name || (store && isSiteModeStore(store) ? "Your website" : isStall ? "Your stall" : "Your store"),
+    name: isStall
+      ? resolveStallDisplayName(store?.name, store?.subdomain, storedThemeSettings)
+      : store?.name || (store && isSiteModeStore(store) ? "Your website" : "Your store"),
     logoUrl: store?.logo_url,
     accent,
     helpEmail: signupEmail || safeEmail(store?.contact_email),

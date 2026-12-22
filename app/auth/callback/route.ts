@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { dropHostOnlyCopies, writeSessionCookies, type SessionCookie } from "@/lib/supabase/middleware";
 import {
   canAcceptMagicLinkTokenHash,
   sanitizeCallbackNextPath,
@@ -28,6 +29,14 @@ export async function GET(request: Request) {
   }
 
   const cookieStore = await cookies();
+  // The same shared cookie as every other sign-in, so stalls and www. see it too.
+  let written: SessionCookie[] = [];
+  const goTo = (path: string) => {
+    const response = NextResponse.redirect(`${origin}${path}`);
+    writeSessionCookies(request, response, written);
+    dropHostOnlyCopies(request, response, written.map(({ name }) => name));
+    return response;
+  };
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
@@ -36,14 +45,9 @@ export async function GET(request: Request) {
         getAll() {
           return cookieStore.getAll();
         },
-        setAll(cookiesToSet: { name: string; value: string; options?: Record<string, unknown> }[]) {
-          try {
-            cookiesToSet.forEach(({ name, value, options }) =>
-              cookieStore.set(name, value, options as any)
-            );
-          } catch {
-            // Cookie set can fail in some edge contexts; session may still propagate via middleware
-          }
+        setAll(cookiesToSet: SessionCookie[]) {
+          const names = new Set(cookiesToSet.map(({ name }) => name));
+          written = [...written.filter(({ name }) => !names.has(name)), ...cookiesToSet];
         },
       },
     }
@@ -57,18 +61,18 @@ export async function GET(request: Request) {
       });
 
   if (error) {
-    return NextResponse.redirect(`${origin}/login?error=auth`);
+    return goTo("/login?error=auth");
   }
 
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) {
-    return NextResponse.redirect(`${origin}/login`);
+    return goTo("/login");
   }
 
   if (safeNext) {
-    return NextResponse.redirect(`${origin}${safeNext}`);
+    return goTo(safeNext);
   }
 
   const { data: profile } = await supabase
@@ -78,5 +82,5 @@ export async function GET(request: Request) {
     .single();
 
   const dest = profile?.is_admin ? "/admin" : "/dashboard";
-  return NextResponse.redirect(`${origin}${dest}`);
+  return goTo(dest);
 }

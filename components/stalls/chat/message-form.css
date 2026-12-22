@@ -87,9 +87,15 @@
   opacity: 1;
 }
 
+/* Keyboard focus shows as an underline and a shade, not a ring. */
 .pc-msg :is(button, a):focus-visible {
-  outline: 2px solid var(--stall-accent, currentColor);
-  outline-offset: 2px;
+  outline: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.pc-msg .pc-chat-sheet-head .pc-chat-icon:focus-visible {
+  background: var(--chat-tint);
 }
 
 .pc-msg-item {

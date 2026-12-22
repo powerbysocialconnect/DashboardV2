@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { buildBuyerPagesUrl } from "@/lib/stores/routing";
-import { BuyerSignIn } from "./BuyerSignIn";
+import { BuyerSignIn, fetchSignIn } from "./BuyerSignIn";
 
 /** Offered on the order page reached by the private link. Checkout itself stays a guest checkout. */
 export function SaveOrderToAccount({
@@ -21,6 +21,7 @@ export function SaveOrderToAccount({
   const [step, setStep] = useState<"offer" | "sign_in" | "saved">("offer");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [confirm, setConfirm] = useState<string | null>(null);
   const [currentHost, setCurrentHost] = useState<string | null>(null);
   useEffect(() => {
     setCurrentHost(window.location.host);
@@ -36,9 +37,13 @@ export function SaveOrderToAccount({
       body: JSON.stringify({ orderId, token }),
     }).catch(() => null);
     const json = res ? await res.json().catch(() => ({})) : {};
+    if (json.code === "sign_in") {
+      setConfirm((await fetchSignIn(subdomain)).confirm);
+      setStep("sign_in");
+    }
     setBusy(false);
     if (res?.ok) return setStep("saved");
-    if (json.code === "sign_in") return setStep("sign_in");
+    if (json.code === "sign_in") return;
     setError(json.error || "Could not save the order. Please try again.");
   }
 
@@ -63,7 +68,13 @@ export function SaveOrderToAccount({
         </button>
       ) : null}
       {step === "sign_in" ? (
-        <BuyerSignIn look="dashboard" subdomain={subdomain} submitLabel="Sign in and save" onSignedIn={() => void save()} />
+        <BuyerSignIn
+          look="dashboard"
+          subdomain={subdomain}
+          confirm={confirm}
+          submitLabel="Sign in and save"
+          onSignedIn={() => void save()}
+        />
       ) : null}
       {step === "saved" ? (
         <a href={buyingOrderUrl} className="pc-buy-btn">

@@ -2,16 +2,16 @@ import { NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { chatFailure, reply } from "@/lib/stalls/chatHttp";
 import { loadChatStall } from "@/lib/stalls/messaging";
-import { getStallBuyer, ownsAnyStore } from "@/lib/stalls/buyer";
+import { getStallSignIn, ownsAnyStore } from "@/lib/stalls/buyer";
 
-/** The signed-in buyer, for forms. buyerOnly marks an account that came to buy and has no store. */
+/** The signed-in buyer, for forms. confirm is the email of a sign-in that still needs one emailed code. buyerOnly marks an account that came to buy and has no store. */
 export async function GET(request: NextRequest) {
   try {
     const admin = createAdminClient();
     const subdomain = request.nextUrl.searchParams.get("subdomain");
     const stall = subdomain ? await loadChatStall(admin, { subdomain }) : null;
-    const buyer = await getStallBuyer(admin, request, stall?.id ?? null);
-    if (!buyer) return reply({ buyer: null, buyerOnly: false });
+    const { buyer, confirm } = await getStallSignIn(admin, request, stall?.id ?? null);
+    if (!buyer) return reply({ buyer: null, confirm, buyerOnly: false });
     const { data } = await admin
       .from("stall_buyer_accounts")
       .select("created_as_buyer")

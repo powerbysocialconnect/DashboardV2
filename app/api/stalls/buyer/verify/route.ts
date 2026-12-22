@@ -4,11 +4,11 @@ import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/se
 import { chatFailure, digest, ipLimited, overLimit, readBody, refuse, reply } from "@/lib/stalls/chatHttp";
 import { cleanEmail, cleanMessage } from "@/lib/stalls/messageRules";
 import { loadChatStall } from "@/lib/stalls/messaging";
-import { proveBuyer } from "@/lib/stalls/buyer";
+import { proveBuyer, provePassword } from "@/lib/stalls/buyer";
 import { lockIfUnproven, markUnproven } from "@/lib/stalls/lockUnproven";
 import {
   BUYER_COOKIE,
-  BUYER_COOKIE_SECONDS,
+  buyerCookieOptions,
   buyerCookieValue,
   isStallOwnHost,
   requestHost,
@@ -52,6 +52,9 @@ export async function POST(request: NextRequest) {
           auth: { persistSession: false, autoRefreshToken: false },
         })
       : await createServerSupabaseClient();
+    // Signed in with a password already: the code then shows that whoever knows the password also has the inbox.
+    const before = ownHost ? null : (await supabase.auth.getSession()).data.session;
+    const passwordSession = before ? sessionClaims(before.access_token) : null;
     await markUnproven(admin, email);
     const { data, error } = await supabase.auth.verifyOtp({ email, token: code, type: "email" });
     const user = data?.user;
@@ -71,16 +74,14 @@ export async function POST(request: NextRequest) {
       if (!profile?.full_name?.trim()) await admin.from("profiles").update({ full_name: name }).eq("id", user.id);
     }
     await proveBuyer(admin, user);
+    // The database checks that this session belongs to this user and is alive, so an edited cookie proves nothing.
+    if (before?.user.id === user.id && passwordSession?.methods.includes("password")) {
+      await provePassword(admin, user.id, passwordSession.sessionId);
+    }
 
     const res = reply({ ok: true, email: user.email });
     if (storeId) {
-      res.cookies.set(BUYER_COOKIE, buyerCookieValue(user.id, storeId, sessionId), {
-        httpOnly: true,
-        sameSite: "lax",
-        secure: process.env.NODE_ENV === "production",
-        path: "/",
-        maxAge: BUYER_COOKIE_SECONDS,
-      });
+      res.cookies.set(BUYER_COOKIE, buyerCookieValue(user.id, storeId, sessionId), buyerCookieOptions());
     }
     return res;
   } catch (err) {

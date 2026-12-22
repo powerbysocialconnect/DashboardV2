@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { GoogleIcon } from "@/components/stalls/buyer/BuyIcon";
 import { createClient } from "@/lib/supabase/client";
 import { isLocalDevHost, isPlatformDomainHost } from "@/lib/stores/routing";
@@ -11,10 +11,17 @@ export interface SignedInBuyer {
   name: string;
 }
 
-export async function fetchBuyer(subdomain?: string): Promise<SignedInBuyer | null> {
+export interface SignIn {
+  buyer: SignedInBuyer | null;
+  /** The email of someone who is signed in but still has to enter one emailed code. */
+  confirm: string | null;
+}
+
+export async function fetchSignIn(subdomain?: string): Promise<SignIn> {
   const query = subdomain ? `?subdomain=${encodeURIComponent(subdomain)}` : "";
   const res = await fetch(`/api/stalls/buyer/me${query}`, { cache: "no-store" }).catch(() => null);
-  return res?.ok ? ((await res.json()).buyer ?? null) : null;
+  const json = res?.ok ? await res.json().catch(() => null) : null;
+  return { buyer: json?.buyer ?? null, confirm: json?.confirm ?? null };
 }
 
 /** A stall on its own domain, which cannot see the pixeocommerce.com sign-in. Browser only. */
@@ -62,13 +69,29 @@ async function post(url: string, body: unknown) {
   return res?.ok ? null : String(json.error || "Could not connect. Please try again.");
 }
 
-/** Email and one-time code, or Google. Its own form, so never place it inside another one. */
+/** Leaves for Google and comes back to this path. False when Google cannot be reached. */
+export async function startGoogle(returnTo: string) {
+  const { error } = await createClient().auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(returnTo)}` },
+  });
+  return !error;
+}
+export const GOOGLE_DOWN = "Google sign-in is not available right now. Use an email code.";
+
+/**
+ * Email and one-time code, or Google. On a stall's own domain the PixeoCommerce sign-in comes first.
+ * Its own form, so never place it inside another one.
+ */
 export function BuyerSignIn({
   subdomain,
   next,
   look = "chat",
   submitLabel = "Sign in",
+  confirm = null,
+  startError = "",
   onStep,
+  onLeave,
   onSignedIn,
 }: {
   subdomain?: string;
@@ -76,22 +99,28 @@ export function BuyerSignIn({
   look?: keyof typeof LOOKS;
   /** What the code button does next. */
   submitLabel?: string;
+  /** Already signed in with this email, which still needs one emailed code. */
+  confirm?: string | null;
+  startError?: string;
   /** Tells the parent which step shows, so it can change its title. */
   onStep?: (step: "email" | "code") => void;
+  /** Runs just before the page is left, to keep what was typed. */
+  onLeave?: () => void;
   onSignedIn: (buyer: SignedInBuyer) => void;
 }) {
   const css = LOOKS[look];
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(confirm ?? "");
+  /** The signed-in email is offered first. The person can still pick another one. */
+  const [other, setOther] = useState(!confirm);
   const [code, setCode] = useState("");
   const [codeSent, setCodeSent] = useState(false);
-  const [ownHost, setOwnHost] = useState(false);
+  // Only ever shown after a fetch or a click, so window is there.
+  const [ownHost] = useState(() => Boolean(subdomain) && onStallOwnHost());
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(startError);
   const [resent, setResent] = useState(false);
   /** Set when the email field is left, so a half-typed address is only flagged after that. */
   const [leftEmail, setLeftEmail] = useState(false);
-
-  useEffect(() => setOwnHost(onStallOwnHost()), []);
 
   const returnTo = () => next || `${window.location.pathname}${window.location.search}`;
 
@@ -129,26 +158,29 @@ export function BuyerSignIn({
       setBusy(false);
       return setError(problem);
     }
-    const buyer = await fetchBuyer(subdomain);
+    const { buyer } = await fetchSignIn(subdomain);
     setBusy(false);
     if (!buyer) return setError("Could not sign you in. Please ask for a new code.");
     onSignedIn(buyer);
   }
 
+  /** A stall on its own domain signs in on pixeocommerce.com and is handed back. */
+  function handOff(google = false) {
+    onLeave?.();
+    window.location.assign(
+      `/api/stalls/buyer/handoff?${new URLSearchParams({
+        start: subdomain!,
+        next: returnTo(),
+        ...(google ? { with: "google" } : {}),
+      })}`
+    );
+  }
+
   async function google() {
     setError("");
-    if (ownHost && subdomain) {
-      // A stall on its own domain signs in on pixeocommerce.com and is handed back.
-      window.location.assign(
-        `/api/stalls/buyer/handoff?${new URLSearchParams({ start: subdomain, next: returnTo() })}`
-      );
-      return;
-    }
-    const { error: failed } = await createClient().auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(returnTo())}` },
-    });
-    if (failed) setError("Google sign-in is not available right now. Use an email code.");
+    if (ownHost) return handOff(true);
+    onLeave?.();
+    if (!(await startGoogle(returnTo()))) setError(GOOGLE_DOWN);
   }
 
   const change = (
@@ -170,9 +202,55 @@ export function BuyerSignIn({
       </p>
     ) : null;
 
+  const withGoogle = (
+    <>
+      <p className={css.or}>or</p>
+      <button type="button" className={css.second} disabled={busy} onClick={() => void google()}>
+        <GoogleIcon />
+        Continue with Google
+      </button>
+    </>
+  );
+
+  if (!codeSent && !other) {
+    return (
+      <form className={css.form} onSubmit={submit} noValidate>
+        <p className={css.text}>
+          You’re signed in as {email}. Stalls need to know this email is yours, so enter one code from it. You only do this
+          once.
+        </p>
+        {problem}
+        <button type="submit" className={css.button} disabled={busy}>
+          {busy ? "One moment..." : "Email me a code"}
+        </button>
+        <button
+          type="button"
+          className={css.link}
+          disabled={busy}
+          onClick={() => {
+            setOther(true);
+            setEmail("");
+            setError("");
+          }}
+        >
+          Use a different email
+        </button>
+        {withGoogle}
+      </form>
+    );
+  }
+
   if (!codeSent) {
     return (
       <form className={css.form} onSubmit={submit} noValidate>
+        {ownHost ? (
+          <>
+            <button type="button" className={css.button} disabled={busy} onClick={() => handOff()}>
+              Continue with PixeoCommerce
+            </button>
+            <p className={css.or}>or</p>
+          </>
+        ) : null}
         <label className={css.field}>
           <span>Email</span>
           <input
@@ -186,14 +264,10 @@ export function BuyerSignIn({
           />
         </label>
         {problem ?? emailHint}
-        <button type="submit" className={css.button} disabled={busy || !emailOk}>
+        <button type="submit" className={ownHost ? css.second : css.button} disabled={busy || !emailOk}>
           {busy ? "One moment..." : "Send code"}
         </button>
-        <p className={css.or}>or</p>
-        <button type="button" className={css.second} disabled={busy} onClick={() => void google()}>
-          <GoogleIcon />
-          Continue with Google
-        </button>
+        {withGoogle}
       </form>
     );
   }

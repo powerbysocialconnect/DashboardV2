@@ -14,7 +14,7 @@ test("a stall buyer cookie works for its own stall only, until it expires", () =
   const value = buyerCookieValue("user-1", "store-a", "session-1", 0);
   assert.deepEqual(readBuyerCookie(value, "store-a", 1000), { userId: "user-1", storeId: "store-a", sessionId: "session-1" });
   assert.equal(readBuyerCookie(value, "store-b", 1000), null);
-  assert.equal(readBuyerCookie(value, "store-a", 31 * 86_400_000), null);
+  assert.equal(readBuyerCookie(value, "store-a", 401 * 86_400_000), null);
   assert.equal(readBuyerCookie(value.replace("user-1", "user-2"), "store-a", 1000), null);
   assert.equal(readBuyerCookie(value.replace("session-1", "session-2"), "store-a", 1000), null);
   assert.equal(readBuyerCookie(`${value}.x`, "store-a", 1000), null);

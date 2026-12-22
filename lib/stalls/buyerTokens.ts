@@ -4,7 +4,8 @@ import { isLocalDevHost, isPlatformDomainHost } from "@/lib/stores/routing";
 
 /** Cookie a stall on its own domain holds instead of a sign-in: one buyer, one stall. */
 export const BUYER_COOKIE = "pc-stall-buyer";
-export const BUYER_COOKIE_SECONDS = 30 * 86_400;
+/** The longest a browser keeps a cookie. It is useless without the live sign-in behind it, which is checked on every use. */
+export const BUYER_COOKIE_SECONDS = 400 * 86_400;
 export const HANDOFF_COOKIE = "pc-stall-handoff";
 export const HANDOFF_SECONDS = 60;
 
@@ -18,6 +19,18 @@ export function buyerCookieValue(userId: string, storeId: string, sessionId: str
   const payload = `${userId}.${storeId}.${sessionId}.${Math.floor(now / 1000) + BUYER_COOKIE_SECONDS}`;
   return `${payload}.${sign(payload)}`;
 }
+
+export const buyerCookieOptions = () => ({
+  httpOnly: true,
+  sameSite: "lax" as const,
+  secure: process.env.NODE_ENV === "production",
+  path: "/",
+  maxAge: BUYER_COOKIE_SECONDS,
+});
+
+/** At most once a day, so most requests set nothing. */
+export const cookieNeedsRenewal = (value: string, now = Date.now()) =>
+  Number(value.split(".")[3]) - now / 1000 < BUYER_COOKIE_SECONDS - 86_400;
 
 /** What a cookie we signed says, or null. The caller still checks that the sign-in behind it is alive. */
 export function verifyBuyerCookie(value: unknown, now = Date.now()) {
@@ -43,7 +56,7 @@ export function sessionClaims(accessToken: string) {
   return { sessionId: String(claims.session_id ?? ""), methods: amr.map((a) => a.method) };
 }
 
-/** An emailed code or Google. A password alone never shows who owns an address. */
+/** An emailed code or Google. A password alone does not show who owns an address: see provePassword. */
 export const provesEmail = (methods: Array<string | undefined>) => methods.includes("otp") || methods.includes("oauth");
 
 export const sha = (value: string) => createHash("sha256").update(value).digest("hex");

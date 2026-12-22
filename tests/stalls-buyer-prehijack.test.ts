@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { createClient } from "@supabase/supabase-js";
 import { sessionClaims } from "../lib/stalls/buyerTokens";
 import { lockIfUnproven, markUnproven } from "../lib/stalls/lockUnproven";
+import { proveBuyer, provePassword } from "../lib/stalls/buyer";
 
 // Against the TEST database only. STALL_TEST_SQL is a psql wrapper for it, for example ../testdb.sh
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
@@ -58,5 +59,61 @@ test("an emailed code locks out an earlier password, but not a confirmed seller,
     } finally {
       await admin.auth.admin.deleteUser(id);
     }
+  }
+});
+
+test("a password counts only after its own user enters a code, and only until it changes", { skip }, async () => {
+  const options = { auth: { persistSession: false, autoRefreshToken: false } };
+  const admin = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY!, options);
+  const anon = () => createClient(url, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, options);
+  const email = `password-proof-${Date.now()}@example.com`;
+  const password = "Planted-pass-123!";
+  // Confirmed: the owner clicked the link of a sign-up someone else made, so the lock does not apply.
+  const { data } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+  const user = data.user!;
+  const proven = async () => (await admin.rpc("stall_password_proven", { p_user: user.id })).data;
+  const signIn = async (secret = password) => {
+    const client = anon();
+    const { data, error } = await client.auth.signInWithPassword({ email, password: secret });
+    assert.equal(error, null);
+    return { client, id: sessionClaims(data.session!.access_token).sessionId };
+  };
+  try {
+    const first = await signIn();
+    // No code yet.
+    await provePassword(admin, user.id, first.id);
+    assert.equal(await proven(), false);
+    // The owner enters a code in a browser that never had the password: the password stays unproven.
+    await proveBuyer(admin, user);
+    assert.equal(await proven(), false);
+    await provePassword(admin, user.id, "00000000-0000-4000-8000-000000000000");
+    assert.equal(await proven(), false);
+    // The code is entered where the password was used.
+    await provePassword(admin, user.id, first.id);
+    assert.equal(await proven(), true);
+
+    // A renewed token keeps its session, so a stall-domain cookie bound to it keeps working.
+    const renewed = await first.client.auth.refreshSession();
+    assert.equal(sessionClaims(renewed.data.session!.access_token).sessionId, first.id);
+    assert.deepEqual(sessionClaims(renewed.data.session!.access_token).methods, ["password"]);
+
+    // A new password has to be proven again, and signs the other places out.
+    const other = await signIn();
+    assert.equal((await other.client.auth.updateUser({ password: "Another-pass-456!" })).error, null);
+    assert.equal(await proven(), false);
+    const alive = async (id: string) => (await admin.rpc("stall_session_alive", { p_user: user.id, p_session: id })).data;
+    assert.equal(await alive(first.id), false);
+    await provePassword(admin, user.id, first.id);
+    assert.equal(await proven(), false);
+    await provePassword(admin, user.id, other.id);
+    assert.equal(await proven(), true);
+
+    // Nobody but the server can ask or set this.
+    for (const client of [anon(), other.client]) {
+      assert.notEqual((await client.rpc("stall_password_proven", { p_user: user.id })).error, null);
+      assert.notEqual((await client.rpc("stall_prove_password", { p_user: user.id, p_session: other.id })).error, null);
+    }
+  } finally {
+    await admin.auth.admin.deleteUser(user.id);
   }
 });

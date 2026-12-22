@@ -3,6 +3,8 @@ import { mock, test } from "node:test";
 import { NextRequest, NextResponse } from "next/server";
 
 let methods: string[] = [];
+/** What the database says about the password. Null: the migration has not run yet. */
+let passwordProven: boolean | null = false;
 const token = () =>
   `x.${Buffer.from(JSON.stringify({ session_id: "s1", amr: methods.map((method) => ({ method })) })).toString("base64url")}.x`;
 const google = { provider: "google", identity_data: { email: "sam@example.com", email_verified: true } };
@@ -32,6 +34,10 @@ mock.module("@/lib/stalls/chatHttp", {
 
 // An account whose email is already proven: only how this session was made differs.
 const admin = {
+  rpc: async (name: string) => {
+    assert.equal(name, "stall_password_proven");
+    return passwordProven === null ? { data: null, error: { code: "PGRST202" } } : { data: passwordProven, error: null };
+  },
   from(table: string) {
     const chain = {
       select: () => chain,
@@ -44,7 +50,7 @@ const admin = {
   },
 };
 
-test("sessionBuyer refuses a password-only session and accepts a code or Google one", async () => {
+test("sessionBuyer refuses a password nobody has proven and accepts a code or Google one", async () => {
   const { sessionBuyer } = await import("../lib/stalls/buyer");
   const accepts = async () => (await sessionBuyer(admin as never))?.userId === "u1";
   user.identities = [google];
@@ -62,6 +68,36 @@ test("sessionBuyer refuses a password-only session and accepts a code or Google 
   assert.equal(await accepts(), false);
   methods = ["otp"];
   assert.equal(await accepts(), true);
+});
+
+test("a password counts once its user has also entered an emailed code", async () => {
+  const { sessionBuyer } = await import("../lib/stalls/buyer");
+  const accepts = async () => (await sessionBuyer(admin as never))?.userId === "u1";
+  user.identities = [];
+  passwordProven = true;
+  for (const accepted of [["password"], ["password", "totp"]]) {
+    methods = accepted;
+    assert.equal(await accepts(), true, accepted.join());
+  }
+  // Confirming a sign-up link says nothing about who chose the password.
+  for (const refused of [["email/signup"], ["recovery"], []]) {
+    methods = refused;
+    assert.equal(await accepts(), false, refused.join());
+  }
+  passwordProven = null;
+  methods = ["password"];
+  assert.equal(await accepts(), false);
+  passwordProven = false;
+});
+
+test("someone signed in without that proof is told which email to confirm, and nobody else is", async () => {
+  const { getStallSignIn } = await import("../lib/stalls/buyer");
+  const ask = (cookie?: string) =>
+    getStallSignIn(admin as never, new NextRequest("http://x.pixeocommerce.com/", { headers: cookie ? { cookie } : {} }), null);
+  methods = ["password"];
+  assert.deepEqual(await ask("sb-x-auth-token=1"), { buyer: null, confirm: "sam@example.com" });
+  // A stall's own domain has no sb- cookie, so it learns nothing before the person taps.
+  assert.deepEqual(await ask(), { buyer: null, confirm: null });
 });
 
 test("sign-out drops the stall cookie even when ending the session fails", async () => {

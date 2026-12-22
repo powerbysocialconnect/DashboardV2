@@ -62,7 +62,7 @@ export default function StallOverviewPage() {
 
   return (
     <>
-      <div className="pc-ad-head">
+      <div className="pc-ad-head is-overview">
         <div className="pc-ad-head-text">
           <h1>Overview</h1>
         </div>
@@ -113,72 +113,74 @@ export default function StallOverviewPage() {
             </ul>
           </section>
 
-          <section className="pc-ad-card pc-ad-recent">
-            <div className="pc-ad-card-head">
-              <h2>Recent orders</h2>
-              <Link href="/dashboard/stall/orders" className="pc-ad-link-accent">
-                View orders
-              </Link>
-            </div>
-            {recent.length === 0 ? (
-              <p className="pc-ad-note pc-ad-pad">Your orders show here once buyers check out.</p>
-            ) : (
-              <ul className="pc-ad-recent-list">
-                {recent.map((o) => (
-                  <li key={o.id}>
-                    <OrderThumb order={o} />
-                    <div className="pc-ad-recent-name">
-                      <strong>{orderTitle(o)}</strong>
-                      <span>
-                        {orderRef(o)} · {orderDate(o.created_at)}
-                      </span>
-                    </div>
-                    <div className="pc-ad-recent-tag">
-                      <StageTag order={o} />
-                    </div>
-                    <strong className="pc-ad-recent-total">{orderTotal(o)}</strong>
-                    <Link href={`/dashboard/stall/orders?order=${o.id}`} className="pc-ad-link-accent pc-ad-recent-view">
-                      View order
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-
-          <div className="pc-ad-side">
-            <section className="pc-ad-card pc-ad-pad">
-              <h2>Payout status</h2>
-              <p>
-                <span className={`pc-ad-tag ${connect.data?.payoutsEnabled ? "is-on-sale" : "is-draft"}`}>
-                  <i aria-hidden="true" />
-                  {connect.data?.payoutsEnabled ? "Connected" : "Setup incomplete"}
-                </span>
-              </p>
-              <p className="pc-ad-line">
-                {formatStallMoney(connect.data?.balances.heldMinor ?? 0, currency)} held ·{" "}
-                {formatStallMoney(connect.data?.balances.releasedMinor ?? 0, currency)} released
-              </p>
-              <Link href="/dashboard/stall/payouts" className="pc-ad-link-accent">
-                View payouts
-              </Link>
-            </section>
-            <section className="pc-ad-card pc-ad-pad">
-              <h2>{limits.shortLabel} plan</h2>
-              <p className="pc-ad-note">
-                {unlimited ? `${itemCount} items, no limit on your plan` : `${itemCount} of ${limits.maxItems} items on your plan`}
-              </p>
-              {unlimited ? null : (
-                <div className="pc-ad-meter-bar is-full" aria-hidden="true">
-                  <i style={{ width: `${Math.min(100, (itemCount / Math.max(1, limits.maxItems)) * 100)}%` }} />
-                </div>
-              )}
-              {stall.coOwner ? null : (
-                <Link href="/dashboard/stall/plan" className="pc-ad-link-accent">
-                  View plan
+          <div className="pc-ad-overview-main">
+            <section className="pc-ad-card pc-ad-recent">
+              <div className="pc-ad-card-head">
+                <h2>Recent orders</h2>
+                <Link href="/dashboard/stall/orders" className="pc-ad-link-accent">
+                  View orders
                 </Link>
+              </div>
+              {recent.length === 0 ? (
+                <p className="pc-ad-note pc-ad-pad">Your orders show here once buyers check out.</p>
+              ) : (
+                <ul className="pc-ad-recent-list">
+                  {recent.map((o) => (
+                    <li key={o.id}>
+                      <OrderThumb order={o} />
+                      <div className="pc-ad-recent-name">
+                        <strong>{orderTitle(o)}</strong>
+                        <span>
+                          {orderRef(o)} · {orderDate(o.created_at)}
+                        </span>
+                      </div>
+                      <div className="pc-ad-recent-tag">
+                        <StageTag order={o} />
+                      </div>
+                      <strong className="pc-ad-recent-total">{orderTotal(o)}</strong>
+                      <Link href={`/dashboard/stall/orders?order=${o.id}`} className="pc-ad-link-accent pc-ad-recent-view">
+                        View order
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
               )}
             </section>
+
+            <div className="pc-ad-side">
+              <section className="pc-ad-card pc-ad-pad">
+                <h2>Payout status</h2>
+                <p>
+                  <span className={`pc-ad-tag ${connect.data?.payoutsEnabled ? "is-on-sale" : "is-draft"}`}>
+                    <i aria-hidden="true" />
+                    {connect.data?.payoutsEnabled ? "Connected" : "Setup incomplete"}
+                  </span>
+                </p>
+                <p className="pc-ad-line">
+                  {formatStallMoney(connect.data?.balances.heldMinor ?? 0, currency)} held ·{" "}
+                  {formatStallMoney(connect.data?.balances.releasedMinor ?? 0, currency)} released
+                </p>
+                <Link href="/dashboard/stall/payouts" className="pc-ad-link-accent">
+                  View payouts
+                </Link>
+              </section>
+              <section className="pc-ad-card pc-ad-pad">
+                <h2>{limits.shortLabel} plan</h2>
+                <p className="pc-ad-note">
+                  {unlimited ? `${itemCount} items, no limit on your plan` : `${itemCount} of ${limits.maxItems} items on your plan`}
+                </p>
+                {unlimited ? null : (
+                  <div className="pc-ad-meter-bar is-full" aria-hidden="true">
+                    <i style={{ width: `${Math.min(100, (itemCount / Math.max(1, limits.maxItems)) * 100)}%` }} />
+                  </div>
+                )}
+                {stall.coOwner ? null : (
+                  <Link href="/dashboard/stall/plan" className="pc-ad-link-accent">
+                    View plan
+                  </Link>
+                )}
+              </section>
+            </div>
           </div>
 
           <section className="pc-ad-card pc-ad-pad pc-ad-yourstall">

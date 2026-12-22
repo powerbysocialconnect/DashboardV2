@@ -150,7 +150,7 @@ export default function StallDiscountsPage() {
     d.min_order_amount !== null && Number(d.min_order_amount) > 0 ? `${symbol}${Number(d.min_order_amount).toFixed(2)}` : null;
   const expiry = (d: Discount) => (d.expires_at ? promoDate(d.expires_at) : "No expiry");
   const uses = (d: Discount) => (d.max_uses !== null ? `${d.uses_count} of ${d.max_uses}` : String(d.uses_count));
-  const useBar = (d: Discount) =>
+  const usageBar = (d: Discount) =>
     d.max_uses ? (
       <span className="pc-ad-use-bar" aria-hidden="true">
         <i style={{ width: `${Math.min(100, (d.uses_count / d.max_uses) * 100)}%` }} />
@@ -213,7 +213,7 @@ export default function StallDiscountsPage() {
                       <td>{minSpend(d) ?? "None"}</td>
                       <td>
                         {uses(d)}
-                        {useBar(d)}
+                        {usageBar(d)}
                       </td>
                       <td>{expiry(d)}</td>
                       <td>
@@ -242,7 +242,7 @@ export default function StallDiscountsPage() {
                   </p>
                   <p className="pc-ad-pcard-uses">
                     {uses(d)} uses
-                    {useBar(d)}
+                    {usageBar(d)}
                   </p>
                   <p>{expiry(d)}</p>
                 </li>

@@ -1009,7 +1009,7 @@
 .pc-ad h2 {
   margin: 0;
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 650;
   letter-spacing: -0.005em;
 }
 
@@ -1021,7 +1021,7 @@
 }
 
 .pc-ad-stat {
-  padding: 16px 14px 14px;
+  padding: 13px 13px 14px;
   min-height: 105px;
 }
 
@@ -1031,19 +1031,22 @@
 
 .pc-ad-stat-label {
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--ad-muted);
 }
 
 .pc-ad-stat-num {
   margin-top: 2px !important;
   font-size: 26px;
-  font-weight: 600;
-  line-height: 1.2;
+  font-weight: 700;
+  line-height: 32px;
 }
 
 .pc-ad-stat-sub {
-  margin-top: 4px !important;
+  margin-top: 5px !important;
   font-size: 12px;
+  line-height: 16px;
   color: var(--ad-muted);
 }
 
@@ -1052,16 +1055,16 @@
 }
 
 .pc-ad-stat-title {
-  font-size: 24px;
-  font-weight: 600;
-  line-height: 1.2;
+  font-size: 22px;
+  font-weight: 650;
+  line-height: 20px;
 }
 
 .pc-ad-segbar {
   display: flex;
-  gap: 2px;
-  height: 5px;
-  margin-top: 8px;
+  gap: 3px;
+  height: 6px;
+  margin-top: 12px;
 }
 
 .pc-ad-segbar i {
@@ -1096,10 +1099,11 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px 16px;
-  margin: 12px 0 0;
+  margin: 16px 0 0;
   padding: 0;
   list-style: none;
   font-size: 11px;
+  line-height: 14px;
   color: var(--ad-muted);
 }
 
@@ -1116,15 +1120,30 @@
   border-radius: 50%;
 }
 
+.pc-ad-overview-main {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 348px;
+  gap: 16px;
+  align-items: start;
+  margin: 7px 0 6px;
+}
+
+.pc-ad-overview .pc-ad-side > .pc-ad-pad:last-child {
+  padding-bottom: 16px;
+}
+
+.pc-ad-head.is-overview .pc-ad-btn.is-primary:has(> svg) {
+  padding: 0 18px 0 11px;
+}
+
 .pc-ad-recent {
-  grid-column: span 3;
-  padding-bottom: 6px;
+  padding-bottom: 15px;
 }
 
 .pc-ad-side {
-  grid-column: span 1;
   display: grid;
-  gap: 12px;
+  gap: 13px;
 }
 
 .pc-ad-yourstall,
@@ -1139,39 +1158,66 @@
   gap: 12px;
 }
 
+.pc-ad-overview h2 {
+  line-height: 20px;
+}
+
+.pc-ad-overview .pc-ad-pad {
+  padding: 13px 15px 14px;
+}
+
+.pc-ad-overview .pc-ad-tag {
+  height: 24px;
+  gap: 6px;
+  padding: 0 10px 0 7px;
+}
+
 .pc-ad-recent .pc-ad-card-head {
-  padding: 16px 16px 6px;
+  padding: 13px 17px 13px 15px;
 }
 
-.pc-ad-side h2 + p,
-.pc-ad-yourstall .pc-ad-card-head + p {
-  margin: 8px 0 0;
+.pc-ad-side h2 + p {
+  display: flex;
+  margin: 14px 0 0;
 }
 
-.pc-ad-side .pc-ad-note,
+.pc-ad-side .pc-ad-note {
+  margin: 3px 0 0;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.pc-ad-overview .pc-ad-yourstall {
+  padding: 11px 15px 15px;
+}
+
 .pc-ad-yourstall .pc-ad-note {
   margin: 6px 0 0;
-  font-size: 12px;
+  font-size: 13px;
+  line-height: 18px;
 }
 
 .pc-ad-line {
-  margin: 8px 0 0;
+  margin: 5px 0 0;
   font-size: 13px;
+  line-height: 18px;
 }
 
 .pc-ad-side .pc-ad-link-accent {
-  display: inline-block;
-  margin-top: 10px;
+  display: block;
+  width: fit-content;
+  margin-top: 4px;
+  line-height: 18px;
 }
 
 .pc-ad-side .pc-ad-meter-bar {
   width: 100%;
-  margin-top: 8px;
+  margin: 7px 0 13px;
 }
 
 .pc-ad-meter-bar.is-full {
-  height: 5px;
-  border-radius: 3px;
+  height: 4px;
+  border-radius: 2px;
   background: var(--ad-line);
   overflow: hidden;
 }
@@ -1191,7 +1237,7 @@
   display: flex;
   align-items: center;
   gap: 22px;
-  margin-top: 12px;
+  margin-top: 8px;
 }
 
 .pc-ad-hint {
@@ -1212,11 +1258,11 @@
 
 .pc-ad-recent-list li {
   display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) 230px 90px 100px;
+  grid-template-columns: 40px minmax(0, 1fr) 174px 90px 74px;
   align-items: center;
   gap: 12px;
   height: 63px;
-  padding: 0 10px;
+  padding: 0 11px 0 9px;
   border-top: 1px solid var(--ad-line);
 }
 
@@ -1319,13 +1365,14 @@
 .pc-ad-utabs button {
   flex: none;
   margin: 0;
-  padding: 7px 0 11px;
+  padding: 3px 0 9px;
   border: 0;
   border-bottom: 2px solid transparent;
   background: transparent;
   color: var(--ad-muted);
   font: inherit;
   font-size: 13px;
+  line-height: 18px;
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
@@ -1343,6 +1390,37 @@
 
 .pc-ad-requests {
   padding: 16px;
+}
+
+.pc-ad-table-card.is-orders .pc-ad-toolbar {
+  padding: 12px 14px;
+}
+
+.pc-ad-table-card.is-orders .pc-ad-foot {
+  padding: 11px 14px 24px;
+  font-size: 12px;
+}
+
+.pc-ad-table-card.is-orders .pc-ad-tag {
+  height: 24px;
+  gap: 6px;
+  padding: 0 10px 0 7px;
+}
+
+.pc-ad-orders-table th {
+  height: 39px;
+}
+
+.pc-ad-orders-table td {
+  height: 67px;
+}
+
+.pc-ad-table-card.is-orders .pc-ad-results {
+  font-size: 12px;
+}
+
+.pc-ad-table-card.is-orders .pc-ad-select {
+  min-width: 99px;
 }
 
 .pc-ad-orders-table .c-order {
@@ -1376,7 +1454,7 @@
 }
 
 .pc-ad-orders-table .c-view {
-  width: 76px;
+  width: 74px;
   padding-right: 16px;
   text-align: right;
 }
@@ -2342,8 +2420,14 @@ body:has(.pc-ad-page) .pc-fs-item { min-height: 36px; font-size: 14px; font-weig
 
 /* ---- Messages ---- */
 .pc-ad-utabs.is-page {
+  gap: 37px;
   padding: 0;
-  margin-bottom: 17px;
+  margin-bottom: 16px;
+}
+
+.pc-ad-utabs.is-page button {
+  padding: 10px 0 7px;
+  font-size: 14px;
 }
 
 .pc-ad-utabs .pc-ad-count.is-inline {
@@ -2354,8 +2438,9 @@ body:has(.pc-ad-page) .pc-fs-item { min-height: 36px; font-size: 14px; font-weig
   display: grid;
   grid-template-columns: 365px minmax(0, 1fr);
   gap: 16px;
-  height: calc(100dvh - 233px);
-  min-height: 440px;
+  grid-template-rows: minmax(0, 1fr);
+  /* As tall as the chat needs, then it scrolls inside. */
+  max-height: max(440px, calc(100dvh - 233px));
 }
 
 .pc-ad-inbox,
@@ -2364,6 +2449,16 @@ body:has(.pc-ad-page) .pc-fs-item { min-height: 36px; font-size: 14px; font-weig
   flex-direction: column;
   min-height: 0;
   overflow: hidden;
+}
+
+.pc-ad-inbox {
+  align-self: start;
+  min-height: 310px;
+  max-height: 100%;
+}
+
+.pc-ad-thread-none {
+  min-height: 310px;
 }
 
 .pc-ad-thread-wrap {
@@ -2380,11 +2475,11 @@ body:has(.pc-ad-page) .pc-fs-item { min-height: 36px; font-size: 14px; font-weig
 .pc-ad-pane-title {
   flex: none;
   margin: 0;
-  padding: 14px 16px 11px;
-  font-size: 17px;
-  font-weight: 600;
-  line-height: 1.3;
-  letter-spacing: -0.01em;
+  padding: 13px 15px 14px;
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 20px;
+  letter-spacing: -0.005em;
 }
 
 .pc-ad-back.is-inbox {
@@ -2419,8 +2514,8 @@ body:has(.pc-ad-page) .pc-fs-item { min-height: 36px; font-size: 14px; font-weig
   content: "";
   position: absolute;
   top: 0;
-  left: 16px;
-  right: 14px;
+  left: 11px;
+  right: 11px;
   height: 1px;
   background: var(--ad-line);
 }
@@ -2428,9 +2523,10 @@ body:has(.pc-ad-page) .pc-fs-item { min-height: 36px; font-size: 14px; font-weig
 .pc-ad-inbox-row {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: 11px;
   width: 100%;
-  padding: 12px 14px 12px 16px;
+  height: 82px;
+  padding: 10px 13px 0;
   border: 0;
   background: transparent;
   color: var(--ad-ink);
@@ -2517,6 +2613,10 @@ body:has(.pc-ad-page) .pc-fs-item { min-height: 36px; font-size: 14px; font-weig
   font-weight: 600;
 }
 
+.pc-ad-inbox-row .pc-ad-thumb.is-photo {
+  margin-top: 6px;
+}
+
 .pc-ad-inbox-text {
   display: grid;
   gap: 3px;
@@ -2533,6 +2633,7 @@ body:has(.pc-ad-page) .pc-fs-item { min-height: 36px; font-size: 14px; font-weig
 .pc-ad-inbox-top strong {
   font-size: 14px;
   font-weight: 600;
+  line-height: 18px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2541,11 +2642,13 @@ body:has(.pc-ad-page) .pc-fs-item { min-height: 36px; font-size: 14px; font-weig
 .pc-ad-inbox-top time {
   flex: none;
   color: var(--ad-muted);
-  font-size: 12px;
+  font-size: 11px;
+  line-height: 18px;
 }
 
 .pc-ad-inbox-item {
   font-size: 12px;
+  line-height: 16px;
   font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2558,7 +2661,8 @@ body:has(.pc-ad-page) .pc-fs-item { min-height: 36px; font-size: 14px; font-weig
   gap: 8px;
   min-height: 16px;
   color: var(--ad-muted);
-  font-size: 12px;
+  font-size: 11px;
+  line-height: 16px;
 }
 
 .pc-ad-inbox-last > span:first-child {
@@ -2592,9 +2696,9 @@ body:has(.pc-ad-page) .pc-fs-item { min-height: 36px; font-size: 14px; font-weig
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 16px;
+  height: 68px;
+  padding: 0 14px;
   background: #f5f6f8;
-  border-top: 1px solid var(--ad-line);
 }
 
 .pc-ad-pinned .pc-ad-thumb.is-photo {
@@ -2604,7 +2708,7 @@ body:has(.pc-ad-page) .pc-fs-item { min-height: 36px; font-size: 14px; font-weig
 
 .pc-ad-pinned div {
   display: grid;
-  gap: 2px;
+  gap: 0;
 }
 
 .pc-ad-pinned strong {
@@ -2626,7 +2730,7 @@ body:has(.pc-ad-page) .pc-fs-item { min-height: 36px; font-size: 14px; font-weig
 
 /* The existing chat view, restyled to the dashboard look. */
 .pc-ad .pc-ad-thread-body .pc-chat {
-  --chat-bg: #f2f2f4;
+  --chat-bg: #f5f6f8;
   --chat-tint: #f5ece8;
   --chat-ink: var(--ad-ink);
   --chat-mute: var(--ad-muted);
@@ -2641,13 +2745,14 @@ body:has(.pc-ad-page) .pc-fs-item { min-height: 36px; font-size: 14px; font-weig
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 0 16px 10px;
+  padding: 0 15px 25px;
 }
 
 .pc-ad .pc-ad-thread-body .pc-chat-date-rule {
   justify-content: center;
-  margin: 14px 0 10px;
-  font-size: 12px;
+  margin: 16px 0 -6px;
+  font-size: 11px;
+  line-height: 16px;
   font-weight: 600;
 }
 
@@ -2657,7 +2762,7 @@ body:has(.pc-ad-page) .pc-fs-item { min-height: 36px; font-size: 14px; font-weig
 }
 
 .pc-ad .pc-ad-thread-body .pc-chat .pc-chat-list {
-  gap: 14px;
+  gap: 18px;
 }
 
 .pc-ad .pc-ad-thread-body .pc-chat-line {
@@ -2668,6 +2773,7 @@ body:has(.pc-ad-page) .pc-fs-item { min-height: 36px; font-size: 14px; font-weig
 .pc-ad .pc-ad-thread-body .pc-chat-msg {
   display: flex;
   flex-direction: column;
+  min-width: min(240px, 100%);
   max-width: 100%;
   padding: 0;
   background: none;
@@ -2675,8 +2781,9 @@ body:has(.pc-ad-page) .pc-fs-item { min-height: 36px; font-size: 14px; font-weig
 
 .pc-ad .pc-ad-thread-body .pc-chat-msg small {
   order: -1;
-  margin: 0 0 4px;
+  margin: 0 0 6px;
   font-size: 12px;
+  line-height: 16px;
 }
 
 .pc-ad .pc-ad-thread-body .pc-chat-line.is-mine .pc-chat-msg small {
@@ -2685,11 +2792,11 @@ body:has(.pc-ad-page) .pc-fs-item { min-height: 36px; font-size: 14px; font-weig
 
 .pc-ad .pc-ad-thread-body .pc-chat-msg p {
   max-width: 100%;
-  padding: 12px;
+  padding: 14px 12px;
   border-radius: 8px;
   background: var(--chat-bg);
-  font-size: 14px;
-  line-height: 1.4;
+  font-size: 13px;
+  line-height: 18px;
 }
 
 .pc-ad .pc-ad-thread-body .pc-chat-line.is-mine .pc-chat-msg p {
@@ -2719,23 +2826,23 @@ body:has(.pc-ad-page) .pc-fs-item { min-height: 36px; font-size: 14px; font-weig
 .pc-ad .pc-ad-thread-body .pc-chat-composer {
   position: static;
   flex: none;
-  padding: 15px 16px;
+  padding: 15px;
   border-top: 1px solid var(--ad-line);
 }
 
 .pc-ad .pc-ad-thread-body .pc-chat-composer form {
-  align-items: stretch;
+  align-items: flex-end;
   gap: 8px;
 }
 
 .pc-ad .pc-ad-thread-body .pc-chat-composer textarea {
-  height: 42px;
+  height: auto;
   min-height: 42px;
-  padding: 10px 12px;
+  padding: 11px 12px;
   border: 1px solid var(--ad-line-strong);
   border-radius: 8px;
-  font-size: 14px;
-  line-height: 1.3;
+  font-size: 13px;
+  line-height: 18px;
   outline: none;
   box-shadow: none;
 }
@@ -2750,9 +2857,11 @@ body:has(.pc-ad-page) .pc-fs-item { min-height: 36px; font-size: 14px; font-weig
 
 .pc-ad .pc-ad-thread-body .pc-chat-composer .pc-chat-send {
   min-width: 64px;
+  height: 42px;
   min-height: 42px;
-  padding: 0 16px;
+  padding: 0 14px;
   border-radius: 8px;
+  font-family: inherit;
   font-size: 13px;
   font-weight: 600;
 }
@@ -2785,6 +2894,11 @@ body:has(.pc-ad-page) .pc-fs-item { min-height: 36px; font-size: 14px; font-weig
 /* Support tab: the existing support chat in the dashboard look. */
 .pc-ad-support > * > :first-child {
   padding: 14px 16px 11px;
+}
+
+.pc-ad-support > * > :first-child [data-slot="card-title"] {
+  font-size: 16px;
+  font-weight: 650;
 }
 
 .pc-ad-support > * > :first-child svg {
@@ -3137,16 +3251,15 @@ body:has(.pc-ad-page) .pc-fs-item { min-height: 36px; font-size: 14px; font-weig
 
   .pc-ad-overview {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    gap: 12px;
   }
 
-  .pc-ad-stat {
-    min-height: 0;
-    padding: 14px 16px;
+  .pc-ad-overview-main {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .pc-ad-stat-num {
-    font-size: 28px;
+    font-size: 26px;
   }
 
   .pc-ad-stat.is-wide,
@@ -3157,26 +3270,29 @@ body:has(.pc-ad-page) .pc-fs-item { min-height: 36px; font-size: 14px; font-weig
   }
 
   .pc-ad-recent-list {
-    padding: 0 16px;
+    padding: 0 5px;
   }
 
   .pc-ad-recent-list li {
-    grid-template-columns: 45px minmax(0, 1fr) auto;
+    grid-template-columns: 40px minmax(0, 1fr) auto;
     grid-template-areas: "thumb name total" "thumb tag tag";
-    height: auto;
-    gap: 6px 11px;
-    padding: 12px 0;
+    height: 83px;
+    gap: 4px 10px;
+    padding: 10px 10px 0;
+    align-content: start;
     align-items: start;
   }
 
   .pc-ad-recent-list li > .pc-ad-thumb {
     grid-area: thumb;
-    width: 45px;
-    height: 45px;
+    width: 40px;
+    height: 40px;
   }
 
   .pc-ad-recent-name {
     grid-area: name;
+    margin-top: 1px;
+    gap: 1px;
   }
 
   .pc-ad-recent-tag {
@@ -3185,6 +3301,15 @@ body:has(.pc-ad-page) .pc-fs-item { min-height: 36px; font-size: 14px; font-weig
 
   .pc-ad-recent-total {
     grid-area: total;
+  }
+
+  .pc-ad-recent-name span,
+  .pc-ad-ocard-meta {
+    font-size: 11px;
+  }
+
+  .pc-ad-recent {
+    padding-bottom: 11px;
   }
 
   .pc-ad-recent-view {
@@ -3201,11 +3326,11 @@ body:has(.pc-ad-page) .pc-fs-item { min-height: 36px; font-size: 14px; font-weig
   .pc-ad-table-card.is-orders .pc-ad-toolbar {
     flex-direction: row;
     margin: 0;
-    padding: 12px 15px 11px;
+    padding: 12px 14px;
     background: transparent;
     border: 0;
     border-radius: 0;
-    gap: 10px;
+    gap: 18px;
   }
 
   .pc-ad-table-card.is-orders .pc-ad-field {
@@ -3220,7 +3345,7 @@ body:has(.pc-ad-page) .pc-fs-item { min-height: 36px; font-size: 14px; font-weig
 
   .pc-ad-utabs {
     gap: 22px;
-    padding: 0 15px;
+    padding: 0 14px;
   }
 
   .pc-ad-orders-table {
@@ -3236,9 +3361,10 @@ body:has(.pc-ad-page) .pc-fs-item { min-height: 36px; font-size: 14px; font-weig
 
   .pc-ad-ocards li {
     display: grid;
-    grid-template-columns: 45px minmax(0, 1fr) auto;
+    grid-template-columns: 40px minmax(0, 1fr) auto;
     gap: 11px;
-    padding: 11px 15px 12px;
+    min-height: 101px;
+    padding: 10px 14px 0;
     border-top: 1px solid var(--ad-line);
   }
 
@@ -3247,8 +3373,8 @@ body:has(.pc-ad-page) .pc-fs-item { min-height: 36px; font-size: 14px; font-weig
   }
 
   .pc-ad-ocards .pc-ad-thumb {
-    width: 45px;
-    height: 45px;
+    width: 40px;
+    height: 40px;
   }
 
   .pc-ad-ocard-main {
@@ -3266,7 +3392,7 @@ body:has(.pc-ad-page) .pc-fs-item { min-height: 36px; font-size: 14px; font-weig
 
   .pc-ad-ocard-meta {
     color: var(--ad-muted);
-    font-size: 12px;
+    font-size: 11px;
   }
 
 
@@ -3286,7 +3412,7 @@ body:has(.pc-ad-page) .pc-fs-item { min-height: 36px; font-size: 14px; font-weig
   }
 
   .pc-ad-table-card.is-orders .pc-ad-foot {
-    padding: 13px 15px 16px;
+    padding: 12px 14px 32px;
     border-top: 1px solid var(--ad-line);
     flex-wrap: nowrap;
   }
@@ -3330,6 +3456,36 @@ body:has(.pc-ad-page) .pc-fs-item { min-height: 36px; font-size: 14px; font-weig
 
   .pc-ad-ocard-main .pc-ad-tag {
     margin-top: 1px;
+  }
+
+  .is-orders:not(.is-payouts) .pc-ad-ocards li {
+    padding-top: 12px;
+  }
+
+  .is-orders:not(.is-payouts) .pc-ad-ocard-main {
+    align-content: start;
+    gap: 0;
+    padding-top: 1px;
+    line-height: 18px;
+  }
+
+  .is-orders:not(.is-payouts) .pc-ad-ocard-main .pc-ad-ocard-meta {
+    margin-top: 3px;
+  }
+
+  .is-orders:not(.is-payouts) .pc-ad-ocard-main .pc-ad-tag {
+    margin-top: 2px;
+  }
+
+  .is-orders:not(.is-payouts) .pc-ad-ocard-side {
+    align-content: start;
+    gap: 3px;
+    padding-top: 2px;
+    line-height: 18px;
+  }
+
+  .is-orders:not(.is-payouts) .pc-ad-ocard-side a {
+    margin-top: 18px;
   }
 
   /* Tracking becomes a bottom sheet on phones. */
@@ -3383,20 +3539,34 @@ body:has(.pc-ad-page) .pc-fs-item { min-height: 36px; font-size: 14px; font-weig
   }
 
   .pc-ad-msgs.is-thread .pc-ad-thread-wrap {
-    height: calc(100dvh - 252px);
+    max-height: max(440px, calc(100dvh - 252px));
     min-height: 440px;
   }
 
   .pc-ad-back.is-inbox {
     display: inline-flex;
+    margin: -5px 0 11px;
+    line-height: 18px;
   }
 
   .pc-ad-utabs.is-page {
+    gap: 37px;
+    padding: 0;
     margin-bottom: 15px;
   }
 
   .pc-ad .pc-ad-thread-body .pc-chat-composer {
-    padding: 15px 16px;
+    padding: 15px;
+  }
+
+  /* 16px stops iPhones zooming in; the box grows with the text. */
+  .pc-ad .pc-ad-thread-body .pc-chat-composer textarea {
+    font-size: 16px;
+  }
+
+  .pc-ad .pc-ad-thread-body .pc-chat-composer textarea::placeholder,
+  .pc-ad-support textarea::placeholder {
+    font-size: 13px;
   }
 
   .pc-ad-connect {
@@ -3433,6 +3603,7 @@ body:has(.pc-ad-page) .pc-fs-item { min-height: 36px; font-size: 14px; font-weig
   .is-payouts .pc-ad-ocards li {
     grid-template-columns: 40px minmax(0, 1fr) auto;
     gap: 8px;
+    min-height: 65px;
     padding: 9px 15px 7px;
   }
 

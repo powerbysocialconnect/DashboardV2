@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useState } from "react";
 import { StallLoadState, StallMessage, StallPageHead } from "@/components/stalls/StallDashboardShell";
 import { StallLinkField } from "@/components/stalls/StallLinkField";
@@ -124,7 +123,6 @@ function SettingsForm({ stall, saved, countryLocked }: { stall: ActiveStall; sav
               required={false}
               lockedNote={countryLocked ? COUNTRY_LOCKED_MESSAGE : undefined}
               onChange={(code) => set({ country: code })}
-              hint="Postage, carriers and currency are set on the Shipping page."
             />
             <StallPlaceField
               label="Location"
@@ -140,7 +138,7 @@ function SettingsForm({ stall, saved, countryLocked }: { stall: ActiveStall; sav
             <label className="pc-sd-toggle">
               <span>
                 Stall is open
-                <small>Turn this off to show a Closed badge while you are away.</small>
+                {form.open ? null : <small>Your stall shows a Closed badge while you are away.</small>}
               </span>
               <input
                 type="checkbox"
@@ -149,15 +147,13 @@ function SettingsForm({ stall, saved, countryLocked }: { stall: ActiveStall; sav
                 onChange={(e) => set({ open: e.target.checked })}
               />
             </label>
-            <p className="pc-sd-hint">
-              Your banner, profile photo and stall text are in <Link href="/dashboard/theme/editor">your design</Link>.
-            </p>
           </div>
         </section>
       </div>
       <div className="pc-sd-column">
         {stall.coOwner ? null : (
           <StallSellerTypeFields
+            compact
             sellerChoice={form.sellerChoice}
             contact={form.contact}
             onSellerChoice={(sellerChoice) => set({ sellerChoice })}
@@ -166,8 +162,8 @@ function SettingsForm({ stall, saved, countryLocked }: { stall: ActiveStall; sav
         )}
         <section className="pc-sd-card">
           <h2>Returns</h2>
-          <p className="pc-sd-hint">How long buyers can send an order back because they changed their mind.</p>
-          <ReturnDaysSetting storeId={stall.id} />
+          <p className="pc-sd-hint">How long buyers can return an order if they change their mind.</p>
+          <ReturnDaysSetting storeId={stall.id} dropdown />
         </section>
       </div>
       <div className="pc-sd-savebar" data-save-bar>
@@ -183,7 +179,7 @@ function SettingsForm({ stall, saved, countryLocked }: { stall: ActiveStall; sav
       <StallConfirm
         open={askLink}
         title="Change your link?"
-        body={`${savedLink}.pixeocommerce.com will stop working, also on printed QR codes.`}
+        body="The old stall link will stop working, including on printed QR codes."
         confirmLabel="Change link"
         onClose={() => setAskLink(false)}
         onConfirm={() => void save()}

@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { X } from "lucide-react";
 import { StallFieldSelect } from "@/components/stalls/StallFieldSelect";
-import { DashIcon } from "@/components/stalls/StallIcon";
 import { StallLoadState, StallMessage, StallPageHead } from "@/components/stalls/StallDashboardShell";
 import { useActiveStall, useStallData } from "@/components/stalls/useActiveStall";
 import { currencySymbol } from "@/lib/stalls/currencies";
@@ -159,7 +159,7 @@ export default function StallCustomRequestPage() {
                 <p className="pc-sd-cr-summary">{latest.summary}</p>
                 {waiting && !composing ? (
                   <div>
-                    <button type="button" className="pc-sd-btn" onClick={() => setComposing(true)}>
+                    <button type="button" className="pc-sd-btn is-primary" onClick={() => setComposing(true)}>
                       Send another request
                     </button>
                   </div>
@@ -249,7 +249,7 @@ export default function StallCustomRequestPage() {
                             aria-label={`Remove link ${i + 1}`}
                             onClick={() => setLinks((prev) => prev.filter((_, idx) => idx !== i))}
                           >
-                            <DashIcon name="close" />
+                            <X size={16} strokeWidth={1.6} aria-hidden="true" />
                           </button>
                         ) : null}
                         {linkError?.index === i ? (
@@ -269,14 +269,14 @@ export default function StallCustomRequestPage() {
                   </div>
                 </div>
                 <div className="pc-sd-savebar" data-save-bar>
+                  <button type="submit" className="pc-sd-btn is-primary" disabled={busy || summary.trim().length < 10 || !budget}>
+                    {busy ? "Sending..." : "Send request"}
+                  </button>
                   {composing && latest ? (
                     <button type="button" className="pc-sd-btn" onClick={() => setComposing(false)}>
                       Cancel
                     </button>
                   ) : null}
-                  <button type="submit" className="pc-sd-btn is-primary" disabled={busy || summary.trim().length < 10 || !budget}>
-                    {busy ? "Sending..." : "Send request"}
-                  </button>
                 </div>
               </form>
             ) : null}

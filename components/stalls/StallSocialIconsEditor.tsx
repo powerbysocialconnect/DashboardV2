@@ -14,11 +14,11 @@ import type { StallSocialConfig, StallSocialNetwork, StallSocialShape } from "@/
 const DEFAULT_BG = "#E8EDFF";
 const DEFAULT_FG = "#183B9C";
 
-const SHAPES: Array<{ value: StallSocialShape; label: string; path: string; plusOnly?: boolean }> = [
-  { value: "circle", label: "Circle", path: "M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18z" },
-  { value: "square", label: "Square", path: "M4 4h16v16H4z" },
-  { value: "plain", label: "Plain", path: "M6 18 18 6M8 7h.1m8 10h.1", plusOnly: true },
-  { value: "outline", label: "Outline", path: "M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18zm-3 9h6", plusOnly: true },
+const SHAPES: Array<{ value: StallSocialShape; label: string }> = [
+  { value: "circle", label: "Circle" },
+  { value: "square", label: "Square" },
+  { value: "plain", label: "Plain" },
+  { value: "outline", label: "Outline" },
 ];
 
 function LockIcon() {
@@ -49,11 +49,14 @@ const SWATCHES = ["#18181B", "#984A39", "#27563B", "#3F546D", "#FFFFFF", DEFAULT
 
 function ColourField({
   label,
+  title,
   value,
   disabled,
   onChange,
 }: {
   label: string;
+  /** The full name, for the picker heading and screen readers. */
+  title: string;
   value: string;
   disabled?: boolean;
   onChange?: (colour: string) => void;
@@ -64,7 +67,7 @@ function ColourField({
       <span className="pc-ad-colour-label">{label}</span>
       <Popover.Root onOpenChange={() => setDraft(null)}>
         <Popover.Trigger asChild>
-          <button type="button" className="pc-ad-colour-btn" disabled={disabled} aria-label={`${label}: ${value}`}>
+          <button type="button" className="pc-ad-colour-btn" disabled={disabled} aria-label={`${title[0].toUpperCase()}${title.slice(1)}: ${value}`}>
             <i style={{ background: value }} />
             <span>{value}</span>
             <ChevronDown {...ADMIN_ICON} size={14} aria-hidden="true" />
@@ -72,7 +75,7 @@ function ColourField({
         </Popover.Trigger>
         <Popover.Portal>
           <Popover.Content className="pc-ad-colour-pop" sideOffset={6} align="end" collisionPadding={12}>
-            <strong>Choose {label.toLowerCase()}</strong>
+            <strong>Choose {title}</strong>
             <div className="pc-ad-swatches">
               {SWATCHES.map((colour) => (
                 <button
@@ -91,7 +94,7 @@ function ColourField({
               ))}
             </div>
             <input
-              aria-label={`${label} code`}
+              aria-label={`${title} code`}
               value={draft ?? value}
               maxLength={7}
               spellCheck={false}
@@ -112,18 +115,21 @@ function ColourField({
 function ColourPair({
   bg,
   fg,
+  short = false,
   disabled,
   onChange,
 }: {
   bg: string;
   fg: string;
+  /** Short labels and side by side, for the row under a network. */
+  short?: boolean;
   disabled?: boolean;
   onChange?: (colours: { bg?: string; fg?: string }) => void;
 }) {
   return (
-    <div className="pc-ad-colour-pair">
-      <ColourField label="Background colour" value={bg} disabled={disabled} onChange={(value) => onChange?.({ bg: value })} />
-      <ColourField label="Logo colour" value={fg} disabled={disabled} onChange={(value) => onChange?.({ fg: value })} />
+    <div className={short ? "pc-ad-colour-pair" : "pc-ad-colour-pair is-stacked"}>
+      <ColourField label={short ? "Background" : "Background colour"} title="background colour" value={bg} disabled={disabled} onChange={(value) => onChange?.({ bg: value })} />
+      <ColourField label={short ? "Logo" : "Logo colour"} title="logo colour" value={fg} disabled={disabled} onChange={(value) => onChange?.({ fg: value })} />
     </div>
   );
 }
@@ -157,6 +163,7 @@ export function StallSocialIconsEditor({
 
   const bySlug = useMemo(() => new Map(availableNetworks.map((n) => [n.slug, n])), [availableNetworks]);
   const items = config.items;
+  const sample = bySlug.get("instagram") ?? availableNetworks[0];
   const unused = availableNetworks.filter((n) => n.enabled && !items.some((i) => i.slug === n.slug));
   const allBg = config.allBgColor || DEFAULT_BG;
   const allFg = config.allFgColor || DEFAULT_FG;
@@ -260,6 +267,7 @@ export function StallSocialIconsEditor({
                     </button>
                     {canColour && config.colourMode === "per" ? (
                       <ColourPair
+                        short
                         bg={item.bgColor || DEFAULT_BG}
                         fg={item.fgColor || DEFAULT_FG}
                         onChange={({ bg, fg }) =>
@@ -271,7 +279,7 @@ export function StallSocialIconsEditor({
                 );
               })}
               <AdminMenu
-                label="Add network"
+                label="Add network" className="pc-ad-network-menu"
                 align="start"
                 trigger={
                   <button type="button" className="pc-sd-btn pc-ad-add-network">
@@ -301,7 +309,7 @@ export function StallSocialIconsEditor({
           <section className="pc-sd-card">
             <div className="pc-sd-feature-head">
               <h2>Icon shape</h2>
-              {canAllShapes ? <span className="pc-sd-badge">Plus / Pro</span> : <span className="pc-sd-badge is-neutral">Basic: 2 free</span>}
+              {canAllShapes ? null : <span className="pc-sd-badge is-neutral">Basic: 2 free</span>}
             </div>
             <div className="pc-sd-shapes">
               {SHAPES.map((shape) => {
@@ -324,16 +332,9 @@ export function StallSocialIconsEditor({
                       }
                     }}
                   >
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <path
-                        d={shape.path}
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.7"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
+                    <span className="pc-ad-shape-sample" data-shape={shape.value} aria-hidden="true">
+                      <Logo network={sample} />
+                    </span>
                     <span>{shape.label}</span>
                     {locked ? (
                       <span className="pc-sd-shape-lock">
@@ -348,7 +349,7 @@ export function StallSocialIconsEditor({
             {previewShape ? (
               <div className="pc-sd-lock-note" role="status">
                 <span>
-                  Previewing <strong>{SHAPES.find((s) => s.value === previewShape)?.label}</strong> shape (Plus only) — not saved.
+                  Previewing <strong>{SHAPES.find((s) => s.value === previewShape)?.label}</strong> shape. It is Plus only, so it is not saved.
                 </span>
                 <button type="button" className="pc-sd-btn is-text" onClick={() => setPreviewShape(null)}>
                   Reset preview
@@ -362,11 +363,9 @@ export function StallSocialIconsEditor({
           <section className="pc-sd-card">
             <div className="pc-sd-feature-head">
               <h2>Icon colours</h2>
-              {canColour ? <span className="pc-sd-badge">Plus / Pro</span> : <PlanBadge plan="Plus" />}
+              {canColour ? null : <PlanBadge plan="Plus" />}
             </div>
-            {canColour ? (
-              <p className="pc-sd-hint">Set the background and logo colours together or per network.</p>
-            ) : (
+            {canColour ? null : (
               <p className="pc-sd-lock-note">
                 Basic uses your stall&apos;s theme colours. Upgrade to Plus to choose background and logo colours.
               </p>
@@ -374,8 +373,8 @@ export function StallSocialIconsEditor({
             <div className="pc-sd-modes">
               {(
                 [
-                  ["all", "Same for all icons"],
-                  ["per", "Per icon"],
+                  ["all", "Same for all"],
+                  ["per", "Per network"],
                 ] as const
               ).map(([mode, label]) => (
                 <button
@@ -398,7 +397,6 @@ export function StallSocialIconsEditor({
               </div>
             ) : config.colourMode === "all" ? (
               <div className="pc-sd-colours">
-                <h3>All icons</h3>
                 <ColourPair
                   bg={allBg}
                   fg={allFg}

@@ -148,7 +148,7 @@ export default function StallCoOwnersPage() {
                 <div className="pc-ad-seatbar" aria-hidden="true">
                   <i style={{ width: `${Math.min(100, Math.round((used / Math.max(data.seatLimit, 1)) * 100))}%` }} />
                 </div>
-                <p className="pc-sd-hint">Invites that are still waiting count as a seat until they are accepted or revoked.</p>
+                <p className="pc-sd-hint">Pending invitations count toward your plan limit.</p>
                 {data.overSeatLimitNotice ? (
                   <p className="pc-sd-co-notice" role="status">
                     Your plan now has fewer seats than you have co-owners. Everyone keeps access, but you cannot invite
@@ -224,10 +224,9 @@ export default function StallCoOwnersPage() {
                   <li key={m.id}>
                     <div>
                       <strong>{m.email ?? "Email not available"}</strong>
-                      <span className="pc-sd-hint">
-                        {m.role === "owner" ? "Owner" : "Co-owner"}, since {dayLabel(m.created_at)}
-                      </span>
+                      {m.role === "owner" ? null : <span className="pc-sd-hint">Co-owner</span>}
                     </div>
+                    {m.role === "owner" ? <span className="pc-ad-role">Owner</span> : null}
                     {isOwner && m.role === "co_owner" ? (
                       <button type="button" className="pc-sd-btn is-danger" disabled={busy} onClick={() => setRemoving(m)}>
                         Remove

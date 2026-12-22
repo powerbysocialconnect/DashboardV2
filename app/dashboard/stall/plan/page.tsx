@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { StallLoadState, StallMessage, StallPageHead } from "@/components/stalls/StallDashboardShell";
 import { StallConfirm } from "@/components/stalls/StallSheet";
-import { useActiveStall } from "@/components/stalls/useActiveStall";
+import { StallItemMeter } from "@/components/stalls/StallItemMeter";
+import { useActiveStall, useStallData } from "@/components/stalls/useActiveStall";
 import { currencySymbol } from "@/lib/stalls/currencies";
 import { resolveDemoTheme } from "@/lib/stalls/demoStall";
 import { getStallPlanLimits, isGiftedStall, parseStallPlanParam, STALL_PLAN_LIMITS, type StallPlanTier } from "@/lib/stalls/plans";
@@ -43,6 +44,7 @@ type Upgrade =
 
 function Plans() {
   const stall = useActiveStall();
+  const { data: itemData } = useStallData<{ itemCount: number }>(stall.id, "stall-items");
   const search = useSearchParams();
   const wanted = parseStallPlanParam(search?.get("plan"));
   const subscribed = parseStallPlanParam(search?.get("subscribed"));
@@ -260,6 +262,17 @@ function Plans() {
         </div>
       ) : null}
       {loadError ? <StallLoadState error={loadError} onRetry={() => void load()} /> : null}
+      {itemData && billing ? (
+        <section className="pc-sd-card pc-ad-usage">
+          <h2>Your {STALL_PLAN_LIMITS[tier].shortLabel} plan</h2>
+          <StallItemMeter
+            variant="head"
+            planName={stall.planName}
+            count={itemData.itemCount}
+            unlimited={stall.unlimitedItems === true}
+          />
+        </section>
+      ) : null}
       <div className="pc-sd-plans">
         {orderedPlans.map((planTier) => {
           const plan = STALL_PLAN_LIMITS[planTier];
@@ -288,10 +301,11 @@ function Plans() {
               </ul>
               {planTier !== "basic" && billing && !gifted && !isCurrent ? (
                 <div className="pc-sd-plan-actions">
+                  {paid?.available ? (
                   <button
                     type="button"
                     className="pc-sd-btn is-primary"
-                    disabled={busy !== null || !paid?.available}
+                    disabled={busy !== null}
                     onClick={() =>
                       void post(
                         "stall-billing/checkout",
@@ -306,9 +320,9 @@ function Plans() {
                         ? `Switch to ${plan.shortLabel}`
                         : `Get ${plan.shortLabel}`}
                   </button>
-                  {!paid?.available ? (
-                    <p className="pc-sd-hint is-error">Not available in {billing.currency} yet. You will not be charged.</p>
-                  ) : null}
+                  ) : (
+                    <p className="pc-sd-hint">Not available in {billing.currency} yet. You will not be charged.</p>
+                  )}
                 </div>
               ) : null}
             </section>

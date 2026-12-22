@@ -20,8 +20,11 @@ export function StallSheet({
   title: string;
   onClose: () => void;
   children: ReactNode;
-  /** "panel": a full-height panel on the right on wide screens (owner dashboard), still a bottom sheet on phones. */
-  variant?: "panel";
+  /**
+   * "panel": a full-height panel on the right on wide screens (owner dashboard), still a bottom sheet on phones.
+   * "confirm": a short question with only its two buttons, so no handle and no close cross.
+   */
+  variant?: "panel" | "confirm";
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [host, setHost] = useState<HTMLDialogElement | null>(null);
@@ -39,7 +42,7 @@ export function StallSheet({
         dialog.current = el;
         if (el !== host) setHost(el);
       }}
-      className={variant === "panel" ? "pc-sd-sheet is-panel" : "pc-sd-sheet"}
+      className={variant ? `pc-sd-sheet is-${variant}` : "pc-sd-sheet"}
       aria-label={title}
       onClose={onClose}
       onClick={(event) => {
@@ -55,6 +58,11 @@ export function StallSheet({
             </button>
           </div>
           <SheetHostContext.Provider value={host}>{children}</SheetHostContext.Provider>
+        </div>
+      ) : open && variant === "confirm" ? (
+        <div className="pc-sd-sheet-body">
+          <h2>{title}</h2>
+          {children}
         </div>
       ) : open ? (
         <div className="pc-sd-sheet-body">
@@ -92,7 +100,7 @@ export function StallConfirm({
   onClose: () => void;
 }) {
   return (
-    <StallSheet open={open} title={title} onClose={onClose}>
+    <StallSheet open={open} title={title} onClose={onClose} variant="confirm">
       <p>{body}</p>
       <div className="pc-sd-sheet-actions">
         <button type="button" className="pc-sd-btn is-secondary" onClick={onClose}>

@@ -120,7 +120,8 @@ export function LookbookDetails({
   onPick,
   onAdd,
   notice,
-  onNotice,
+  onMessage,
+  onOffer,
 }: {
   item: StallItemData;
   facts: Array<{ label: string; value: string }>;
@@ -131,7 +132,9 @@ export function LookbookDetails({
   onPick: (option: string, value: string) => void;
   onAdd: () => void;
   notice: string;
-  onNotice: (text: string) => void;
+  onMessage: () => void;
+  /** Left out when offers are off, or one is already accepted. */
+  onOffer?: () => void;
 }) {
   const { look, stall, postage, storeId } = useStall();
   const currency = normalizeStallCurrency(stall?.currency);
@@ -226,20 +229,12 @@ export function LookbookDetails({
           {sold ? stockLabel : "Add to cart"}
           {sold ? null : <StallArrowRight />}
         </button>
-        <button
-          type="button"
-          className="pc-stall-btn"
-          onClick={() => onNotice("Messages are not open yet, so nothing was sent.")}
-        >
+        <button type="button" className="pc-stall-btn" onClick={onMessage}>
           <StallIcon set={look.iconSet} name="message" />
           Message
         </button>
-        {item.acceptOffers && !sold ? (
-          <button
-            type="button"
-            className="pc-stall-btn"
-            onClick={() => onNotice("Offers are not open yet, so nothing was sent.")}
-          >
+        {onOffer && !sold ? (
+          <button type="button" className="pc-stall-btn" onClick={onOffer}>
             Make an offer
           </button>
         ) : null}

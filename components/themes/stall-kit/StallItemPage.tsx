@@ -155,6 +155,11 @@ export function StallItemPage({ item, moreItems, reviews: initialReviews = EMPTY
     choice.pick(option, value);
   }
 
+  function openMessage() {
+    if (isDemo) return setNotice(DEMO_STALL_NOTE);
+    setContactMode("message");
+  }
+
   function makeOffer() {
     if (isDemo) return setNotice(DEMO_STALL_NOTE);
     setNotice(choice.prompt);
@@ -229,7 +234,8 @@ export function StallItemPage({ item, moreItems, reviews: initialReviews = EMPTY
             onPick={pick}
             onAdd={addToCart}
             notice={notice}
-            onNotice={(text) => setNotice(isDemo ? DEMO_STALL_NOTE : text)}
+            onMessage={openMessage}
+            onOffer={item.acceptOffers && !heldOffer ? makeOffer : undefined}
           />
         ) : (
         <section className="pc-stall-details">
@@ -330,7 +336,7 @@ export function StallItemPage({ item, moreItems, reviews: initialReviews = EMPTY
             <button
               type="button"
               className="pc-stall-btn"
-              onClick={() => (isDemo ? setNotice(DEMO_STALL_NOTE) : setContactMode("message"))}
+              onClick={openMessage}
             >
               <StallIcon set={iconSet} name="message" />
               Message seller

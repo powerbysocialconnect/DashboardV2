@@ -5,6 +5,7 @@ import {
   ACTIVE_SITE_MAX_AGE_SECONDS,
   LAST_SITE_METADATA_KEY,
   pickOwnerSite,
+  resolveActiveSiteRole,
   type OwnerSiteRow,
 } from "./ownerSites";
 
@@ -34,7 +35,7 @@ export async function loadOwnerSites(
   if (opts.includeCoOwned === false) {
     const { data, error } = await admin
       .from("stores")
-      .select("id, name, subdomain, branding, current_plan_name, public_status, created_at")
+      .select("id, owner_id, name, subdomain, branding, current_plan_name, public_status, created_at")
       .eq("owner_id", userId)
       .order("created_at", { ascending: false });
     if (error) throw new Error("Could not load your sites.");
@@ -43,7 +44,7 @@ export async function loadOwnerSites(
   const [ownedRes, memberRes] = await Promise.all([
     admin
       .from("stores")
-      .select("id, name, subdomain, branding, current_plan_name, public_status, created_at")
+      .select("id, owner_id, name, subdomain, branding, current_plan_name, public_status, created_at")
       .eq("owner_id", userId)
       .order("created_at", { ascending: false }),
     admin
@@ -67,7 +68,7 @@ export async function loadOwnerSites(
 
   const { data: sharedData, error: sharedErr } = await admin
     .from("stores")
-    .select("id, name, subdomain, branding, current_plan_name, public_status, created_at")
+    .select("id, owner_id, name, subdomain, branding, current_plan_name, public_status, created_at")
     .in("id", memberIds)
     .neq("public_status", "trashed")
     .order("created_at", { ascending: false });
@@ -81,9 +82,12 @@ export async function resolveOwnerSite(
   userId: string,
   admin: SupabaseClient,
   opts: { includeCoOwned?: boolean } = {}
-): Promise<{ site: OwnerSiteRow | null; sites: OwnerSiteRow[] }> {
+): Promise<{ site: OwnerSiteRow | null; sites: OwnerSiteRow[]; role: "owner" | "co_owner" | null }> {
   const sites = await loadOwnerSites(userId, admin, opts);
-  if (sites.length < 2) return { site: sites[0] ?? null, sites };
+  if (sites.length < 2) {
+    const site = sites[0] ?? null;
+    return { site, sites, role: site ? resolveActiveSiteRole(site, userId) : null };
+  }
 
   const cookieValue = (await cookies()).get(ACTIVE_SITE_COOKIE)?.value ?? null;
   const cookieIsMine = sites.some((s) => s.id.toLowerCase() === cookieValue?.trim().toLowerCase());
@@ -94,7 +98,8 @@ export async function resolveOwnerSite(
     if (error) throw new Error("Could not load your sites.");
     lastUsedId = data.user?.app_metadata?.[LAST_SITE_METADATA_KEY];
   }
-  return { site: pickOwnerSite({ sites, cookieValue, lastUsedId }), sites };
+  const site = pickOwnerSite({ sites, cookieValue, lastUsedId });
+  return { site, sites, role: site ? resolveActiveSiteRole(site, userId) : null };
 }
 
 /** Remember the choice for other browsers. The cookie already holds it here, so a failure is only logged. */

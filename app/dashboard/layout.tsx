@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { activeStoreFilter, getActiveStoreTarget, type ActiveStoreTarget } from "@/lib/dashboard/activeStore";
+import { useEffect, useRef, useState } from "react";
+import { getActiveStoreTarget, type ActiveStoreTarget } from "@/lib/dashboard/activeStore";
 import { SiteSwitcher } from "@/components/dashboard/SiteSwitcher";
 import type { DashboardSite } from "@/lib/dashboard/ownerSites";
 import { AdminEditBanner, AdminEditNotice } from "@/components/dashboard/AdminEditBanner";
@@ -133,13 +133,20 @@ export default function DashboardLayout({
     };
   }, [storeIdForAlerts, pathname]);
   const supabase = createClient();
+  const pathnameRef = useRef(pathname);
+  pathnameRef.current = pathname;
 
   useEffect(() => {
-    async function loadStore() {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
+    let cancelled = false;
 
+    async function loadStore() {
+      // Run session check and server active-store check together instead of sequentially.
+      const userPromise = supabase.auth.getUser();
+      const targetPromise = getActiveStoreTarget().catch(() => null as ActiveStoreTarget | null);
+      const [userRes, resolvedTarget] = await Promise.all([userPromise, targetPromise]);
+      if (cancelled) return;
+
+      const user = userRes.data.user;
       if (!user) {
         const search =
           typeof window !== "undefined"
@@ -149,23 +156,31 @@ export default function DashboardLayout({
         return;
       }
 
-      let target: ActiveStoreTarget;
-      try {
-        target = await getActiveStoreTarget();
-      } catch {
+      if (!resolvedTarget) {
         setStoreCheckFailed(true);
         setLoading(false);
         return;
       }
+      const target = resolvedTarget;
       setStoreCheckFailed(false);
 
-      const [{ data: stores }, { data: profile }, { data: visionForms }] = await Promise.all([
-        supabase
-          .from("stores")
-          .select("*")
-          .eq(...(await activeStoreFilter(user.id)))
-          .order("created_at", { ascending: false })
-          .limit(1),
+      // The server decides the role in active-store. Only call stall-shell when the user is a co-owner
+      // (or fail-safe if role is absent), avoiding a wasted 403 request for every owner load.
+      const shouldCheckStallShell =
+        target.mode === "owner" && Boolean(target.storeId) && target.role !== "owner";
+      const storeFilter: [string, string] = target.storeId
+        ? ["id", target.storeId]
+        : ["owner_id", user.id];
+
+      const [storesRes, profileRes, visionFormsRes, shell, entitlementsPlan] = await Promise.all([
+        target.role === "co_owner"
+          ? Promise.resolve({ data: null as unknown[] | null })
+          : supabase
+              .from("stores")
+              .select("*")
+              .eq(storeFilter[0], storeFilter[1])
+              .order("created_at", { ascending: false })
+              .limit(1),
         supabase
           .from("profiles")
           .select("is_admin, full_name")
@@ -176,8 +191,22 @@ export default function DashboardLayout({
           .select("id")
           .eq("user_id", user.id)
           .limit(1),
+        shouldCheckStallShell
+          ? fetch(`/api/dashboard/stores/${target.storeId}/stall-shell`, { cache: "no-store" })
+              .then((res) => (res.ok ? res.json() : null))
+              .catch(() => null)
+          : Promise.resolve(null),
+        target.storeId
+          ? fetch(`/api/dashboard/stores/${target.storeId}/entitlements`)
+              .then((res) => (res.ok ? res.json() : null))
+              .then((json) => (json?.planSlug as string | undefined) ?? undefined)
+              .catch(() => undefined)
+          : Promise.resolve(undefined),
       ]);
+      if (cancelled) return;
 
+      const profile = profileRes.data;
+      const visionForms = visionFormsRes.data;
       if (profile?.is_admin) {
         setIsAdmin(true);
       }
@@ -185,27 +214,21 @@ export default function DashboardLayout({
       setAdminEditing(target.mode === "admin");
       setSites(target.mode === "owner" ? target.sites ?? [] : []);
 
-      // Ask the API which role this person has here. A co-owner may not read the stall table directly,
-      // and where they can, the browser answer must still not decide the role.
-      let shellStores = stores as unknown[] | null;
+      let shellStores = storesRes.data as unknown[] | null;
       let isCoOwnerHere = false;
-      if (target.mode === "owner" && target.storeId) {
-        const shell = await fetch(`/api/dashboard/stores/${target.storeId}/stall-shell`, { cache: "no-store" })
-          .then((res) => (res.ok ? res.json() : null))
-          .catch(() => null);
-        if (shell?.store && shell.role === "co_owner") {
-          shellStores = [shell.store];
-          isCoOwnerHere = true;
-        }
+      if (shell?.store && shell.role === "co_owner") {
+        shellStores = [shell.store];
+        isCoOwnerHere = true;
       }
       setCoOwner(isCoOwnerHere);
 
       if (!shellStores || shellStores.length === 0) {
         // Someone who made an account to buy is not a seller without a stall: send them to their buying.
-        if (!isStallPath(pathname)) {
+        if (!isStallPath(pathnameRef.current)) {
           const me = await fetch("/api/stalls/buyer/me", { cache: "no-store" })
             .then((res) => (res.ok ? res.json() : null))
             .catch(() => null);
+          if (cancelled) return;
           if (me?.buyerOnly) {
             window.location.replace("/buying");
             return;
@@ -217,18 +240,26 @@ export default function DashboardLayout({
         return;
       }
 
-      try {
-        const res = await fetch(`/api/dashboard/stores/${(shellStores[0] as { id: string }).id}/entitlements`);
-        if (res.ok) setEffectivePlan((await res.json()).planSlug);
-      } catch {
-        // Falls back to the store's own plan below.
+      if (entitlementsPlan !== undefined) {
+        setEffectivePlan(entitlementsPlan);
+      } else if (!target.storeId) {
+        const fallbackId = (shellStores[0] as { id: string }).id;
+        try {
+          const res = await fetch(`/api/dashboard/stores/${fallbackId}/entitlements`);
+          if (!cancelled && res.ok) setEffectivePlan((await res.json()).planSlug);
+        } catch {
+          // Falls back to the store's own plan below.
+        }
       }
 
-      setStore(shellStores[0] as Store);
-      setLoading(false);
+      if (!cancelled) {
+        setNoStore(false);
+        setStore(shellStores[0] as Store);
+        setLoading(false);
+      }
     }
 
-    loadStore();
+    void loadStore();
 
     const handleVisibilityOrFocus = () => {
       if (document.visibilityState === "visible") {
@@ -238,10 +269,11 @@ export default function DashboardLayout({
     window.addEventListener("focus", handleVisibilityOrFocus);
     document.addEventListener("visibilitychange", handleVisibilityOrFocus);
     return () => {
+      cancelled = true;
       window.removeEventListener("focus", handleVisibilityOrFocus);
       document.removeEventListener("visibilitychange", handleVisibilityOrFocus);
     };
-  }, [supabase, router, pathname]);
+  }, [supabase, router]);
 
   // Without a plan (it ended, not paid yet) a website is still a website: then its saved kind decides.
   const siteMode = isSiteModeStore(store, { planName: effectivePlan });

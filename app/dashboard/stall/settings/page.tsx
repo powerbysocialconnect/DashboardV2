@@ -169,16 +169,16 @@ function SettingsForm({ stall, saved, countryLocked }: { stall: ActiveStall; sav
           <p className="pc-sd-hint">How long buyers can send an order back because they changed their mind.</p>
           <ReturnDaysSetting storeId={stall.id} />
         </section>
-        <div className="pc-sd-savebar" data-save-bar>
-          <StallMessage message={message} />
-          <button
-            type="submit"
-            className="pc-sd-btn is-primary"
-            disabled={saving || !draft.dirty || (linkChanged && !linkFree)}
-          >
-            {saving ? "Saving..." : "Save settings"}
-          </button>
-        </div>
+      </div>
+      <div className="pc-sd-savebar" data-save-bar>
+        <StallMessage message={message} />
+        <button
+          type="submit"
+          className="pc-sd-btn is-primary"
+          disabled={saving || !draft.dirty || (linkChanged && !linkFree)}
+        >
+          {saving ? "Saving..." : "Save settings"}
+        </button>
       </div>
       <StallConfirm
         open={askLink}
@@ -196,9 +196,9 @@ export default function StallSettingsPage() {
   const stall = useActiveStall();
   const { data, error, reload } = useStallData<{ store: StoreSettings; countryLocked?: boolean }>(stall.id, "stall-settings");
   return (
-    <>
+    <div className="pc-ad-page is-settings">
       <StallPageHead title="Settings" badge={`${stall.name} · ${getStallPlanLimits(stall.planName).shortLabel}`} />
       {data ? <SettingsForm stall={stall} saved={data.store} countryLocked={data.countryLocked === true} /> : <StallLoadState error={error} onRetry={reload} />}
-    </>
+    </div>
   );
 }

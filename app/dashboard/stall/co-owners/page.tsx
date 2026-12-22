@@ -115,8 +115,8 @@ export default function StallCoOwnersPage() {
   const full = data ? used >= data.seatLimit : true;
 
   return (
-    <>
-      <StallPageHead title="Co-owners" badge={stall.name} />
+    <div className={`pc-ad-page is-team${data && data.role === "owner" && data.seatLimit === 0 ? " is-single" : ""}`}>
+      <StallPageHead title="Co-owners" />
       <StallMessage message={message} />
       {!data ? (
         <StallLoadState error={error} onRetry={reload} />
@@ -144,6 +144,9 @@ export default function StallCoOwnersPage() {
                     {used} of {data.seatLimit}
                   </strong>
                   <span>{data.seatLimit === 1 ? "seat" : "seats"} used</span>
+                </div>
+                <div className="pc-ad-seatbar" aria-hidden="true">
+                  <i style={{ width: `${Math.min(100, Math.round((used / Math.max(data.seatLimit, 1)) * 100))}%` }} />
                 </div>
                 <p className="pc-sd-hint">Invites that are still waiting count as a seat until they are accepted or revoked.</p>
                 {data.overSeatLimitNotice ? (
@@ -280,6 +283,6 @@ export default function StallCoOwnersPage() {
         onClose={() => setLeaving(false)}
         onConfirm={() => void leave()}
       />
-    </>
+    </div>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { ExternalLink } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import {
   StallLoadState,
@@ -15,7 +16,6 @@ import {
 import { StallConfirm } from "@/components/stalls/StallSheet";
 import { DashIcon } from "@/components/stalls/StallIcon";
 import { useActiveStall } from "@/components/stalls/useActiveStall";
-import { getStallPlanLimits } from "@/lib/stalls/plans";
 import { describeDomainError } from "@/lib/domains/guideStatus";
 
 interface DnsRecord {
@@ -80,7 +80,6 @@ function CopyButton({ value, label }: { value: string; label: string }) {
 
 export default function StallDomainPage() {
   const stall = useActiveStall();
-  const current = getStallPlanLimits(stall.planName);
   const [state, setState] = useState<DomainState | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -154,12 +153,8 @@ export default function StallDomainPage() {
   const locked = state ? !state.allowed : false;
 
   return (
-    <>
-      <StallPageHead
-        title="Your own domain"
-        badge={`${stall.name} · ${current.shortLabel}`}
-        back={{ href: "/dashboard/stall", label: "Overview" }}
-      />
+    <div className="pc-ad-page is-domain">
+      <StallPageHead title="Your own domain" />
       <StallMessage message={message} />
       {loadError ? (
         <StallLoadState error={loadError} onRetry={() => void load()} />
@@ -206,7 +201,7 @@ export default function StallDomainPage() {
                 <div className="pc-sd-feature-head">
                   <h2 style={{ overflowWrap: "anywhere" }}>{row.domain}</h2>
                   <span
-                    className={`pc-sd-badge ${st.tone === "ok" ? "is-ok" : "is-neutral"}`}
+                    className={`pc-sd-badge ${st.tone === "ok" ? "is-ok" : "is-wait"}`}
                   >
                     {st.label}
                   </span>
@@ -337,6 +332,23 @@ export default function StallDomainPage() {
               onChanged={load}
             />
           )}
+
+          <section className="pc-sd-card pc-ad-address">
+            <div>
+              <h2>Default stall address</h2>
+              <p className="pc-sd-hint">{state.defaultAddress}</p>
+            </div>
+            <CopyButton value={state.defaultAddress} label="default stall address" />
+            <a
+              className="pc-sd-icon-btn"
+              href={`https://${state.defaultAddress}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Open default stall address"
+            >
+              <ExternalLink size={16} strokeWidth={1.6} aria-hidden="true" />
+            </a>
+          </section>
         </div>
       ) : null}
       <StallConfirm
@@ -358,6 +370,6 @@ export default function StallDomainPage() {
             );
         }}
       />
-    </>
+    </div>
   );
 }

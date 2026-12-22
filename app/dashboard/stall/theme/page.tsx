@@ -148,7 +148,7 @@ export default function StallThemePage() {
   );
 
   return (
-    <>
+    <div className="pc-ad-page is-theme">
       <StallPageHead title="Theme" badge={`${stall.name} · ${limits.shortLabel}`} />
       <StallMessage message={message} />
       {!shop || !branding ? (
@@ -244,7 +244,7 @@ export default function StallThemePage() {
                     )}
                     {def && !current ? (
                       <a
-                        className="pc-sd-btn"
+                        className="pc-sd-btn pc-ad-preview"
                         href={`/theme-preview/${theme.code}?showcase=1`}
                         target="_blank"
                         rel="noopener noreferrer"
@@ -272,6 +272,6 @@ export default function StallThemePage() {
           if (wanted) void activate(wanted);
         }}
       />
-    </>
+    </div>
   );
 }

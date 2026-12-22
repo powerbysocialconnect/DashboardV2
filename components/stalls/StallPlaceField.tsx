@@ -33,6 +33,7 @@ export function StallPlaceField({
   const [active, setActive] = useState(-1);
   /** Set when the seller picked a suggestion, so the pick itself does not reopen the list. */
   const picked = useRef<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const q = value.trim();
@@ -51,7 +52,8 @@ export function StallPlaceField({
         const next: Suggestion[] = Array.isArray(json?.places) ? json.places : [];
         setItems(next);
         setActive(-1);
-        setOpen(next.length > 0);
+        // A saved place is looked up on load too: only show the list while the seller is in the field.
+        setOpen(next.length > 0 && document.activeElement === inputRef.current);
       } catch {
         // Offline or cancelled: the seller can still type the place by hand.
       }
@@ -101,6 +103,7 @@ export function StallPlaceField({
     <div className="pc-sd-field pc-sd-place">
       <label htmlFor={inputId}>{label}</label>
       <input
+        ref={inputRef}
         id={inputId}
         type="text"
         role="combobox"

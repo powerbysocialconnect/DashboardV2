@@ -1,9 +1,11 @@
 "use client";
 
 import { useMemo, useState, type CSSProperties } from "react";
+import * as Popover from "@radix-ui/react-popover";
+import { Check, ChevronDown, Plus, X } from "lucide-react";
 import { DashIcon } from "@/components/stalls/StallIcon";
 import { PlanBadge, StallMessage, StallPageHead, UpgradeLink } from "@/components/stalls/StallDashboardShell";
-import { StallSheet } from "@/components/stalls/StallSheet";
+import { AdminMenu, AdminMenuItem, ADMIN_ICON } from "@/components/stalls/StallAdminMenu";
 import { useDraft } from "@/components/stalls/useDraft";
 import { moveInList, useReorder } from "@/components/stalls/useReorder";
 import { getStallPlanLimits } from "@/lib/stalls/plans";
@@ -43,6 +45,70 @@ function Logo({ network }: { network?: StallSocialNetwork }) {
   return <span className="pc-sd-logo" dangerouslySetInnerHTML={{ __html: network?.svg_markup ?? "" }} />;
 }
 
+const SWATCHES = ["#18181B", "#984A39", "#27563B", "#3F546D", "#FFFFFF", DEFAULT_BG, DEFAULT_FG];
+
+function ColourField({
+  label,
+  value,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  disabled?: boolean;
+  onChange?: (colour: string) => void;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  return (
+    <div className="pc-ad-colour">
+      <span className="pc-ad-colour-label">{label}</span>
+      <Popover.Root onOpenChange={() => setDraft(null)}>
+        <Popover.Trigger asChild>
+          <button type="button" className="pc-ad-colour-btn" disabled={disabled} aria-label={`${label}: ${value}`}>
+            <i style={{ background: value }} />
+            <span>{value}</span>
+            <ChevronDown {...ADMIN_ICON} size={14} aria-hidden="true" />
+          </button>
+        </Popover.Trigger>
+        <Popover.Portal>
+          <Popover.Content className="pc-ad-colour-pop" sideOffset={6} align="end" collisionPadding={12}>
+            <strong>Choose {label.toLowerCase()}</strong>
+            <div className="pc-ad-swatches">
+              {SWATCHES.map((colour) => (
+                <button
+                  key={colour}
+                  type="button"
+                  aria-label={colour}
+                  aria-pressed={colour === value.toUpperCase()}
+                  style={{ background: colour }}
+                  onClick={() => {
+                    setDraft(null);
+                    onChange?.(colour);
+                  }}
+                >
+                  {colour === value.toUpperCase() ? <Check {...ADMIN_ICON} size={14} aria-hidden="true" /> : null}
+                </button>
+              ))}
+            </div>
+            <input
+              aria-label={`${label} code`}
+              value={draft ?? value}
+              maxLength={7}
+              spellCheck={false}
+              onChange={(e) => {
+                const next = e.target.value.toUpperCase();
+                setDraft(next);
+                if (/^#[0-9A-F]{6}$/.test(next)) onChange?.(next);
+              }}
+              onBlur={() => setDraft(null)}
+            />
+          </Popover.Content>
+        </Popover.Portal>
+      </Popover.Root>
+    </div>
+  );
+}
+
 function ColourPair({
   bg,
   fg,
@@ -55,26 +121,9 @@ function ColourPair({
   onChange?: (colours: { bg?: string; fg?: string }) => void;
 }) {
   return (
-    <div className="pc-sd-swatch-grid">
-      {(
-        [
-          ["bg", "Background colour", bg],
-          ["fg", "Logo colour", fg],
-        ] as const
-      ).map(([key, label, value]) => (
-        <label key={key}>
-          <span className="pc-sd-hint">{label}</span>
-          <span className="pc-sd-swatch-row">
-            <input
-              type="color"
-              value={value}
-              disabled={disabled}
-              onChange={(e) => onChange?.({ [key]: e.target.value.toUpperCase() })}
-            />
-            <output>{value}</output>
-          </span>
-        </label>
-      ))}
+    <div className="pc-ad-colour-pair">
+      <ColourField label="Background colour" value={bg} disabled={disabled} onChange={(value) => onChange?.({ bg: value })} />
+      <ColourField label="Logo colour" value={fg} disabled={disabled} onChange={(value) => onChange?.({ fg: value })} />
     </div>
   );
 }
@@ -103,7 +152,6 @@ export function StallSocialIconsEditor({
     initialConfig
   );
   const [previewShape, setPreviewShape] = useState<StallSocialShape | null>(null);
-  const [pickerOpen, setPickerOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -139,12 +187,9 @@ export function StallSocialIconsEditor({
   }
 
   return (
-    <>
-      <StallPageHead
-        title="Social icons"
-        badge={`${stallName} · ${limits.shortLabel}`}
-        back={{ href: "/dashboard/stall/settings", label: "Stall settings" }}
-      />
+    <div className="pc-ad-page is-social">
+      <StallPageHead title="Social icons" />
+      <div className="pc-ad-social">
 
       <section className="pc-sd-card pc-sd-live">
         <h2>Live stall preview</h2>
@@ -173,7 +218,6 @@ export function StallSocialIconsEditor({
         </div>
       </section>
 
-      <div className="pc-sd-columns">
         <div className="pc-sd-column">
           <section className="pc-sd-card">
             <h2>Networks</h2>
@@ -212,20 +256,48 @@ export function StallSocialIconsEditor({
                       aria-label={`Remove ${name}`}
                       onClick={() => update({ items: items.filter((i) => i.slug !== item.slug) })}
                     >
-                      <DashIcon name="trash" />
+                      <X {...ADMIN_ICON} aria-hidden="true" />
                     </button>
+                    {canColour && config.colourMode === "per" ? (
+                      <ColourPair
+                        bg={item.bgColor || DEFAULT_BG}
+                        fg={item.fgColor || DEFAULT_FG}
+                        onChange={({ bg, fg }) =>
+                          editItem(item.slug, { ...(bg ? { bgColor: bg } : {}), ...(fg ? { fgColor: fg } : {}) })
+                        }
+                      />
+                    ) : null}
                   </div>
                 );
               })}
-              <button type="button" className="pc-sd-btn" aria-haspopup="dialog" onClick={() => setPickerOpen(true)}>
-                <DashIcon name="plus" />
-                <span>Add network</span>
-              </button>
+              <AdminMenu
+                label="Add network"
+                align="start"
+                trigger={
+                  <button type="button" className="pc-sd-btn pc-ad-add-network">
+                    <Plus {...ADMIN_ICON} aria-hidden="true" />
+                    <span>Add network</span>
+                  </button>
+                }
+              >
+                {unused.length === 0 ? <AdminMenuItem disabled>You have added every network.</AdminMenuItem> : null}
+                {unused.map((network) => (
+                  <AdminMenuItem
+                    key={network.slug}
+                    icon={<Logo network={network} />}
+                    onSelect={() =>
+                      update({
+                        items: [...items, { slug: network.slug, handle: "", bgColor: DEFAULT_BG, fgColor: DEFAULT_FG }],
+                      })
+                    }
+                  >
+                    {network.name}
+                  </AdminMenuItem>
+                ))}
+              </AdminMenu>
             </div>
           </section>
-        </div>
 
-        <div className="pc-sd-column">
           <section className="pc-sd-card">
             <div className="pc-sd-feature-head">
               <h2>Icon shape</h2>
@@ -334,18 +406,7 @@ export function StallSocialIconsEditor({
                 />
               </div>
             ) : (
-              items.map((item) => (
-                <div key={item.slug} className="pc-sd-colours">
-                  <h3>{bySlug.get(item.slug)?.name ?? item.slug}</h3>
-                  <ColourPair
-                    bg={item.bgColor || DEFAULT_BG}
-                    fg={item.fgColor || DEFAULT_FG}
-                    onChange={({ bg, fg }) =>
-                      editItem(item.slug, { ...(bg ? { bgColor: bg } : {}), ...(fg ? { fgColor: fg } : {}) })
-                    }
-                  />
-                </div>
-              ))
+              <p className="pc-sd-hint">Edit colours in the network rows above.</p>
             )}
           </section>
 
@@ -358,34 +419,6 @@ export function StallSocialIconsEditor({
         </div>
       </div>
 
-      <StallSheet open={pickerOpen} title="Add network" onClose={() => setPickerOpen(false)}>
-        {unused.length === 0 ? (
-          <p className="pc-sd-hint">You have added every network.</p>
-        ) : (
-          <ul className="pc-sd-picker">
-            {unused.map((network) => (
-              <li key={network.slug}>
-                <button
-                  type="button"
-                  className="pc-sd-btn"
-                  onClick={() => {
-                    update({
-                      items: [...items, { slug: network.slug, handle: "", bgColor: DEFAULT_BG, fgColor: DEFAULT_FG }],
-                    });
-                    setPickerOpen(false);
-                  }}
-                >
-                  <span className="pc-sd-network-name">
-                    <Logo network={network} />
-                    {network.name}
-                  </span>
-                  <DashIcon name="plus" />
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </StallSheet>
-    </>
+    </div>
   );
 }

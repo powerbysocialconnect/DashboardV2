@@ -6,7 +6,8 @@ import { Loader2, Minus, Plus, ShoppingBag, Ticket, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
 import { DEFAULT_CART_DRAWER_CONFIG } from "@/lib/themes/storefrontConfig";
-import { getCardPrice, isProductSoldOut, quickAddLine, resolveImage } from "@/lib/commerce/productUtils";
+import { getCardPrice, quickAddLine, resolveImage } from "@/lib/commerce/productUtils";
+import { selectUpsellProducts } from "@/lib/commerce/upsell";
 import { formatPrice } from "@/lib/currency";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import OrderNoteField from "./OrderNoteField";
@@ -114,24 +115,18 @@ export function CartDrawer(props: CartDrawerProps = {}) {
   const modal = Boolean(look?.modal);
   useDialogKeys(modal && isCartOpen, panelRef, closeCart);
 
-  const upsellProducts = useMemo(() => {
-    if (!cartConfig.upsellEnabled || !Array.isArray(products) || products.length === 0) {
-      return [];
-    }
-    const cartProductIds = new Set(items.map((item) => item.product_id || item.id));
-    const maxItems = Math.max(1, cartConfig.upsellMaxItems || 2);
-
-    if (cartConfig.upsellSource === "manual" && cartConfig.upsellProductIds.length > 0) {
-      return cartConfig.upsellProductIds
-        .map((id) => products.find((p: any) => p.id === id))
-        .filter((p: any) => p && !cartProductIds.has(p.id) && p.active !== false && !isProductSoldOut(p))
-        .slice(0, maxItems);
-    }
-
-    return products
-      .filter((p: any) => p && !cartProductIds.has(p.id) && p.active !== false && !isProductSoldOut(p))
-      .slice(0, maxItems);
-  }, [cartConfig.upsellEnabled, cartConfig.upsellMaxItems, cartConfig.upsellSource, cartConfig.upsellProductIds, products, items]);
+  const upsellProducts = useMemo(
+    () =>
+      selectUpsellProducts({
+        products,
+        cartProductIds: new Set(items.map((item) => item.product_id || item.id)),
+        upsellEnabled: cartConfig.upsellEnabled,
+        upsellSource: cartConfig.upsellSource,
+        upsellProductIds: cartConfig.upsellProductIds,
+        upsellMaxItems: cartConfig.upsellMaxItems,
+      }),
+    [cartConfig.upsellEnabled, cartConfig.upsellMaxItems, cartConfig.upsellSource, cartConfig.upsellProductIds, products, items]
+  );
 
   const itemHref = (id: string) => getStoreLink(`/product/${id}`);
 

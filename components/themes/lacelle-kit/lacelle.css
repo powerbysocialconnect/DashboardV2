@@ -2170,10 +2170,18 @@ a.lc-studio-handle::before {
 }
 
 .lc-pdp-price {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
   margin-top: 26px !important;
   font-size: 18px;
   line-height: 18px;
   font-variant-numeric: tabular-nums;
+}
+
+.lc-pdp-price s {
+  font-size: 15px;
+  color: var(--lc-muted);
 }
 
 .lc-pdp-blurb {
@@ -2182,6 +2190,41 @@ a.lc-studio-handle::before {
   line-height: 21px;
   color: var(--lc-muted);
   white-space: pre-line;
+}
+
+.lc-pdp-blurb-html {
+  white-space: normal;
+}
+
+.lc-pdp-blurb-html p + p,
+.lc-pdp-blurb-html p + ul,
+.lc-pdp-blurb-html p + ol,
+.lc-pdp-blurb-html ul + p,
+.lc-pdp-blurb-html ol + p {
+  margin-top: 10px;
+}
+
+.lc-pdp-blurb-html ul,
+.lc-pdp-blurb-html ol {
+  padding-left: 18px;
+}
+
+.lc-pdp-blurb-html ul {
+  list-style: disc;
+}
+
+.lc-pdp-blurb-html ol {
+  list-style: decimal;
+}
+
+.lc-pdp-blurb-html li + li {
+  margin-top: 4px;
+}
+
+.lc-pdp-blurb-html strong,
+.lc-pdp-blurb-html b {
+  font-weight: 600;
+  color: var(--lc-text);
 }
 
 .lc-opt {

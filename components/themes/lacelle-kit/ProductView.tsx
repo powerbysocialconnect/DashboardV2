@@ -14,7 +14,16 @@ import ProductModifiers, { type ModifierValues } from "@/components/themes/share
 import { list, str, useKitSection } from "@/components/themes/shop-kit/shared";
 import { resolvePickedProducts } from "@/lib/themes/catalogPicker";
 import { formatPrice } from "@/lib/currency";
-import { buildProductGallery, getCardPrice, hasVariants, isSoldOut, resolveInventory, resolvePrice } from "@/lib/commerce/productUtils";
+import {
+  buildProductGallery,
+  getCardPrice,
+  hasVariants,
+  isSoldOut,
+  resolveCompareAtPrice,
+  resolveInventory,
+  resolvePrice,
+} from "@/lib/commerce/productUtils";
+import { looksLikeHtml, sanitizeProductHtml } from "@/lib/products/sanitizeProductHtml";
 import { cartLineId, toCheckoutItem } from "@/lib/commerce/cartLine";
 import { resolveModifiers, type ProductModifier } from "@/lib/commerce/modifiers";
 import { startCheckout } from "@/lib/commerce/startCheckout";
@@ -104,7 +113,10 @@ export default function LacelleProductView({ product }: PageViewData["product"])
   );
 
   const basePrice = variant ? resolvePrice(product, variant) : getCardPrice(product).price;
-  const unitPrice = basePrice + (resolvedModifiers.ok ? resolvedModifiers.total : 0);
+  const compareAt = resolveCompareAtPrice(product, variant);
+  const showCompareAt = compareAt !== null && compareAt > basePrice;
+  const modifierTotal = resolvedModifiers.ok ? resolvedModifiers.total : 0;
+  const unitPrice = basePrice + modifierTotal;
 
   const gallery = useMemo<string[]>(() => buildProductGallery(product, variant).filter(Boolean), [product, variant]);
 
@@ -116,6 +128,12 @@ export default function LacelleProductView({ product }: PageViewData["product"])
   useEffect(() => {
     setQty((prev) => clampProductQuantity(prev, stock));
   }, [stock, variant?.id]);
+
+  // Reset gallery slide and thumbnails whenever the product or chosen option changes.
+  useEffect(() => {
+    setActiveSlide(0);
+    if (trackRef.current) trackRef.current.scrollTo({ left: 0, behavior: "auto" });
+  }, [product?.id, variant?.id]);
 
   // Reset button state if shopper navigates back from Stripe (bfcache restore).
   useEffect(() => {
@@ -285,14 +303,17 @@ export default function LacelleProductView({ product }: PageViewData["product"])
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [buyNowLine, items]);
 
+  const lengthGuideRowIdx = useMemo(() => {
+    const exact = resolvedRows.findIndex((r) => /length\s*guide/i.test(r.title));
+    return exact >= 0 ? exact : resolvedRows.findIndex((r) => /length/i.test(r.title));
+  }, [resolvedRows]);
+
   function openLengthGuide(e: React.MouseEvent<HTMLAnchorElement>) {
-    const idx = resolvedRows.findIndex((r) => /length\s*guide/i.test(r.title));
-    const targetIdx = idx >= 0 ? idx : resolvedRows.findIndex((r) => /length/i.test(r.title));
-    if (targetIdx < 0) return;
+    if (lengthGuideRowIdx < 0) return;
     e.preventDefault();
-    setOpenRows((prev) => ({ ...prev, [targetIdx]: true }));
+    setOpenRows((prev) => ({ ...prev, [lengthGuideRowIdx]: true }));
     requestAnimationFrame(() => {
-      const btn = rowButtonRefs.current[targetIdx];
+      const btn = rowButtonRefs.current[lengthGuideRowIdx];
       if (btn) {
         btn.scrollIntoView({ behavior: "smooth", block: "center" });
         btn.focus({ preventScroll: true });
@@ -406,12 +427,24 @@ export default function LacelleProductView({ product }: PageViewData["product"])
 
         <div>
           <h1 className="lc-pdp-title">{product?.name}</h1>
-          <p className="lc-pdp-price">{formatPrice(unitPrice, currency)}</p>
-          {product?.description ? <p className="lc-pdp-blurb">{product.description}</p> : null}
+          <p className="lc-pdp-price">
+            <span>{formatPrice(unitPrice, currency)}</span>
+            {showCompareAt ? <s>{formatPrice(compareAt + modifierTotal, currency)}</s> : null}
+          </p>
+          {product?.description ? (
+            looksLikeHtml(product.description) ? (
+              <div
+                className="lc-pdp-blurb lc-pdp-blurb-html"
+                dangerouslySetInnerHTML={{ __html: sanitizeProductHtml(product.description) }}
+              />
+            ) : (
+              <p className="lc-pdp-blurb">{product.description}</p>
+            )
+          ) : null}
 
           {groups.map((group) => {
             const selectedValue = group.values.find((v) => v.id === picked[group.id])?.value ?? "";
-            const showGuide = s.showLengthGuide !== false && /length/i.test(group.name);
+            const showGuide = s.showLengthGuide !== false && /length/i.test(group.name) && lengthGuideRowIdx >= 0;
             const isBundle = /bundle/i.test(group.name);
             const optionEl = (
               <div className="lc-opt">

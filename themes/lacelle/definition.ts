@@ -505,6 +505,10 @@ const shopPage: ThemeSectionDefinition = {
     text("soldOutLabel", "Sold-out label", "Sold out"),
     text("emptyHeading", "Empty heading", "No styles found"),
     text("emptyText", "Empty message", "No products here yet."),
+    text("wishlistHeading", "Wishlist heading", "Wishlist"),
+    text("wishlistShopAllLabel", "Wishlist empty button", "Shop all"),
+    text("wishlistFailedText", "Wishlist error message", "Could not load your saved items. Please try again."),
+    text("wishlistGoneText", "Removed saved items message", "Some saved items are no longer available."),
   ],
 };
 

@@ -1,22 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
-import { isProductSoldOut } from "../lib/commerce/productUtils";
+import { selectUpsellProducts } from "../lib/commerce/upsell";
 
-function filterUpsell(products: any[], cartProductIds: Set<string>, manualIds?: string[], maxItems = 2) {
-  if (manualIds && manualIds.length > 0) {
-    return manualIds
-      .map((id) => products.find((p) => p.id === id))
-      .filter((p) => p && !cartProductIds.has(p.id) && p.active !== false && !isProductSoldOut(p))
-      .slice(0, maxItems);
-  }
-  return products
-    .filter((p) => p && !cartProductIds.has(p.id) && p.active !== false && !isProductSoldOut(p))
-    .slice(0, maxItems);
-}
-
-test("CartDrawer upsell filter excludes sold-out products in manual and automatic lists", () => {
+test("selectUpsellProducts excludes sold-out products in manual and automatic lists", () => {
   const products = [
     { id: "in-cart", name: "In cart", stock: 10, active: true },
     { id: "sold-out-plain", name: "Test Deep Curl", stock: 0, active: true },
@@ -30,6 +16,7 @@ test("CartDrawer upsell filter excludes sold-out products in manual and automati
         { id: "v2", stock: 0, active: true },
       ],
     },
+    { id: "inactive", name: "Hidden product", stock: 10, active: false },
     { id: "in-stock", name: "Test Straight Bundle", stock: 10, active: true },
     {
       id: "in-stock-variant",
@@ -42,23 +29,39 @@ test("CartDrawer upsell filter excludes sold-out products in manual and automati
       ],
     },
   ];
-  const cartIds = new Set(["in-cart"]);
+  const cartProductIds = new Set(["in-cart"]);
 
   assert.deepEqual(
-    filterUpsell(products, cartIds).map((p) => p.id),
-    ["in-stock", "in-stock-variant"]
-  );
-  assert.deepEqual(
-    filterUpsell(products, cartIds, ["sold-out-plain", "sold-out-variants", "in-stock", "in-stock-variant"]).map(
-      (p) => p.id
-    ),
+    selectUpsellProducts({
+      products,
+      cartProductIds,
+      upsellEnabled: true,
+      upsellSource: "auto",
+      upsellMaxItems: 2,
+    }).map((p) => p.id),
     ["in-stock", "in-stock-variant"]
   );
 
-  const src = fs.readFileSync(
-    path.join(process.cwd(), "components", "themes", "shared", "CartDrawer.tsx"),
-    "utf8"
+  assert.deepEqual(
+    selectUpsellProducts({
+      products,
+      cartProductIds,
+      upsellEnabled: true,
+      upsellSource: "manual",
+      upsellProductIds: ["sold-out-plain", "sold-out-variants", "inactive", "in-stock", "in-stock-variant"],
+      upsellMaxItems: 2,
+    }).map((p) => p.id),
+    ["in-stock", "in-stock-variant"]
   );
-  const matches = src.match(/!isProductSoldOut\(p\)/g) ?? [];
-  assert.equal(matches.length, 2, "both manual and automatic upsell filters check !isProductSoldOut(p)");
+
+  assert.deepEqual(
+    selectUpsellProducts({
+      products,
+      cartProductIds,
+      upsellEnabled: false,
+      upsellSource: "auto",
+      upsellMaxItems: 2,
+    }),
+    []
+  );
 });

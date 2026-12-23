@@ -20,6 +20,10 @@ export interface OrderActionStore {
   name: string;
   subdomain: string;
   custom_domain?: string | null;
+  /** False when the shop front cannot be opened, so nothing links to it. */
+  open?: boolean;
+  /** False when nothing can be bought there right now. */
+  selling?: boolean;
 }
 
 export interface OrderIssueSummary {
@@ -195,7 +199,7 @@ export function buildBuyAgainHref(input: {
   currentHost?: string | null;
 }): string | null {
   const { product, store, currentHost } = input;
-  if (!store || !canBuyAgain(product) || !product) return null;
+  if (!store || store.open === false || store.selling === false || !canBuyAgain(product) || !product) return null;
   const base = buildStorefrontUrl({
     subdomain: store.subdomain,
     customDomain: store.custom_domain ?? null,
@@ -308,7 +312,7 @@ export function deriveOrderRowActions(input: {
     ? buildTrackingUrl(order.shipping_carrier ?? null, order.tracking_number)
     : null;
 
-  const storeHref = store
+  const storeHref = store && store.open !== false
     ? buildStorefrontUrl({
         subdomain: store.subdomain,
         customDomain: store.custom_domain ?? null,

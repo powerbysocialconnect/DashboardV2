@@ -49,6 +49,15 @@ export function BuyerIssues({ orderId, token, kind, noHold, onChanged }: { order
     void load();
   }, [load]);
 
+  // "Report a problem" and "View problem" link here. This part fills in after the page does, so the
+  // browser's own jump lands too high.
+  const ready = Boolean(data);
+  useEffect(() => {
+    if (ready && window.location.hash === "#issues") {
+      document.getElementById("issues")?.scrollIntoView({ block: "start" });
+    }
+  }, [ready]);
+
   const changed = useCallback(async () => {
     await load();
     onChanged?.();

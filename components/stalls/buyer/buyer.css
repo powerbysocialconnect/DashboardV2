@@ -1123,6 +1123,12 @@ section.pc-buy-od-state h1 + p {
   font-weight: 700;
 }
 
+.pc-buy-price > div.is-included,
+.pc-buy-price > div.is-included :is(dt, dd) {
+  font-size: 13px;
+  color: var(--buy-mute);
+}
+
 .pc-buy-price + .pc-buy-hint {
   margin-top: 4px;
 }

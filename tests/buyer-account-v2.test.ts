@@ -13,6 +13,7 @@ import {
   type OrderActionProduct,
   type OrderForActions,
 } from "@/components/stalls/buyer/orderActions";
+import { receiptTotals } from "@/components/stalls/buyer/receiptTotals";
 
 const POLICY = {
   trader_return_days: 14,
@@ -316,4 +317,53 @@ test("an open request puts a Store order under Problems, a settled one does not"
   assert.equal(open.problemAction, "view");
   const settled = deriveOrderRowActions({ policy: POLICY, order, issue: { id: "i", order_id: order.id, status: "rejected" } });
   assert.equal(settled.group, "way");
+});
+
+const RECEIPT = {
+  is_stall_order: true,
+  subtotal: 40,
+  shipping_cost: 3.5,
+  discount_amount: 0,
+  discount_minor: 1000,
+  buyer_protection_fee_minor: 150,
+  tax_minor: 725,
+  total: 45,
+  refunded_amount: 0,
+};
+const rowsAddUp = (t: ReturnType<typeof receiptTotals>) =>
+  t.items + t.postage - t.discount + t.buyerProtection + t.addedTax === t.total;
+
+test("a discounted stall receipt takes the discount off once and shows tax as included", () => {
+  const t = receiptTotals(RECEIPT, [{ price: 25, quantity: 2 }]);
+  assert.equal(t.items, 5000);
+  assert.equal(t.addedTax, 0);
+  assert.equal(t.includedTax, 725);
+  assert.ok(rowsAddUp(t));
+  assert.ok(rowsAddUp(receiptTotals({ ...RECEIPT, subtotal: null }, [{ price: 25, quantity: 2 }])));
+});
+
+test("a store receipt keeps its subtotal and adds the tax on top", () => {
+  const t = receiptTotals(
+    { ...RECEIPT, is_stall_order: false, subtotal: 50, buyer_protection_fee_minor: 0, tax_minor: 800, total: 51.5 },
+    [{ price: 25, quantity: 2 }]
+  );
+  assert.equal(t.items, 5000);
+  assert.equal(t.includedTax, 0);
+  assert.ok(rowsAddUp(t));
+});
+
+test("nothing links to a stall that is closed, and Buy again needs one that is selling", () => {
+  const act = (flags: { open?: boolean; selling?: boolean }) =>
+    deriveOrderRowActions({
+      policy: POLICY,
+      order: makeOrder(),
+      product: makeProduct(),
+      store: { name: "Pop", subdomain: "pop", ...flags },
+    });
+  assert.ok(act({ open: true, selling: true }).storeHref);
+  assert.ok(act({ open: true, selling: true }).buyAgainHref);
+  assert.equal(act({ open: false, selling: false }).storeHref, null);
+  assert.equal(act({ open: false, selling: false }).buyAgainHref, null);
+  assert.ok(act({ open: true, selling: false }).storeHref);
+  assert.equal(act({ open: true, selling: false }).buyAgainHref, null);
 });

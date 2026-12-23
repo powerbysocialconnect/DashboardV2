@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 import { formatOrderDate } from "@/components/stalls/buyer/orderActions";
+import { receiptTotals, toMinor } from "@/components/stalls/buyer/receiptTotals";
 import { shortOrderId } from "@/components/stalls/buyer/orderStatus";
 import { isUuid } from "@/lib/products/handle";
 import { requireBuyer } from "@/lib/stalls/buyer";
@@ -70,25 +71,12 @@ export default async function BuyingOrderReceiptPage({
     .maybeSingle();
 
   const currency = String(order.currency || "GBP").toUpperCase() as StallCurrency;
-  const minor = (amount: number | string | null | undefined) => Math.round(Number(amount ?? 0) * 100);
   const fmtMinor = (value: number) => formatStallMoney(value, currency);
   const items = (order.products ?? []) as ReceiptItem[];
   const digitalOnly = items.length > 0 && items.every((it) => it.digital);
   const address = addressLines(order.address as Address | null);
   const orderNumber = shortOrderId(order.id);
-  const discountMinor =
-    Number(order.discount_minor ?? 0) > 0
-      ? Math.round(Number(order.discount_minor))
-      : minor(order.discount_amount);
-  const bpMinor = Math.round(Number(order.buyer_protection_fee_minor ?? 0));
-  const taxMinor = Math.round(Number(order.tax_minor ?? 0));
-  const shippingMinor = minor(order.shipping_cost);
-  const subtotalMinor =
-    order.subtotal != null
-      ? minor(order.subtotal)
-      : items.reduce((sum, it) => sum + minor(it.price) * (Number(it.quantity) || 1), 0);
-  const totalMinor = minor(order.total);
-  const refundedMinor = minor(order.refunded_amount);
+  const totals = receiptTotals(order, items);
   const sellerKind = order.is_stall_order ? "Stall" : "Store";
   const sellerName = store?.name || sellerKind;
   const postageLabel = order.shipping_carrier ? `Postage · ${order.shipping_carrier}` : "Postage";
@@ -151,7 +139,7 @@ export default async function BuyingOrderReceiptPage({
             <tbody>
               {items.map((it, i) => {
                 const qty = Number(it.quantity) || 1;
-                const lineMinor = minor(it.price) * qty;
+                const lineMinor = toMinor(it.price) * qty;
                 const detail = it.variant_label || it.meta || (it.digital ? "Digital download" : "");
                 return (
                   <tr key={i}>
@@ -172,40 +160,46 @@ export default async function BuyingOrderReceiptPage({
           <dl className="pc-buy-price">
             <div>
               <dt>Items</dt>
-              <dd className="pc-buy-num">{fmtMinor(subtotalMinor)}</dd>
+              <dd className="pc-buy-num">{fmtMinor(totals.items)}</dd>
             </div>
-            {!digitalOnly || shippingMinor > 0 ? (
+            {!digitalOnly || totals.postage > 0 ? (
               <div>
                 <dt>{postageLabel}</dt>
-                <dd className="pc-buy-num">{fmtMinor(shippingMinor)}</dd>
+                <dd className="pc-buy-num">{fmtMinor(totals.postage)}</dd>
               </div>
             ) : null}
-            {discountMinor > 0 ? (
+            {totals.discount > 0 ? (
               <div>
                 <dt>Discount</dt>
-                <dd className="pc-buy-num">-{fmtMinor(discountMinor)}</dd>
+                <dd className="pc-buy-num">-{fmtMinor(totals.discount)}</dd>
               </div>
             ) : null}
-            {bpMinor > 0 ? (
+            {totals.buyerProtection > 0 ? (
               <div>
                 <dt>Buyer Protection</dt>
-                <dd className="pc-buy-num">{fmtMinor(bpMinor)}</dd>
+                <dd className="pc-buy-num">{fmtMinor(totals.buyerProtection)}</dd>
               </div>
             ) : null}
-            {taxMinor > 0 ? (
+            {totals.addedTax > 0 ? (
               <div>
                 <dt>Tax</dt>
-                <dd className="pc-buy-num">{fmtMinor(taxMinor)}</dd>
+                <dd className="pc-buy-num">{fmtMinor(totals.addedTax)}</dd>
               </div>
             ) : null}
             <div className="is-total">
               <dt>Total</dt>
-              <dd className="pc-buy-num">{fmtMinor(totalMinor)}</dd>
+              <dd className="pc-buy-num">{fmtMinor(totals.total)}</dd>
             </div>
-            {refundedMinor > 0 ? (
+            {totals.includedTax > 0 ? (
+              <div className="is-included">
+                <dt>Includes tax</dt>
+                <dd className="pc-buy-num">{fmtMinor(totals.includedTax)}</dd>
+              </div>
+            ) : null}
+            {totals.refunded > 0 ? (
               <div className="is-refund">
                 <dt>Refunds</dt>
-                <dd className="pc-buy-num">-{fmtMinor(refundedMinor)}</dd>
+                <dd className="pc-buy-num">-{fmtMinor(totals.refunded)}</dd>
               </div>
             ) : null}
           </dl>

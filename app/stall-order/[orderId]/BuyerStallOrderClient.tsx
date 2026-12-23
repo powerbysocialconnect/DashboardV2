@@ -499,12 +499,6 @@ export default function BuyerStallOrderPage({
                     <dd>{formatStallMoney(Math.round(order.shippingCost * 100), currency)}</dd>
                   </div>
                 ) : null}
-                {order.taxMinor > 0 ? (
-                  <div>
-                    <dt>Tax</dt>
-                    <dd>{formatStallMoney(order.taxMinor, currency)}</dd>
-                  </div>
-                ) : null}
                 {(order.discountMinor ?? 0) > 0 ? (
                   <div>
                     <dt>Discount</dt>
@@ -515,6 +509,12 @@ export default function BuyerStallOrderPage({
                   <dt>Total</dt>
                   <dd>{formatStallMoney(Math.round(order.total * 100), currency)}</dd>
                 </div>
+                {order.taxMinor > 0 ? (
+                  <div className="is-included">
+                    <dt>Includes tax</dt>
+                    <dd>{formatStallMoney(order.taxMinor, currency)}</dd>
+                  </div>
+                ) : null}
               </dl>
               {hasBp ? <p className="pc-buy-hint">{order.noHold ? BUYER_PROTECTION_NO_HOLD_NOTE : BUYER_PROTECTION_LEGAL_NOTE}</p> : null}
             </section>

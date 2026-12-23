@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { PageViewData } from "@/components/themes/shared/pageViews";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { str, useKitSection } from "@/components/themes/shop-kit/shared";
+import { getCardPrice } from "@/lib/commerce/productUtils";
 import ProductCard from "./ProductCard";
 
 type SortKey = "featured" | "price-asc" | "price-desc" | "name-asc";
@@ -23,8 +24,9 @@ export default function CollectionView({ slug, title, products }: PageViewData["
 
   const sorted = useMemo(() => {
     const copy = [...products];
-    if (sort === "price-asc") copy.sort((a: any, b: any) => Number(a.price ?? 0) - Number(b.price ?? 0));
-    if (sort === "price-desc") copy.sort((a: any, b: any) => Number(b.price ?? 0) - Number(a.price ?? 0));
+    const now = new Date();
+    if (sort === "price-asc") copy.sort((a: any, b: any) => getCardPrice(a, now).price - getCardPrice(b, now).price);
+    if (sort === "price-desc") copy.sort((a: any, b: any) => getCardPrice(b, now).price - getCardPrice(a, now).price);
     if (sort === "name-asc") copy.sort((a: any, b: any) => String(a.name ?? "").localeCompare(String(b.name ?? "")));
     return copy;
   }, [products, sort]);

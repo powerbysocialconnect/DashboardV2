@@ -19,7 +19,7 @@ export default function LacelleCartDrawer() {
         deliveryRow: true,
         actionIcon: <ArrowIcon size={17} />,
         empty: (close) => (
-          <div className="lc-empty" style={{ justifyItems: "center", textAlign: "center", padding: "64px 20px" }}>
+          <div className="lc-empty">
             <BagIcon size={54} />
             <h2>{t.cartEmptyTitle}</h2>
             <p>{t.cartEmptyDescription}</p>

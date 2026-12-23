@@ -675,14 +675,26 @@ export const lacelleTheme: ThemeDefinition = {
       key: "radius",
       label: "Button corner roundness",
       type: "select",
-      defaultValue: "0px",
+      defaultValue: "0",
       options: [
-        { label: "Square (0px)", value: "0px" },
-        { label: "Soft (2px)", value: "2px" },
-        { label: "Slightly rounded (4px)", value: "4px" },
+        { label: "Square (0px)", value: "0" },
+        { label: "Soft (2px)", value: "2" },
+        { label: "Slightly rounded (4px)", value: "4" },
       ],
     },
   ],
+  buttonLooks: {
+    main: {
+      fill: "text",
+      text: "surface",
+      hint: "Main dark buttons such as Add to bag, the phone buy bar and checkout.",
+    },
+    second: {
+      fill: "transparent",
+      text: "text",
+      hint: "Outlined buttons such as Buy now, Wishlist and Show more.",
+    },
+  },
   productPage: productPageDefaults as ThemeDefinition["productPage"],
   editableSections: [
     announcement,

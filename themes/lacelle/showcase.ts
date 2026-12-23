@@ -1,60 +1,106 @@
 /**
  * Sample fixture data for previewing Lacelle (/theme-preview/lacelle).
- * Includes real variants (Texture + Length + Number of bundles), one sold-out product,
- * one sold-out length on Silk Straight, and sample journal posts for ?page=blog and ?page=post.
+ * Uses real Supabase variant shapes (`product_option_groups`, `product_variants`,
+ * `product_variant_options`) so option pickers, pricing and sold-out states match live stores.
  */
 import type { ThemeShowcase } from "@/lib/themes/showcase";
 
 const img = (file: string) => `/themes/lacelle/img/${file}`;
 
 const LENGTHS = ["14 in", "16 in", "18 in", "20 in", "22 in", "24 in", "26 in", "28 in", "30 in"];
+const TEXTURES = ["Straight", "Body wave", "Deep curl"];
+const BUNDLES = ["1", "2", "3"];
 
-const makeSilkStraightVariants = () => {
-  const textures = ["Straight", "Body wave", "Deep curl"];
-  const bundles = [1, 2, 3];
-  const variants: Array<{
-    id: string;
-    price: number;
-    stock: number;
-    options: Record<string, string>;
-  }> = [];
-  for (const texture of textures) {
+const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+function buildSilkStraightProductData() {
+  const gTexture = {
+    id: "ss-g-texture",
+    name: "Texture",
+    position: 0,
+    product_option_values: TEXTURES.map((value, i) => ({ id: `ss-tex-${slug(value)}`, value, position: i })),
+  };
+  const gLength = {
+    id: "ss-g-length",
+    name: "Length",
+    position: 1,
+    product_option_values: LENGTHS.map((value, i) => ({ id: `ss-len-${slug(value)}`, value, position: i })),
+  };
+  const gBundles = {
+    id: "ss-g-bundles",
+    name: "Number of bundles",
+    position: 2,
+    product_option_values: BUNDLES.map((value, i) => ({ id: `ss-bun-${value}`, value, position: i })),
+  };
+
+  const product_variants: any[] = [];
+  for (const texture of TEXTURES) {
     for (let li = 0; li < LENGTHS.length; li++) {
       const length = LENGTHS[li];
-      for (const b of bundles) {
+      for (const b of BUNDLES) {
         // Price matches demo: £68 for 1 bundle at 24 in (index 5)
         const lengthDelta = (li - 5) * 4;
         const textureDelta = texture === "Straight" ? 0 : texture === "Body wave" ? 4 : 6;
         const unit = Math.max(48, 68 + lengthDelta + textureDelta);
-        const price = unit * b;
-        const soldOut = length === "30 in";
-        variants.push({
-          id: `ss-${texture.toLowerCase().replace(/\s+/g, "-")}-${li}-${b}`,
+        const price = unit * Number(b);
+        product_variants.push({
+          id: `ss-${slug(texture)}-${slug(length)}-${b}`,
           price,
-          stock: soldOut ? 0 : 8,
-          options: {
-            Texture: texture,
-            Length: length,
-            "Number of bundles": String(b),
-          },
+          stock: 8,
+          is_active: true,
+          product_variant_options: [
+            { option_value_id: `ss-tex-${slug(texture)}` },
+            { option_value_id: `ss-len-${slug(length)}` },
+            { option_value_id: `ss-bun-${b}` },
+          ],
         });
       }
     }
   }
-  return variants;
-};
 
-const makeLengthVariants = (prefix: string, basePrice: number, texture: string, soldOutLengths: string[] = []) =>
-  LENGTHS.map((length, i) => ({
-    id: `${prefix}-${i}`,
+  return {
+    product_option_groups: [gTexture, gLength, gBundles],
+    product_variants,
+  };
+}
+
+function buildLengthProductData(prefix: string, basePrice: number, texture: string, soldOutLengths: string[] = []) {
+  const gTexture = {
+    id: `${prefix}-g-texture`,
+    name: "Texture",
+    position: 0,
+    product_option_values: [{ id: `${prefix}-tex-${slug(texture)}`, value: texture, position: 0 }],
+  };
+  const gLength = {
+    id: `${prefix}-g-length`,
+    name: "Length",
+    position: 1,
+    product_option_values: LENGTHS.map((value, i) => ({ id: `${prefix}-len-${slug(value)}`, value, position: i })),
+  };
+  const product_variants = LENGTHS.map((length, i) => ({
+    id: `${prefix}-${slug(length)}`,
     price: basePrice + i * 10,
     stock: soldOutLengths.includes(length) ? 0 : 8,
-    options: { Texture: texture, Length: length },
+    is_active: true,
+    product_variant_options: [
+      { option_value_id: `${prefix}-tex-${slug(texture)}` },
+      { option_value_id: `${prefix}-len-${slug(length)}` },
+    ],
   }));
+  return {
+    product_option_groups: [gTexture, gLength],
+    product_variants,
+  };
+}
 
 export const showcase: ThemeShowcase = {
-  storeName: "Lacelle",
+  storeName: "lacelle",
   byDefault: true,
+  headerPages: [
+    { id: "lc-nav-home", title: "Home", slug: "", href: "/" },
+    { id: "lc-nav-shop", title: "Shop", slug: "collections/all", href: "/collections/all" },
+    { id: "lc-nav-contact", title: "Contact", slug: "contact", href: "/contact" },
+  ],
   categories: [
     { name: "Bundles", image: img("category-bundles-478.webp") },
     { name: "Wigs", image: img("category-wigs-478.webp") },
@@ -74,7 +120,7 @@ export const showcase: ThemeShowcase = {
           Length: "24 in",
           "Number of bundles": "1",
         },
-        variants: makeSilkStraightVariants(),
+        ...buildSilkStraightProductData(),
       },
     },
     {
@@ -85,7 +131,7 @@ export const showcase: ThemeShowcase = {
       description: "A body wave set with soft, defined waves.",
       extra: {
         handle: "body-wave-set",
-        variants: makeLengthVariants("bw", 104, "Body wave"),
+        ...buildLengthProductData("bw", 104, "Body wave"),
       },
     },
     {
@@ -97,7 +143,7 @@ export const showcase: ThemeShowcase = {
       extra: {
         handle: "deep-curl-set",
         stock: 0,
-        variants: makeLengthVariants("dc", 112, "Deep curl", LENGTHS),
+        ...buildLengthProductData("dc", 112, "Deep curl", LENGTHS),
       },
     },
     {
@@ -108,7 +154,7 @@ export const showcase: ThemeShowcase = {
       description: "A straight bundle set with a smooth, polished finish.",
       extra: {
         handle: "straight-set",
-        variants: makeLengthVariants("st", 98, "Straight"),
+        ...buildLengthProductData("st", 98, "Straight"),
       },
     },
     {
@@ -119,7 +165,6 @@ export const showcase: ThemeShowcase = {
       extra: {
         handle: "satin-pouch",
         stock: 25,
-        variants: [],
       },
     },
   ],

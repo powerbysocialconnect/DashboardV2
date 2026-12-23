@@ -20,8 +20,7 @@ function isGone(url: string, site: FooterSite): boolean {
     return category !== "all" && Array.isArray(site.categories) && !site.categories.some((c) => text(c?.slug).toLowerCase() === category);
   }
   if (/^\/blog(\/|$)/i.test(path)) return Boolean(site.planName) && !planHasBlog(site.planName);
-  // Store addresses that are not owner pages.
-  if (/^\/(search|shop)\/?$/i.test(path)) return false;
+  // "/shop" and "/search" are not store routes here, so they stay only as published owner pages.
   return isUnpublishedPageLink(url, site.publishedPageSlugs);
 }
 

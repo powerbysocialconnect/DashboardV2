@@ -14,8 +14,15 @@ const shown = (links: ReturnType<typeof link>[]) => shownFooterLinks(links, site
 
 describe("Onyx Row footer links", () => {
   it("keeps routes, contact links, anchors and published pages outside the menus", () => {
-    const urls = ["/blog", "/cart", "/search", "/wishlist", "mailto:a@b.co", "tel:+44 20 0000", "#faq", "/size-help", "/pages/delivery", "/collections/wigs", "https://example.com"];
+    const urls = ["/blog", "/cart", "/wishlist", "mailto:a@b.co", "tel:+44 20 0000", "#faq", "/size-help", "/pages/delivery", "/collections/wigs", "https://example.com"];
     assert.equal(shown(urls.map((u) => link(u, u))).length, urls.length);
+  });
+
+  it("drops /shop and /search unless the owner published a page with that name", () => {
+    const links = [link("Shop", "/shop"), link("Search", "/search")];
+    assert.deepEqual(shown(links), []);
+    const published = { ...site, publishedPageSlugs: ["shop", "search"] };
+    assert.equal(shownFooterLinks(links, published).length, 2);
   });
 
   it("drops deleted categories and unpublished pages on live only", () => {

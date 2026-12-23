@@ -6,6 +6,7 @@ import { ThemeFrame, type ThemeLayoutProps } from "@/components/themes/shared/Th
 import { EditorSectionMarker } from "@/components/themes/shared/EditorSectionMarker";
 import { SectionRenderer } from "@/components/themes/sections/SectionRenderer";
 import { ThemePageViewsProvider, type ThemePageViews } from "@/components/themes/shared/pageViews";
+import PostView from "@/components/blog/PostView";
 import OnyxHeader from "./Header";
 import OnyxFooter from "./Footer";
 import OnyxCartDrawer from "./Bag";
@@ -29,6 +30,8 @@ const VIEWS: ThemePageViews = {
   collection: CollectionView,
   product: OnyxProductView,
   journal: JournalView,
+  // The shared post page, named here so the theme preview shows it too.
+  post: PostView,
   wishlist: WishlistView,
 };
 

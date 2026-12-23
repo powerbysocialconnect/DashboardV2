@@ -205,7 +205,8 @@ export function LatestPosts({ section }: Props) {
     themeCode: "onyx-row",
     sampleKind: "store",
   });
-  if (!view.show) return null;
+  // The demo has no blog row; the editor of a store whose plan has a blog shows it.
+  if (!view.show || (isPreview && !store?.current_plan_name)) return null;
   return (
     <section className="ox-section">
       <div className="ox-wrap">
@@ -255,7 +256,7 @@ export function Mailing({ section }: Props) {
       {str(section.eyebrow) ? <p className="ox-mailing__eyebrow" {...field(isPreview, "eyebrow")}>{str(section.eyebrow)}</p> : null}
       <h2 className="ox-display ox-mailing__title" {...field(isPreview, "heading")}>{str(section.heading)}</h2>
       <form action={form.action} method="post" target="_blank" noValidate onSubmit={submit}>
-        <input type="email" name={form.fieldName} aria-label={emailLabel} placeholder={emailLabel} autoComplete="email" onChange={() => setNote("")} />
+        <input className="bg-transparent" type="email" name={form.fieldName} aria-label={emailLabel} placeholder={emailLabel} autoComplete="email" onChange={() => setNote("")} />
         <button type="submit" aria-label={str(section.buttonLabel, "Sign up")}>
           <Icon name="arrow" />
         </button>

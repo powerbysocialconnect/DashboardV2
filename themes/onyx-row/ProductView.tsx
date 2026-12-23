@@ -180,6 +180,31 @@ export default function OnyxProductView({ product, store, storeCustomContent }: 
     pairings
   );
   const showSticky = sticky.enabled !== false && sticky.showOnPhone !== false;
+  const lowStock = config.showLowStockNote && stock > 0 && stock <= Number(config.lowStockThreshold ?? 0);
+  // Few short choices (1, 2, 3) share one line with the quantity box.
+  const last = groups[groups.length - 1];
+  const beside =
+    Boolean(last) &&
+    last.values.length <= 3 &&
+    last.values.every((v) => v.value.length <= 4) &&
+    config.showQuantity !== false &&
+    !lowStock &&
+    !product?.product_modifiers?.length;
+
+  // The phone buy bar comes in once the main button has scrolled away.
+  const [barOn, setBarOn] = useState(false);
+  useEffect(() => {
+    if (!showSticky) return;
+    const sync = () => {
+      const add = buyArea.current?.querySelector('button[class*="w-full"]');
+      setBarOn(Boolean(add && add.getBoundingClientRect().bottom < 0));
+    };
+    sync();
+    window.addEventListener("scroll", sync, { passive: true });
+    return () => window.removeEventListener("scroll", sync);
+  }, [showSticky, product?.id]);
+
+  const finishLine = [finish.showProductName !== false ? String(product.name).replace(/ \d+[- ]inch$/i, "") : "", str(finish.subtext)].filter(Boolean);
   const marked = (index: number) => (gallery.length > 0 ? gallery[(current + index) % gallery.length] : "");
 
   return (
@@ -223,13 +248,6 @@ export default function OnyxProductView({ product, store, storeCustomContent }: 
               ) : null}
               {gallery.length > 1 ? (
                 <>
-                  <div className="ox-gallery__all">
-                    {gallery.map((src, i) => (
-                      <button key={src} type="button" className="ox-thumb" aria-current={i === current} aria-label={`Show photo ${i + 1}`} onClick={() => show(i)}>
-                        <img src={src} alt="" loading="lazy" />
-                      </button>
-                    ))}
-                  </div>
                   <div className="ox-gallery__meta">
                     <div className="ox-gallery__thumbs">
                       {page.showThumbs !== false
@@ -241,10 +259,15 @@ export default function OnyxProductView({ product, store, storeCustomContent }: 
                         : null}
                     </div>
                     {page.showPhotoCount !== false ? (
-                      <p className="ox-gallery__count" aria-live="polite">
-                        {current + 1} / {gallery.length}
-                        {str(page.swipeLabel) ? <span {...field(ctx.isPreview, "swipeLabel")}>{str(page.swipeLabel)}</span> : null}
-                      </p>
+                      <div className="ox-gallery__count">
+                        <p aria-live="polite">{current + 1} / {gallery.length}</p>
+                        {str(page.swipeLabel) ? (
+                          <p className="ox-gallery__swipe">
+                            <Icon name="arrow" />
+                            <span {...field(ctx.isPreview, "swipeLabel")}>{str(page.swipeLabel)}</span>
+                          </p>
+                        ) : null}
+                      </div>
                     ) : null}
                   </div>
                 </>
@@ -262,9 +285,11 @@ export default function OnyxProductView({ product, store, storeCustomContent }: 
 
               {groups.map((group) => {
                 const sizing = /length|size/i.test(group.name);
-                const wide = isColourGroup(group.name) || group.values.some((v) => v.value.length > 5);
+                const few = group.values.length <= 3;
+                const wide = !few && (isColourGroup(group.name) || group.values.some((v) => v.value.length > 5));
+                const short = few && group.values.every((v) => v.value.length <= 4);
                 return (
-                  <div key={group.id} className="ox-opt">
+                  <div key={group.id} className={beside && group === last ? "ox-opt is-beside" : "ox-opt"}>
                     <div className="ox-opt__label">
                       <span id={`ox-opt-${group.id}`}>{group.name}</span>
                       {sizing && sizeIndex >= 0 && page.showLengthGuide !== false ? (
@@ -273,7 +298,7 @@ export default function OnyxProductView({ product, store, storeCustomContent }: 
                         </button>
                       ) : null}
                     </div>
-                    <div className={wide ? "ox-choices is-wide" : "ox-choices"} role="group" aria-labelledby={`ox-opt-${group.id}`}>
+                    <div className={`ox-choices${wide || (few && !short) ? " is-wide" : short ? " is-few" : ""}`} role="group" aria-labelledby={`ox-opt-${group.id}`}>
                       {group.values.map((value) => {
                         const out = !variantsWith(product, { ...picked, [group.id]: value.id }).some(
                           (v: any) => resolveInventory(product, v) > 0
@@ -296,7 +321,7 @@ export default function OnyxProductView({ product, store, storeCustomContent }: 
                 );
               })}
 
-              <div className="ox-buy" ref={buyArea}>
+              <div className={beside ? "ox-buy is-beside" : "ox-buy"} ref={buyArea}>
                 <ProductPageExtrasProvider
                   value={{
                     words: {
@@ -401,8 +426,7 @@ export default function OnyxProductView({ product, store, storeCustomContent }: 
             {str(finish.image) ? <img src={str(finish.image)} alt={str(finish.imageAlt)} loading="lazy" {...field(ctx.isPreview, "image")} /> : null}
             <div className="ox-finish__copy">
               <h2 className="ox-display ox-finish__title" {...field(ctx.isPreview, "heading")}>{str(finish.heading)}</h2>
-              {finish.showProductName !== false ? <p className="ox-finish__sub">{product.name}</p> : null}
-              {str(finish.subtext) ? <p className="ox-finish__sub" {...field(ctx.isPreview, "subtext")}>{str(finish.subtext)}</p> : null}
+              {finishLine.length ? <p className="ox-finish__sub" {...field(ctx.isPreview, "subtext")}>{finishLine.join(" / ")}</p> : null}
             </div>
           </section>
         </Mark>
@@ -410,7 +434,7 @@ export default function OnyxProductView({ product, store, storeCustomContent }: 
 
       {pairings.enabled !== false && pairs.length > 0 ? (
         <Mark id="onyx_pairings" label="Complete the look">
-          <section className="ox-section">
+          <section className="ox-section ox-section--pairs">
             <div className="ox-wrap">
               <div className="ox-section__head">
                 <h2 className="ox-display ox-section__title" {...field(ctx.isPreview, "title")}>
@@ -428,7 +452,7 @@ export default function OnyxProductView({ product, store, storeCustomContent }: 
       ) : null}
 
       {showSticky ? (
-        <div className="ox-sticky">
+        <div className={barOn ? "ox-sticky is-on" : "ox-sticky"}>
           <Mark id="onyx_sticky" label="Phone buy bar">
             <span>{formatPrice(price, currency)}</span>
           </Mark>

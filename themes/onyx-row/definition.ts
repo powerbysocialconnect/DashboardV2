@@ -75,11 +75,15 @@ const onyxRowThemeBase: ThemeDefinition = {
   cartDrawer: {
     cartType: "drawer",
     title: "Your bag",
-    freeDeliveryEnabled: false,
-    freeDeliveryThreshold: 0,
+    freeDeliveryEnabled: true,
+    // Preview only: a live bag uses the store's own free delivery rate or saved amount.
+    freeDeliveryThreshold: 90,
+    freeDeliveryRemainingMessage: "Add {amount} more for free delivery",
+    freeDeliveryUnlockedMessage: "You\u2019ve unlocked free delivery",
     orderNoteEnabled: false,
     orderNoteLabel: "Order note",
-    upsellEnabled: false,
+    upsellEnabled: true,
+    upsellHeading: "Complete your bag",
     upsellSource: "related",
     upsellMaxItems: 1,
     deliveryNoteText: "",
@@ -111,6 +115,9 @@ const onyxRowThemeBase: ThemeDefinition = {
       extraFields: [
         toggle("showSearch", "Show search", true),
         text("searchLabel", "Search button words", "Search"),
+        toggle("showAccount", "Show account icon", true),
+        url("accountLink", "Account opens (empty uses the buyer account page)"),
+        text("accountLabel", "Account words", "Account"),
         text("menuLabel", "Menu button words", "Menu"),
         text("bagLabel", "Bag button words", "Open bag"),
       ],
@@ -255,6 +262,8 @@ const onyxRowThemeBase: ThemeDefinition = {
         label: "Drop-downs",
         type: "repeater",
         maxItems: 6,
+        // A live website keeps the rows; the untouched sample text is never shown.
+        isDemo: true,
         itemFields: [
           text("rowTitle", "Title", "", sample),
           select("rowSource", "Text comes from", "text", [
@@ -294,6 +303,7 @@ const onyxRowThemeBase: ThemeDefinition = {
     section("onyx_collection", "Shop page", [
       text("title", "Heading", "Shop"),
       toggle("showSearch", "Show the search box", true),
+      text("searchLabel", "Words above the search box", "Search products"),
       text("searchPlaceholder", "Search box words", "Search products"),
       toggle("showCategoryFilter", "Show category links", false),
       toggle("showSort", "Show sorting", false),
@@ -336,7 +346,7 @@ const onyxRowThemeBase: ThemeDefinition = {
     ], { pages: ["blog"], supportsToggle: false, reorderable: false }),
   ],
 
-  uiStrings: { searchPlaceholder: "Search products", addToCart: "Add to bag" },
+  uiStrings: { searchPlaceholder: "Search products", addToCart: "Add to bag", shoppingCart: "Your bag", cartEmptyTitle: "Your bag is empty", discountCodePlaceholder: "Discount code", defaultVariant: "" },
 
   brandingSpec: {
     logo: { recommendedSize: "500 × 140 px", maxWidth: 1000, maxHeight: 400, maxBytesMb: 5 },

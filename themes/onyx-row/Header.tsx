@@ -9,7 +9,8 @@ import { WishlistLink } from "@/components/themes/shared/Wishlist";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { StorefrontNavLink } from "@/components/themes/shared/StorefrontNavLink";
 import { resolveNavPageLink, type NavPage } from "@/lib/menus/navPageHelpers";
-import { field, Icon, str, useSection } from "./parts";
+import { buildBuyerPagesUrl } from "@/lib/stores/routing";
+import { field, Icon, OxLink, str, useSection } from "./parts";
 
 const DEFAULT_NAME = "Onyx Row";
 
@@ -33,11 +34,16 @@ export default function OnyxHeader() {
   const [open, setOpen] = useState(false);
   const [shrunk, setShrunk] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [previewPage, setPreviewPage] = useState("");
   const count = mounted ? items.reduce((sum, item) => sum + (item.quantity || 1), 0) : 0;
   const sticky = header.sticky !== false;
 
   useEffect(() => setMounted(true), []);
   useEffect(() => setOpen(false), [pathname]);
+  // Every preview page shares one address, so the page name is read from it.
+  useEffect(() => {
+    if (isPreview) setPreviewPage(new URLSearchParams(window.location.search).get("page") || "home");
+  }, [isPreview, pathname]);
   useEffect(() => {
     if (!sticky) return;
     // Two thresholds, so the change of height cannot flip it back and forth.
@@ -66,8 +72,16 @@ export default function OnyxHeader() {
     else openCart();
   };
 
-  const current = (page: NavPage) =>
-    mounted && resolveNavPageLink(page, getStoreLink).href === pathname ? ("page" as const) : undefined;
+  const current = (page: NavPage) => {
+    if (!mounted) return undefined;
+    const href = str(page.href);
+    const shop = href.startsWith("/collections/all");
+    const on = previewPage
+      ? (href === "/" && previewPage === "home") || (shop && (previewPage === "collection" || previewPage === "product"))
+      : resolveNavPageLink(page, getStoreLink).href === pathname ||
+        (shop && Boolean(pathname?.startsWith(getStoreLink("/product/"))));
+    return on ? ("page" as const) : undefined;
+  };
 
   const menuLink = (page: NavPage, key: string, child = false) => {
     const link = resolveNavPageLink(page, getStoreLink);
@@ -84,6 +98,15 @@ export default function OnyxHeader() {
 
   const searchLabel = str(header.searchLabel, "Search");
   const menuLabel = str(header.menuLabel, "Menu");
+  const showAccount = header.showAccount !== false;
+  const accountLabel = str(header.accountLabel, "Account") || "Account";
+  const accountLink = str(header.accountLink).trim();
+  const account = (className: string | undefined, children: React.ReactNode) =>
+    accountLink ? (
+      <OxLink className={className} href={accountLink} aria-label={accountLabel}>{children}</OxLink>
+    ) : (
+      <a className={className} href={buildBuyerPagesUrl("/buying", mounted ? window.location.host : null)} aria-label={accountLabel}>{children}</a>
+    );
 
   return (
     <header className={`ox-header${sticky ? " is-sticky" : ""}${sticky && shrunk ? " is-shrunk" : ""}`}>
@@ -93,16 +116,17 @@ export default function OnyxHeader() {
             <Icon name={open ? "close" : "menu"} />
           </button>
           {header.showSearch !== false ? (
-            <button type="button" className="ox-icon" aria-label={searchLabel} onClick={openSearch}>
+            <button type="button" className="ox-icon ox-header__search" aria-label={searchLabel} onClick={openSearch}>
               <Icon name="search" />
             </button>
           ) : null}
         </div>
-        <Link href={getStoreLink("/")} className="ox-logo" {...field(isPreview, "logoText")}>
+        <Link href={getStoreLink("/")} className="ox-logo" style={{ "--ox-letters": name.length } as React.CSSProperties} {...field(isPreview, "logoText")}>
           {store?.logo_url ? <img src={store.logo_url} alt={name} /> : name}
         </Link>
         <div className="ox-header__side ox-header__side--end">
           <WishlistLink display="icon" />
+          {showAccount ? account("ox-icon ox-header__account", <Icon name="account" />) : null}
           <button type="button" className="ox-icon ox-bagbtn" aria-label={`${str(header.bagLabel, "Open bag")} (${count})`} onClick={openBag}>
             <Icon name="bag" />
             {count > 0 ? <span className="ox-count">{count}</span> : null}
@@ -148,6 +172,7 @@ export default function OnyxHeader() {
               {searchLabel}
             </button>
           ) : null}
+          {showAccount ? account(undefined, accountLabel) : null}
           {(footerPages ?? [])
             .filter((page) => !nav.some((n) => n.title === page.title))
             .map((page, i) => menuLink(page, `foot-${i}`))}

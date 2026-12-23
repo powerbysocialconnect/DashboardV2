@@ -10,6 +10,7 @@ const PATHS = {
   menu: <path d="M4 7h16M4 12h16M4 17h12" />,
   search: <><circle cx="10.5" cy="10.5" r="5.5" /><path d="m15 15 5 5" /></>,
   bag: <path d="M5 7h14l1 14H4L5 7z M9 8V6a3 3 0 0 1 6 0v2" />,
+  account: <><circle cx="12" cy="7" r="3.3" /><path d="M5 21v-2a7 7 0 0 1 14 0v2z" /></>,
   arrow: <path d="M4 12h15m-6-5 5 5-5 5" />,
   close: <path d="m6 6 12 12M18 6 6 18" />,
   minus: <path d="M6 12h12" />,

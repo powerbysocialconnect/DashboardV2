@@ -569,6 +569,11 @@ interface ThemeCartRule {
 }
 
 const THEME_CART_RULES: Record<string, ThemeCartRule> = {
+  "onyx-row": {
+    upsellHeading: { "complete your bag": "You may also like" },
+    freeDeliveryUnlockedMessage: { "you\u2019ve unlocked free delivery": "Free delivery unlocked" },
+    freeDeliveryRemainingMessage: { "add {amount} more for free delivery": "{amount} away from free delivery" },
+  },
   "beauty-klub": {
     upsellHeading: { "perfect pairings": "You may also like" },
   },

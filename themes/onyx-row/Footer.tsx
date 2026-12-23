@@ -8,6 +8,8 @@ import { listSocialLinks } from "@/lib/social/links";
 import { useBrandName } from "./Header";
 import { field, Icon, OxLink, rows, str, useSection } from "./parts";
 
+const SAMPLE_SHOP_LINKS = ["Bundles", "Lace wigs"];
+
 type FooterLink = { column?: string; label?: string; url?: string };
 
 export default function OnyxFooter() {
@@ -24,7 +26,11 @@ export default function OnyxFooter() {
     href.startsWith("/collections") ||
     href.startsWith("http") ||
     pages.some((p) => p.href === href || (p.slug && `/${p.slug}` === href));
-  const own = rows<FooterLink>(footer.links).filter((l) => str(l.label) && str(l.url) && alive(str(l.url)));
+  const own = rows<FooterLink>(footer.links)
+    .filter((l) => str(l.label) && str(l.url) && alive(str(l.url)))
+    // Until the owner points them somewhere, a live store shows one plain "Shop all" link.
+    .map((l) => (!isPreview && SAMPLE_SHOP_LINKS.includes(str(l.label)) && l.url === "/collections/all" ? { ...l, label: "Shop all" } : l))
+    .filter((l, i, all) => isPreview || all.findIndex((o) => o.column === l.column && o.label === l.label && o.url === l.url) === i);
   const columns = [...new Set(own.map((l) => str(l.column)))];
   // The owner's footer pages that no column already links to.
   const extra = isPreview
@@ -42,7 +48,7 @@ export default function OnyxFooter() {
     <footer className="ox-footer" style={footer.style === "boxed" ? { padding: "0 12px" } : undefined}>
       <div className="ox-wrap">
         <div className="ox-footer__top">
-          <div className="ox-footer__logo" {...field(isPreview, "brandName")}>
+          <div className="ox-footer__logo" style={{ "--ox-letters": name.length } as React.CSSProperties} {...field(isPreview, "brandName")}>
             {store?.logo_url ? <img src={store.logo_url} alt={name} /> : name}
           </div>
         </div>

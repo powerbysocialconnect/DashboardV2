@@ -12,6 +12,8 @@ export default function OnyxCartDrawer() {
     <CartDrawer
       look={{
         modal: true,
+        deliveryBeforeDiscount: true,
+        deliveryRow: true,
         actionIcon: <Icon name="arrow" />,
         empty: (close) => (
           <Mark id="onyx_bag" label="Bag">

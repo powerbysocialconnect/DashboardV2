@@ -52,21 +52,23 @@ export function CollectionView({ slug, title, products }: PageViewData["collecti
         {tools ? (
           <div className="ox-tools">
             {s.showSearch !== false ? (
-              <div className="ox-searchbox">
-                <Icon name="search" />
+              <div className="ox-shopsearch">
+                <label htmlFor="ox-shop-search" {...field(isPreview, "searchLabel")}>{str(s.searchLabel, "Search products")}</label>
+                <div className="ox-searchbox">
                 <input className="border-0"
+                  id="ox-shop-search"
                   type="text"
                   inputMode="search"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder={str(s.searchPlaceholder, "Search products")}
-                  aria-label={str(s.searchPlaceholder, "Search products")}
                 />
                 {query ? (
                   <button type="button" aria-label="Clear search" onClick={() => setQuery("")}>
                     <Icon name="close" />
                   </button>
                 ) : null}
+                </div>
               </div>
             ) : null}
             {s.showCategoryFilter === true && categories.length > 0 ? (

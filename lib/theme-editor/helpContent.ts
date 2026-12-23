@@ -70,6 +70,11 @@ export type ThemeEditorHelpKey =
   | "section.kerbline_featured"
   | "section.kerbline_categories"
   | "section.search_overlay"
+  | "section.marquee_strip"
+  | "section.category_tiles"
+  | "section.quality_banner"
+  | "section.studio_social"
+  | "section.product_shelf"
   | "section.category_circles"
   | "section.hero_wordmark"
   | "section.brand_strip"
@@ -274,6 +279,26 @@ export const THEME_EDITOR_HELP: Record<ThemeEditorHelpKey, ThemeEditorHelpConten
   "section.header": {
     title: "Header",
     text: "This is the top of every store page. Add your logo and choose which menu links customers see.",
+  },
+  "section.marquee_strip": {
+    title: "Moving message strip",
+    text: "A scrolling black strip for a short update or offer. Sample offers stay hidden on live stores until you write your own.",
+  },
+  "section.category_tiles": {
+    title: "Category tiles",
+    text: "Portrait photo tiles linking to your store categories. Pick a real category for each tile or keep the sample look while setting up.",
+  },
+  "section.quality_banner": {
+    title: "Editorial banner",
+    text: "Two side portraits framing a centred headline. Swap the photos and wording to match your own brand.",
+  },
+  "section.studio_social": {
+    title: "Studio and social",
+    text: "A headline and tilted photo collage linking to your social profile. Sample handles stay hidden on live stores.",
+  },
+  "section.product_shelf": {
+    title: "Product shelf",
+    text: "A row of products from your live catalogue. Show a category or hand-pick the styles you want shoppers to see first.",
   },
   "section.hero": {
     title: "Main picture and message",

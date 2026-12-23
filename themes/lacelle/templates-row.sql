@@ -1,11 +1,11 @@
 -- Lacelle templates row. FILE ONLY, NOT RUN. Do not run against live without founder approval.
--- Plan tier: to be decided. An empty or missing plan list gives the theme to EVERY plan,
--- so this file stops with an error until "plans" below is filled in.
--- Every plan on purpose: '{}'::text[]. Paid tiers: list the plan names inside array[...].
+-- Plan: Free: every plan. The founder asked for one hair theme free and one paid without saying which;
+-- this is our default and can be swapped on the "plans" line below.
+-- An empty plan list gives the theme to EVERY plan, so a null list stops this file with an error.
 -- Safe to run twice: an existing template with this name is left as it is.
 do $$
 declare
-  plans text[] := null; -- fill in once the founder has chosen
+  plans text[] := '{}'::text[]; -- swap: array['premium-store'] and set THEME_REQUIRED_TIER["lacelle"] = 2 (now 0) in lib/billing/plans.ts
 begin
   if plans is null then
     raise exception 'Lacelle was not added: choose its plans in this file first';

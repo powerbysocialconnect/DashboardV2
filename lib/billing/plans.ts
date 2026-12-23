@@ -898,9 +898,10 @@ export const THEME_REQUIRED_TIER: Record<string, 0 | 1 | 2> = {
   kerbline: 0,
   // Free blush-pink Polaroid boutique theme (founder, 20 Dec 2026).
   "it-girl": 0,
-  // Onyx Row hair store: plan tier to be decided by the founder.
-  "onyx-row": 0,
-  // Lacelle: plan tier to be decided by founder.
+  // Hair themes: one free, one paid (founder, "1 free 1 paid"). Swap these together with each templates-row.sql.
+  // Onyx Row: paid, Premium Store and up.
+  "onyx-row": 2,
+  // Lacelle: free.
   lacelle: 0,
   // Starter stall themes (founder, 19 Dec 2026).
   "replay-rack": 0,

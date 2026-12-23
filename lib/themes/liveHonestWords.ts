@@ -679,6 +679,9 @@ export const SAFE_NEUTRAL_DEFAULTS: ReadonlySet<string> = new Set([
   "visa",
   "mastercard",
   "© {year} {store name}",
+  "shop all",
+  "could not load your saved items. please try again.",
+  "some saved items are no longer available.",
   // She Like: plain interface words and styling copy that make no claim (live-honest rule: shown on a live store)
   "wishlist",
   "collections",

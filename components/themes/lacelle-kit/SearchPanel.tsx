@@ -28,6 +28,7 @@ export default function LacelleSearchPanel() {
     return remote.items;
   }, [query, isPreview, subdomain, products, remote.items]);
   const loading = !isPreview && Boolean(subdomain) && remote.status === "loading";
+  const failed = !isPreview && Boolean(subdomain) && remote.status === "error";
   const emptyPrompt = str(s.emptyPrompt).trim();
   const noResults = str(s.noResults).trim();
 
@@ -90,6 +91,18 @@ export default function LacelleSearchPanel() {
             emptyPrompt ? <p className="lc-search-note">{emptyPrompt}</p> : null
           ) : loading ? (
             <p className="lc-search-note">Searching...</p>
+          ) : failed ? (
+            <div className="lc-search-note" role="alert">
+              <p>Search did not work. Please try again.</p>
+              <button
+                type="button"
+                className="lc-view-all"
+                style={{ background: "none", border: 0, padding: "4px 0 0" }}
+                onClick={remote.retry}
+              >
+                Try again
+              </button>
+            </div>
           ) : results.length === 0 ? (
             noResults ? <p className="lc-search-note">{noResults}</p> : null
           ) : (

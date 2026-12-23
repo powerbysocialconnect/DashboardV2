@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowIcon, ChevronIcon, InstagramIcon } from "./icons";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { kitHref, list, str, type KitSection } from "@/components/themes/shop-kit/shared";
-import { resolveCategoryTiles, resolvePickedProducts } from "@/lib/themes/catalogPicker";
+import { pairResolvedCategoryTiles, selectLacelleShelfProducts } from "./helpers";
 import { resolveNewsletterFormConfig, NEWSLETTER_CLOSED_TEXT } from "@/lib/themes/newsletterTarget";
 import { latestPostsView } from "@/lib/blog/latestPosts";
 import { safeSocialHref } from "@/lib/social/links";
@@ -106,16 +106,15 @@ function CategoryTilesSection({ section }: { section: KitSection }) {
       ? { ...tile, title: own.name, ctaLabel: own.name, subtitle: str(own.name).charAt(0).toUpperCase(), image: str(own.image_url) || tile.image, link: `/collections/${own.slug}` }
       : { ...tile, link: "/collections/all" };
   });
-  const tiles = resolveCategoryTiles(rawTiles, categories, {
+  const pairedTiles = pairResolvedCategoryTiles(rawTiles, categories, {
     isPreview: Boolean(isPreview),
     products,
   });
-  if (tiles.length === 0) return null;
+  if (pairedTiles.length === 0) return null;
 
   return (
     <section className="lc-tiles" aria-label="Shop by category">
-      {tiles.map((tile, idx) => {
-        const raw = rawTiles[idx] ?? {};
+      {pairedTiles.map(({ tile, raw }, idx) => {
         const href = tile.link ? getStoreLink(tile.link) : getStoreLink("/collections/all");
         const initial = str(tile.subtitle).trim() || (tile.title ? tile.title.charAt(0).toUpperCase() : "");
         const bigWord = tile.title;
@@ -263,15 +262,14 @@ function ProductShelfSection({ section }: { section: KitSection }) {
   const categoryId = str(section.categoryId).trim();
   const hideSoldOut = section.hideSoldOut === true;
 
-  let shown: any[];
-  if (pickedIds.length > 0) {
-    shown = resolvePickedProducts(pickedIds, products, { isPreview: Boolean(isPreview), hideSoldOut }).items;
-  } else if (categoryId) {
-    shown = products.filter((p: any) => p.category_id === categoryId && (!hideSoldOut || Number(p.stock ?? 1) > 0));
-  } else {
-    shown = products.filter((p: any) => !hideSoldOut || Number(p.stock ?? 1) > 0);
-  }
-  shown = shown.slice(0, limit);
+  const shown = selectLacelleShelfProducts({
+    products,
+    pickedIds,
+    categoryId,
+    hideSoldOut,
+    isPreview: Boolean(isPreview),
+    limit,
+  });
   if (shown.length === 0) return null;
 
   const heading = str(section.heading).trim();

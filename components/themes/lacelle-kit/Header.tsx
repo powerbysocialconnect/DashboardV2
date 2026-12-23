@@ -9,6 +9,7 @@ import { WishlistLink } from "@/components/themes/shared/Wishlist";
 import { EditorSectionMarker } from "@/components/themes/shared/EditorSectionMarker";
 import { editable, kitHref, str, useKitDefault, useKitSection } from "@/components/themes/shop-kit/shared";
 import { isUnpublishedPageLink } from "@/lib/themes/pageLinks";
+import { resolveNavPageLink, type NavPage } from "@/lib/menus/navPageHelpers";
 import { buildBuyerPagesUrl } from "@/lib/stores/routing";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
@@ -17,6 +18,7 @@ interface NavItem {
   title: string;
   slug?: string;
   href?: string;
+  openInNewTab?: boolean;
   children?: NavItem[];
 }
 
@@ -93,10 +95,42 @@ export default function Header() {
           { title: "Contact", href: "/contact" },
         ].filter((item) => isPreview || !isUnpublishedPageLink(item.href, settings?.publishedPageSlugs));
 
-  const resolveNavHref = (item: NavItem) => {
-    if (item.href) return item.href.startsWith("http") ? item.href : getStoreLink(item.href);
-    if (item.slug) return getStoreLink(`/${item.slug}`);
-    return getStoreLink("/");
+  const resolveLink = (item: NavItem) =>
+    resolveNavPageLink(
+      {
+        title: item.title,
+        slug: item.slug ?? "",
+        href: item.href,
+        openInNewTab: item.openInNewTab,
+      } satisfies NavPage,
+      getStoreLink
+    );
+
+  const renderNavLink = (
+    item: NavItem,
+    className: string | undefined,
+    extraProps?: { "aria-current"?: "page"; onClick?: () => void }
+  ) => {
+    const resolved = resolveLink(item);
+    if (resolved.external || resolved.openInNewTab) {
+      return (
+        <a
+          key={item.title}
+          href={resolved.href}
+          className={className}
+          target={resolved.openInNewTab ? "_blank" : undefined}
+          rel={resolved.openInNewTab ? "noopener noreferrer" : undefined}
+          {...extraProps}
+        >
+          {item.title}
+        </a>
+      );
+    }
+    return (
+      <Link key={item.title} href={resolved.href} className={className} {...extraProps}>
+        {item.title}
+      </Link>
+    );
   };
 
   return (
@@ -169,19 +203,22 @@ export default function Header() {
         <nav className="lc-hd-nav" aria-label="Main">
           {navPages.map((item) => {
             const hasChildren = Array.isArray(item.children) && item.children.length > 0;
-            const href = resolveNavHref(item);
+            const resolved = resolveLink(item);
+            const href = resolved.href;
             const homeHref = getStoreLink("/");
-            const isHome = href === homeHref;
+            const isHome = !resolved.external && href === homeHref;
             const inPreviewRoute = isPreview && /^\/theme-preview\/[^/]+\/?$/.test(pathname);
             // Like the demo, the shop link stays underlined on every product page.
             const onProduct = inPreviewRoute
               ? previewPage === "product" || previewPage === "collection"
               : pathname.startsWith(getStoreLink("/product/"));
-            const active = isHome
-              ? pathname === homeHref || (inPreviewRoute && previewPage === "home")
-              : pathname === href ||
-                pathname.startsWith(`${href}/`) ||
-                (onProduct && href === getStoreLink("/collections/all"));
+            const active =
+              !resolved.external &&
+              (isHome
+                ? pathname === homeHref || (inPreviewRoute && previewPage === "home")
+                : pathname === href ||
+                  pathname.startsWith(`${href}/`) ||
+                  (onProduct && href === getStoreLink("/collections/all")));
             if (hasChildren) {
               const isOpen = openDropdown === item.title;
               return (
@@ -202,26 +239,17 @@ export default function Header() {
                   </button>
                   {isOpen ? (
                     <div className="lc-dropdown">
-                      {item.children!.map((child) => (
-                        <Link key={child.title} href={resolveNavHref(child)} onClick={() => setOpenDropdown(null)}>
-                          {child.title}
-                        </Link>
-                      ))}
+                      {item.children!.map((child) =>
+                        renderNavLink(child, undefined, { onClick: () => setOpenDropdown(null) })
+                      )}
                     </div>
                   ) : null}
                 </div>
               );
             }
-            return (
-              <Link
-                key={item.title}
-                href={href}
-                className="lc-nav-link"
-                aria-current={mounted && active ? "page" : undefined}
-              >
-                {item.title}
-              </Link>
-            );
+            return renderNavLink(item, "lc-nav-link", {
+              "aria-current": mounted && active ? "page" : undefined,
+            });
           })}
         </nav>
 
@@ -261,21 +289,15 @@ export default function Header() {
                         </button>
                         {expanded ? (
                           <div className="lc-menu-sub">
-                            {item.children!.map((child) => (
-                              <Link key={child.title} href={resolveNavHref(child)} onClick={() => setMenuOpen(false)}>
-                                {child.title}
-                              </Link>
-                            ))}
+                            {item.children!.map((child) =>
+                              renderNavLink(child, undefined, { onClick: () => setMenuOpen(false) })
+                            )}
                           </div>
                         ) : null}
                       </div>
                     );
                   }
-                  return (
-                    <Link key={item.title} href={resolveNavHref(item)} onClick={() => setMenuOpen(false)}>
-                      {item.title}
-                    </Link>
-                  );
+                  return renderNavLink(item, undefined, { onClick: () => setMenuOpen(false) });
                 })}
                 {showSearch ? (
                   <button

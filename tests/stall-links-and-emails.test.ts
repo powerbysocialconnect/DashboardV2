@@ -14,11 +14,22 @@ import {
 } from "../lib/stalls/moneyRules";
 import {
   buildStallOrderStatusUrl,
+  resolveStallDisplayName,
   sendStallNewOrderEmails,
   sendStallOrderRefundedEmail,
   sendStallOrderShippedEmail,
   type StallEmailSender,
 } from "../lib/stalls/orderEmails";
+import {
+  greetingFirstName,
+  renderDelivered,
+  renderOrderConfirmation,
+  renderRefunded,
+  renderShipped,
+  renderStallWelcome,
+  safeLogoUrl,
+} from "../lib/email/render";
+import { absolutizeLogoUrl, resolveStallLogoUrl } from "../lib/stalls/logo";
 import { sendResendEmail } from "../lib/email/resend";
 
 type SentMail = Parameters<StallEmailSender>[0];
@@ -449,4 +460,193 @@ test("real sendResendEmail retries 429 without a number in message and does not 
     if (origKey === undefined) delete process.env.RESEND_API_KEY;
     else process.env.RESEND_API_KEY = origKey;
   }
+});
+
+test("greetingFirstName skips honorific titles and title-cases the first name", () => {
+  assert.equal(greetingFirstName("MR SAMUSI B SANNI"), "Samusi");
+  assert.equal(greetingFirstName("Mrs. jane-marie smith"), "Jane-Marie");
+  assert.equal(greetingFirstName("MS ALICE"), "Alice");
+  assert.equal(greetingFirstName("miss clara"), "Clara");
+  assert.equal(greetingFirstName("dr. bob jones"), "Bob");
+  assert.equal(greetingFirstName("Mx Taylor"), "Taylor");
+  assert.equal(greetingFirstName("Mr."), null);
+  assert.equal(greetingFirstName("Dr"), null);
+  assert.equal(greetingFirstName(""), null);
+  assert.equal(greetingFirstName(null), null);
+});
+
+test("resolveStallDisplayName prefers theme display name over slug-like stores.name", () => {
+  const themeSettings = {
+    sections: {
+      header: { stallName: "La Famous Boutique" },
+      profile: { stallName: "Profile Name" },
+    },
+  };
+  assert.equal(resolveStallDisplayName("Lafamousboutique", "lafamousboutique", themeSettings), "La Famous Boutique");
+  assert.equal(
+    resolveStallDisplayName("Lafamousboutique", "lafamousboutique", { sections: { profile: { stallName: "La Famous" } } }),
+    "La Famous"
+  );
+  assert.equal(resolveStallDisplayName("Custom Display Name", "lafamousboutique", themeSettings), "Custom Display Name");
+  assert.equal(resolveStallDisplayName("Lafamousboutique", "lafamousboutique", null), "Lafamousboutique");
+  assert.equal(resolveStallDisplayName("", "lafamousboutique", null), "lafamousboutique");
+});
+
+test("email shell removes top accent arch, separates hero from canvas, and protects address lines", () => {
+  const brand = {
+    name: "La Famous Boutique",
+    accent: "#DC2626",
+    isStall: true,
+    storefrontUrl: "https://lafamousboutique.com",
+  };
+  const confirmed = renderOrderConfirmation({
+    brand,
+    orderNumber: "#AB12CD34",
+    orderedAt: "2026-12-22T09:00:00Z",
+    customerName: "MR SAMUSI B SANNI",
+    currency: "GBP",
+    items: [{ name: "500GB SSD", quantity: 1, lineTotal: 0.3 }],
+    total: 0.3,
+    shippingAddress: ["MR SAMUSI B SANNI", "12 St Mary's Rd", "London, SW1A 1AA", "United Kingdom"],
+    statusUrl: "https://lafamousboutique.com/stall-order/ord-1?token=tok",
+  });
+  const refunded = renderRefunded({
+    brand,
+    orderNumber: "#AB12CD34",
+    currency: "GBP",
+    refundAmount: 0.3,
+    isFullRefund: true,
+    statusUrl: "https://lafamousboutique.com/stall-order/ord-1?token=tok",
+  });
+  const shipped = renderShipped({
+    brand,
+    orderNumber: "#AB12CD34",
+    orderedAt: "2026-12-22T09:00:00Z",
+    shippedAt: "2026-12-22T12:00:00Z",
+    currency: "GBP",
+    items: [{ name: "500GB SSD", quantity: 1, lineTotal: 0.3 }],
+    shippingAddress: ["MR SAMUSI B SANNI", "12 St Mary's Rd", "London, SW1A 1AA", "United Kingdom"],
+    carrier: "Royal Mail",
+    trackingNumber: "RM123456789GB",
+    statusUrl: "https://lafamousboutique.com/stall-order/ord-1?token=tok",
+  });
+  const welcome = renderStallWelcome({
+    stallName: "La Famous Boutique",
+    firstName: "Samusi",
+    dashboardUrl: "https://dashboard.pixeocommerce.com/dashboard/stall",
+    stallUrl: "https://lafamousboutique.com",
+  });
+
+  for (const mail of [confirmed, refunded, shipped, welcome]) {
+    assert.equal(/border-top\s*:\s*5px/i.test(mail.html), false, "no top accent arch border");
+    assert.equal(/border-radius\s*:\s*14px 14px 0 0/i.test(mail.html), false, "radius lives on shell only");
+    assert.ok(mail.html.includes("border:1px solid #E3E0DA;border-radius:14px;"));
+    assert.ok(mail.html.includes("background-color:#FFFDF9;border-bottom:1px solid #ECEAE4;"));
+    assert.ok(mail.html.includes(".hero{background-color:#23262A!important;border-bottom-color:#34373C!important}"));
+    assert.ok(mail.html.includes("u + #body a{color:inherit!important;text-decoration:none!important}"));
+    assert.ok(mail.html.includes('id="body"'));
+  }
+
+  assert.ok(confirmed.text.includes("Thanks for your order, Samusi!"));
+  assert.equal(confirmed.text.includes("MR!"), false);
+  assert.ok(confirmed.html.includes('class="addr-line"'));
+  assert.ok(confirmed.html.includes("12 St Mary&#39;s Rd"));
+  assert.ok(confirmed.html.includes("SW1\u200cA 1\u200cAA"));
+  assert.equal(confirmed.html.includes("&#3\u200c9;"), false);
+  assert.equal(confirmed.html.includes("&#3&#8204;9;"), false);
+  assert.ok(shipped.html.includes('class="addr-line"'));
+});
+
+test("resolveStallLogoUrl and safeLogoUrl share storefront precedence and handle WebP/SVG", () => {
+  const sampleSvg = "/themes/la-famous-boutique/logo/lafamous-editorial-serif-light.svg";
+  const customPng = "https://abc.supabase.co/storage/v1/object/public/stores/logo.png";
+  const customWebp = "https://abc.supabase.co/storage/v1/object/public/stores/logo.webp";
+
+  // Custom theme profile avatar wins over stores.logo_url.
+  assert.equal(
+    resolveStallLogoUrl({ profileAvatar: customWebp, sampleAvatar: sampleSvg, storeLogoUrl: customPng, isSample: false }),
+    customWebp
+  );
+  // Sample avatar is ignored on live stalls; falls back to stores.logo_url, then empty.
+  assert.equal(
+    resolveStallLogoUrl({ profileAvatar: sampleSvg, sampleAvatar: sampleSvg, storeLogoUrl: customPng, isSample: false }),
+    customPng
+  );
+  assert.equal(
+    resolveStallLogoUrl({ profileAvatar: sampleSvg, sampleAvatar: sampleSvg, storeLogoUrl: null, isSample: false }),
+    ""
+  );
+  // Sample preview keeps sample avatar.
+  assert.equal(
+    resolveStallLogoUrl({ profileAvatar: sampleSvg, sampleAvatar: sampleSvg, storeLogoUrl: null, isSample: true }),
+    sampleSvg
+  );
+  // Relative non-SVG paths absolutize against stall origin.
+  assert.equal(
+    absolutizeLogoUrl("/img/logo.png", "https://lafamousboutique.com"),
+    "https://lafamousboutique.com/img/logo.png"
+  );
+  // safeLogoUrl: PNG passes, WebP on Supabase uses render endpoint without format param, SVG stays out.
+  assert.equal(safeLogoUrl(customPng), customPng);
+  assert.equal(
+    safeLogoUrl(customWebp),
+    "https://abc.supabase.co/storage/v1/render/image/public/stores/logo.webp?width=160&height=160&resize=contain"
+  );
+  assert.equal(safeLogoUrl(`https://lafamousboutique.com${sampleSvg}`), null);
+  assert.equal(safeLogoUrl("https://other.example/logo.webp"), null);
+
+  // All 4 buyer emails render a round 56px logo above the stall name text when a valid logo is present.
+  const brandWithLogo = {
+    name: "La Famous Boutique",
+    logoUrl: customPng,
+    accent: "#DC2626",
+    isStall: true,
+    storefrontUrl: "https://lafamousboutique.com",
+  };
+  const brandNoLogo = { ...brandWithLogo, logoUrl: null };
+  const msgsWithLogo = [
+    renderOrderConfirmation({
+      brand: brandWithLogo,
+      orderNumber: "#AB12CD34",
+      currency: "GBP",
+      items: [{ name: "Item", quantity: 1, lineTotal: 10 }],
+      total: 10,
+    }),
+    renderShipped({
+      brand: brandWithLogo,
+      orderNumber: "#AB12CD34",
+      currency: "GBP",
+      items: [{ name: "Item", quantity: 1, lineTotal: 10 }],
+    }),
+    renderDelivered({
+      brand: brandWithLogo,
+      orderNumber: "#AB12CD34",
+      currency: "GBP",
+      items: [{ name: "Item", quantity: 1, lineTotal: 10 }],
+    }),
+    renderRefunded({
+      brand: brandWithLogo,
+      orderNumber: "#AB12CD34",
+      currency: "GBP",
+      refundAmount: 10,
+      isFullRefund: true,
+    }),
+  ];
+  for (const m of msgsWithLogo) {
+    assert.ok(m.html.includes('width="56" height="56"'));
+    assert.ok(m.html.includes("border-radius:50%"));
+    assert.ok(m.html.includes("padding:8px"));
+    assert.ok(m.html.includes("object-fit:contain"));
+    assert.equal((m.html.match(new RegExp(customPng.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g")) || []).length, 1);
+    assert.ok(m.html.includes(">La Famous Boutique</div>"));
+  }
+  const noLogoConfirmed = renderOrderConfirmation({
+    brand: brandNoLogo,
+    orderNumber: "#AB12CD34",
+    currency: "GBP",
+    items: [{ name: "Item", quantity: 1, lineTotal: 10 }],
+    total: 10,
+  });
+  assert.equal(noLogoConfirmed.html.includes('width="56" height="56"'), false);
+  assert.ok(noLogoConfirmed.html.includes(">La Famous Boutique</span>"));
 });

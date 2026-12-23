@@ -69,11 +69,37 @@ export function safeEmail(value?: string | null): string | null {
     : null;
 }
 
-/** Store logos: public HTTPS PNG or JPG only. SVG and anything else fall back to the name. */
+/**
+ * Store logos for email clients: public HTTPS only, SVG excluded.
+ * PNG/JPG pass straight through; Supabase Storage WebP/other raster URLs are
+ * rewritten to the render endpoint without a `format` param (Supabase rejects
+ * `format=png`/`jpg`/`jpeg` with HTTP 400 and automatically serves JPEG when
+ * clients omit `Accept: image/webp`, e.g. classic Outlook, or WebP otherwise).
+ */
 export function safeLogoUrl(value?: string | null): string | null {
-  const url = safeUrl(value);
-  if (!url || !url.startsWith("https:")) return null;
-  return /\.(png|jpe?g)$/i.test(new URL(url).pathname) ? url : null;
+  const raw = safeUrl(value);
+  if (!raw || !raw.startsWith("https:")) return null;
+  let parsed: URL;
+  try {
+    parsed = new URL(raw);
+  } catch {
+    return null;
+  }
+  const pathname = parsed.pathname;
+  if (/\.svg$/i.test(pathname)) return null;
+  if (/\.(png|jpe?g)$/i.test(pathname)) return raw;
+  const supaMatch = /^\/storage\/v1\/object\/public\/(.+)$/.exec(pathname);
+  if (supaMatch && /\.supabase\.co$/i.test(parsed.hostname)) {
+    const out = new URL(`/storage/v1/render/image/public/${supaMatch[1]}`, parsed.origin);
+    out.searchParams.set("width", "160");
+    out.searchParams.set("height", "160");
+    out.searchParams.set("resize", "contain");
+    return out.href;
+  }
+  if (/^\/storage\/v1\/render\/image\/public\//.test(pathname) && /\.supabase\.co$/i.test(parsed.hostname)) {
+    return raw;
+  }
+  return null;
 }
 
 function safeImageUrl(value?: string | null): string | null {
@@ -220,8 +246,15 @@ function button(palette: EmailPalette, label: string, url: string, width = 204):
 function storeMark(brand: EmailStoreBrand, palette: EmailPalette, compact: boolean): string {
   const logo = safeLogoUrl(brand.logoUrl);
   if (logo) {
-    const height = compact ? 40 : 56;
-    return `<img src="${e(logo)}" alt="${e(brand.name)}" height="${height}" style="display:block;margin:0 ${compact ? "0" : "auto"};width:auto;height:auto;max-height:${height}px;max-width:220px;background-color:#FFFDF9;color:#202020;border-radius:6px;">`;
+    const size = compact ? 40 : 56;
+    const pad = compact ? 6 : 8;
+    const inner = size - pad * 2 - 2;
+    const align = compact ? "left" : "center";
+    const margin = compact ? "0" : "0 auto";
+    return `<table role="presentation" cellspacing="0" cellpadding="0" border="0" align="${align}" style="margin:${margin};border-collapse:separate;"><tr>` +
+      `<td width="${size}" height="${size}" align="center" valign="middle" bgcolor="#FFFFFF" style="width:${size}px;height:${size}px;padding:${pad}px;box-sizing:border-box;background-color:#FFFFFF;border:1px solid #E3E0DA;border-radius:50%;text-align:center;vertical-align:middle;">` +
+      `<img src="${e(logo)}" alt="${e(brand.name)}" width="${inner}" height="${inner}" style="display:block;margin:0 auto;width:${inner}px;height:${inner}px;max-width:${inner}px;max-height:${inner}px;object-fit:contain;border:0;color:#202020;">` +
+      `</td></tr></table>`;
   }
   return `<span class="wordmark" style="color:${palette.action};font:700 ${compact ? "17px" : "22px"}/1.3 ${FONT};">${e(brand.name)}</span>`;
 }
@@ -290,14 +323,46 @@ function columns(left: string, right: string): string {
   );
 }
 
-const lines = (values: string[]) => values.map(e).join("<br>");
+/**
+ * Prevents Gmail and Apple Mail from turning street addresses/postcodes into blue links
+ * while preserving readable text and dark-mode contrast.
+ */
+function addressLinesHtml(values: string[]): string {
+  const breakAutoLink = (raw: string) =>
+    e(raw.replace(/(\d)(?=[A-Za-z])/g, "$1\u200c"));
+  return `<span class="addr-line" style="color:#202020;text-decoration:none;">${values.map(breakAutoLink).join("<br>")}</span>`;
+}
+
+const NAME_TITLES = new Set(["mr", "mrs", "ms", "miss", "dr", "mx"]);
+
+/**
+ * Extracts a friendly first name for email greetings.
+ * Skips leading titles (Mr, Mrs, Ms, Miss, Dr, Mx, any case/period) and title-cases the name.
+ */
+export function greetingFirstName(customerName?: string | null): string | null {
+  if (!customerName) return null;
+  const parts = customerName.trim().split(/\s+/).filter(Boolean);
+  let i = 0;
+  while (i < parts.length) {
+    const bare = parts[i].toLowerCase().replace(/\.+$/, "");
+    if (!NAME_TITLES.has(bare)) break;
+    i += 1;
+  }
+  const word = parts[i];
+  if (!word) return null;
+  const clean = word.replace(/^[,.\s]+|[,.\s]+$/g, "");
+  if (!clean) return null;
+  return clean
+    .split("-")
+    .map((seg) => (seg ? seg.charAt(0).toUpperCase() + seg.slice(1).toLowerCase() : ""))
+    .join("-");
+}
 
 function shopCard(brand: EmailStoreBrand, palette: EmailPalette, fallbackHelpUrl?: string | null): string {
   const help = safeEmail(brand.helpEmail);
   const helpActionUrl = help ? `mailto:${help}` : brand.isStall ? safeUrl(fallbackHelpUrl) || safeUrl(brand.storefrontUrl) : null;
   const identity =
-    storeMark(brand, palette, true) +
-    (safeLogoUrl(brand.logoUrl) ? `<div><strong>${e(brand.name)}</strong></div>` : "") +
+    `<div class="wordmark" style="color:${palette.action};font:700 17px/1.3 ${FONT};">${e(brand.name)}</div>` +
     (help ? `<div style="font-size:13px;">${textLink(help, `mailto:${help}`)}</div>` : "");
   return card(
     heading(brand.isStall ? "Stall information" : brand.isWebsite ? "Website information" : "Shop information") +
@@ -355,21 +420,22 @@ function shell(opts: {
 :root{color-scheme:light dark;supported-color-schemes:light dark}
 body,table,td,a{-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%}
 a[x-apple-data-detectors]{color:inherit!important;text-decoration:none!important}
+u + #body a{color:inherit!important;text-decoration:none!important}
 @media(max-width:520px){
 .outer{padding:12px 8px!important}.gutter{padding-left:14px!important;padding-right:14px!important}.hero{padding:25px 16px 24px!important}.hero-title{font-size:28px!important;line-height:33px!important}.card{padding:16px!important}
 .stack{display:block!important;width:auto!important;padding:0!important}.stack-follow{padding-top:14px!important}.shop-button{text-align:left!important}
 }
 @media(prefers-color-scheme:dark){
-.canvas{background-color:#101112!important}.shell,.card{background-color:#1C1E21!important;color:#F3F1EC!important}.tint{background-color:#292C2F!important;color:#F3F1EC!important}.line,.card{border-color:#404247!important}.muted{color:#C3C1BA!important}.text-link{color:#F3F1EC!important}.wordmark{color:${p.darkAccent}!important}.progress-on{background-color:${p.darkAccent}!important}.progress-off{background-color:#54575B!important}.action{background-color:${p.darkAccent}!important;color:#17191B!important}
+.canvas{background-color:#101112!important}.shell,.card{background-color:#1C1E21!important;color:#F3F1EC!important;border-color:#404247!important}.hero{background-color:#23262A!important;border-bottom-color:#34373C!important}.tint{background-color:#292C2F!important;color:#F3F1EC!important}.line,.card{border-color:#404247!important}.muted{color:#C3C1BA!important}.addr-line{color:#F3F1EC!important;text-decoration:none!important}.text-link{color:#F3F1EC!important}.wordmark{color:${p.darkAccent}!important}.progress-on{background-color:${p.darkAccent}!important}.progress-off{background-color:#54575B!important}.action{background-color:${p.darkAccent}!important;color:#17191B!important}
 }
-[data-ogsb] .canvas{background-color:#101112!important}[data-ogsb] .shell,[data-ogsb] .card{background-color:#1C1E21!important}[data-ogsb] .tint{background-color:#292C2F!important}[data-ogsc] .shell,[data-ogsc] .card,[data-ogsc] .text-link{color:#F3F1EC!important}[data-ogsc] .muted{color:#C3C1BA!important}
+[data-ogsb] .canvas{background-color:#101112!important}[data-ogsb] .shell,[data-ogsb] .card{background-color:#1C1E21!important;border-color:#404247!important}[data-ogsb] .hero{background-color:#23262A!important;border-bottom-color:#34373C!important}[data-ogsb] .tint{background-color:#292C2F!important}[data-ogsc] .shell,[data-ogsc] .card,[data-ogsc] .addr-line,[data-ogsc] .text-link{color:#F3F1EC!important}[data-ogsc] .muted{color:#C3C1BA!important}
 </style></head>
-<body class="canvas" bgcolor="#EEEDE9" style="margin:0;padding:0;background-color:#EEEDE9;">
+<body id="body" class="canvas" bgcolor="#EEEDE9" style="margin:0;padding:0;background-color:#EEEDE9;">
 <div aria-hidden="true" style="display:none;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all;">${e(opts.preheader)}</div>
 <table role="presentation" class="canvas" bgcolor="#EEEDE9" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#EEEDE9;"><tr><td class="outer" align="center" style="padding:32px 12px;">
 <!--[if mso]><table role="presentation" width="600" align="center" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
-<table role="presentation" class="shell" bgcolor="#FDFCF9" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;background-color:#FDFCF9;color:#202020;font:400 15px/22px ${FONT};border-radius:14px;">
-<tr><td class="tint hero" align="center" bgcolor="${p.tint}" style="padding:32px 36px 30px;background-color:${p.tint};border-top:5px solid ${p.accent};border-radius:14px 14px 0 0;">
+<table role="presentation" class="shell" bgcolor="#FDFCF9" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;background-color:#FDFCF9;color:#202020;font:400 15px/22px ${FONT};border:1px solid #E3E0DA;border-radius:14px;border-collapse:separate;overflow:hidden;">
+<tr><td class="hero" align="center" bgcolor="#FFFDF9" style="padding:32px 36px 30px;background-color:#FFFDF9;border-bottom:1px solid #ECEAE4;">
 ${opts.header}
 <h1 class="hero-title" style="margin:20px 0 7px;font:700 34px/40px ${FONT};letter-spacing:-0.65px;">${e(opts.headline)}</h1>
 <p ${MUTED}margin:0;font:400 15px/22px ${FONT};">${e(opts.intro)}</p>
@@ -452,7 +518,7 @@ export function moneyRows(input: ConfirmationInput): [string, string][] {
 export function renderOrderConfirmation(input: ConfirmationInput): RenderedEmail {
   const { brand, orderNumber } = input;
   const palette = buildPalette(brand.accent);
-  const firstName = input.customerName?.trim().split(/\s+/)[0];
+  const firstName = greetingFirstName(input.customerName);
   const subject = `Order ${orderNumber} confirmed · ${brand.name}`;
   const intro = `${brand.name} will start on it right away. Thanks for your order${firstName ? `, ${firstName}` : ""}!`;
   const estimate = input.estimate ? `Expected delivery ${input.estimate}` : null;
@@ -465,9 +531,9 @@ export function renderOrderConfirmation(input: ConfirmationInput): RenderedEmail
   const sameBilling = Boolean(shipping && billing && shipping.join("\n") === billing.join("\n"));
 
   const addresses = [
-    shipping ? sub("Shipping address") + lines(shipping) : "",
+    shipping ? sub("Shipping address") + addressLinesHtml(shipping) : "",
     billing
-      ? `<div style="margin-top:${shipping ? 10 : 0}px;">${sub("Billing address")}${sameBilling ? "Same as shipping" : lines(billing)}</div>`
+      ? `<div style="margin-top:${shipping ? 10 : 0}px;">${sub("Billing address")}${sameBilling ? "Same as shipping" : addressLinesHtml(billing)}</div>`
       : "",
   ].join("");
   const money = [
@@ -675,7 +741,7 @@ export function renderShipped(input: ShippedInput): RenderedEmail {
         heading("Delivery details") +
           orderMeta(orderNumber, dispatched ? `Dispatched ${dispatched}` : null) +
           columns(
-            input.shippingAddress ? sub("Shipping address") + lines(input.shippingAddress) : "",
+            input.shippingAddress ? sub("Shipping address") + addressLinesHtml(input.shippingAddress) : "",
             delivery ? sub("Carrier & tracking") + delivery : ""
           ) +
           itemRows(input.items, input.currency, palette)

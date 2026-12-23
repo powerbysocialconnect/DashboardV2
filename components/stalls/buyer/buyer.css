@@ -45,8 +45,8 @@
 }
 
 .pc-buy[data-theme="dark"] {
-  --buy-canvas: #17181c;
-  --buy-surface: #202227;
+  --buy-canvas: #17171a;
+  --buy-surface: #222225;
   --buy-ink: #f6f4f0;
   --buy-mute: #c5bfb7;
   --buy-line: #363840;
@@ -56,7 +56,7 @@
   --buy-posted: #b0c7e3;
   --buy-problem: #f5b4a2;
   --buy-primary: #f0b2a0;
-  --buy-primary-ink: #17181c;
+  --buy-primary-ink: #17171a;
   --buy-primary-hover: #f5c3b4;
   --buy-primary-press: #dd9f8c;
   --buy-hover: #302b2c;
@@ -103,10 +103,12 @@
   outline-offset: -2px;
 }
 
-.pc-buy :is(input, textarea, select):focus,
-.pc-buy :is(input, textarea, select):focus-visible {
+/* A focused text field changes its border colour only. The theme-wide rule in globals.css adds an
+   inner ring, so this one has to be stronger. */
+.pc-buy.pc-buy :is(input, textarea, select):focus,
+.pc-buy.pc-buy :is(input, textarea, select):focus-visible {
   outline: none;
-  box-shadow: none;
+  box-shadow: none !important;
 }
 
 .pc-buy h1,
@@ -2030,7 +2032,6 @@ section.pc-buy-od-state h1 + p {
 
 .pc-buy .pc-chat-money:focus-within {
   border-color: var(--buy-ink);
-  box-shadow: inset 0 0 0 1px var(--buy-ink);
 }
 
 .pc-buy .pc-chat-field .pc-chat-money input {
@@ -2500,7 +2501,7 @@ section.pc-buy-od-state h1 + p {
   .pc-buy-od {
     grid-template-columns: minmax(0, 640px) minmax(0, 400px);
     grid-template-rows: auto auto 1fr;
-    grid-template-areas: "top ." "items side" "issues side";
+    grid-template-areas: "top side" "items side" "issues side";
     column-gap: 40px;
   }
 
@@ -2697,7 +2698,7 @@ section.pc-buy-od-state h1 + p {
 }
 
 /* Room for the Buying / Selling switch on the smallest phones. */
-@media (max-width: 359px) {
+@media (max-width: 369px) {
   .pc-buy-top:has(.pc-buy-switch) .pc-buy-brand span {
     display: none;
   }
@@ -2768,7 +2769,7 @@ section.pc-buy-od-state h1 + p {
 }
 
 .pc-buy-theme button + button {
-  border-left: 1px solid var(--buy-line);
+  border-left: 1px solid var(--buy-edge);
 }
 
 .pc-buy-theme button:hover {
@@ -2800,14 +2801,14 @@ section.pc-buy-od-state h1 + p {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  margin-bottom: 8px;
+  margin: -7px 0 3px;
   font-size: 13px;
   color: var(--buy-mute);
 }
 
 .pc-buy-crumb a {
   color: var(--buy-accent);
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .pc-buy-crumb a:hover {
@@ -2910,6 +2911,7 @@ section.pc-buy-od-state h1 + p {
 
 .pc-buy-count {
   font-size: 13px;
+  font-weight: 500;
   color: var(--buy-mute);
   white-space: nowrap;
 }
@@ -2951,7 +2953,8 @@ section.pc-buy-od-state h1 + p {
   top: calc(100% + 4px);
   right: 0;
   z-index: 30;
-  width: 176px;
+  width: 100%;
+  min-width: 150px;
   padding: 4px;
   border: 1px solid var(--buy-edge);
   border-radius: 2px;
@@ -2978,6 +2981,10 @@ section.pc-buy-od-state h1 + p {
   background: var(--buy-hover);
 }
 
+.pc-buy-select-menu button.is-selected svg {
+  color: var(--buy-accent);
+}
+
 .pc-buy-select-menu button.is-selected {
   background: var(--buy-hover);
   color: var(--buy-ink);
@@ -2999,7 +3006,8 @@ section.pc-buy-od-state h1 + p {
 
 .pc-buy-ocard-head {
   display: grid;
-  gap: 10px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 14px 12px;
   padding: 12px 14px;
   border-bottom: 1px solid var(--buy-line);
   background: var(--buy-strip);
@@ -3008,7 +3016,7 @@ section.pc-buy-od-state h1 + p {
 .pc-buy-ocard-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px 20px;
+  gap: 10px 24px;
 }
 
 .pc-buy-ocard-meta > div {
@@ -3038,23 +3046,21 @@ section.pc-buy-od-state h1 + p {
   display: none !important;
 }
 
+/* On phones the number sits beside the date, and the links get a row of their own. */
 .pc-buy-ocard-ref {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px 14px;
-  font-size: 12px;
-  color: var(--buy-mute);
+  display: contents;
 }
 
 .pc-buy-ocard-num {
+  font-size: 12px;
+  line-height: 18px;
   font-variant-numeric: tabular-nums;
   font-weight: 500;
-  color: var(--buy-ink);
+  color: var(--buy-mute);
 }
 
 .pc-buy-ocard-links {
+  grid-column: 1 / -1;
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
@@ -3074,7 +3080,7 @@ section.pc-buy-od-state h1 + p {
     "photos info"
     "state state"
     "actions actions";
-  gap: 12px 14px;
+  gap: 9px 14px;
   padding: 14px;
 }
 
@@ -3182,23 +3188,26 @@ section.pc-buy-od-state h1 + p {
   padding: 8px 12px;
 }
 
-.pc-buy-ocard-actions .pc-buy-act-primary {
+.pc-buy-ocard-actions .pc-buy-act-primary,
+.pc-buy-ocard-actions:not(:has(.pc-buy-act-primary)) > :last-child:nth-child(odd),
+.pc-buy-ocard-actions:has(.pc-buy-act-primary) > :last-child:nth-child(even) {
   grid-column: 1 / -1;
 }
 
 /* Account Hub (Iris v2) */
 .pc-buy-hub {
   display: grid;
-  gap: 20px;
+  gap: 16px;
+  padding-top: 5px;
 }
 
 .pc-buy-hub-head {
   display: grid;
-  gap: 4px;
+  gap: 8px;
 }
 
 .pc-buy-hub-greet {
-  font-size: 15px;
+  font-size: 16px;
   color: var(--buy-mute);
 }
 
@@ -3211,9 +3220,9 @@ section.pc-buy-od-state h1 + p {
 .pc-buy-hub-card {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 11px;
   min-height: 84px;
-  padding: 16px;
+  padding: 14px;
   border: 1px solid var(--buy-line);
   border-radius: 2px;
   background: var(--buy-surface);
@@ -3260,7 +3269,7 @@ section.pc-buy-od-state h1 + p {
 }
 
 .pc-buy-hub-copy p {
-  font-size: 13px;
+  font-size: 11.5px;
   line-height: 18px;
   color: var(--buy-mute);
 }
@@ -3290,7 +3299,7 @@ section.pc-buy-od-state h1 + p {
   display: grid;
   gap: 12px;
   margin-top: 8px;
-  padding-top: 20px;
+  padding-top: 10px;
   border-top: 1px solid var(--buy-line);
 }
 
@@ -3306,23 +3315,29 @@ section.pc-buy-od-state h1 + p {
   line-height: 26px;
 }
 
+/* One joined list on phones, separate cards on a computer. */
 .pc-buy-recent-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
+}
+
+.pc-buy-recent-grid > * + * {
+  margin-top: -1px;
 }
 
 .pc-buy-recent-card {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px;
+  padding: 13px;
   border: 1px solid var(--buy-line);
   border-radius: 2px;
   background: var(--buy-surface);
 }
 
-.pc-buy-recent-card:hover {
+.pc-buy-recent-card:is(:hover, :focus-visible) {
+  z-index: 1;
   border-color: var(--buy-edge);
   background: var(--buy-hover);
 }
@@ -3361,6 +3376,14 @@ section.pc-buy-od-state h1 + p {
   gap: 14px;
 }
 
+.pc-buy-receipt > .pc-buy-crumb {
+  margin-bottom: -11px;
+}
+
+.pc-buy-print-btn {
+  min-width: 127px;
+}
+
 .pc-buy-receipt-title-row {
   display: flex;
   align-items: center;
@@ -3392,6 +3415,7 @@ section.pc-buy-od-state h1 + p {
 }
 
 .pc-buy-receipt-head > span {
+  white-space: nowrap;
   font-size: 13px;
   color: var(--buy-mute);
 }
@@ -3485,7 +3509,18 @@ section.pc-buy-od-state h1 + p {
 
 .pc-buy-skel {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
+}
+
+.pc-buy-skel.is-orders {
+  gap: 0;
+}
+
+.pc-buy-skel-line,
+.pc-buy-skel-box,
+.pc-buy-skel-photo,
+.pc-buy-skel-icon {
   animation: pc-buy-pulse 1.5s ease-in-out infinite;
 }
 
@@ -3507,11 +3542,6 @@ section.pc-buy-od-state h1 + p {
   height: 32px;
 }
 
-.pc-buy-skel-line.is-tab {
-  width: 72px;
-  height: 18px;
-}
-
 .pc-buy-skel-line.is-badge {
   width: 76px;
   height: 22px;
@@ -3527,26 +3557,8 @@ section.pc-buy-od-state h1 + p {
   height: 13px;
 }
 
-.pc-buy-skel-toolbar {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 10px;
-}
-
-.pc-buy-skel-box.is-search,
-.pc-buy-skel-box.is-select {
-  height: 44px;
-}
-
 .pc-buy-skel-box.is-btn {
   height: 44px;
-}
-
-.pc-buy-skel-tabs {
-  display: flex;
-  gap: 28px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--buy-line);
 }
 
 .pc-buy-skel-card,
@@ -3557,7 +3569,11 @@ section.pc-buy-od-state h1 + p {
 }
 
 .pc-buy-skel-head {
-  height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 60px;
+  height: 64px;
+  padding: 0 18px;
   border-bottom: 1px solid var(--buy-line);
   background: var(--buy-strip);
 }
@@ -3588,8 +3604,36 @@ section.pc-buy-od-state h1 + p {
 
 .pc-buy-skel-hub-card {
   display: flex;
+  align-items: center;
   gap: 14px;
-  padding: 18px;
+  min-height: 84px;
+  padding: 14px;
+}
+
+.pc-buy-skel-hub-card .pc-buy-skel-lines {
+  flex: 1;
+}
+
+.pc-buy-skel-line.is-meta {
+  width: 72px;
+  height: 14px;
+}
+
+.pc-buy-skel-line.is-count {
+  width: 58px;
+  height: 12px;
+}
+
+.pc-buy-skel-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--buy-line);
+}
+
+.pc-buy-skel-row .pc-buy-skel-lines {
+  flex: 1;
 }
 
 .pc-buy-skel-icon {
@@ -3599,21 +3643,17 @@ section.pc-buy-od-state h1 + p {
 }
 
 @media (max-width: 520px) {
-  .pc-buy-top > .pc-buy-wide,
-  .pc-buy-nav > .pc-buy-wide,
-  .pc-buy-main,
-  .pc-buy-plain {
-    padding-left: 16px;
-    padding-right: 16px;
-  }
-
   .pc-buy-brand {
-    gap: 5px;
-    font-size: 14px;
     white-space: nowrap;
   }
 
-  .pc-buy-brand img {
+  /* Sellers also have the Buying / Selling switch in this bar. */
+  .pc-buy-top:has(.pc-buy-switch) .pc-buy-brand {
+    gap: 5px;
+    font-size: 14px;
+  }
+
+  .pc-buy-top:has(.pc-buy-switch) .pc-buy-brand img {
     width: 24px;
     height: 24px;
   }
@@ -3629,7 +3669,7 @@ section.pc-buy-od-state h1 + p {
     font-size: 11px;
   }
 
-  .pc-buy-theme {
+  .pc-buy-top:has(.pc-buy-switch) .pc-buy-theme {
     width: 66px;
     height: 34px;
   }
@@ -3657,6 +3697,7 @@ section.pc-buy-od-state h1 + p {
   }
 
   .pc-buy-tabs-bar .pc-buy-filters {
+    gap: 35px;
     border-bottom: 0;
   }
 
@@ -3671,11 +3712,22 @@ section.pc-buy-od-state h1 + p {
     padding: 12px 18px;
   }
 
+  .pc-buy-ocard-meta {
+    display: grid;
+    grid-template-columns: 156px 106px minmax(0, 1fr);
+    gap: 24px;
+  }
+
   .pc-buy-ocard-seller-meta {
     display: grid !important;
   }
 
+  .pc-buy-ocard-links {
+    gap: 24px;
+  }
+
   .pc-buy-ocard-ref {
+    display: flex;
     flex-direction: column;
     align-items: flex-end;
     gap: 2px;
@@ -3689,8 +3741,8 @@ section.pc-buy-od-state h1 + p {
   .pc-buy-ocard-body {
     grid-template-columns: 110px minmax(0, 1fr) 216px;
     grid-template-areas: "photos info actions";
-    gap: 20px;
-    padding: 20px 18px;
+    gap: 18px;
+    padding: 16px 18px;
   }
 
   .pc-buy-ocard-body .pc-buy-order-photos .pc-buy-photo {
@@ -3730,13 +3782,17 @@ section.pc-buy-od-state h1 + p {
     padding: 16px 14px;
   }
 
-  .pc-buy-hub-copy p {
-    font-size: 12.5px;
-  }
-
   .pc-buy-recent-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 16px;
+  }
+
+  .pc-buy-recent-grid > * + * {
+    margin-top: 0;
+  }
+
+  .pc-buy-recent-card {
+    padding: 16px 13px;
   }
 
   .pc-buy-recent-card .pc-buy-photo {
@@ -3745,16 +3801,28 @@ section.pc-buy-od-state h1 + p {
   }
 
   .pc-buy-receipt-sheet {
-    padding: 32px 36px;
+    padding: 24px 26px 32px;
+  }
+
+  .pc-buy-receipt-items :is(th, td):nth-child(2) {
+    width: 90px;
+    text-align: right;
+  }
+
+  .pc-buy-receipt-items .is-right {
+    width: 270px;
+  }
+
+  .pc-buy-receipt-totals {
+    padding-right: 12px;
   }
 
   .pc-buy-receipt-parties {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .pc-buy-skel-toolbar {
-    grid-template-columns: minmax(0, 310px) 150px;
-    justify-content: space-between;
+  .pc-buy-receipt-parties:has(> :nth-child(3)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .pc-buy-skel-body {
@@ -3801,5 +3869,49 @@ section.pc-buy-od-state h1 + p {
   .pc-buy-receipt-sheet {
     border: 0;
     padding: 0;
+  }
+}
+
+/* Order page: back to the list, and its receipt */
+.pc-buy-od-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pc-buy-od-nav > .pc-buy-link {
+  margin-top: -13px;
+}
+
+@media (min-width: 900px) {
+  .pc-buy-od-nav > .pc-buy-link {
+    margin-top: -3px;
+  }
+}
+
+/* An order link that does not belong to this account, or no longer exists */
+.pc-buy-missing {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+
+.pc-buy-missing p {
+  max-width: 520px;
+  font-size: 14px;
+  color: var(--buy-mute);
+}
+
+.pc-buy-missing .pc-buy-btn {
+  margin-top: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pc-buy-skel-line,
+  .pc-buy-skel-box,
+  .pc-buy-skel-photo,
+  .pc-buy-skel-icon {
+    animation: none;
   }
 }

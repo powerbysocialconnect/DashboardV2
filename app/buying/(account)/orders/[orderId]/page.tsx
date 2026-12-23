@@ -4,6 +4,7 @@ import { BuyerIssues } from "@/components/issues/BuyerIssues";
 import { BuyIcon, ItemPhoto } from "@/components/stalls/buyer/BuyIcon";
 import { formatStallMoney, type StallCurrency } from "@/lib/stalls/currencies";
 import BuyerStallOrderClient from "@/app/stall-order/[orderId]/BuyerStallOrderClient";
+import { buildTrackingUrl } from "@/lib/commerce/carriers";
 import { isUuid } from "@/lib/products/handle";
 import { requireBuyer } from "@/lib/stalls/buyer";
 
@@ -52,7 +53,7 @@ export default async function BuyingOrderPage({ params }: { params: Promise<{ or
   // The order actions and downloads check the signed-in buyer on the server, so no token is needed.
   return (
     <>
-      <BackToOrders />
+      <OrderNav orderId={data.id} paymentStatus={data.payment_status} />
       <BuyerStallOrderClient
         embedded
         address={addressLines(data.address as Address | null)}
@@ -93,9 +94,10 @@ function StoreOrder({ order, storeName }: { order: StoreOrderRow; storeName: str
           : "Paid";
   const tone = state === "Delivered" ? "is-delivered" : state === "Posted" ? "is-posted" : "";
   const address = addressLines(order.address as Address | null);
+  const trackingUrl = buildTrackingUrl(order.shipping_carrier, order.tracking_number);
   return (
     <>
-      <BackToOrders />
+      <OrderNav orderId={order.id} paymentStatus={order.payment_status} />
       <h1>Order {order.id.slice(0, 8).toUpperCase()}</h1>
       <div className="pc-buy-band pc-buy-od-band">
         <strong className={`pc-buy-status ${tone}`}>{state}</strong>
@@ -109,6 +111,11 @@ function StoreOrder({ order, storeName }: { order: StoreOrderRow; storeName: str
               <p className="pc-buy-text">
                 {order.shipping_carrier || "Tracked delivery"} · Tracking number {order.tracking_number}
               </p>
+              {trackingUrl ? (
+                <a href={trackingUrl} target="_blank" rel="noopener noreferrer" className="pc-buy-link">
+                  Track package
+                </a>
+              ) : null}
             </section>
           </div>
         ) : null}
@@ -179,11 +186,19 @@ function StoreOrder({ order, storeName }: { order: StoreOrderRow; storeName: str
   );
 }
 
-function BackToOrders() {
+function OrderNav({ orderId, paymentStatus }: { orderId: string; paymentStatus: string | null }) {
+  const paid = paymentStatus !== "pending" && paymentStatus !== "failed";
   return (
-    <Link href="/buying" className="pc-buy-back">
-      <BuyIcon name="back" size={12} />
-      Orders
-    </Link>
+    <div className="pc-buy-od-nav">
+      <Link href="/buying" className="pc-buy-back">
+        <BuyIcon name="back" size={12} />
+        Orders
+      </Link>
+      {paid ? (
+        <Link href={`/buying/orders/${orderId}/receipt`} className="pc-buy-link">
+          Receipt
+        </Link>
+      ) : null}
+    </div>
   );
 }

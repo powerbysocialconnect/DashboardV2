@@ -201,7 +201,7 @@ test("buildOrderCardButtons caps at 3 in priority order with no View order fallb
   });
   assert.deepEqual(
     full.map((b) => b.label),
-    ["Confirm it arrived", "Track package", "Message seller"]
+    ["Confirm it arrived", "Message seller", "Report a problem"]
   );
   assert.equal(full[0]?.primary, true);
 

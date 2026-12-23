@@ -60,7 +60,8 @@ export default async function BuyingOrderReceiptPage({
     .eq("buyer_user_id", buyer.userId)
     .maybeSingle();
   if (error) throw error;
-  if (!order) notFound();
+  // No receipt for an order that was never paid.
+  if (!order || ["pending", "failed"].includes(order.payment_status ?? "")) notFound();
 
   const { data: store } = await admin
     .from("stores")

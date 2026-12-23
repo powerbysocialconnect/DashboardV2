@@ -92,7 +92,7 @@ export function buildOrderCardButtons(input: {
   }
   if (input.status === "Refunded") {
     buttons.push({ label: "View refund", href: `/buying/orders/${input.id}` });
-  } else if (input.trackUrl) {
+  } else if (input.trackUrl && !input.canConfirm) {
     buttons.push({ label: "Track package", href: input.trackUrl, external: true });
   }
   if (input.messageHref) {
@@ -103,6 +103,10 @@ export function buildOrderCardButtons(input: {
       label: input.problemAction === "view" ? "View problem" : "Report a problem",
       href: input.problemHref,
     });
+  }
+  // Once it has been delivered, tracking comes after help with the order.
+  if (input.trackUrl && input.canConfirm) {
+    buttons.push({ label: "Track package", href: input.trackUrl, external: true });
   }
   if (input.buyAgainHref) {
     buttons.push({ label: "Buy again", href: input.buyAgainHref, external: true });

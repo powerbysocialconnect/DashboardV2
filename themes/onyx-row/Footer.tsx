@@ -22,7 +22,6 @@ export default function OnyxFooter() {
     isPreview ||
     href === "/" ||
     href.startsWith("/collections") ||
-    href === "/shop" ||
     href.startsWith("http") ||
     pages.some((p) => p.href === href || (p.slug && `/${p.slug}` === href));
   const own = rows<FooterLink>(footer.links).filter((l) => str(l.label) && str(l.url) && alive(str(l.url)));

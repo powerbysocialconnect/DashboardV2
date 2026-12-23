@@ -54,7 +54,7 @@ export function CollectionView({ slug, title, products }: PageViewData["collecti
             {s.showSearch !== false ? (
               <div className="ox-searchbox">
                 <Icon name="search" />
-                <input
+                <input className="border-0"
                   type="text"
                   inputMode="search"
                   value={query}

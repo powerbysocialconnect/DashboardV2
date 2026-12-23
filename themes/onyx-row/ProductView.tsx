@@ -309,7 +309,17 @@ export default function OnyxProductView({ product, store, storeCustomContent }: 
                   <ProductActions
                     key={product.id}
                     product={product}
-                    selectedVariant={variant}
+                    selectedVariant={
+                      variant
+                        ? {
+                            ...variant,
+                            // The shared buy buttons name the bag line from these.
+                            optionDisplayValues: Object.fromEntries(
+                              groups.map((g) => [g.id, g.values.find((v) => v.id === picked[g.id])?.value])
+                            ),
+                          }
+                        : variant
+                    }
                     currentPrice={price}
                     currentStock={stock}
                     isSoldOut={soldOut}

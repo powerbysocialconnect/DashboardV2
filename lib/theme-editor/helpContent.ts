@@ -144,6 +144,24 @@ export type ThemeEditorHelpKey =
   | "section.it_girl_best_sellers"
   | "section.it_girl_shop_the_look"
   | "section.it_girl_story"
+  | "section.onyx_hero"
+  | "section.onyx_strip"
+  | "section.onyx_tiles"
+  | "section.onyx_triptych"
+  | "section.onyx_products"
+  | "section.onyx_social"
+  | "section.onyx_mailing"
+  | "section.onyx_product"
+  | "section.onyx_details"
+  | "section.onyx_sticky"
+  | "section.onyx_finish"
+  | "section.onyx_pairings"
+  | "section.onyx_collection"
+  | "section.onyx_card"
+  | "section.onyx_search"
+  | "section.onyx_bag"
+  | "section.onyx_wishlist"
+  | "section.onyx_journal"
   | "panel.theme_settings";
 
 export interface ThemeEditorHelpContent {
@@ -666,6 +684,78 @@ export const THEME_EDITOR_HELP: Record<ThemeEditorHelpKey, ThemeEditorHelpConten
   "section.it_girl_story": {
     title: "About your brand",
     text: "A short introduction to your store with a photo and button. Keep it brief so shoppers see what makes you different.",
+  },
+  "section.onyx_hero": {
+    title: "Main banner",
+    text: "The large photo, headline and button at the top of your home page. Describe the photo for screen readers.",
+  },
+  "section.onyx_strip": {
+    title: "Moving message strip",
+    text: "A short line that runs across the page. Only write claims that are true for your store.",
+  },
+  "section.onyx_tiles": {
+    title: "Category tiles",
+    text: "Large tiles that link shoppers to your main categories. Check where each one goes.",
+  },
+  "section.onyx_triptych": {
+    title: "Three photos",
+    text: "Three photos side by side. Add a short description to each for screen readers.",
+  },
+  "section.onyx_products": {
+    title: "Product row",
+    text: "Choose which products show here. Names, prices and stock come from your products.",
+  },
+  "section.onyx_social": {
+    title: "Social feature",
+    text: "A photo and your social links. It stays hidden on your live store until you add your own handle or link.",
+  },
+  "section.onyx_mailing": {
+    title: "Email sign-up",
+    text: "The heading and words above the box where shoppers join your mailing list.",
+  },
+  "section.onyx_product": {
+    title: "Product details",
+    text: "The words and choices around the buy button on each product page.",
+  },
+  "section.onyx_details": {
+    title: "Product information rows",
+    text: "The rows that open under the buy button, such as care and delivery. Write what is true for your products.",
+  },
+  "section.onyx_sticky": {
+    title: "Phone buy bar",
+    text: "The bar with price and add button that stays at the bottom of a product page on phones.",
+  },
+  "section.onyx_finish": {
+    title: "Detail banner",
+    text: "A wide photo and short line shown below the product details.",
+  },
+  "section.onyx_pairings": {
+    title: "Goes well with",
+    text: "A row of other products suggested on each product page.",
+  },
+  "section.onyx_collection": {
+    title: "Shop page",
+    text: "The heading and search box above your product list.",
+  },
+  "section.onyx_card": {
+    title: "Product cards",
+    text: "How each product looks in lists and rows.",
+  },
+  "section.onyx_search": {
+    title: "Search",
+    text: "The words shoppers see in the full screen search.",
+  },
+  "section.onyx_bag": {
+    title: "Bag",
+    text: "The words shown when the shopping bag is empty.",
+  },
+  "section.onyx_wishlist": {
+    title: "Wishlist page",
+    text: "The heading and words on the page where shoppers see saved products.",
+  },
+  "section.onyx_journal": {
+    title: "Blog page",
+    text: "The heading and words above your list of posts.",
   },
   "panel.theme_settings": {
     title: "Theme settings",

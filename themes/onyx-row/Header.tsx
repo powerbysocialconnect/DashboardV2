@@ -57,7 +57,7 @@ export default function OnyxHeader() {
     ? headerPages
     : [
         { title: "Home", slug: "", href: "/" },
-        { title: "Shop", slug: "shop", href: "/shop" },
+        { title: "Shop", slug: "shop", href: "/collections/all" },
         ...(isPreview ? [{ title: "Contact", slug: "contact", href: "/contact" }] : []),
       ];
 

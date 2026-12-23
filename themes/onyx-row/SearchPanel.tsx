@@ -61,7 +61,7 @@ export default function OnyxSearchPanel() {
               </div>
               <div className="ox-search__field">
                 <Icon name="search" />
-                <input
+                <input className="border-0"
                   ref={input}
                   type="text"
                   inputMode="search"

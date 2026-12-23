@@ -128,7 +128,7 @@ const onyxRowThemeBase: ThemeDefinition = {
     ]),
 
     section("onyx_strip", "Announcement strip", [
-      text("text", "Message", "Free delivery on orders over £90", demo), // pc-allow: sample demo offer, hidden on live stores
+      text("text", "Message", "Free delivery on orders over £90", { ...demo, liveValue: "The new collection" }), // pc-allow: sample demo offer, live stores show neutral words
       url("url", "Link (optional)"),
       toggle("animate", "Scroll the message", true),
       number("speed", "Seconds for one loop", 60),
@@ -140,21 +140,21 @@ const onyxRowThemeBase: ThemeDefinition = {
         label: "Tiles",
         type: "repeater",
         maxItems: 6,
-        // Sample tiles leave a live website until the owner changes them.
+        // A live website keeps the tiles; only the untouched sample names change.
         isDemo: true,
         itemFields: [
           text("categoryId", "Category", "", { type: "category_pick" }),
-          text("title", "Name on the tile"),
+          text("title", "Name on the tile", "", { isDemo: true, liveValue: "Shop all" }),
           text("buttonLabel", "Words under the name", "Shop now"),
-          text("label", "Label below the tile"),
+          text("label", "Label below the tile", "", { isDemo: true, liveValue: "Shop all" }),
           select("style", "Tile colour", "pale", [["pale", "Pale"], ["dark", "Dark"]]),
           image("image", "Photo (optional)"),
           url("url", "Link (when no category is chosen)", "/collections/all"),
         ],
         defaultValue: [
-          { categoryId: "", title: "All Bundles", buttonLabel: "Shop now", label: "All Bundles", style: "pale", image: "", url: "/collections/all" },
-          { categoryId: "", title: "Frontals + Closures", buttonLabel: "Shop now", label: "Frontals + Closures", style: "dark", image: "", url: "/collections/all" },
-          { categoryId: "", title: "HD Lace Wigs", buttonLabel: "Shop now", label: "HD Lace Wigs", style: "pale", image: "", url: "/collections/all" },
+          { title: "All Bundles", buttonLabel: "Shop now", label: "All Bundles", style: "pale", image: "", url: "/collections/all" },
+          { title: "Frontals + Closures", buttonLabel: "Shop now", label: "Frontals + Closures", style: "dark", image: "", url: "/collections/all" },
+          { title: "HD Lace Wigs", buttonLabel: "Shop now", label: "HD Lace Wigs", style: "pale", image: "", url: "/collections/all" },
         ],
       } as ThemeFieldDefinition,
     ]),

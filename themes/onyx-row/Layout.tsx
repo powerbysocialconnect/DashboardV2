@@ -8,7 +8,7 @@ import { SectionRenderer } from "@/components/themes/sections/SectionRenderer";
 import { ThemePageViewsProvider, type ThemePageViews } from "@/components/themes/shared/pageViews";
 import OnyxHeader from "./Header";
 import OnyxFooter from "./Footer";
-import OnyxCartDrawer from "./CartDrawer";
+import OnyxCartDrawer from "./Bag";
 import OnyxSearchPanel from "./SearchPanel";
 import OnyxProductView from "./ProductView";
 import { CollectionView, JournalView, WishlistView } from "./Views";

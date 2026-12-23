@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown, Menu, Search, ShoppingBag, User, X } from "lucide-react";
+import { BagIcon, ChevronIcon, CloseIcon, MenuIcon, SearchIcon, UserIcon } from "./icons";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { WishlistLink } from "@/components/themes/shared/Wishlist";
 import { EditorSectionMarker } from "@/components/themes/shared/EditorSectionMarker";
@@ -51,7 +51,14 @@ export default function Header() {
   if (h.enabled === false) return null;
 
   const typed = str(h.logoText).trim();
-  const name = (typed && typed !== sampleLogo ? typed : str(store?.name)) || typed || "lacelle";
+  const hasExplicitEmpty = "logoText" in h && str(h.logoText) === "";
+  const storeName = str(store?.name).trim();
+  const name = hasExplicitEmpty
+    ? ""
+    : typed && typed !== sampleLogo
+      ? typed
+      : storeName || (isPreview ? typed : "");
+  const homeLabel = name || storeName || "Home";
   const subtext = str(h.logoSubtext).trim();
   const logoImg = str(h.logoImage).trim() || str(store?.logo_url).trim();
   const accountHref = kitHref(h.accountLink, getStoreLink) || "/buying/account";
@@ -84,11 +91,11 @@ export default function Header() {
               ref={menuBtnRef}
               type="button"
               className="lc-icon-btn lc-hd-menu"
-              aria-label={str(h.menuLabel) || "Menu"}
+              aria-label={str(h.menuLabel) || "Open menu"}
               aria-expanded={menuOpen}
               onClick={() => setMenuOpen(true)}
             >
-              <Menu size={22} strokeWidth={1.55} aria-hidden="true" />
+              <MenuIcon size={23} />
             </button>
             {showSearch ? (
               <button
@@ -97,19 +104,21 @@ export default function Header() {
                 aria-label={str(h.searchLabel) || "Search"}
                 onClick={openSearch}
               >
-                <Search size={21} strokeWidth={1.55} aria-hidden="true" />
+                <SearchIcon size={23} />
               </button>
             ) : null}
           </div>
 
-          <Link href={getStoreLink("/")} className="lc-logo" aria-label={name}>
+          <Link href={getStoreLink("/")} className="lc-logo" aria-label={homeLabel}>
             {logoImg ? (
-              <img src={logoImg} alt={name} />
+              <img src={logoImg} alt={homeLabel} />
             ) : (
               <>
-                <span className="lc-logo-word" {...editable(Boolean(isPreview), "logoText")}>
-                  {name}
-                </span>
+                {name ? (
+                  <span className="lc-logo-word" {...editable(Boolean(isPreview), "logoText")}>
+                    {name}
+                  </span>
+                ) : null}
                 {subtext ? (
                   <span className="lc-logo-sub" {...editable(Boolean(isPreview), "logoSubtext")}>
                     {subtext}
@@ -123,17 +132,17 @@ export default function Header() {
             {showWishlist ? <WishlistLink display="icon" className="lc-icon-btn" /> : null}
             {showAccount ? (
               <Link href={accountHref} className="lc-icon-btn lc-hd-account" aria-label={str(h.accountLabel) || "Account"}>
-                <User size={21} strokeWidth={1.55} aria-hidden="true" />
+                <UserIcon size={23} />
               </Link>
             ) : null}
             {!isSiteMode ? (
               <button
                 type="button"
                 className="lc-icon-btn"
-                aria-label={`${str(h.bagLabel) || "Bag"}${itemCount > 0 ? ` (${itemCount})` : ""}`}
+                aria-label={`${str(h.bagLabel) || "Open bag"}${itemCount > 0 ? ` (${itemCount})` : ""}`}
                 onClick={openCart}
               >
-                <ShoppingBag size={21} strokeWidth={1.55} aria-hidden="true" />
+                <BagIcon size={23} />
                 {itemCount > 0 ? <span className="lc-count-badge">{itemCount}</span> : null}
               </button>
             ) : null}
@@ -144,7 +153,11 @@ export default function Header() {
           {navPages.map((item) => {
             const hasChildren = Array.isArray(item.children) && item.children.length > 0;
             const href = resolveNavHref(item);
-            const active = pathname === href || (href !== getStoreLink("/") && pathname.startsWith(href));
+            const homeHref = getStoreLink("/");
+            const isHome = href === homeHref;
+            const active = isHome
+              ? pathname === homeHref || (isPreview && /^\/theme-preview\/[^/]+\/?$/.test(pathname))
+              : pathname === href || pathname.startsWith(`${href}/`);
             if (hasChildren) {
               const isOpen = openDropdown === item.title;
               return (
@@ -161,7 +174,7 @@ export default function Header() {
                     onClick={() => setOpenDropdown(isOpen ? null : item.title)}
                   >
                     <span>{item.title}</span>
-                    <ChevronDown size={14} strokeWidth={1.6} aria-hidden="true" />
+                    <ChevronIcon size={15} />
                   </button>
                   {isOpen ? (
                     <div className="lc-dropdown">
@@ -191,9 +204,9 @@ export default function Header() {
         {menuOpen ? (
           <>
             <div className="lc-backdrop" onClick={() => setMenuOpen(false)} aria-hidden="true" />
-            <div className="lc-menu-drawer" role="dialog" aria-modal="true" aria-label={str(h.menuLabel) || "Menu"}>
+            <div className="lc-menu-drawer" role="dialog" aria-modal="true" aria-label={str(h.menuLabel) || "Open menu"}>
               <div className="lc-menu-head">
-                <span className="lc-menu-title">{name}</span>
+                <span className="lc-menu-title">{name || str(h.menuLabel) || "Menu"}</span>
                 <button
                   type="button"
                   className="lc-icon-btn"
@@ -203,7 +216,7 @@ export default function Header() {
                     menuBtnRef.current?.focus();
                   }}
                 >
-                  <X size={22} strokeWidth={1.6} aria-hidden="true" />
+                  <CloseIcon size={23} />
                 </button>
               </div>
               <div className="lc-menu-body">
@@ -217,7 +230,7 @@ export default function Header() {
                     }}
                   >
                     <span>{str(h.searchLabel) || "Search"}</span>
-                    <Search size={18} strokeWidth={1.55} aria-hidden="true" />
+                    <SearchIcon size={20} />
                   </button>
                 ) : null}
                 {navPages.map((item) => {
@@ -233,7 +246,7 @@ export default function Header() {
                           onClick={() => setOpenMobileGroup(expanded ? null : item.title)}
                         >
                           <span>{item.title}</span>
-                          <ChevronDown size={16} strokeWidth={1.55} aria-hidden="true" />
+                          <ChevronIcon size={19} />
                         </button>
                         {expanded ? (
                           <div className="lc-menu-sub">

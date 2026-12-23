@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Search, X } from "lucide-react";
+import { CloseIcon, SearchIcon } from "./icons";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useStorefront } from "@/components/themes/shared/ThemeFrame";
 import { useStoreSearch } from "@/components/themes/shared/useStoreSearch";
@@ -15,7 +15,8 @@ export default function LacelleSearchPanel() {
   const { isSearchOpen, closeSearch } = useUI();
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
-  const remote = useStoreSearch(subdomain, query, isSearchOpen && !isPreview, 8);
+  const limit = Math.max(2, Math.min(24, Number(s.limit ?? 8) || 8));
+  const remote = useStoreSearch(subdomain, query, isSearchOpen && !isPreview, limit);
 
   const popular = useMemo(() => csv(s.popularSearches), [s.popularSearches]);
   const results = useMemo(() => {
@@ -27,6 +28,8 @@ export default function LacelleSearchPanel() {
     return remote.items;
   }, [query, isPreview, subdomain, products, remote.items]);
   const loading = !isPreview && Boolean(subdomain) && remote.status === "loading";
+  const emptyPrompt = str(s.emptyPrompt).trim();
+  const noResults = str(s.noResults).trim();
 
   useEffect(() => {
     if (!isSearchOpen) return;
@@ -46,14 +49,14 @@ export default function LacelleSearchPanel() {
       <div className="lc-search-panel" role="dialog" aria-modal="true" aria-label={str(s.heading) || "Search"}>
         <div className="lc-search-inner">
           <div className="lc-search-bar">
-            <Search size={22} strokeWidth={1.55} aria-hidden="true" />
+            <SearchIcon size={23} />
             <input
               ref={inputRef}
               type="search"
               className="lc-search-input"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder={str(s.placeholder) || "Search bundles, wigs, accessories..."}
+              placeholder={str(s.placeholder)}
               aria-label={str(s.heading) || "Search products"}
               autoComplete="off"
             />
@@ -69,7 +72,7 @@ export default function LacelleSearchPanel() {
               </button>
             ) : null}
             <button type="button" className="lc-icon-btn" aria-label={str(s.closeLabel) || "Close search"} onClick={closeSearch}>
-              <X size={22} strokeWidth={1.55} aria-hidden="true" />
+              <CloseIcon size={23} />
             </button>
           </div>
 
@@ -84,14 +87,14 @@ export default function LacelleSearchPanel() {
           ) : null}
 
           {!query.trim() ? (
-            <p className="lc-search-note">{str(s.emptyPrompt) || "Type to search the collection."}</p>
+            emptyPrompt ? <p className="lc-search-note">{emptyPrompt}</p> : null
           ) : loading ? (
             <p className="lc-search-note">Searching...</p>
           ) : results.length === 0 ? (
-            <p className="lc-search-note">{str(s.noResults) || "No matching styles found."}</p>
+            noResults ? <p className="lc-search-note">{noResults}</p> : null
           ) : (
             <div className="lc-search-results">
-              {results.slice(0, 8).map((product: any) => (
+              {results.slice(0, limit).map((product: any) => (
                 <div key={product.id} onClick={closeSearch}>
                   <ProductCard product={product} />
                 </div>

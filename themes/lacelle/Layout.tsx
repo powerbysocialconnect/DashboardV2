@@ -23,7 +23,7 @@ export default function LacelleThemeLayout(props: ThemeLayoutProps) {
         cartDrawer={LacelleCartDrawer}
         searchPanel={LacelleSearchPanel}
         renderSection={renderLacelleSection}
-        wordSections={["shop_page", "search_overlay"]}
+        wordSections={["shop_page", "product_card", "search_overlay"]}
         views={LACELLE_VIEWS}
       />
     </div>

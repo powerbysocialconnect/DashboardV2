@@ -2,17 +2,19 @@
 
 import React, { useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronDown, Minus, Plus } from "lucide-react";
+import { ArrowIcon, ChevronIcon, MinusIcon, PlusIcon } from "./icons";
 import type { PageViewData } from "@/components/themes/shared/pageViews";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { WishlistButton } from "@/components/themes/shared/Wishlist";
 import { ProductReviewsPanel } from "@/components/themes/shared/ProductReviewsSlot";
 import { list, str, useKitSection } from "@/components/themes/shop-kit/shared";
+import { resolvePickedProducts } from "@/lib/themes/catalogPicker";
 import { formatPrice } from "@/lib/currency";
 import { resolveImage } from "@/lib/commerce/productUtils";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import ProductCard from "./ProductCard";
+import { LacelleFaqSection } from "./sections";
 
 interface VariantRow {
   id: string;
@@ -27,9 +29,26 @@ function variantAttrs(v: VariantRow): Record<string, string> {
   return (v.options ?? v.attributes ?? {}) as Record<string, string>;
 }
 
+function resolveProductOwnRowText(product: any, rowTitle: string): string {
+  if (!product || !rowTitle) return "";
+  const slug = rowTitle
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_|_$/g, "");
+  const direct = product[slug];
+  if (typeof direct === "string" && direct.trim()) return direct.trim();
+  const meta = product.metadata;
+  if (meta && typeof meta === "object") {
+    const val = (meta as Record<string, unknown>)[slug];
+    if (typeof val === "string" && val.trim()) return val.trim();
+  }
+  return "";
+}
+
 export default function LacelleProductView({ product }: PageViewData["product"]) {
   const s = useKitSection("product_page");
   const h = useKitSection("header");
+  const faq = useKitSection("faq");
   const { store, products = [], currency, isPreview, reviewsEnabled, reviewSummaries } = useStorefront();
   const getStoreLink = useStoreLink();
   const { addItem } = useCart();
@@ -58,15 +77,39 @@ export default function LacelleProductView({ product }: PageViewData["product"])
   }, [variants]);
 
   const [selected, setSelected] = useState<Record<string, string>>(() => {
+    const defaults = product?.defaultOptions as Record<string, string> | undefined;
+    if (defaults && variants.length > 0) {
+      const exact = variants.find((v) => {
+        const attrs = variantAttrs(v);
+        return Object.entries(defaults).every(([k, val]) => attrs[k] === val);
+      });
+      if (exact) return { ...variantAttrs(exact) };
+    }
     const first = variants.find((v) => Number(v.stock ?? 1) > 0) ?? variants[0];
     return first ? { ...variantAttrs(first) } : {};
   });
   const [qty, setQty] = useState(1);
   const [activeSlide, setActiveSlide] = useState(0);
-  const [openRows, setOpenRows] = useState<Record<number, boolean>>(() => {
-    const rows = list(s.rows);
-    return Object.fromEntries(rows.map((r, i) => [i, Boolean(r.rowOpen)]));
-  });
+
+  const resolvedRows = useMemo(() => {
+    return list(s.rows)
+      .map((row) => {
+        const title = str(row.rowTitle).trim();
+        const useOwn = row.rowSource !== false;
+        const ownText = useOwn ? resolveProductOwnRowText(product, title) : "";
+        const text = ownText || str(row.rowText).trim();
+        return {
+          title,
+          text,
+          open: Boolean(row.rowOpen),
+        };
+      })
+      .filter((row) => row.title && row.text);
+  }, [s.rows, product]);
+
+  const [openRows, setOpenRows] = useState<Record<number, boolean>>(() =>
+    Object.fromEntries(resolvedRows.map((r, i) => [i, r.open]))
+  );
   const [adding, setAdding] = useState(false);
 
   const activeVariant = useMemo(() => {
@@ -83,12 +126,25 @@ export default function LacelleProductView({ product }: PageViewData["product"])
   const variantStock = activeVariant ? Number(activeVariant.stock ?? 0) : Number(product?.stock ?? 1);
   const isSoldOut = variants.length > 0 ? !activeVariant || variantStock <= 0 : Number(product?.stock ?? 1) <= 0;
 
-  const related = useMemo(
-    () => products.filter((p: any) => p.id !== product?.id).slice(0, 4),
-    [products, product?.id]
-  );
+  const related = useMemo(() => {
+    const limit = Math.max(1, Number(s.relatedLimit ?? 4) || 4);
+    const source = str(s.relatedSource, "auto");
+    const pickedIds = Array.isArray(s.relatedProductIds) ? (s.relatedProductIds as string[]) : [];
+    const categoryId = str(s.relatedCategoryId).trim();
+    const others = products.filter((p: any) => p.id !== product?.id);
+    if (source === "manual" && pickedIds.length > 0) {
+      return resolvePickedProducts(pickedIds, others, { isPreview: Boolean(isPreview) }).items.slice(0, limit);
+    }
+    if (source === "category" && categoryId) {
+      return others.filter((p: any) => p.category_id === categoryId).slice(0, limit);
+    }
+    return others.slice(0, limit);
+  }, [products, product?.id, s.relatedLimit, s.relatedSource, s.relatedProductIds, s.relatedCategoryId, isPreview]);
 
-  const rows = list(s.rows);
+  const hasBundleOption = optionKeys.some((k) => /bundle/i.test(k));
+  const soldOutLabel = "soldOutLabel" in s ? str(s.soldOutLabel) : "Sold out";
+  const swipeLabel = str(s.swipeLabel).trim();
+  const stickyBtnLabel = str(s.stickyBarLabel).trim() || str(s.addToCartLabel).trim() || "Add to bag";
 
   function pickOption(key: string, value: string) {
     setSelected((prev) => ({ ...prev, [key]: value }));
@@ -126,6 +182,31 @@ export default function LacelleProductView({ product }: PageViewData["product"])
     if (track) track.scrollTo({ left: track.clientWidth * idx, behavior: "smooth" });
   }
 
+  const quantityBlock = (
+    <div className="lc-opt">
+      <div className="lc-opt-head">
+        <strong>{str(s.quantityLabel) || "Quantity"}</strong>
+      </div>
+      <div className="lc-qty">
+        <button
+          type="button"
+          aria-label="Decrease quantity"
+          onClick={() => setQty((q) => Math.max(1, q - 1))}
+        >
+          <MinusIcon size={16} />
+        </button>
+        <span>{qty}</span>
+        <button
+          type="button"
+          aria-label="Increase quantity"
+          onClick={() => setQty((q) => q + 1)}
+        >
+          <PlusIcon size={16} />
+        </button>
+      </div>
+    </div>
+  );
+
   return (
     <div className="lc-pdp-wrap">
       {s.showBreadcrumb !== false ? (
@@ -158,7 +239,6 @@ export default function LacelleProductView({ product }: PageViewData["product"])
             {s.showPhotoCount !== false && gallery.length > 1 ? (
               <span className="lc-gal-count">
                 {activeSlide + 1} / {gallery.length}
-                {str(s.swipeLabel).trim() ? ` · ${str(s.swipeLabel).trim()}` : ""}
               </span>
             ) : null}
           </div>
@@ -177,6 +257,12 @@ export default function LacelleProductView({ product }: PageViewData["product"])
                   <img src={src} alt="" />
                 </button>
               ))}
+              {swipeLabel ? (
+                <span className="lc-gal-swipe">
+                  <span>{swipeLabel}</span>
+                  <ArrowIcon size={14} />
+                </span>
+              ) : null}
             </div>
           ) : null}
         </div>
@@ -190,23 +276,24 @@ export default function LacelleProductView({ product }: PageViewData["product"])
             const values = [...new Set(variants.map((v) => variantAttrs(v)[key]).filter(Boolean))];
             if (values.length === 0) return null;
             const showGuide = s.showLengthGuide !== false && /length/i.test(key);
-            return (
-              <div key={key} className="lc-opt">
+            const isBundle = /bundle/i.test(key);
+            const optionEl = (
+              <div className="lc-opt">
                 <div className="lc-opt-head">
                   <strong>{key}</strong>
                   <span>
                     {selected[key] || str(s.chooseOptionLabel).replace("{option}", key.toLowerCase())}
-                    {showGuide ? (
+                    {showGuide && str(s.lengthGuideLabel).trim() ? (
                       <>
                         {" · "}
                         <a href="#lc-pdp-rows" className="lc-view-all" style={{ minHeight: 0 }}>
-                          {str(s.lengthGuideLabel) || "Length guide"}
+                          {str(s.lengthGuideLabel)}
                         </a>
                       </>
                     ) : null}
                   </span>
                 </div>
-                <div className="lc-opt-grid">
+                <div className="lc-opt-grid" data-count={values.length} data-option={key.toLowerCase()}>
                   {values.map((val) => {
                     const out = isValueSoldOut(key, val);
                     return (
@@ -225,30 +312,18 @@ export default function LacelleProductView({ product }: PageViewData["product"])
                 </div>
               </div>
             );
+            if (isBundle) {
+              return (
+                <div key={key} className="lc-opt-row">
+                  {optionEl}
+                  {quantityBlock}
+                </div>
+              );
+            }
+            return <React.Fragment key={key}>{optionEl}</React.Fragment>;
           })}
 
-          <div className="lc-opt">
-            <div className="lc-opt-head">
-              <strong>{str(s.quantityLabel) || "Quantity"}</strong>
-            </div>
-            <div className="lc-qty">
-              <button
-                type="button"
-                aria-label="Decrease quantity"
-                onClick={() => setQty((q) => Math.max(1, q - 1))}
-              >
-                <Minus size={15} strokeWidth={1.6} aria-hidden="true" />
-              </button>
-              <span>{qty}</span>
-              <button
-                type="button"
-                aria-label="Increase quantity"
-                onClick={() => setQty((q) => q + 1)}
-              >
-                <Plus size={15} strokeWidth={1.6} aria-hidden="true" />
-              </button>
-            </div>
-          </div>
+          {!hasBundleOption ? quantityBlock : null}
 
           <div className="lc-pdp-actions">
             <button
@@ -258,7 +333,7 @@ export default function LacelleProductView({ product }: PageViewData["product"])
               onClick={handleAdd}
             >
               {isSoldOut
-                ? str(s.soldOutLabel) || "Sold out"
+                ? soldOutLabel || "Sold out"
                 : adding
                   ? str(s.addingLabel) || "Adding..."
                   : str(s.addToCartLabel) || "Add to bag"}
@@ -273,24 +348,24 @@ export default function LacelleProductView({ product }: PageViewData["product"])
             ) : null}
           </div>
 
-          {isSoldOut ? <p className="lc-pdp-msg">{str(s.soldOutNote) || "This style is sold out."}</p> : null}
+          {isSoldOut && str(s.soldOutNote).trim() ? <p className="lc-pdp-msg">{str(s.soldOutNote)}</p> : null}
 
-          {rows.length > 0 ? (
+          {resolvedRows.length > 0 ? (
             <div id="lc-pdp-rows" className="lc-acc lc-pdp-acc">
-              {rows.map((row, idx) => {
+              {resolvedRows.map((row, idx) => {
                 const open = Boolean(openRows[idx]);
                 return (
-                  <div key={`${str(row.rowTitle)}-${idx}`} className="lc-acc-item" data-open={open ? "true" : "false"}>
+                  <div key={`${row.title}-${idx}`} className="lc-acc-item" data-open={open ? "true" : "false"}>
                     <button
                       type="button"
                       className="lc-acc-btn"
                       aria-expanded={open}
                       onClick={() => setOpenRows((prev) => ({ ...prev, [idx]: !open }))}
                     >
-                      <span>{str(row.rowTitle)}</span>
-                      <ChevronDown size={18} strokeWidth={1.55} aria-hidden="true" />
+                      <span>{row.title}</span>
+                      <ChevronIcon size={21} />
                     </button>
-                    {open ? <div className="lc-acc-body">{str(row.rowText)}</div> : null}
+                    {open ? <div className="lc-acc-body">{row.text}</div> : null}
                   </div>
                 );
               })}
@@ -317,13 +392,19 @@ export default function LacelleProductView({ product }: PageViewData["product"])
 
       {related.length > 0 ? (
         <section className="lc-pairs">
-          <h2 className="lc-pairs-title">{str(s.relatedHeading) || "Pairs with"}</h2>
+          {str(s.relatedHeading).trim() ? <h2 className="lc-pairs-title">{str(s.relatedHeading)}</h2> : null}
           <div className="lc-grid">
             {related.map((item: any) => (
-              <ProductCard key={item.id} product={item} soldOutLabel={str(s.soldOutLabel) || "Sold out"} />
+              <ProductCard key={item.id} product={item} soldOutLabel={soldOutLabel} />
             ))}
           </div>
         </section>
+      ) : null}
+
+      {faq.enabled !== false && list(faq.items).length > 0 ? (
+        <div className="lc-pdp-faq">
+          <LacelleFaqSection section={faq} />
+        </div>
       ) : null}
 
       {s.stickyBarOnPhone !== false ? (
@@ -335,7 +416,7 @@ export default function LacelleProductView({ product }: PageViewData["product"])
             disabled={isSoldOut || adding}
             onClick={handleAdd}
           >
-            {isSoldOut ? str(s.soldOutLabel) || "Sold out" : str(s.addToCartLabel) || "Add to bag"}
+            {isSoldOut ? soldOutLabel || "Sold out" : stickyBtnLabel}
           </button>
         </div>
       ) : null}

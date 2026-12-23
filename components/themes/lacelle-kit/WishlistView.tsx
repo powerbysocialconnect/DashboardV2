@@ -31,9 +31,9 @@ export default function WishlistView({ products, ready }: PageViewData["wishlist
           </Link>
         </div>
       ) : (
-        <div className="lc-grid" data-columns={str(s.columns, "4")} style={{ marginTop: 24 }}>
+        <div className="lc-grid" data-columns={str(s.columns, "4")} data-columns-mobile={str(s.columnsMobile, "2")} style={{ marginTop: 24 }}>
           {products.map((product: any) => (
-            <ProductCard key={product.id} product={product} soldOutLabel={str(s.soldOutLabel) || "Sold out"} />
+            <ProductCard key={product.id} product={product} />
           ))}
         </div>
       )}

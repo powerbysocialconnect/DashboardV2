@@ -2,10 +2,12 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, ChevronDown } from "lucide-react";
+import { ArrowIcon, ChevronIcon, InstagramIcon } from "./icons";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { kitHref, list, str, type KitSection } from "@/components/themes/shop-kit/shared";
 import { resolveCategoryTiles, resolvePickedProducts } from "@/lib/themes/catalogPicker";
+import { resolveNewsletterFormConfig, NEWSLETTER_CLOSED_TEXT } from "@/lib/themes/newsletterTarget";
+import { safeSocialHref } from "@/lib/social/links";
 import { Lockup } from "./Lockup";
 import ProductCard from "./ProductCard";
 
@@ -14,10 +16,22 @@ function HeroSection({ section }: { section: KitSection }) {
   const ctaLabel = str(section.ctaLabel).trim();
   const ctaHref = kitHref(section.ctaLink, getStoreLink);
   const img = str(section.image).trim();
+  const imgMobile = str(section.imageMobile).trim();
+  const imgPos = str(section.imagePosition, "auto").trim() || "auto";
+  const imgAlt = str(section.imageAlt);
   return (
     <section className="lc-hero">
       <div className="lc-hero-media">
-        {img ? <img src={img} alt={str(section.imageAlt)} /> : null}
+        {img ? (
+          <picture>
+            {imgMobile ? <source media="(max-width: 767px)" srcSet={imgMobile} /> : null}
+            <img
+              src={img}
+              alt={imgAlt}
+              style={imgPos !== "auto" ? { objectPosition: imgPos } : undefined}
+            />
+          </picture>
+        ) : null}
       </div>
       <div className="lc-hero-copy">
         <Lockup
@@ -44,10 +58,15 @@ function MarqueeStripSection({ section }: { section: KitSection }) {
   const msg = str(section.text).trim();
   if (!msg) return null;
   const href = kitHref(section.link, getStoreLink);
+  const animate = section.animate !== false;
   const speed = Math.max(15, Math.min(120, Number(section.speed ?? 48) || 48));
-  const repeats = Array.from({ length: 12 }, (_, i) => i);
+  const repeats = animate ? Array.from({ length: 12 }, (_, i) => i) : [0];
   const track = (
-    <div className="lc-strip-track" style={{ ["--lc-marquee-speed" as string]: `${speed}s` }}>
+    <div
+      className="lc-strip-track"
+      data-animate={animate ? "true" : "false"}
+      style={{ ["--lc-marquee-speed" as string]: `${speed}s` }}
+    >
       {repeats.map((i) => (
         <span key={i} aria-hidden={i > 0 ? true : undefined}>
           {msg}
@@ -56,7 +75,11 @@ function MarqueeStripSection({ section }: { section: KitSection }) {
     </div>
   );
   return (
-    <div className="lc-strip" data-pause={section.pauseOnHover !== false ? "true" : "false"}>
+    <div
+      className="lc-strip"
+      data-pause={section.pauseOnHover !== false ? "true" : "false"}
+      data-animate={animate ? "true" : "false"}
+    >
       {href ? (
         <Link href={href} style={{ display: "contents" }}>
           {track}
@@ -71,6 +94,7 @@ function MarqueeStripSection({ section }: { section: KitSection }) {
 function CategoryTilesSection({ section }: { section: KitSection }) {
   const { categories = [], products = [], isPreview } = useStorefront();
   const getStoreLink = useStoreLink();
+  const rawTiles = list(section.tiles);
   const tiles = resolveCategoryTiles(section.tiles, categories, {
     isPreview: Boolean(isPreview),
     products,
@@ -80,23 +104,33 @@ function CategoryTilesSection({ section }: { section: KitSection }) {
   return (
     <section className="lc-tiles" aria-label="Shop by category">
       {tiles.map((tile, idx) => {
+        const raw = rawTiles[idx] ?? {};
         const href = tile.link ? getStoreLink(tile.link) : getStoreLink("/collections/all");
-        const initial = str(tile.subtitle || tile.title.charAt(0)).toUpperCase();
+        const initial = str(tile.subtitle).trim() || (tile.title ? tile.title.charAt(0).toUpperCase() : "");
+        const bigWord = tile.title;
+        const smallLabel = "ctaLabel" in raw ? str(raw.ctaLabel).trim() : bigWord;
+        const alt = str(raw.imageAlt).trim() || smallLabel || bigWord;
         return (
           <Link key={`${tile.title}-${idx}`} href={href} className="lc-tile">
             <span className="lc-tile-media">
-              {tile.image ? <img src={tile.image} alt={tile.title} loading="lazy" decoding="async" /> : null}
-              <span className="lc-tile-initial" aria-hidden="true">
-                {initial}
-              </span>
-              <span className="lc-tile-word" aria-hidden="true">
-                {tile.title}
-              </span>
+              {tile.image ? <img src={tile.image} alt={alt} loading="lazy" decoding="async" /> : null}
+              {initial ? (
+                <span className="lc-tile-initial" aria-hidden="true">
+                  {initial}
+                </span>
+              ) : null}
+              {bigWord ? (
+                <span className="lc-tile-word" aria-hidden="true">
+                  {bigWord}
+                </span>
+              ) : null}
             </span>
-            <span className="lc-tile-link">
-              <span>{tile.title}</span>
-              <ArrowRight size={19} strokeWidth={1.55} aria-hidden="true" />
-            </span>
+            {smallLabel ? (
+              <span className="lc-tile-link">
+                <span>{smallLabel}</span>
+                <ArrowIcon size={21} />
+              </span>
+            ) : null}
             {isPreview && tile.editorNotice ? <span className="lc-editor-note">{tile.editorNotice}</span> : null}
           </Link>
         );
@@ -128,16 +162,17 @@ function QualityBannerSection({ section }: { section: KitSection }) {
   );
 }
 
-function FaqSection({ section }: { section: KitSection }) {
+export function LacelleFaqSection({ section }: { section: KitSection }) {
   const items = list(section.items).filter((it) => str(it.question).trim());
   const [openMap, setOpenMap] = useState<Record<number, boolean>>(() =>
     Object.fromEntries(items.map((it, i) => [i, Boolean(it.openByDefault)]))
   );
   if (items.length === 0) return null;
+  const heading = str(section.heading).trim();
 
   return (
     <section className="lc-faq">
-      <h2 className="lc-faq-title">{str(section.heading) || "Questions"}</h2>
+      {heading ? <h2 className="lc-faq-title">{heading}</h2> : null}
       <div className="lc-acc">
         {items.map((item, idx) => {
           const open = Boolean(openMap[idx]);
@@ -150,7 +185,7 @@ function FaqSection({ section }: { section: KitSection }) {
                 onClick={() => setOpenMap((prev) => ({ ...prev, [idx]: !open }))}
               >
                 <span>{str(item.question)}</span>
-                <ChevronDown size={19} strokeWidth={1.55} aria-hidden="true" />
+                <ChevronIcon size={19} />
               </button>
               {open ? <div className="lc-acc-body">{str(item.answer)}</div> : null}
             </div>
@@ -163,11 +198,10 @@ function FaqSection({ section }: { section: KitSection }) {
 
 function StudioSocialSection({ section }: { section: KitSection }) {
   const handle = str(section.handle).trim();
-  const handleHref = str(section.handleUrl).trim();
+  const handleHref = safeSocialHref(section.handleUrl);
   const imgs = [
     { src: str(section.image1), alt: str(section.image1Alt) },
     { src: str(section.image2), alt: str(section.image2Alt) },
-    { src: str(section.image3), alt: str(section.image3Alt) },
   ].filter((i) => i.src);
 
   return (
@@ -183,16 +217,21 @@ function StudioSocialSection({ section }: { section: KitSection }) {
         {handle ? (
           handleHref ? (
             <a href={handleHref} target="_blank" rel="noopener noreferrer" className="lc-studio-handle">
-              {handle}
+              <InstagramIcon size={20} className="lc-studio-ig" />
+              <span>{handle}</span>
             </a>
           ) : (
-            <span className="lc-studio-handle">{handle}</span>
+            <span className="lc-studio-handle">
+              <InstagramIcon size={20} className="lc-studio-ig" />
+              <span>{handle}</span>
+            </span>
           )
         ) : null}
       </div>
       {imgs.length > 0 ? (
         <div className="lc-phone-wrap">
           <div className="lc-phone">
+            <div className="lc-phone-notch" aria-hidden="true" />
             <div className="lc-phone-screen">
               {imgs.map((img, i) => (
                 <img key={`${img.src}-${i}`} src={img.src} alt={img.alt} loading="lazy" />
@@ -227,6 +266,7 @@ function ProductShelfSection({ section }: { section: KitSection }) {
   const heading = str(section.heading).trim();
   const viewAllLabel = str(section.viewAllLabel).trim();
   const viewAllHref = kitHref(section.viewAllLink, getStoreLink);
+  const shelfSoldOutLabel = "soldOutLabel" in section ? str(section.soldOutLabel) : undefined;
 
   return (
     <section className="lc-shelf">
@@ -240,9 +280,13 @@ function ProductShelfSection({ section }: { section: KitSection }) {
           ) : null}
         </div>
       ) : null}
-      <div className="lc-grid" data-columns={str(section.columns, "4")}>
+      <div
+        className="lc-grid"
+        data-columns={str(section.columns, "4")}
+        data-columns-mobile={str(section.columnsMobile, "2")}
+      >
         {shown.map((product: any) => (
-          <ProductCard key={product.id} product={product} soldOutLabel={str(section.soldOutLabel) || "Sold out"} />
+          <ProductCard key={product.id} product={product} soldOutLabel={shelfSoldOutLabel} />
         ))}
       </div>
     </section>
@@ -250,19 +294,23 @@ function ProductShelfSection({ section }: { section: KitSection }) {
 }
 
 function NewsletterSection({ section }: { section: KitSection }) {
-  const [email, setEmail] = useState("");
+  const { isPreview } = useStorefront();
   const [status, setStatus] = useState("");
-
-  function onSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    const clean = email.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) {
-      setStatus(str(section.errorText) || "Please enter a valid email address.");
-      return;
-    }
-    setStatus(str(section.successText) || "Thank you for signing up.");
-    setEmail("");
-  }
+  const form = resolveNewsletterFormConfig(
+    {
+      ...section,
+      newsletterAction: section.newsletterAction,
+      newsletterFieldName: section.newsletterFieldName,
+    },
+    Boolean(isPreview)
+  );
+  if (!form.visible) return null;
+  const subtextLines = str(section.subtext)
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const hint = str(section.placeholder);
+  const label = str(section.buttonLabel).trim() || "Sign up";
 
   return (
     <section className="lc-letter">
@@ -273,22 +321,41 @@ function NewsletterSection({ section }: { section: KitSection }) {
         initial={str(section.headingInitial)}
         caps={str(section.headingCaps)}
       />
-      {str(section.subtext).trim() ? <p className="lc-spaced lc-letter-sub">{str(section.subtext)}</p> : null}
-      <form className="lc-nl-form" onSubmit={onSubmit} noValidate>
+      {subtextLines.length > 0 ? (
+        <p className="lc-spaced lc-letter-sub">
+          {subtextLines.map((line, i) => (
+            <span key={i} className="lc-letter-sub-line">
+              {line}
+            </span>
+          ))}
+        </p>
+      ) : null}
+      <form
+        className="lc-nl-form"
+        method="post"
+        action={form.action}
+        target={form.action ? "_blank" : undefined}
+        onSubmit={(e) => {
+          if (isPreview) {
+            e.preventDefault();
+            setStatus("Preview only: sign-ups are not sent.");
+          } else if (form.closed) {
+            e.preventDefault();
+            setStatus(NEWSLETTER_CLOSED_TEXT);
+          }
+        }}
+      >
         <input
           type="email"
+          name={form.fieldName}
+          required
           className="lc-field lc-nl-input"
-          value={email}
-          onChange={(e) => {
-            setEmail(e.target.value);
-            if (status) setStatus("");
-          }}
-          placeholder={str(section.placeholder) || "Email address"}
-          aria-label={str(section.placeholder) || "Email address"}
+          placeholder={hint}
+          aria-label={hint || label}
           autoComplete="email"
         />
-        <button type="submit" className="lc-nl-go" aria-label={str(section.buttonLabel) || "Sign up"}>
-          <ArrowRight size={20} strokeWidth={1.55} aria-hidden="true" />
+        <button type="submit" className="lc-nl-go" aria-label={label}>
+          <ArrowIcon size={20} />
         </button>
         <p className="lc-nl-status" role="status">
           {status}
@@ -307,30 +374,37 @@ function LatestPostsSection({ section }: { section: KitSection }) {
   if (section.order === "oldest") posts.reverse();
   const limit = Math.max(1, Number(section.limit ?? 3) || 3);
   const shown = posts.slice(0, limit);
+  const heading = str(section.heading).trim();
   const viewAllLabel = str(section.viewAllLabel).trim();
 
   return (
     <section className="lc-shelf">
-      <div className="lc-shelf-head">
-        <h2 className="lc-shelf-title">{str(section.heading) || "The Hair Journal"}</h2>
-        {viewAllLabel ? (
-          <Link href={getStoreLink("/blog")} className="lc-view-all">
-            {viewAllLabel}
-          </Link>
-        ) : null}
-      </div>
+      {heading || viewAllLabel ? (
+        <div className="lc-shelf-head">
+          {heading ? <h2 className="lc-shelf-title">{heading}</h2> : <span />}
+          {viewAllLabel ? (
+            <Link href={getStoreLink("/blog")} className="lc-view-all">
+              {viewAllLabel}
+            </Link>
+          ) : null}
+        </div>
+      ) : null}
       <div className="lc-journal-grid">
-        {shown.map((post: any) => (
-          <Link key={post.id ?? post.slug} href={getStoreLink(`/blog/${post.slug}`)} className="lc-post-card">
-            {post.cover_image ? (
-              <div className="lc-post-card-media">
-                <img src={post.cover_image} alt={post.title} loading="lazy" />
-              </div>
-            ) : null}
-            <h3>{post.title}</h3>
-            {post.excerpt ? <p>{post.excerpt}</p> : null}
-          </Link>
-        ))}
+        {shown.map((post: any) => {
+          const cover = post.coverUrl || post.cover_image_url || post.cover_image || "";
+          const summary = post.summary || post.excerpt || "";
+          return (
+            <Link key={post.id ?? post.slug} href={getStoreLink(`/blog/${post.slug}`)} className="lc-post-card">
+              {cover ? (
+                <div className="lc-post-card-media">
+                  <img src={cover} alt={post.coverAlt || post.title} loading="lazy" />
+                </div>
+              ) : null}
+              <h3>{post.title}</h3>
+              {summary ? <p>{summary}</p> : null}
+            </Link>
+          );
+        })}
       </div>
     </section>
   );
@@ -349,7 +423,7 @@ export function renderLacelleSection(section: KitSection): React.ReactNode {
       return <QualityBannerSection section={section} />;
     case "lacelle_faq":
     case "faq":
-      return <FaqSection section={section} />;
+      return <LacelleFaqSection section={section} />;
     case "studio_social":
       return <StudioSocialSection section={section} />;
     case "product_shelf":
@@ -360,6 +434,7 @@ export function renderLacelleSection(section: KitSection): React.ReactNode {
     case "newsletter":
       return <NewsletterSection section={section} />;
     case "shop_page":
+    case "product_card":
     case "search_overlay":
       return null;
     default:

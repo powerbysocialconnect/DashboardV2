@@ -56,6 +56,7 @@ const SAMPLE_TILES = [
     subtitle: "B",
     ctaLabel: "Bundles",
     image: "/themes/lacelle/img/category-bundles-478.webp",
+    imageAlt: "Model with soft, layered black hair",
     link: "/collections/bundles",
   },
   {
@@ -63,6 +64,7 @@ const SAMPLE_TILES = [
     subtitle: "W",
     ctaLabel: "Wigs",
     image: "/themes/lacelle/img/category-wigs-478.webp",
+    imageAlt: "Model with long, glossy black hair parted to the side",
     link: "/collections/wigs",
   },
   {
@@ -70,6 +72,7 @@ const SAMPLE_TILES = [
     subtitle: "H",
     ctaLabel: "All hair",
     image: "/themes/lacelle/img/category-all-hair-478.webp",
+    imageAlt: "Model with full, voluminous black curls",
     link: "/collections/all",
   },
 ];
@@ -100,24 +103,33 @@ const SAMPLE_FAQ = [
 const SAMPLE_PRODUCT_ROWS = [
   {
     rowTitle: "Hair details",
-    rowText: "List the fibre, origin, finish and weight for each style here.",
+    rowText: "Sample copy for this preview. Each style lists its fibre, finish and weight on the live store.",
+    rowSource: true,
     rowOpen: false,
   },
   {
     rowTitle: "Length guide",
     rowText: "Lengths are measured from root to tip with the hair held straight. Curlier textures sit shorter when worn, so choose a little longer than you want to see.",
+    rowSource: true,
     rowOpen: false,
   },
   {
     rowTitle: "Care",
     rowText: "Detangle gently from the ends upwards and store your hair somewhere cool and dry, ideally in a satin pouch.",
+    rowSource: true,
     rowOpen: false,
   },
   {
     rowTitle: "Delivery and returns",
-    rowText: "Add your store delivery times and returns terms here.",
+    rowText: "Delivery times and returns terms are set by the store before launch.",
+    rowSource: true,
     rowOpen: false,
   },
+];
+
+const SAMPLE_PAYMENT_LOGOS = [
+  { logoImage: "/themes/lacelle/img/pay-visa.webp", logoName: "Visa" },
+  { logoImage: "/themes/lacelle/img/pay-mastercard.webp", logoName: "Mastercard" },
 ];
 
 const header: ThemeSectionDefinition = {
@@ -130,17 +142,17 @@ const header: ThemeSectionDefinition = {
   reorderable: false,
   fields: [
     image("logoImage", "Logo image (replaces the text logo)", ""),
-    text("logoText", "Logo text", "lacelle", { isDemo: true, isSample: true }),
+    text("logoText", "Logo text", "lacelle", { isDemo: true, isSample: true, liveValue: "" }),
     text("logoSubtext", "Small text under the logo", "HAIR STUDIO", { isDemo: true, isSample: true, liveValue: "" }),
     flag("sticky", "Keep header at top while scrolling", true),
     flag("showSearch", "Show search button", true),
     flag("showWishlist", "Show wishlist", true),
     flag("showAccount", "Show account icon", true),
     link("accountLink", "Account link (empty uses /buying/account)", ""),
-    text("menuLabel", "Menu label", "Menu"),
+    text("menuLabel", "Menu label", "Open menu"),
     text("closeLabel", "Close label", "Close"),
     text("searchLabel", "Search label", "Search"),
-    text("bagLabel", "Bag label", "Bag"),
+    text("bagLabel", "Bag label", "Open bag"),
     text("accountLabel", "Account label", "Account"),
   ],
 };
@@ -155,7 +167,22 @@ const hero: ThemeSectionDefinition = {
   reorderable: true,
   fields: [
     image("image", "Hero photo", "/themes/lacelle/img/hero-1254.webp"),
+    image("imageMobile", "Phone photo (optional)", ""),
     text("imageAlt", "Hero photo description", "Model with long, sleek black hair looking to the side", { isDemo: true, isSample: true, liveValue: "" }),
+    {
+      key: "imagePosition",
+      label: "Photo focus point",
+      type: "select",
+      defaultValue: "auto",
+      options: [
+        { label: "Best fit", value: "auto" },
+        { label: "Top", value: "top" },
+        { label: "Centre", value: "center" },
+        { label: "Bottom", value: "bottom" },
+        { label: "Left", value: "left" },
+        { label: "Right", value: "right" },
+      ],
+    },
     text("headingLine1", "Heading, plain word", "hair to", { isDemo: true, isSample: true, liveValue: "the new" }),
     text("headingScript", "Heading, handwritten pink word", "Love", { isDemo: true, isSample: true, liveValue: "Hair" }),
     text("headingInitial", "Heading, large first letter", "A", { isDemo: true, isSample: true, liveValue: "E" }),
@@ -182,6 +209,7 @@ const marqueeStrip: ThemeSectionDefinition = {
       hint: "Sample offer shown in preview only. Write your own message before going live.",
     }),
     link("link", "Optional link", ""),
+    flag("animate", "Move the text", true),
     num("speed", "Scroll speed (seconds per loop)", 48, { min: 15, max: 120 }),
     flag("pauseOnHover", "Pause on hover", true),
   ],
@@ -207,7 +235,8 @@ const categoryTiles: ThemeSectionDefinition = {
       itemFields: [
         ...createCategoryTileItemFields(),
         text("subtitle", "Large script initial", ""),
-        text("ctaLabel", "Link label", ""),
+        text("ctaLabel", "Label under photo", ""),
+        text("imageAlt", "Photo description", ""),
       ],
     },
   ],
@@ -223,14 +252,14 @@ const qualityBanner: ThemeSectionDefinition = {
   reorderable: true,
   fields: [
     image("leftImage", "Left portrait photo", "/themes/lacelle/img/banner-left-478.webp"),
-    text("leftAlt", "Left photo description", "Model with glossy straight black hair", { isDemo: true, isSample: true, liveValue: "" }),
+    text("leftAlt", "Left photo description", "Model with a sleek, layered black bob, looking to the side", { isDemo: true, isSample: true, liveValue: "" }),
     image("rightImage", "Right portrait photo", "/themes/lacelle/img/banner-right-478.webp"),
-    text("rightAlt", "Right photo description", "Model wearing soft voluminous waves", { isDemo: true, isSample: true, liveValue: "" }),
+    text("rightAlt", "Right photo description", "Model with long, loose black waves, looking to the side", { isDemo: true, isSample: true, liveValue: "" }),
     text("headingLine1", "Heading, plain word", "feel the", { isDemo: true, isSample: true, liveValue: "made for" }),
-    text("headingScript", "Heading, handwritten pink word", "Hair", { isDemo: true, isSample: true, liveValue: "Every" }),
+    text("headingScript", "Heading, handwritten pink word", "Soft", { isDemo: true, isSample: true, liveValue: "Every" }),
     text("headingInitial", "Heading, large first letter", "D", { isDemo: true, isSample: true, liveValue: "D" }),
     text("headingCaps", "Heading, rest of the word in capitals", "IFFERENCE", { isDemo: true, isSample: true, liveValue: "AY" }),
-    text("subtext", "Line under the heading", "Selected for softness, movement and shine", { isDemo: true, isSample: true, liveValue: "" }),
+    text("subtext", "Line under the heading", "The Lacelle finish", { isDemo: true, isSample: true, liveValue: "" }),
   ],
 };
 
@@ -243,7 +272,7 @@ const faq: ThemeSectionDefinition = {
   defaultEnabled: true,
   reorderable: true,
   fields: [
-    text("heading", "Heading", "Questions"),
+    text("heading", "Heading", "Hair questions, answered"),
     {
       key: "items",
       label: "Questions",
@@ -266,13 +295,13 @@ const studioSocial: ThemeSectionDefinition = {
   id: "studio_social",
   type: "studio_social",
   label: "Studio and social",
-  description: "Mixed-style social heading with tilted phone collage on the right.",
+  description: "Mixed-style social heading with a phone frame holding two stacked photos.",
   supportsToggle: true,
   defaultEnabled: true,
   reorderable: true,
   fields: [
-    text("headingLine1", "Heading, plain word", "follow", { isDemo: true, isSample: true, liveValue: "our" }),
-    text("headingScript", "Heading, handwritten pink word", "Our", { isDemo: true, isSample: true, liveValue: "Hair" }),
+    text("headingLine1", "Heading, plain word", "in the", { isDemo: true, isSample: true, liveValue: "our" }),
+    text("headingScript", "Heading, handwritten pink word", "Lacelle", { isDemo: true, isSample: true, liveValue: "Hair" }),
     text("headingInitial", "Heading, large first letter", "S", { isDemo: true, isSample: true, liveValue: "S" }),
     text("headingCaps", "Heading, rest of the word in capitals", "TUDIO", { isDemo: true, isSample: true, liveValue: "TUDIO" }),
     text("handle", "Social handle", "@lacellehair", {
@@ -283,11 +312,9 @@ const studioSocial: ThemeSectionDefinition = {
     }),
     link("handleUrl", "Social link", "", { isDemo: true, isSample: true, liveValue: "" }),
     image("image1", "Phone photo 1", "/themes/lacelle/img/phone-straight-508.webp"),
-    text("image1Alt", "Phone photo 1 description", "Model with very long, straight black hair", { isDemo: true, isSample: true, liveValue: "" }),
+    text("image1Alt", "Phone photo 1 description", "Model with very long, straight black hair, side view", { isDemo: true, isSample: true, liveValue: "" }),
     image("image2", "Phone photo 2", "/themes/lacelle/img/phone-waves-508.webp"),
-    text("image2Alt", "Phone photo 2 description", "Model with long, loose black waves", { isDemo: true, isSample: true, liveValue: "" }),
-    image("image3", "Phone photo 3 (optional)", "/themes/lacelle/img/gallery-installed-478.webp"),
-    text("image3Alt", "Phone photo 3 description", "Installed glossy black hair portrait", { isDemo: true, isSample: true, liveValue: "" }),
+    text("image2Alt", "Phone photo 2 description", "Model with long, loose black waves, three-quarter view", { isDemo: true, isSample: true, liveValue: "" }),
   ],
 };
 
@@ -312,6 +339,16 @@ const productShelf: ThemeSectionDefinition = {
       options: [
         { label: "3", value: "3" },
         { label: "4", value: "4" },
+      ],
+    },
+    {
+      key: "columnsMobile",
+      label: "Products per row on phones",
+      type: "select",
+      defaultValue: "2",
+      options: [
+        { label: "1", value: "1" },
+        { label: "2", value: "2" },
       ],
     },
     flag("hideSoldOut", "Hide sold-out products", false),
@@ -359,11 +396,11 @@ const newsletter: ThemeSectionDefinition = {
     text("headingScript", "Heading, handwritten pink word", "Lacelle", { isDemo: true, isSample: true, liveValue: "Our" }),
     text("headingInitial", "Heading, large first letter", "L", { isDemo: true, isSample: true, liveValue: "L" }),
     text("headingCaps", "Heading, rest of the word in capitals", "ETTER", { isDemo: true, isSample: true, liveValue: "IST" }),
-    text("subtext", "Line under the heading", "New textures, restocks and hair notes in your inbox", { isDemo: true, isSample: true, liveValue: "Sign up for updates." }),
+    text("subtext", "Line under the heading", "New textures, restocks\nand hair notes in your inbox", { isDemo: true, isSample: true, liveValue: "Sign up for updates." }),
     text("placeholder", "Email box text", "Email address"),
     text("buttonLabel", "Button label (screen readers)", "Sign up"),
-    text("successText", "Message after sign-up", "Thank you for signing up."),
-    text("errorText", "Message for a wrong email", "Please enter a valid email address."),
+    link("newsletterAction", "Newsletter sign-up URL (HTTPS)", ""),
+    text("newsletterFieldName", "Email input field name", "email"),
   ],
 };
 
@@ -371,7 +408,7 @@ const productPage: ThemeSectionDefinition = {
   id: "product_page",
   type: "product_page",
   label: "Product page",
-  description: "Gallery, variant selectors, buttons, information rows, reviews and Pairs with shelf.",
+  description: "Gallery, variant selectors, buttons, information rows, reviews, Pairs with and FAQ.",
   supportsToggle: false,
   defaultEnabled: true,
   reorderable: false,
@@ -393,7 +430,22 @@ const productPage: ThemeSectionDefinition = {
     flag("showPhotoCount", "Show photo count on phones", true),
     text("swipeLabel", "Swipe hint on phones", "Swipe"),
     flag("stickyBarOnPhone", "Show sticky buy bar on phones", true),
+    text("stickyBarLabel", "Phone buy bar button", "Add to bag"),
     text("relatedHeading", "Pairs with heading", "Pairs with"),
+    {
+      key: "relatedSource",
+      label: "Pairs with products",
+      type: "select",
+      defaultValue: "auto",
+      options: [
+        { label: "Automatic", value: "auto" },
+        { label: "From category", value: "category" },
+        { label: "Chosen products", value: "manual" },
+      ],
+    },
+    { key: "relatedCategoryId", label: "Pairs with category", type: "category_pick", defaultValue: "" },
+    { key: "relatedProductIds", label: "Pairs with chosen products", type: "product_multi", defaultValue: [] },
+    num("relatedLimit", "Pairs with limit", 4, { min: 1, max: 8 }),
     text("reviewsHeading", "Customer reviews heading", "Customer reviews"),
     {
       key: "rows",
@@ -403,10 +455,11 @@ const productPage: ThemeSectionDefinition = {
       defaultValue: SAMPLE_PRODUCT_ROWS,
       isDemo: true,
       isSample: true,
-      hint: "Sample rows shown in preview. Edit them with your real product care, delivery and returns info before going live.",
+      hint: "Sample rows shown in preview. Add your own care, delivery and returns info before going live.",
       itemFields: [
         text("rowTitle", "Row title", ""),
         textarea("rowText", "Row text", ""),
+        flag("rowSource", "Use this product's own text when it has some", true),
         flag("rowOpen", "Open at the start", false),
       ],
     },
@@ -417,13 +470,16 @@ const shopPage: ThemeSectionDefinition = {
   id: "shop_page",
   type: "shop_page",
   label: "Shop page",
-  description: "Catalogue heading, category filter tabs, grid columns and empty message.",
+  description: "Catalogue heading, category filter tabs, sorting, grid columns and empty message.",
   supportsToggle: false,
   defaultEnabled: true,
   reorderable: false,
   fields: [
     text("title", "Heading", "Shop"),
     text("allLabel", "All categories tab", "All"),
+    flag("showCategoryFilter", "Show category buttons", true),
+    flag("showSort", "Show sorting", false),
+    num("perPage", "Products per page", 24, { min: 4, max: 48 }),
     {
       key: "columns",
       label: "Products per row on computers",
@@ -434,9 +490,46 @@ const shopPage: ThemeSectionDefinition = {
         { label: "4", value: "4" },
       ],
     },
+    {
+      key: "columnsMobile",
+      label: "Products per row on phones",
+      type: "select",
+      defaultValue: "2",
+      options: [
+        { label: "1", value: "1" },
+        { label: "2", value: "2" },
+      ],
+    },
     text("soldOutLabel", "Sold-out label", "Sold out"),
     text("emptyHeading", "Empty heading", "No styles found"),
-    text("emptyText", "Empty message", "Check back soon or try another category."),
+    text("emptyText", "Empty message", "No products here yet."),
+  ],
+};
+
+const productCard: ThemeSectionDefinition = {
+  id: "product_card",
+  type: "product_card",
+  label: "Product cards",
+  description: "Photo shape, hover photo, price and sold-out badge across shelves and shop.",
+  supportsToggle: false,
+  defaultEnabled: true,
+  reorderable: false,
+  fields: [
+    flag("showSoldOut", "Show sold-out label", true),
+    text("soldOutLabel", "Sold-out label", "Sold out"),
+    flag("showPrice", "Show price", true),
+    {
+      key: "imageShape",
+      label: "Photo shape",
+      type: "select",
+      defaultValue: "square",
+      options: [
+        { label: "Square", value: "square" },
+        { label: "Portrait", value: "portrait" },
+        { label: "Landscape", value: "landscape" },
+      ],
+    },
+    flag("showSecondPhoto", "Show second photo on hover", false),
   ],
 };
 
@@ -475,7 +568,8 @@ const searchOverlay: ThemeSectionDefinition = {
   reorderable: false,
   fields: [
     text("heading", "Heading", "Search"),
-    text("placeholder", "Search placeholder", "Search bundles, wigs, accessories...", { isDemo: true, isSample: true, liveValue: "Search..." }),
+    text("placeholder", "Search placeholder", "Search products"),
+    num("limit", "Number of results", 8, { min: 2, max: 24 }),
     text("emptyPrompt", "Prompt before typing", "Type to search the collection."),
     text("noResults", "No results message", "No matching styles found."),
     text("closeLabel", "Close button label", "Close search"),
@@ -501,9 +595,8 @@ const footer: ThemeSectionDefinition = {
       isDemo: true,
       isSample: true,
       defaultValue: [
-        { label: "All hair", link: "/collections/all" },
         { label: "Bundles", link: "/collections/bundles" },
-        { label: "Wigs", link: "/collections/wigs" },
+        { label: "Lace wigs", link: "/collections/wigs" },
       ],
       itemFields: [text("label", "Text", ""), link("link", "Link", "")],
     },
@@ -516,7 +609,6 @@ const footer: ThemeSectionDefinition = {
       isDemo: true,
       isSample: true,
       defaultValue: [
-        { label: "Contact", link: "/contact" },
         { label: "Delivery", link: "/delivery" },
         { label: "Returns", link: "/returns" },
       ],
@@ -532,13 +624,25 @@ const footer: ThemeSectionDefinition = {
       isSample: true,
       defaultValue: [
         { label: "Our story", link: "/about" },
-        { label: "Wishlist", link: "/wishlist" },
+        { label: "Contact", link: "/contact" },
       ],
       itemFields: [text("label", "Text", ""), link("link", "Link", "")],
     },
     flag("showSocial", "Show social icons", true),
     flag("showPaymentIcons", "Show payment icons", true),
-    text("copyrightText", "Copyright text (empty uses store name)", ""),
+    text("paymentLabel", "Payment logos label (screen readers)", "Cards accepted"),
+    {
+      key: "paymentLogos",
+      label: "Payment logos",
+      type: "repeater",
+      maxItems: 8,
+      defaultValue: SAMPLE_PAYMENT_LOGOS,
+      itemFields: [
+        image("logoImage", "Logo image", ""),
+        text("logoName", "Card name (screen readers)", ""),
+      ],
+    },
+    text("copyrightText", "Copyright ({year} and {store name} fill in)", "© {year} {store name}"),
   ],
 };
 
@@ -561,6 +665,7 @@ export const lacelleTheme: ThemeDefinition = {
     { key: "text", label: "Main text and dark buttons", type: "color", defaultValue: "#080809" },
     { key: "muted", label: "Quiet text", type: "color", defaultValue: "#5C5661" },
     { key: "accent", label: "Accent pink", type: "color", defaultValue: "#CE5B89" },
+    { key: "lacelle_accentSoft", label: "Soft pink", type: "color", defaultValue: "#F7BFDA" },
     { key: "accentText", label: "Text on accent", type: "color", defaultValue: "#FFFFFF" },
     { key: "border", label: "Lines", type: "color", defaultValue: "#D9D4DD" },
     { key: "headingFont", label: "Heading font", type: "font", defaultValue: "Bodoni Moda" },
@@ -593,6 +698,7 @@ export const lacelleTheme: ThemeDefinition = {
     newsletter,
     productPage,
     shopPage,
+    productCard,
     cartWords,
     searchOverlay,
     footer,

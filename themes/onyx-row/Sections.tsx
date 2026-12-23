@@ -70,7 +70,6 @@ type Tile = {
 
 export function Tiles({ section }: Props) {
   const { categories = [], products = [], isPreview } = useStorefront();
-  const getStoreLink = useStoreLink();
   const tiles = rows<Tile>(section.items).map((tile) => {
     const id = str(tile.categoryId);
     const category: any = id ? categories.find((c: any) => String(c.id) === id) : null;
@@ -81,7 +80,7 @@ export function Tiles({ section }: Props) {
       title: str(tile.title) || str(category?.name),
       label: str(tile.label) || str(tile.title) || str(category?.name),
       image: str(tile.image) || str(category?.image_url),
-      href: category ? `/collections/${category.slug}` : str(tile.url, "/collections/all"),
+      href: category ? `/collections/${category.slug}` : str(tile.url).trim() || "/collections/all",
     };
   });
   const shown = tiles.filter(Boolean) as (Tile & { href: string })[];
@@ -90,9 +89,9 @@ export function Tiles({ section }: Props) {
     <section className="ox-cats">
       <div className="ox-wrap ox-tiles">
         {shown.map((tile, i) => (
-          <Link
+          <OxLink
             key={i}
-            href={getStoreLink(tile.href.startsWith("/") ? tile.href : "/collections/all")}
+            href={tile.href}
             className={`ox-tile${tile.style === "dark" ? " ox-tile--dark" : ""}${tile.image ? " has-photo" : ""}`}
           >
             <span className="ox-tile__face">
@@ -104,7 +103,7 @@ export function Tiles({ section }: Props) {
               {tile.label}
               <Icon name="arrow" />
             </span>
-          </Link>
+          </OxLink>
         ))}
       </div>
     </section>
@@ -149,6 +148,9 @@ export function ProductRow({ section }: Props) {
           <div className="ox-section__head">
             <h2 className="ox-display ox-section__title" {...field(isPreview, "title")}>{title}</h2>
           </div>
+        ) : null}
+        {shown.length === 0 && section.source === "manual" ? (
+          <p className="ox-note">The products you chose are not available, so this row is hidden on your live store.</p>
         ) : null}
         <Mark id="onyx_card" label="Product cards">
           <div className="ox-grid">

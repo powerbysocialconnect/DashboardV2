@@ -5,37 +5,28 @@ import Link from "next/link";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { resolveNavPageLink } from "@/lib/menus/navPageHelpers";
 import { listSocialLinks } from "@/lib/social/links";
+import { shownFooterLinks, type FooterLink } from "./footerLinks";
 import { useBrandName } from "./Header";
 import { field, Icon, OxLink, rows, str, useSection } from "./parts";
 
-const SAMPLE_SHOP_LINKS = ["Bundles", "Lace wigs"];
-
-type FooterLink = { column?: string; label?: string; url?: string };
-
 export default function OnyxFooter() {
-  const { store, headerPages, footerPages, isPreview, showPlatformBadge } = useStorefront();
+  const { store, categories, footerPages, settings, isPreview, showPlatformBadge } = useStorefront();
   const getStoreLink = useStoreLink();
   const footer = useSection("footer");
   const name = useBrandName(footer.brandName);
 
-  // A live store lists a link only when it leads somewhere.
-  const pages = [...(headerPages ?? []), ...(footerPages ?? [])];
-  const alive = (href: string) =>
-    isPreview ||
-    href === "/" ||
-    href.startsWith("/collections") ||
-    href.startsWith("http") ||
-    pages.some((p) => p.href === href || (p.slug && `/${p.slug}` === href));
-  const own = rows<FooterLink>(footer.links)
-    .filter((l) => str(l.label) && str(l.url) && alive(str(l.url)))
-    // Until the owner points them somewhere, a live store shows one plain "Shop all" link.
-    .map((l) => (!isPreview && SAMPLE_SHOP_LINKS.includes(str(l.label)) && l.url === "/collections/all" ? { ...l, label: "Shop all" } : l))
-    .filter((l, i, all) => isPreview || all.findIndex((o) => o.column === l.column && o.label === l.label && o.url === l.url) === i);
+  // A live store drops links to deleted categories and unpublished pages.
+  const own = shownFooterLinks(rows<FooterLink>(footer.links), {
+    isPreview: Boolean(isPreview),
+    publishedPageSlugs: settings?.publishedPageSlugs,
+    categories,
+    planName: store?.current_plan_name,
+  });
   const columns = [...new Set(own.map((l) => str(l.column)))];
   // The owner's footer pages that no column already links to.
   const extra = isPreview
     ? []
-    : (footerPages ?? []).filter((p) => !own.some((l) => l.url === p.href || l.url === `/${p.slug}`));
+    : (footerPages ?? []).filter((p) => !own.some((l) => l.url === p.href || l.url === `/${p.slug}` || l.url === `/pages/${p.slug}`));
 
   const social = listSocialLinks(store?.social_links);
   const year = new Date().getFullYear();

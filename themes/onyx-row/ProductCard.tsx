@@ -25,6 +25,8 @@ export default function OxCard({ product }: { product: any }) {
   const [first, second] = buildProductGallery(product);
   const money = store?.currency || currency;
   const soldOut = !isProductInStock(product);
+  // Cleared words mean no badge.
+  const soldOutWords = str(card.soldOutLabel, "Sold out").trim();
   const portrait = card.imageShape === "portrait";
 
   return (
@@ -33,7 +35,7 @@ export default function OxCard({ product }: { product: any }) {
         <span className={portrait ? "ox-card__media is-portrait" : "ox-card__media"}>
           {first ? <img src={first} alt={product.name || ""} loading="lazy" /> : null}
           {card.showSecondPhoto === true && second ? <img className="is-second" src={second} alt="" loading="lazy" /> : null}
-          {soldOut && card.showSoldOut !== false ? <span className="ox-badge">{str(card.soldOutLabel, "Sold out")}</span> : null}
+          {soldOut && soldOutWords && card.showSoldOut !== false ? <span className="ox-badge">{soldOutWords}</span> : null}
         </span>
         <span className="ox-card__name">{product.name}</span>
         {card.showPrice !== false ? (
@@ -58,7 +60,8 @@ export function pickProducts(all: any[], section: Record<string, any>): any[] {
       : [];
     const byId = new Map(live.map((p) => [String(p.id), p]));
     const chosen = ids.map((id) => byId.get(id)).filter(Boolean);
-    if (chosen.length > 0) return chosen as any[];
+    // Hand-picked products that are all gone leave the shelf empty, never swapped for others.
+    if (ids.some(Boolean)) return chosen as any[];
   }
   if (section.source === "category" && section.categoryId) {
     return live.filter((p) => String(p.category_id) === String(section.categoryId)).slice(0, limit);

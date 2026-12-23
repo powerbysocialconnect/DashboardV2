@@ -1,26 +1,37 @@
--- Templates row for Onyx Row. NOT RUN.
--- Do NOT run against the live database without founder approval.
--- Plan tier: to be decided. Set required_subscription_plans and is_active once it is.
+-- Onyx Row templates row (FILE ONLY, NOT RUN. Do not run against live without founder approval)
+-- Plan tier: to be decided (founder fills in required_subscription_plans before running)
 
-INSERT INTO templates (
+insert into public.templates (
+  id,
   name,
-  slug,
-  code,
+  category,
   description,
+  image_url,
   tags,
-  required_subscription_plans,
-  is_active
-)
-VALUES (
+  preview_url,
+  image_urls,
+  is_featured,
+  required_subscription_plans
+) values (
+  'onyx-row',
   'Onyx Row',
-  'onyx-row',
-  'onyx-row',
+  'Beauty & Hair',
   'A sharp black and lilac store for hair, wigs and beauty, with tall headlines and square product cards.',
-  ARRAY['hair', 'wigs', 'beauty', 'black', 'lilac'],
-  ARRAY[]::text[],
-  false
+  '/themes/onyx-row/preview.png',
+  array['hair', 'wigs', 'beauty', 'black', 'lilac'],
+  'https://demos.pixeocommerce.com/onyxrow/',
+  array['/themes/onyx-row/preview.png'],
+  false,
+  null
 )
-ON CONFLICT (code) DO UPDATE SET
-  name = EXCLUDED.name,
-  description = EXCLUDED.description,
-  tags = EXCLUDED.tags;
+on conflict (id) do update set
+  name = excluded.name,
+  category = excluded.category,
+  description = excluded.description,
+  image_url = excluded.image_url,
+  tags = excluded.tags,
+  preview_url = excluded.preview_url,
+  image_urls = excluded.image_urls,
+  is_featured = excluded.is_featured,
+  required_subscription_plans = excluded.required_subscription_plans,
+  updated_at = now();

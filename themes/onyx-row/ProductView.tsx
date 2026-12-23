@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import ProductActions from "@/app/store/[subdomain]/product/[id]/ProductActions";
 import type { PageViewData } from "@/components/themes/shared/pageViews";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
@@ -26,6 +27,7 @@ import { resolveProductContentFields, resolveProductPageConfig } from "@/lib/the
 import { htmlToPlainText, looksLikeHtml, sanitizeProductHtml } from "@/lib/products/sanitizeProductHtml";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
+import { optionSelections, stickyBagLine } from "./bagLine";
 import OxCard, { pickProducts } from "./ProductCard";
 import { field, Icon, Mark, rows, str, useSection } from "./parts";
 
@@ -47,7 +49,8 @@ function startingPick(product: any): Picked {
 export default function OnyxProductView({ product, store, storeCustomContent }: PageViewData["product"]) {
   const ctx = useStorefront();
   const getStoreLink = useStoreLink();
-  const { addItem } = useCart();
+  const { items, addItem } = useCart();
+  const router = useRouter();
   const { openCart } = useUI();
   const page = useSection("onyx_product");
   const details = useSection("onyx_details");
@@ -91,10 +94,7 @@ export default function OnyxProductView({ product, store, storeCustomContent }: 
   const compareAt = resolveCompareAtPrice(product, variant);
   const gallery = useMemo(() => buildProductGallery(product, variant).filter(Boolean), [product, variant]);
   const current = Math.min(active, Math.max(0, gallery.length - 1));
-  const selectedLabel = groups
-    .map((g) => g.values.find((v) => v.id === picked[g.id])?.value)
-    .filter(Boolean)
-    .join(" / ");
+  const selections = optionSelections(groups, picked);
 
   // A chosen option with its own photo shows that photo.
   useEffect(() => {
@@ -160,21 +160,23 @@ export default function OnyxProductView({ product, store, storeCustomContent }: 
       buyArea.current?.scrollIntoView({ block: "center" });
       return;
     }
-    addItem({
-      id: cartLineId(product.id, variant?.id ?? null),
-      product_id: product.id,
-      variant_id: variant?.id ?? null,
-      variant_name: selectedLabel || null,
-      name: product.name,
+    const line = stickyBagLine({
+      product,
+      variantId: variant?.id ?? null,
+      selections,
       price,
       image: gallery[0] || "",
-      quantity: 1,
+      stock,
+      bag: items,
     });
-    openCart();
+    // With all the stock already in the bag, just show the bag.
+    if (line) addItem(line);
+    if (ctx.cartDrawerConfig?.cartType === "page") router.push(getStoreLink("/cart"));
+    else openCart();
   };
 
   const shopAll = getStoreLink("/collections/all");
-  const soldOutWords = str(page.soldOutLabel, "Sold out");
+  const soldOutWords = str(page.soldOutLabel).trim() || "Sold out";
   const pairs = pickProducts(
     (ctx.products ?? []).filter((p: any) => p && p.id !== product.id),
     pairings
@@ -339,9 +341,7 @@ export default function OnyxProductView({ product, store, storeCustomContent }: 
                         ? {
                             ...variant,
                             // The shared buy buttons name the bag line from these.
-                            optionDisplayValues: Object.fromEntries(
-                              groups.map((g) => [g.id, g.values.find((v) => v.id === picked[g.id])?.value])
-                            ),
+                            optionDisplayValues: selections,
                           }
                         : variant
                     }

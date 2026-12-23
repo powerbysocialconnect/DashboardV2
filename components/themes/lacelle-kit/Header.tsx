@@ -1,0 +1,268 @@
+"use client";
+
+import React, { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { ChevronDown, Menu, Search, ShoppingBag, User, X } from "lucide-react";
+import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
+import { WishlistLink } from "@/components/themes/shared/Wishlist";
+import { EditorSectionMarker } from "@/components/themes/shared/EditorSectionMarker";
+import { editable, kitHref, str, useKitDefault, useKitSection } from "@/components/themes/shop-kit/shared";
+import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
+import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
+
+interface NavItem {
+  title: string;
+  slug?: string;
+  href?: string;
+  children?: NavItem[];
+}
+
+export default function Header() {
+  const h = useKitSection("header");
+  const { store, headerPages = [], isPreview, isSiteMode } = useStorefront();
+  const getStoreLink = useStoreLink();
+  const { itemCount } = useCart();
+  const { openCart, openSearch } = useUI();
+  const pathname = usePathname() ?? "";
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [openDropdown, setOpenDropdown] = useState<string | null>(null);
+  const [openMobileGroup, setOpenMobileGroup] = useState<string | null>(null);
+  const menuBtnRef = useRef<HTMLButtonElement>(null);
+  const sampleLogo = useKitDefault("header", "logoText");
+
+  useEffect(() => {
+    setMenuOpen(false);
+    setOpenDropdown(null);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setMenuOpen(false);
+        menuBtnRef.current?.focus();
+      }
+    }
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
+
+  if (h.enabled === false) return null;
+
+  const typed = str(h.logoText).trim();
+  const name = (typed && typed !== sampleLogo ? typed : str(store?.name)) || typed || "lacelle";
+  const subtext = str(h.logoSubtext).trim();
+  const logoImg = str(h.logoImage).trim() || str(store?.logo_url).trim();
+  const accountHref = kitHref(h.accountLink, getStoreLink) || "/buying/account";
+  const showSearch = !isSiteMode && h.showSearch !== false;
+  const showWishlist = !isSiteMode && h.showWishlist !== false;
+  const showAccount = h.showAccount !== false;
+
+  const rawPages = headerPages as NavItem[];
+  const navPages: NavItem[] =
+    rawPages.length > 0 || isSiteMode
+      ? rawPages
+      : [
+          { title: "Home", href: "/" },
+          { title: "Shop", href: "/collections/all" },
+          { title: "Contact", href: "/contact" },
+        ];
+
+  const resolveNavHref = (item: NavItem) => {
+    if (item.href) return item.href.startsWith("http") ? item.href : getStoreLink(item.href);
+    if (item.slug) return getStoreLink(`/${item.slug}`);
+    return getStoreLink("/");
+  };
+
+  return (
+    <EditorSectionMarker sectionId={String(h.id || "header")} isPreview={Boolean(isPreview)} section={h}>
+      <header className="lc-header" data-sticky={h.sticky !== false ? "true" : "false"}>
+        <div className="lc-hd-row">
+          <div className="lc-hd-left">
+            <button
+              ref={menuBtnRef}
+              type="button"
+              className="lc-icon-btn lc-hd-menu"
+              aria-label={str(h.menuLabel) || "Menu"}
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen(true)}
+            >
+              <Menu size={22} strokeWidth={1.55} aria-hidden="true" />
+            </button>
+            {showSearch ? (
+              <button
+                type="button"
+                className="lc-icon-btn lc-hd-search-desktop"
+                aria-label={str(h.searchLabel) || "Search"}
+                onClick={openSearch}
+              >
+                <Search size={21} strokeWidth={1.55} aria-hidden="true" />
+              </button>
+            ) : null}
+          </div>
+
+          <Link href={getStoreLink("/")} className="lc-logo" aria-label={name}>
+            {logoImg ? (
+              <img src={logoImg} alt={name} />
+            ) : (
+              <>
+                <span className="lc-logo-word" {...editable(Boolean(isPreview), "logoText")}>
+                  {name}
+                </span>
+                {subtext ? (
+                  <span className="lc-logo-sub" {...editable(Boolean(isPreview), "logoSubtext")}>
+                    {subtext}
+                  </span>
+                ) : null}
+              </>
+            )}
+          </Link>
+
+          <div className="lc-hd-right">
+            {showWishlist ? <WishlistLink display="icon" className="lc-icon-btn" /> : null}
+            {showAccount ? (
+              <Link href={accountHref} className="lc-icon-btn lc-hd-account" aria-label={str(h.accountLabel) || "Account"}>
+                <User size={21} strokeWidth={1.55} aria-hidden="true" />
+              </Link>
+            ) : null}
+            {!isSiteMode ? (
+              <button
+                type="button"
+                className="lc-icon-btn"
+                aria-label={`${str(h.bagLabel) || "Bag"}${itemCount > 0 ? ` (${itemCount})` : ""}`}
+                onClick={openCart}
+              >
+                <ShoppingBag size={21} strokeWidth={1.55} aria-hidden="true" />
+                {itemCount > 0 ? <span className="lc-count-badge">{itemCount}</span> : null}
+              </button>
+            ) : null}
+          </div>
+        </div>
+
+        <nav className="lc-hd-nav" aria-label="Main">
+          {navPages.map((item) => {
+            const hasChildren = Array.isArray(item.children) && item.children.length > 0;
+            const href = resolveNavHref(item);
+            const active = pathname === href || (href !== getStoreLink("/") && pathname.startsWith(href));
+            if (hasChildren) {
+              const isOpen = openDropdown === item.title;
+              return (
+                <div
+                  key={item.title}
+                  className="lc-nav-item"
+                  onMouseEnter={() => setOpenDropdown(item.title)}
+                  onMouseLeave={() => setOpenDropdown(null)}
+                >
+                  <button
+                    type="button"
+                    className="lc-nav-link"
+                    aria-expanded={isOpen}
+                    onClick={() => setOpenDropdown(isOpen ? null : item.title)}
+                  >
+                    <span>{item.title}</span>
+                    <ChevronDown size={14} strokeWidth={1.6} aria-hidden="true" />
+                  </button>
+                  {isOpen ? (
+                    <div className="lc-dropdown">
+                      {item.children!.map((child) => (
+                        <Link key={child.title} href={resolveNavHref(child)} onClick={() => setOpenDropdown(null)}>
+                          {child.title}
+                        </Link>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+              );
+            }
+            return (
+              <Link
+                key={item.title}
+                href={href}
+                className="lc-nav-link"
+                aria-current={active ? "page" : undefined}
+              >
+                {item.title}
+              </Link>
+            );
+          })}
+        </nav>
+
+        {menuOpen ? (
+          <>
+            <div className="lc-backdrop" onClick={() => setMenuOpen(false)} aria-hidden="true" />
+            <div className="lc-menu-drawer" role="dialog" aria-modal="true" aria-label={str(h.menuLabel) || "Menu"}>
+              <div className="lc-menu-head">
+                <span className="lc-menu-title">{name}</span>
+                <button
+                  type="button"
+                  className="lc-icon-btn"
+                  aria-label={str(h.closeLabel) || "Close"}
+                  onClick={() => {
+                    setMenuOpen(false);
+                    menuBtnRef.current?.focus();
+                  }}
+                >
+                  <X size={22} strokeWidth={1.6} aria-hidden="true" />
+                </button>
+              </div>
+              <div className="lc-menu-body">
+                {showSearch ? (
+                  <button
+                    type="button"
+                    className="lc-menu-group-btn"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      openSearch();
+                    }}
+                  >
+                    <span>{str(h.searchLabel) || "Search"}</span>
+                    <Search size={18} strokeWidth={1.55} aria-hidden="true" />
+                  </button>
+                ) : null}
+                {navPages.map((item) => {
+                  const hasChildren = Array.isArray(item.children) && item.children.length > 0;
+                  if (hasChildren) {
+                    const expanded = openMobileGroup === item.title;
+                    return (
+                      <div key={item.title}>
+                        <button
+                          type="button"
+                          className="lc-menu-group-btn"
+                          aria-expanded={expanded}
+                          onClick={() => setOpenMobileGroup(expanded ? null : item.title)}
+                        >
+                          <span>{item.title}</span>
+                          <ChevronDown size={16} strokeWidth={1.55} aria-hidden="true" />
+                        </button>
+                        {expanded ? (
+                          <div className="lc-menu-sub">
+                            {item.children!.map((child) => (
+                              <Link key={child.title} href={resolveNavHref(child)} onClick={() => setMenuOpen(false)}>
+                                {child.title}
+                              </Link>
+                            ))}
+                          </div>
+                        ) : null}
+                      </div>
+                    );
+                  }
+                  return (
+                    <Link key={item.title} href={resolveNavHref(item)} onClick={() => setMenuOpen(false)}>
+                      {item.title}
+                    </Link>
+                  );
+                })}
+                {showAccount ? (
+                  <Link href={accountHref} onClick={() => setMenuOpen(false)}>
+                    {str(h.accountLabel) || "Account"}
+                  </Link>
+                ) : null}
+              </div>
+            </div>
+          </>
+        ) : null}
+      </header>
+    </EditorSectionMarker>
+  );
+}

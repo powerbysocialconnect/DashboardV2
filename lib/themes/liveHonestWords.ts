@@ -638,6 +638,25 @@ const RETIRED_METADATA_DESCRIPTIONS = new Set([
  * until it is either mapped above or explicitly reviewed as safe neutral UI text.
  */
 export const SAFE_NEUTRAL_DEFAULTS: ReadonlySet<string> = new Set([
+  // Lacelle: plain interface words and neutral UI text (no product/origin/offer claims)
+  "shop the collection",
+  "questions",
+  "read all posts",
+  "thank you for signing up.",
+  "please enter a valid email address.",
+  "buy now",
+  "length guide",
+  "this style is sold out.",
+  "select {option}",
+  "swipe",
+  "pairs with",
+  "no styles found",
+  "check back soon or try another category.",
+  "browse the collection to add styles to your bag.",
+  "going to checkout...",
+  "code",
+  "type to search the collection.",
+  "no matching styles found.",
   // She Like: plain interface words and styling copy that make no claim (live-honest rule: shown on a live store)
   "wishlist",
   "collections",

@@ -13,11 +13,14 @@ import { str, useKitSection } from "@/components/themes/shop-kit/shared";
 export default function ProductCard({
   product,
   soldOutLabel,
+  inShelf = false,
 }: {
   product: any;
   soldOutLabel?: string;
+  /** In a home shelf a click opens the shelf's own settings. */
+  inShelf?: boolean;
 }) {
-  const { currency } = useStorefront();
+  const { currency, isPreview } = useStorefront();
   const h = useKitSection("header");
   const cardCfg = useKitSection("product_card");
   const getStoreLink = useStoreLink();
@@ -42,7 +45,7 @@ export default function ProductCard({
   const href = getStoreLink(productPath(product));
 
   return (
-    <article className="lc-card" data-shape={shape}>
+    <article className="lc-card" data-shape={shape} data-editor-section={isPreview && !inShelf ? "product_card" : undefined}>
       <div className="lc-card-media">
         <Link href={href} aria-label={product.name}>
           {img ? <img src={img} alt={product.name} loading="lazy" decoding="async" className="lc-card-img-primary" /> : null}

@@ -8,6 +8,8 @@ import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFra
 import { WishlistLink } from "@/components/themes/shared/Wishlist";
 import { EditorSectionMarker } from "@/components/themes/shared/EditorSectionMarker";
 import { editable, kitHref, str, useKitDefault, useKitSection } from "@/components/themes/shop-kit/shared";
+import { isUnpublishedPageLink } from "@/lib/themes/pageLinks";
+import { buildBuyerPagesUrl } from "@/lib/stores/routing";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 
@@ -18,16 +20,26 @@ interface NavItem {
   children?: NavItem[];
 }
 
+const STORE_NAME_WORD = "{store name}";
+
 export default function Header() {
   const h = useKitSection("header");
-  const { store, headerPages = [], isPreview, isSiteMode } = useStorefront();
+  const { store, headerPages = [], isPreview, isSiteMode, settings } = useStorefront();
   const getStoreLink = useStoreLink();
   const { itemCount } = useCart();
   const { openCart, openSearch } = useUI();
   const pathname = usePathname() ?? "";
   const [menuOpen, setMenuOpen] = useState(false);
+  // The server sees the store's inner address, so the open page is marked once in the browser.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  // The preview shows every page at one address, so the open page comes from its query.
+  const [previewPage, setPreviewPage] = useState("home");
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const [openMobileGroup, setOpenMobileGroup] = useState<string | null>(null);
+  // The buyer account pages live on the PixeoCommerce site, not on the store's own address.
+  const [buyerUrl, setBuyerUrl] = useState(() => buildBuyerPagesUrl("/buying", null));
+  useEffect(() => setBuyerUrl(buildBuyerPagesUrl("/buying", window.location.host)), []);
   const menuBtnRef = useRef<HTMLButtonElement>(null);
   const sampleLogo = useKitDefault("header", "logoText");
 
@@ -35,6 +47,10 @@ export default function Header() {
     setMenuOpen(false);
     setOpenDropdown(null);
   }, [pathname]);
+
+  useEffect(() => {
+    if (isPreview) setPreviewPage(new URLSearchParams(window.location.search).get("page") || "home");
+  }, [isPreview, pathname]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -53,15 +69,16 @@ export default function Header() {
   const typed = str(h.logoText).trim();
   const hasExplicitEmpty = "logoText" in h && str(h.logoText) === "";
   const storeName = str(store?.name).trim();
+  // An untouched name arrives as "{store name}" on a live store; a cleared one arrives empty.
   const name = hasExplicitEmpty
     ? ""
-    : typed && typed !== sampleLogo
+    : typed && typed !== sampleLogo && typed !== STORE_NAME_WORD
       ? typed
       : storeName || (isPreview ? typed : "");
   const homeLabel = name || storeName || "Home";
   const subtext = str(h.logoSubtext).trim();
   const logoImg = str(h.logoImage).trim() || str(store?.logo_url).trim();
-  const accountHref = kitHref(h.accountLink, getStoreLink) || "/buying/account";
+  const accountHref = kitHref(h.accountLink, getStoreLink) || buyerUrl;
   const showSearch = !isSiteMode && h.showSearch !== false;
   const showWishlist = !isSiteMode && h.showWishlist !== false;
   const showAccount = h.showAccount !== false;
@@ -74,7 +91,7 @@ export default function Header() {
           { title: "Home", href: "/" },
           { title: "Shop", href: "/collections/all" },
           { title: "Contact", href: "/contact" },
-        ];
+        ].filter((item) => isPreview || !isUnpublishedPageLink(item.href, settings?.publishedPageSlugs));
 
   const resolveNavHref = (item: NavItem) => {
     if (item.href) return item.href.startsWith("http") ? item.href : getStoreLink(item.href);
@@ -109,7 +126,7 @@ export default function Header() {
             ) : null}
           </div>
 
-          <Link href={getStoreLink("/")} className="lc-logo" aria-label={homeLabel}>
+          <Link href={getStoreLink("/")} className="lc-logo" data-alone={!logoImg && !subtext ? "true" : undefined} style={{ "--lc-letters": Math.max(name.length, 1) } as React.CSSProperties} aria-label={homeLabel}>
             {logoImg ? (
               <img src={logoImg} alt={homeLabel} />
             ) : (
@@ -155,9 +172,16 @@ export default function Header() {
             const href = resolveNavHref(item);
             const homeHref = getStoreLink("/");
             const isHome = href === homeHref;
+            const inPreviewRoute = isPreview && /^\/theme-preview\/[^/]+\/?$/.test(pathname);
+            // Like the demo, the shop link stays underlined on every product page.
+            const onProduct = inPreviewRoute
+              ? previewPage === "product" || previewPage === "collection"
+              : pathname.startsWith(getStoreLink("/product/"));
             const active = isHome
-              ? pathname === homeHref || (isPreview && /^\/theme-preview\/[^/]+\/?$/.test(pathname))
-              : pathname === href || pathname.startsWith(`${href}/`);
+              ? pathname === homeHref || (inPreviewRoute && previewPage === "home")
+              : pathname === href ||
+                pathname.startsWith(`${href}/`) ||
+                (onProduct && href === getStoreLink("/collections/all"));
             if (hasChildren) {
               const isOpen = openDropdown === item.title;
               return (
@@ -193,7 +217,7 @@ export default function Header() {
                 key={item.title}
                 href={href}
                 className="lc-nav-link"
-                aria-current={active ? "page" : undefined}
+                aria-current={mounted && active ? "page" : undefined}
               >
                 {item.title}
               </Link>
@@ -206,7 +230,7 @@ export default function Header() {
             <div className="lc-backdrop" onClick={() => setMenuOpen(false)} aria-hidden="true" />
             <div className="lc-menu-drawer" role="dialog" aria-modal="true" aria-label={str(h.menuLabel) || "Open menu"}>
               <div className="lc-menu-head">
-                <span className="lc-menu-title">{name || str(h.menuLabel) || "Menu"}</span>
+                <span className="lc-menu-title">{str(h.menuLabel) || "Menu"}</span>
                 <button
                   type="button"
                   className="lc-icon-btn"
@@ -220,19 +244,6 @@ export default function Header() {
                 </button>
               </div>
               <div className="lc-menu-body">
-                {showSearch ? (
-                  <button
-                    type="button"
-                    className="lc-menu-group-btn"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      openSearch();
-                    }}
-                  >
-                    <span>{str(h.searchLabel) || "Search"}</span>
-                    <SearchIcon size={20} />
-                  </button>
-                ) : null}
                 {navPages.map((item) => {
                   const hasChildren = Array.isArray(item.children) && item.children.length > 0;
                   if (hasChildren) {
@@ -266,6 +277,18 @@ export default function Header() {
                     </Link>
                   );
                 })}
+                {showSearch ? (
+                  <button
+                    type="button"
+                    className="lc-menu-group-btn"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      openSearch();
+                    }}
+                  >
+                    {str(h.searchLabel) || "Search"}
+                  </button>
+                ) : null}
                 {showAccount ? (
                   <Link href={accountHref} onClick={() => setMenuOpen(false)}>
                     {str(h.accountLabel) || "Account"}

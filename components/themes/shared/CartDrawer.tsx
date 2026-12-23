@@ -6,7 +6,7 @@ import { Loader2, Minus, Plus, ShoppingBag, Ticket, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
 import { DEFAULT_CART_DRAWER_CONFIG } from "@/lib/themes/storefrontConfig";
-import { getCardPrice, quickAddLine, resolveImage } from "@/lib/commerce/productUtils";
+import { getCardPrice, isProductSoldOut, quickAddLine, resolveImage } from "@/lib/commerce/productUtils";
 import { formatPrice } from "@/lib/currency";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import OrderNoteField from "./OrderNoteField";
@@ -124,12 +124,12 @@ export function CartDrawer(props: CartDrawerProps = {}) {
     if (cartConfig.upsellSource === "manual" && cartConfig.upsellProductIds.length > 0) {
       return cartConfig.upsellProductIds
         .map((id) => products.find((p: any) => p.id === id))
-        .filter((p: any) => p && !cartProductIds.has(p.id) && p.active !== false)
+        .filter((p: any) => p && !cartProductIds.has(p.id) && p.active !== false && !isProductSoldOut(p))
         .slice(0, maxItems);
     }
 
     return products
-      .filter((p: any) => p && !cartProductIds.has(p.id) && p.active !== false)
+      .filter((p: any) => p && !cartProductIds.has(p.id) && p.active !== false && !isProductSoldOut(p))
       .slice(0, maxItems);
   }, [cartConfig.upsellEnabled, cartConfig.upsellMaxItems, cartConfig.upsellSource, cartConfig.upsellProductIds, products, items]);
 

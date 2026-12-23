@@ -7,6 +7,7 @@ import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFra
 import { kitHref, list, str, type KitSection } from "@/components/themes/shop-kit/shared";
 import { resolveCategoryTiles, resolvePickedProducts } from "@/lib/themes/catalogPicker";
 import { resolveNewsletterFormConfig, NEWSLETTER_CLOSED_TEXT } from "@/lib/themes/newsletterTarget";
+import { latestPostsView } from "@/lib/blog/latestPosts";
 import { safeSocialHref } from "@/lib/social/links";
 import { Lockup } from "./Lockup";
 import ProductCard from "./ProductCard";
@@ -91,11 +92,21 @@ function MarqueeStripSection({ section }: { section: KitSection }) {
   );
 }
 
+const SAMPLE_TILE_LINKS = ["/collections/bundles", "/collections/wigs", "/collections/all"];
+
 function CategoryTilesSection({ section }: { section: KitSection }) {
   const { categories = [], products = [], isPreview } = useStorefront();
   const getStoreLink = useStoreLink();
-  const rawTiles = list(section.tiles);
-  const tiles = resolveCategoryTiles(section.tiles, categories, {
+  // On a live store, tiles the owner has not changed open the store's own categories, then the whole shop.
+  const spare = isPreview ? [] : categories.filter((c: any) => products.some((p: any) => String(p.category_id) === String(c.id)));
+  const rawTiles = list(section.tiles).map((tile) => {
+    if (isPreview || str(tile.categoryId) || str(tile.title) !== "Shop all" || !SAMPLE_TILE_LINKS.includes(str(tile.link))) return tile;
+    const own: any = spare.shift();
+    return own
+      ? { ...tile, title: own.name, ctaLabel: own.name, subtitle: str(own.name).charAt(0).toUpperCase(), image: str(own.image_url) || tile.image, link: `/collections/${own.slug}` }
+      : { ...tile, link: "/collections/all" };
+  });
+  const tiles = resolveCategoryTiles(rawTiles, categories, {
     isPreview: Boolean(isPreview),
     products,
   });
@@ -286,7 +297,7 @@ function ProductShelfSection({ section }: { section: KitSection }) {
         data-columns-mobile={str(section.columnsMobile, "2")}
       >
         {shown.map((product: any) => (
-          <ProductCard key={product.id} product={product} soldOutLabel={shelfSoldOutLabel} />
+          <ProductCard inShelf key={product.id} product={product} soldOutLabel={shelfSoldOutLabel} />
         ))}
       </div>
     </section>
@@ -366,14 +377,21 @@ function NewsletterSection({ section }: { section: KitSection }) {
 }
 
 function LatestPostsSection({ section }: { section: KitSection }) {
-  const { blogPosts = [], planHasBlog } = useStorefront() as any;
+  const { store, posts = [], isPreview, themeDef } = useStorefront();
   const getStoreLink = useStoreLink();
-  if (!planHasBlog) return null;
-  const posts = Array.isArray(blogPosts) ? [...blogPosts] : [];
-  if (posts.length === 0) return null;
-  if (section.order === "oldest") posts.reverse();
-  const limit = Math.max(1, Number(section.limit ?? 3) || 3);
-  const shown = posts.slice(0, limit);
+  const view = latestPostsView({
+    posts,
+    setting: section.limit,
+    order: section.order,
+    chosen: section.chosen,
+    planName: store?.current_plan_name,
+    isPreview: Boolean(isPreview),
+    themeCode: themeDef?.code,
+    sampleKind: "store",
+  });
+  // The demo has no blog row; the editor of a store whose plan has a blog shows it.
+  if (!view.show || (isPreview && !store?.current_plan_name)) return null;
+  const shown = section.order === "oldest" && !view.note ? [...view.posts].reverse() : view.posts;
   const heading = str(section.heading).trim();
   const viewAllLabel = str(section.viewAllLabel).trim();
 
@@ -389,10 +407,11 @@ function LatestPostsSection({ section }: { section: KitSection }) {
           ) : null}
         </div>
       ) : null}
+      {view.note ? <p className="lc-muted">{view.note}</p> : null}
       <div className="lc-journal-grid">
-        {shown.map((post: any) => {
-          const cover = post.coverUrl || post.cover_image_url || post.cover_image || "";
-          const summary = post.summary || post.excerpt || "";
+        {shown.map((post) => {
+          const cover = post.coverUrl || "";
+          const summary = post.summary || "";
           return (
             <Link key={post.id ?? post.slug} href={getStoreLink(`/blog/${post.slug}`)} className="lc-post-card">
               {cover ? (

@@ -4,6 +4,7 @@ import { lacelleTheme } from "../themes/lacelle/definition";
 import { showcase } from "../themes/lacelle/showcase";
 import { applyLiveHonestWords, SAFE_NEUTRAL_DEFAULTS } from "../lib/themes/liveHonestWords";
 import { resolveNewsletterFormConfig } from "../lib/themes/newsletterTarget";
+import { latestPostsView } from "../lib/blog/latestPosts";
 import { toCheckoutItem } from "../lib/commerce/cartLine";
 import { hasVariants, isSoldOut, resolvePrice } from "../lib/commerce/productUtils";
 import { optionGroups, variantsWith } from "../components/themes/repvale-kit/options";
@@ -200,4 +201,75 @@ test("Lacelle definition matches demo structure, owner settings, radius values a
   assert.ok(card, "product_card section exists");
   assert.ok(card.fields.some((f) => f.key === "showSecondPhoto"));
   assert.ok(card.fields.some((f) => f.key === "imageShape"));
+});
+
+test("Lacelle LatestPosts uses latestPostsView rules for plan gating, empty posts, limit and order", () => {
+  const samplePosts = showcase.posts ?? [];
+  assert.ok(samplePosts.length >= 3);
+
+  // Plan without blog never shows posts (live or preview)
+  const noBlogLive = latestPostsView({
+    posts: samplePosts,
+    setting: 3,
+    order: "newest",
+    planName: "free",
+    isPreview: false,
+    themeCode: "lacelle",
+    sampleKind: "store",
+  });
+  assert.equal(noBlogLive.show, false);
+
+  const noBlogPreview = latestPostsView({
+    posts: samplePosts,
+    setting: 3,
+    order: "newest",
+    planName: "free",
+    isPreview: true,
+    themeCode: "lacelle",
+    sampleKind: "store",
+  });
+  assert.equal(noBlogPreview.show, false);
+
+  // Blog plan on live store with no published posts stays hidden
+  const emptyLive = latestPostsView({
+    posts: [],
+    setting: 3,
+    order: "newest",
+    planName: "pro",
+    isPreview: false,
+    themeCode: "lacelle",
+    sampleKind: "store",
+  });
+  assert.equal(emptyLive.show, false);
+
+  // Blog plan on live store with published posts shows newest first up to limit
+  const withPosts = latestPostsView({
+    posts: samplePosts,
+    setting: 2,
+    order: "newest",
+    planName: "pro",
+    isPreview: false,
+    themeCode: "lacelle",
+    sampleKind: "store",
+  });
+  assert.equal(withPosts.show, true);
+  assert.equal(withPosts.posts.length, 2);
+  assert.equal(withPosts.posts[0].slug, "choosing-your-length");
+
+  // Chosen order honours owner's list
+  const chosen = latestPostsView({
+    posts: samplePosts,
+    setting: 2,
+    order: "chosen",
+    chosen: ["lacelle-post-3", "lacelle-post-1"],
+    planName: "pro",
+    isPreview: false,
+    themeCode: "lacelle",
+    sampleKind: "store",
+  });
+  assert.equal(chosen.show, true);
+  assert.deepEqual(
+    chosen.posts.map((p) => p.id),
+    ["lacelle-post-3", "lacelle-post-1"]
+  );
 });

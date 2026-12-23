@@ -46,7 +46,7 @@ export default function LacelleSearchPanel() {
   return (
     <>
       <div className="lc-backdrop" onClick={closeSearch} aria-hidden="true" />
-      <div className="lc-search-panel" role="dialog" aria-modal="true" aria-label={str(s.heading) || "Search"}>
+      <div className="lc-search-panel" data-editor-section={isPreview ? "search_overlay" : undefined} role="dialog" aria-modal="true" aria-label={str(s.heading) || "Search"}>
         <div className="lc-search-inner">
           <div className="lc-search-bar">
             <SearchIcon size={23} />

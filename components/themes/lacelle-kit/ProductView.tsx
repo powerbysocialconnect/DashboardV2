@@ -7,6 +7,7 @@ import { ArrowIcon, ChevronIcon, MinusIcon, PlusIcon } from "./icons";
 import type { PageViewData } from "@/components/themes/shared/pageViews";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { useStorefrontShortUrls } from "@/components/storefront/StorefrontHostProvider";
+import { EditorSectionMarker } from "@/components/themes/shared/EditorSectionMarker";
 import { WishlistButton } from "@/components/themes/shared/Wishlist";
 import { ProductReviewsPanel } from "@/components/themes/shared/ProductReviewsSlot";
 import ProductModifiers, { type ModifierValues } from "@/components/themes/shared/ProductModifiers";
@@ -52,7 +53,7 @@ function resolveProductOwnRowText(product: any, rowTitle: string): string {
 export default function LacelleProductView({ product }: PageViewData["product"]) {
   const s = useKitSection("product_page");
   const h = useKitSection("header");
-  const faq = useKitSection("faq");
+  const faq = useKitSection("lacelle_faq");
   const router = useRouter();
   const hostShortUrls = useStorefrontShortUrls();
   const {
@@ -344,7 +345,7 @@ export default function LacelleProductView({ product }: PageViewData["product"])
   const hasReviewsContent = Boolean(reviewsEnabled);
 
   return (
-    <div className="lc-pdp-wrap">
+    <div className="lc-pdp-wrap" data-editor-section={isPreview ? "product_page" : undefined}>
       {s.showBreadcrumb !== false ? (
         <nav className="lc-crumbs" aria-label="Breadcrumb">
           <Link href={getStoreLink("/")}>{str(s.homeLabel) || "Home"}</Link>
@@ -576,7 +577,9 @@ export default function LacelleProductView({ product }: PageViewData["product"])
 
       {faq.enabled !== false && list(faq.items).length > 0 ? (
         <div className="lc-pdp-faq">
-          <LacelleFaqSection section={faq} />
+          <EditorSectionMarker sectionId={String(faq.id || "faq")} isPreview={Boolean(isPreview)} section={faq}>
+            <LacelleFaqSection section={faq} />
+          </EditorSectionMarker>
         </div>
       ) : null}
 

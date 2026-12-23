@@ -10,6 +10,9 @@ import { kitHref, list, str, useKitSection } from "@/components/themes/shop-kit/
 import { listSocialLinks } from "@/lib/social/links";
 import { planHasBlog } from "@/lib/blog/plan";
 import { isUnpublishedPageLink } from "@/lib/themes/pageLinks";
+import { resolveNavPageLink } from "@/lib/menus/navPageHelpers";
+
+const SAMPLE_SHOP_LINKS = ["/collections/bundles", "/collections/wigs"];
 
 function isMissingCategoryLink(link: unknown, categories: any[]): boolean {
   if (typeof link !== "string") return false;
@@ -24,7 +27,7 @@ function isMissingCategoryLink(link: unknown, categories: any[]): boolean {
 
 export default function Footer() {
   const f = useKitSection("footer");
-  const { store, categories = [], isPreview, showPlatformBadge, settings } = useStorefront();
+  const { store, categories = [], footerPages = [], isPreview, showPlatformBadge, settings } = useStorefront();
   const getStoreLink = useStoreLink();
 
   const hidden = f.enabled === false;
@@ -49,17 +52,33 @@ export default function Footer() {
     .map((col) => {
       const visibleLinks = col.links
         .filter((row) => str(row.label).trim())
+        // Until the owner changes them, the two sample shop links are one plain "Shop all" on a live store.
+        .map((row) =>
+          !isPreview && str(row.label).trim() === "Shop all" && SAMPLE_SHOP_LINKS.includes(str(row.link).trim())
+            ? { ...row, link: "/collections/all" }
+            : row
+        )
+        .filter((row, i, all) => isPreview || all.findIndex((o) => o.label === row.label && o.link === row.link) === i)
         .filter((row) => blogAllowed || !/^\/blog(\/|$)/i.test(str(row.link).trim()))
         .filter((row) => isPreview || !isUnpublishedPageLink(row.link, settings?.publishedPageSlugs))
         .filter((row) => isPreview || !isMissingCategoryLink(row.link, categories))
         .map((row) => ({ label: str(row.label).trim(), href: kitHref(row.link, getStoreLink) }))
         .filter((row) => Boolean(row.href));
       return { ...col, links: visibleLinks };
-    })
-    .filter((col) => col.links.length > 0);
+    });
+  // The owner's footer pages that no column links to yet join the last column.
+  if (!isPreview) {
+    const linked = new Set(columns.flatMap((col) => col.links.map((row) => row.href)));
+    for (const page of footerPages) {
+      const { href } = resolveNavPageLink(page, getStoreLink);
+      if (page.title && href && !linked.has(href)) columns[2].links.push({ label: page.title, href });
+    }
+  }
+  const shownColumns = columns.filter((col) => col.links.length > 0);
 
   const realSocial = listSocialLinks(store?.social_links);
   const showSampleSocial = Boolean(isPreview) && realSocial.length === 0;
+  const showSocial = f.showSocial !== false && (realSocial.length > 0 || showSampleSocial);
   const paymentLogos = list(f.paymentLogos).filter((p) => str(p.logoImage).trim());
   const paymentLabel = str(f.paymentLabel).trim() || "Cards accepted";
 
@@ -69,8 +88,8 @@ export default function Footer() {
         <div className="lc-ft-inner">
           {!hidden ? (
             <>
-              <div className="lc-ft-top">
-                {columns.map((col) => (
+              <div className="lc-ft-top" data-rows={shownColumns.length === 0 && !showSocial ? "none" : shownColumns.length < 2 ? "short" : undefined}>
+                {shownColumns.map((col) => (
                   <div key={col.id} className="lc-ft-col">
                     {col.heading ? <h2 className="lc-ft-h">{col.heading}</h2> : null}
                     <ul>
@@ -92,7 +111,7 @@ export default function Footer() {
                   </div>
                 ))}
 
-                {f.showSocial !== false && (realSocial.length > 0 || showSampleSocial) ? (
+                {showSocial ? (
                   <div className="lc-ft-social">
                     {realSocial.length > 0 ? (
                       realSocial.map(({ platform, label, href }) => (

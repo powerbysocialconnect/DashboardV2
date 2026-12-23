@@ -48,6 +48,8 @@ function buildSilkStraightProductData() {
           price,
           stock: 8,
           is_active: true,
+          // The option set shown first, so cards, search and the product page agree on the price.
+          is_default: texture === "Straight" && length === "24 in" && b === "1",
           product_variant_options: [
             { option_value_id: `ss-tex-${slug(texture)}` },
             { option_value_id: `ss-len-${slug(length)}` },
@@ -82,6 +84,7 @@ function buildLengthProductData(prefix: string, basePrice: number, texture: stri
     price: basePrice + i * 10,
     stock: soldOutLengths.includes(length) ? 0 : 8,
     is_active: true,
+    is_default: length === "18 in",
     product_variant_options: [
       { option_value_id: `${prefix}-tex-${slug(texture)}` },
       { option_value_id: `${prefix}-len-${slug(length)}` },

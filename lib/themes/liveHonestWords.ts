@@ -576,6 +576,16 @@ const THEME_CART_RULES: Record<string, ThemeCartRule> = {
     upsellHeading: { "complete the ritual": "You may also like" },
     sampleThresholds: [60],
   },
+  lacelle: {
+    upsellHeading: { "complete your bag": "You may also like" },
+    freeDeliveryUnlockedMessage: {
+      "you\u2019ve unlocked free delivery": "Free delivery unlocked",
+      "you've unlocked free delivery": "Free delivery unlocked",
+    },
+    freeDeliveryRemainingMessage: {
+      "add {amount} more for free delivery": "{amount} away from free delivery",
+    },
+  },
   morrowfen: {
     upsellHeading: { "complete the edit": "You may also like" },
     freeDeliveryUnlockedMessage: { "complimentary uk delivery unlocked": "Free delivery unlocked" },

@@ -3,17 +3,18 @@
 import React from "react";
 import Link from "next/link";
 import type { PageViewData } from "@/components/themes/shared/pageViews";
-import { useStoreLink, useUIStrings } from "@/components/themes/shared/ThemeFrame";
+import { useStorefront, useStoreLink, useUIStrings } from "@/components/themes/shared/ThemeFrame";
 import { str, useKitSection } from "@/components/themes/shop-kit/shared";
 import ProductCard from "./ProductCard";
 
 export default function WishlistView({ products, ready }: PageViewData["wishlist"]) {
   const s = useKitSection("shop_page");
+  const { isPreview } = useStorefront();
   const getStoreLink = useStoreLink();
   const t = useUIStrings();
 
   return (
-    <section data-pc-wishlist-page className="lc-page">
+    <section data-pc-wishlist-page className="lc-page" data-editor-section={isPreview ? "shop_page" : undefined}>
       <nav className="lc-crumbs" aria-label={t.wishlist}>
         <Link href={getStoreLink("/")}>Home</Link>
         <span aria-hidden="true">/</span>

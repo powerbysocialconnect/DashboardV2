@@ -12,7 +12,7 @@ type SortKey = "featured" | "price-asc" | "price-desc" | "name-asc";
 
 export default function CollectionView({ slug, title, products }: PageViewData["collection"]) {
   const s = useKitSection("shop_page");
-  const { categories = [] } = useStorefront();
+  const { categories = [], isPreview } = useStorefront();
   const getStoreLink = useStoreLink();
   const [sort, setSort] = useState<SortKey>("featured");
   const perPage = Math.max(4, Number(s.perPage ?? 24) || 24);
@@ -34,7 +34,7 @@ export default function CollectionView({ slug, title, products }: PageViewData["
   const visible = sorted.slice(0, shownCount);
 
   return (
-    <section className="lc-page">
+    <section className="lc-page" data-editor-section={isPreview ? "shop_page" : undefined}>
       {heading ? <h1 className="lc-page-title">{heading}</h1> : null}
 
       {showFilters || showSort ? (

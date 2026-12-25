@@ -6,9 +6,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowUpRight, Menu, Search, User } from "lucide-react";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
+import { useShopperAccount } from "@/components/themes/shared/useShopperAccount";
 import { WishlistLink } from "@/components/themes/shared/Wishlist";
 import { DesktopMenu, PhoneMenu } from "@/components/themes/shop-kit/Header";
-import { editable, kitHref, str, useKitDefault, useKitSection } from "@/components/themes/shop-kit/shared";
+import { editable, str, useKitDefault, useKitSection } from "@/components/themes/shop-kit/shared";
 import { CartButton } from "@/components/themes/streetwear-kit/CartIcon";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 
@@ -24,8 +25,7 @@ export default function Header() {
 
   const typed = str(h.logoText).trim();
   const name = (typed && typed !== sampleLogo ? typed : str(store?.name)) || typed;
-  const account = kitHref(h.accountLink, getStoreLink);
-  const accountLabel = str(h.accountLabel) || "Account";
+  const account = useShopperAccount(h);
   const searchLabel = str(h.searchLabel) || "Search";
   const menuLabel = str(h.menuLabel) || "Menu";
   // A new shop with no menu pages yet still gets a way into the catalogue.
@@ -73,9 +73,9 @@ export default function Header() {
           ) : null}
           {h.showWishlist !== false ? <WishlistLink display="icon" className="sb-wishlist-link" /> : null}
           {account ? (
-            <Link href={account} className="sb-icon sb-account" aria-label={accountLabel}>
+            <a href={account.href} className="sb-icon sb-account" aria-label={account.label}>
               <User aria-hidden="true" />
-            </Link>
+            </a>
           ) : null}
           {!isSiteMode ? <CartButton variant="stillblock" label={str(h.bagLabel) || "Cart"} /> : null}
         </div>

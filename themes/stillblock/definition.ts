@@ -76,8 +76,7 @@ const header: ThemeSectionDefinition = {
     flag("showLogoMark", "Small square after the logo", true),
     ...fieldsOf("header", ["sticky", "menuLabel", "closeLabel", "searchLabel", "bagLabel"]),
     flag("showWishlist", "Show wishlist", true),
-    text("accountLabel", "Account link word", "My account"),
-    link("accountLink", "Account link (empty hides the icon)", ""),
+    ...fieldsOf("header", ["showAccount", "accountLabel", "accountLink"]),
   ],
 };
 

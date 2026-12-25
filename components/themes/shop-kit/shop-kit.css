@@ -658,3 +658,17 @@
   max-width: none;
   padding-inline: max(var(--kit-edge), calc((100% - 1440px) / 2 + var(--kit-edge)));
 }
+
+/* Shopper account: an icon in the header on computers, a line in the phone menu. */
+.kit-drawer-account {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  margin-top: 8px;
+  font-size: 15px;
+}
+@media (max-width: 1023px) {
+  .kit-header .kit-account:not([data-no-menu]) {
+    display: none;
+  }
+}

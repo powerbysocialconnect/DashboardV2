@@ -86,7 +86,7 @@ const northformThemeBase: ThemeDefinition = {
       defaultText: "Welcome to our store",
     }),
 
-    createHeaderSection({
+    createHeaderSection({ account: true,
       defaultLogoText: "",
       defaultSticky: true,
       supportsToggle: false,

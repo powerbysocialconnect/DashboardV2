@@ -1400,3 +1400,8 @@
 .kl-root .sw-field:focus-within {
   border-color: var(--kl-ink);
 }
+
+/* Phones: the account link lives in the menu. */
+@media (max-width: 959px) {
+  .kl-account:not([data-no-menu]) { display: none; }
+}

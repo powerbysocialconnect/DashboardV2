@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useStorefront, useStoreLink, useUIStrings } from "@/components/themes/shared/ThemeFrame";
+import { useShopperAccount } from "@/components/themes/shared/useShopperAccount";
 import { WishlistLink } from "@/components/themes/shared/Wishlist";
 import { StorefrontNavLink } from "@/components/themes/shared/StorefrontNavLink";
 import { SearchPanel } from "./SearchPanel";
@@ -132,9 +133,7 @@ export default function BeautyKlubHeader() {
   }, []);
   // search asks the server for this store's products, so it works on every page (collection, cart too)
   const showSearch = h.showSearch !== false && !isSiteMode;
-  // There is no account page yet: the link shows only once it points somewhere other than the old "/orders" default (a 404).
-  const accountUrl = str(h.accountUrl).trim();
-  const showAccount = h.showAccount !== false && !isSiteMode && Boolean(accountUrl) && !/^\/orders\/?$/.test(accountUrl);
+  const account = useShopperAccount(h, "accountUrl");
 
   const inner = page !== "home";
   const isProduct = page === "product";
@@ -231,9 +230,9 @@ export default function BeautyKlubHeader() {
                 {count > 0 ? <span className="bk-bag-count">{count}</span> : null}
               </button>
             ) : null}
-            {showAccount ? (
-              <a className="bk-icon-button bk-desktop-only" href={getStoreLink(accountUrl)} aria-label={str(h.accountLabel)}>
-                {action("account", str(h.accountLabel))}
+            {account ? (
+              <a className="bk-icon-button bk-desktop-only" href={account.href} aria-label={account.label}>
+                {action("account", account.label)}
               </a>
             ) : null}
             {!isProduct ? (
@@ -257,10 +256,10 @@ export default function BeautyKlubHeader() {
           open={navOpen}
           extras={
             // Phones: the account link lives in the menu (search has its own icon in the header row).
-            showAccount ? (
+            account ? (
               <span className="bk-mobile-only bk-menu-extras">
-                <a href={getStoreLink(accountUrl)}>
-                  <Icon name="account" /> {str(h.accountLabel)}
+                <a href={account.href}>
+                  <Icon name="account" /> {account.label}
                 </a>
               </span>
             ) : null

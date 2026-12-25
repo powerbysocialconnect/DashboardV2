@@ -3,10 +3,11 @@
 import React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Menu, Search, ShoppingBag } from "lucide-react";
+import { Menu, Search, ShoppingBag, UserRound } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
 import { STOREFRONT_LOGO_HEADER_CLASSES } from "@/components/themes/core/storefrontLogo";
+import { useShopperAccount } from "@/components/themes/shared/useShopperAccount";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { WishlistLink } from "@/components/themes/shared/Wishlist";
@@ -25,6 +26,7 @@ export default function GlowingHeader() {
 
   const totalCount = items.reduce((sum, item) => sum + (item.quantity || 1), 0);
   const headerSection = sections?.find((s: any) => s.type === "header") || {};
+  const account = useShopperAccount(headerSection);
   const isSticky = headerSection.sticky !== false;
   const iconStyle = headerSection.iconStyle === "text" ? "text" : "icons";
   const storeName = store?.name || headerSection.logoText || "";
@@ -70,7 +72,7 @@ export default function GlowingHeader() {
           </nav>
         </div>
 
-        <Link href={getStoreLink("/")} className={cn("flex min-h-[44px] min-w-0 flex-1 items-center justify-center md:flex-none md:shrink max-w-[min(60vw,640px,calc(100cqw_-_232px))] md:max-w-[min(40vw,640px,calc(100cqw_-_304px))]", nameFit && STORE_NAME_FIT_BOX)}>
+        <Link href={getStoreLink("/")} className={cn("flex min-h-[44px] min-w-0 flex-1 items-center justify-center md:flex-none md:shrink max-w-[min(60vw,640px,calc(100cqw_-_232px))] ", account ? "md:max-w-[min(40vw,640px,calc(100cqw_-_424px))]" : "md:max-w-[min(40vw,640px,calc(100cqw_-_304px))]", nameFit && STORE_NAME_FIT_BOX)}>
           {store?.logo_url ? (
             <img src={store.logo_url} alt={storeName} className={cn(STOREFRONT_LOGO_HEADER_CLASSES, "min-w-0 max-w-[min(100%,360px,60vw)]")} />
           ) : (
@@ -93,6 +95,11 @@ export default function GlowingHeader() {
                   Search
                 </button>
                 <WishlistLink display="text" className="px-2 text-xs uppercase tracking-[0.18em]" />
+                {account && (
+                  <a href={account.href} className="hidden md:inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-2 text-xs uppercase tracking-[0.18em] text-[var(--pc-text)] hover:opacity-60 transition-opacity">
+                    {account.label}
+                  </a>
+                )}
                 <button
                   type="button"
                   onClick={handleCartClick}
@@ -113,6 +120,11 @@ export default function GlowingHeader() {
                   <Search className="w-5 h-5" />
                 </button>
                 <WishlistLink display="icon" />
+                {account && (
+                  <a href={account.href} aria-label={account.label} title={account.label} className="hidden md:inline-flex min-h-[44px] min-w-[44px] h-11 w-11 shrink-0 items-center justify-center text-[var(--pc-text)] hover:opacity-60 transition-opacity">
+                    <UserRound className="h-5 w-5" aria-hidden />
+                  </a>
+                )}
                 <button
                   type="button"
                   onClick={handleCartClick}

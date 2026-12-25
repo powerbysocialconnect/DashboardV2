@@ -689,3 +689,6 @@
 @media (prefers-reduced-motion: reduce) {
   [data-pc-theme="pegandgable"] .pg-quick { transition: none; }
 }
+
+/* A shop with no menu pages has no phone menu, so the account icon stays in the header. */
+[data-pc-theme="pegandgable"] .pg-bar[data-no-menu] .pg-account { display: grid; }

@@ -3,13 +3,14 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown, Menu, Search, X } from "lucide-react";
+import { ChevronDown, Menu, Search, UserRound, X } from "lucide-react";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { resolveNavPageLink } from "@/lib/menus/navPageHelpers";
 import { MenuLink } from "@/components/themes/shop-kit/Header";
 import type { NavPage } from "@/components/themes/shared/NavSidebar";
 import { WishlistLink } from "@/components/themes/shared/Wishlist";
+import { useShopperAccount } from "@/components/themes/shared/useShopperAccount";
 import { CartCountBadge, WheeledCartIcon } from "@/components/themes/streetwear-kit/CartIcon";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { editable, kitHref, str, useKitDefault, useKitSection } from "@/components/themes/shop-kit/shared";
@@ -80,6 +81,8 @@ export default function KerblineHeader() {
       document.removeEventListener("pointerdown", onPointer);
     };
   }, [menuOpen, dropdown]);
+
+  const account = useShopperAccount(h);
 
   if (h.enabled === false) return <Announcement />;
 
@@ -162,6 +165,11 @@ export default function KerblineHeader() {
                   <Search size={18} aria-hidden="true" />
                 </button>
                 {h.showWishlist !== false ? <WishlistLink display="icon" className="kl-icon-btn" /> : null}
+                {account ? (
+                  <a href={account.href} className="kl-icon-btn kl-account" data-no-menu={headerPages.length === 0 || undefined} aria-label={account.label}>
+                    <UserRound size={18} aria-hidden="true" />
+                  </a>
+                ) : null}
                 <button
                   type="button"
                   className="kl-icon-btn"
@@ -208,6 +216,11 @@ export default function KerblineHeader() {
                 </React.Fragment>
               );
             })}
+            {account ? (
+              <a href={account.href} className="kl-mobile-row" onClick={closeAll}>
+                <span {...editable(isPreview, "accountLabel")}>{account.label}</span>
+              </a>
+            ) : null}
           </nav>
         ) : null}
       </header>

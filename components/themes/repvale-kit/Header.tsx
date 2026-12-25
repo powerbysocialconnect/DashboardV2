@@ -11,6 +11,7 @@ import { SocialIcon, socialLinkProps } from "@/components/themes/shared/SocialLi
 import { DesktopMenu, PhoneMenu } from "@/components/themes/shop-kit/Header";
 import { editable, kitHref, list, str, useKitDefault, useKitSection } from "@/components/themes/shop-kit/shared";
 import { WishlistLink } from "@/components/themes/shared/Wishlist";
+import { useShopperAccount } from "@/components/themes/shared/useShopperAccount";
 
 type RepvaleSocialLink = { platform: SocialPlatform; label: string; href: string };
 
@@ -56,9 +57,7 @@ export default function RepvaleHeader() {
   const closeLabel = str(h.closeLabel) || "Close";
   const searchLabel = str(h.searchLabel) || "Search";
   const bagLabel = str(h.bagLabel) || "Bag";
-  const accountLabel = str(h.accountLabel);
-  // There is no account page yet: the old "/orders" default may still be saved, and it is a 404.
-  const accountHref = /^\/orders\/?$/.test(str(h.accountLink).trim()) ? "" : kitHref(h.accountLink, getStoreLink);
+  const shopper = useShopperAccount(h);
   const words = h.iconStyle === "text";
   const ctaHref = kitHref(h.ctaLink, getStoreLink);
 
@@ -107,18 +106,17 @@ export default function RepvaleHeader() {
     </button>
   );
 
-  const account =
-    accountHref && accountLabel ? (
-      <Link href={accountHref} className="kit-icon-button rv-account" aria-label={accountLabel} onClick={() => setMenuOpen(false)}>
-        <UserRound aria-hidden="true" />
-      </Link>
-    ) : null;
+  const account = shopper ? (
+    <a href={shopper.href} className="kit-icon-button rv-account" aria-label={shopper.label} onClick={() => setMenuOpen(false)}>
+      <UserRound aria-hidden="true" />
+    </a>
+  ) : null;
 
   const wishlist = <WishlistLink display="icon" className="kit-icon-button rv-wishlist" />;
 
   return (
     <header className="kit-header rv-header" data-sticky={h.sticky !== false || undefined}>
-      <div className="kit-bar rv-bar">
+      <div className="kit-bar rv-bar" data-no-menu={headerPages.length === 0 || undefined}>
         {headerPages.length > 0 ? (
           <button
             ref={menuButton}
@@ -177,10 +175,10 @@ export default function RepvaleHeader() {
           }
           footer={
             <>
-              {accountHref && accountLabel ? (
-                <Link href={accountHref} className="rv-drawer-account" onClick={() => setMenuOpen(false)}>
-                  <span {...editable(isPreview, "accountLabel")}>{accountLabel}</span>
-                </Link>
+              {shopper ? (
+                <a href={shopper.href} className="rv-drawer-account" onClick={() => setMenuOpen(false)}>
+                  <span {...editable(isPreview, "accountLabel")}>{shopper.label}</span>
+                </a>
               ) : null}
               <div className="rv-drawer-icons">
                 <SocialRow links={social} />

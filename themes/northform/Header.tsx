@@ -2,9 +2,10 @@
 
 import React from "react";
 import Link from "next/link";
-import { Menu, Search, ShoppingBag } from "lucide-react";
+import { Menu, Search, ShoppingBag, UserRound } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { STOREFRONT_LOGO_HEADER_CLASSES } from "@/components/themes/core/storefrontLogo";
+import { useShopperAccount } from "@/components/themes/shared/useShopperAccount";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useStorefront, useStoreLink, useUIStrings } from "@/components/themes/shared/ThemeFrame";
@@ -23,6 +24,7 @@ export default function NorthformHeader() {
   const navPages = (headerPages?.length ? headerPages : footerPages ?? []).slice(0, 5);
   const totalCount = items.reduce((sum, item) => sum + (item.quantity || 1), 0);
   const headerSection = sections?.find((s: any) => s.type === "header") || {};
+  const account = useShopperAccount(headerSection);
   const isSticky = headerSection.sticky !== false;
   const storeName = store?.name || headerSection.logoText || "";
   const nameFit = store?.logo_url ? null : storeNameFit(storeName, { phone: "16px", desktop: "18px", letter: [0.76, 0.88] });
@@ -89,6 +91,12 @@ export default function NorthformHeader() {
           </button>
 
           <WishlistLink className="nf-wishlist" />
+
+          {account && (
+            <a href={account.href} aria-label={account.label} title={account.label} className="hidden md:inline-flex p-2 text-[var(--pc-text)] hover:opacity-60 transition-opacity">
+              <UserRound className="w-[18px] h-[18px] stroke-[1.5]" aria-hidden />
+            </a>
+          )}
 
           <button
             type="button"

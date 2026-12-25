@@ -64,7 +64,7 @@ const veluneThemeBase: ThemeDefinition = {
     }),
 
     withFieldDefaults(
-      createHeaderSection({ wishlist: true,
+      createHeaderSection({ account: true, wishlist: true,
         defaultLogoText: "",
         defaultSticky: true,
         supportsToggle: false,

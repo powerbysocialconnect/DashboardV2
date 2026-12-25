@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { useShopperAccount } from "@/components/themes/shared/useShopperAccount";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { WishlistLink } from "@/components/themes/shared/Wishlist";
@@ -55,6 +56,7 @@ export default function ItGirlHeader() {
 
   const totalCount = items.reduce((sum, item) => sum + (item.quantity || 1), 0);
   const headerSection = sections?.find((s: any) => s.type === "header") || {};
+  const account = useShopperAccount(headerSection);
   const isSticky = headerSection.sticky === true;
   const storeName = store?.name || headerSection.logoText || "It Girl";
   const wordmarkUrl = headerSection.wordmarkImage || `${IMG}/header/it-girl-wordmark.svg`;
@@ -240,6 +242,11 @@ export default function ItGirlHeader() {
             <span className="ig-desktop-only">
               <WishlistLink display="icon" />
             </span>
+            {account && (
+              <a href={account.href} aria-label={account.label} title={account.label} className="ig-icon-btn ig-desktop-only">
+                <img src={`${IMG}/icons/user.svg`} alt="" width={21} height={21} />
+              </a>
+            )}
             <button
               type="button"
               onClick={handleCartClick}
@@ -387,6 +394,13 @@ export default function ItGirlHeader() {
                 <li className="ig-mobile-nav-item ig-mobile-wishlist-row" onClick={() => closeMobileMenu(false)}>
                   <WishlistLink display="text" className="ig-mobile-wishlist-link" />
                 </li>
+                {account && (
+                  <li className="ig-mobile-nav-item">
+                    <a href={account.href} className="ig-mobile-nav-link" onClick={() => closeMobileMenu(false)}>
+                      {account.label}
+                    </a>
+                  </li>
+                )}
               </ul>
             </nav>
           </div>

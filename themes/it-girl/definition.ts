@@ -306,7 +306,7 @@ const itGirlThemeBase: ThemeDefinition = {
     withField(
       withField(
         withDefaults(
-          createHeaderSection({ wishlist: true, defaultLogoText: "It Girl", defaultSticky: false, supportsToggle: false }),
+          createHeaderSection({ account: true, wishlist: true, defaultLogoText: "It Girl", defaultSticky: false, supportsToggle: false }),
           { iconStyle: "icons" }
         ),
         { key: "wordmarkImage", label: "Default Wordmark Image", type: "image", isSample: true, defaultValue: `${IMG}/header/it-girl-wordmark.svg` }

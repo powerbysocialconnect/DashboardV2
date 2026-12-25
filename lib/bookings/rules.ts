@@ -252,3 +252,24 @@ export function formatMoneyMinor(minor: number, currency = "GBP"): string {
     return `${currency.toUpperCase()} ${major}`;
   }
 }
+
+/**
+ * Only show a "Refund owed" prompt when an automatic refund was supposed to start
+ * but failed to create a refund row (`refund_not_started` event), there is still
+ * unrefunded money, and no active pending/retryable refund row already covers it.
+ * Never shows for late non-refundable client cancellations or owner cancels with refund_deposit=false.
+ */
+export function shouldShowRefundOwedBanner(opts: {
+  paidAmountMinor: number;
+  refundedAmountMinor: number;
+  refunds: ReadonlyArray<{ status: string; retryable?: boolean }>;
+  events: ReadonlyArray<{ event_type: string }>;
+}): boolean {
+  const unrefundedMinor = Math.max(0, opts.paidAmountMinor - opts.refundedAmountMinor);
+  if (unrefundedMinor <= 0) return false;
+  const hasActiveRefund = opts.refunds.some(
+    (r) => r.status === "pending" || (r.status === "failed" && r.retryable)
+  );
+  if (hasActiveRefund) return false;
+  return opts.events.some((ev) => ev.event_type === "refund_not_started");
+}

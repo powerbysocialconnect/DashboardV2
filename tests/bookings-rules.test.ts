@@ -8,6 +8,7 @@ import {
   evaluateClientCancellation,
   evaluateClientReschedule,
   hashManageToken,
+  shouldShowRefundOwedBanner,
   verifyManageTokenHash,
 } from "@/lib/bookings/rules";
 
@@ -98,6 +99,64 @@ test("client cancellation prevents cancel-cutoff dodging via LEAST(original_star
     refundedAmountMinor: 0,
   });
   assert.equal(freeCancel.refundEligible, true);
+});
+
+test("Sage review: Refund owed banner only shows when refund_not_started was recorded (not on late cancel or no-refund owner cancel)", () => {
+  // Refund was meant to happen but create_booking_refund_atomic failed -> show banner
+  assert.equal(
+    shouldShowRefundOwedBanner({
+      paidAmountMinor: 2000,
+      refundedAmountMinor: 0,
+      refunds: [],
+      events: [{ event_type: "cancelled" }, { event_type: "refund_not_started" }],
+    }),
+    true
+  );
+
+  // Client late non-refundable cancel: deposit kept, no refund_not_started event -> NEVER show banner
+  assert.equal(
+    shouldShowRefundOwedBanner({
+      paidAmountMinor: 2000,
+      refundedAmountMinor: 0,
+      refunds: [],
+      events: [{ event_type: "cancelled" }],
+    }),
+    false
+  );
+
+  // Owner cancel with refund_deposit=false: deposit kept, no refund_not_started event -> NEVER show banner
+  assert.equal(
+    shouldShowRefundOwedBanner({
+      paidAmountMinor: 2000,
+      refundedAmountMinor: 0,
+      refunds: [],
+      events: [{ event_type: "status_changed" }],
+    }),
+    false
+  );
+
+  // Retryable failed refund already exists (has its own Retry button) -> do not duplicate with Refund owed
+  assert.equal(
+    shouldShowRefundOwedBanner({
+      paidAmountMinor: 2000,
+      refundedAmountMinor: 0,
+      refunds: [{ status: "failed", retryable: true }],
+      events: [{ event_type: "refund_not_started" }],
+    }),
+    false
+  );
+
+  // Already refunded -> false
+  assert.equal(
+    shouldShowRefundOwedBanner({
+      paidAmountMinor: 2000,
+      refundedAmountMinor: 2000,
+      refunds: [{ status: "succeeded", retryable: false }],
+      events: [{ event_type: "refund_not_started" }],
+    }),
+    false
+  );
+});
   assert.equal(freeCancel.refundAmountMinor, 2000);
 
   // Pending approval always refunds in full even within 24h

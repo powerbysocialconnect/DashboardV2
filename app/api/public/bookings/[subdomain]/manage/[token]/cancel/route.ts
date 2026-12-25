@@ -71,7 +71,7 @@ export async function POST(
         p_created_by: null,
       });
       if (refErr || !refRow) {
-        await admin.from("booking_events").insert({
+        const { error: evErr } = await admin.from("booking_events").insert({
           store_id: store.id,
           booking_id: booking.id,
           event_type: "refund_not_started",
@@ -84,6 +84,9 @@ export async function POST(
             error: refErr?.message ?? "create_booking_refund_atomic returned no row",
           },
         });
+        if (evErr) {
+          console.error("[bookings/manage/cancel] failed to persist refund_not_started event:", evErr.message);
+        }
         refundPending = true;
         refundWarning = "Your booking is cancelled, but your deposit refund is still to be processed.";
       } else if (!store.stripe_account_id) {

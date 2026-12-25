@@ -22,7 +22,7 @@ import type {
   BookingStaff,
   BookingTimeBlock,
 } from "@/lib/bookings/types";
-import { formatMoneyMinor } from "@/lib/bookings/rules";
+import { formatMoneyMinor, shouldShowRefundOwedBanner } from "@/lib/bookings/rules";
 import { addDaysToDateKey, getLocalDateParts, pad2 } from "@/lib/bookings/timezone";
 
 type TabKey = "calendar" | "services" | "team" | "clients" | "rules";
@@ -867,6 +867,8 @@ export function OwnerBookingsWorkspace() {
               setServiceDraft(null);
               setStaffDraft(null);
               setActiveClientProfile(null);
+              setError(null);
+              setNotice(null);
             }}
           >
             {label}
@@ -2411,18 +2413,35 @@ export function OwnerBookingsWorkspace() {
                   <label className="ob-field">
                     <span>
                       {settings.deposit_type === "fixed"
-                        ? `Deposit amount (${currency}, in pence)`
+                        ? `Deposit amount (${currency === "GBP" ? "£" : currency})`
                         : "Deposit percentage (%)"}
                     </span>
-                    <input
-                      className="ob-input"
-                      type="number"
-                      min={settings.deposit_type === "fixed" ? 50 : 1}
-                      max={settings.deposit_type === "percent" ? 100 : 1000000}
-                      aria-invalid={settings.deposit_type === "fixed" && settings.deposit_value < 50}
-                      value={settings.deposit_value}
-                      onChange={(e) => setSettings({ ...settings, deposit_value: Number(e.target.value) })}
-                    />
+                    {settings.deposit_type === "fixed" ? (
+                      <input
+                        className="ob-input"
+                        type="number"
+                        step="0.50"
+                        min={0.5}
+                        max={10000}
+                        aria-invalid={settings.deposit_value < 50}
+                        value={Number((settings.deposit_value / 100).toFixed(2))}
+                        onChange={(e) =>
+                          setSettings({
+                            ...settings,
+                            deposit_value: Math.max(0, Math.round(Number(e.target.value || "0") * 100)),
+                          })
+                        }
+                      />
+                    ) : (
+                      <input
+                        className="ob-input"
+                        type="number"
+                        min={1}
+                        max={100}
+                        value={settings.deposit_value}
+                        onChange={(e) => setSettings({ ...settings, deposit_value: Number(e.target.value) })}
+                      />
+                    )}
                     {settings.deposit_type === "fixed" && settings.deposit_value < 50 && (
                       <span className="ob-field-error">Enter an amount of £0.50 or more.</span>
                     )}
@@ -2900,17 +2919,17 @@ export function OwnerBookingsWorkspace() {
             </div>
 
             {(() => {
+              const showRefundOwed = shouldShowRefundOwedBanner({
+                paidAmountMinor: selectedBooking.paid_amount_minor,
+                refundedAmountMinor: selectedBooking.refunded_amount_minor,
+                refunds: selectedRefunds,
+                events: selectedEvents,
+              });
+              if (!showRefundOwed) return null;
               const unrefundedMinor = Math.max(
                 0,
                 selectedBooking.paid_amount_minor - selectedBooking.refunded_amount_minor
               );
-              const hasActiveRefund = selectedRefunds.some(
-                (r) => r.status === "pending" || (r.status === "failed" && r.retryable)
-              );
-              const hasRefundNotStarted = selectedEvents.some((ev) => ev.event_type === "refund_not_started");
-              if (unrefundedMinor <= 0 || hasActiveRefund || (!hasRefundNotStarted && selectedBooking.status !== "cancelled")) {
-                return null;
-              }
               return (
                 <div className="ob-error" style={{ marginBottom: 16 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>

@@ -588,6 +588,31 @@
     grid-template-columns: 1fr;
   }
   .ob-table-wrap {
-    overflow-x: auto;
+    overflow-x: visible;
+  }
+  .ob-table thead {
+    display: none;
+  }
+  .ob-table,
+  .ob-table tbody,
+  .ob-table tr,
+  .ob-table td {
+    display: block;
+    width: 100%;
+  }
+  .ob-table tbody tr {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--ob-rule);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .ob-table tbody tr:last-child {
+    border-bottom: 0;
+  }
+  .ob-table td {
+    padding: 0;
+    border: 0;
+    text-align: left !important;
   }
 }

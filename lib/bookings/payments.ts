@@ -614,7 +614,8 @@ export async function sweepPendingBookingWork(
 ): Promise<{ refundsRetried: number; refundsSucceeded: number }> {
   const { data: pendingRefunds, error } = await supabase
     .from("booking_refunds")
-    .select("*")
+    .select("*, stores!inner(stripe_account_id)")
+    .not("stores.stripe_account_id", "is", null)
     .or("status.eq.pending,and(status.eq.failed,retryable.eq.true)")
     .lt("attempts", 8)
     .order("created_at", { ascending: true })

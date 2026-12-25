@@ -59,18 +59,24 @@ export async function DELETE(_request: NextRequest, props: { params: Promise<{ i
     const { store, admin } = await requireBookingDashboardStore();
     const { id } = await props.params;
 
-    // Pre-check upcoming bookings so we can return direct links if deletion is blocked
-    const { data: upcoming, error: upErr } = await admin
+    // Pre-check upcoming bookings (excluding expired holds) so we can return direct links if deletion is blocked
+    const nowIso = new Date().toISOString();
+    const { data: upcomingRaw, error: upErr } = await admin
       .from("bookings")
-      .select("id, reference, starts_at, service_name_snapshot, staff_name_snapshot, status")
+      .select("id, reference, starts_at, service_name_snapshot, staff_name_snapshot, status, hold_expires_at")
       .eq("store_id", store.id)
       .eq("client_id", id)
       .in("status", ["held", "pending_approval", "confirmed", "arrived"])
-      .gt("ends_at", new Date().toISOString())
+      .gt("ends_at", nowIso)
       .order("starts_at", { ascending: true });
     if (upErr) throw new BookingApiError("Could not check upcoming appointments.", 500);
 
-    if (upcoming && upcoming.length > 0) {
+    const nowMs = Date.now();
+    const upcoming = (upcomingRaw ?? []).filter(
+      (b: any) => !(b.status === "held" && b.hold_expires_at && Date.parse(b.hold_expires_at) <= nowMs)
+    );
+
+    if (upcoming.length > 0) {
       throw new BookingApiError(
         "Cancel or move this client's upcoming appointments before deleting their details.",
         409,

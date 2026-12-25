@@ -53,6 +53,26 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
       throw new BookingApiError(parsed.error.issues[0]?.message || "Invalid update.", 400);
     }
     const { services, hours, overrides, ...fields } = parsed.data;
+
+    // Validate hours and overrides BEFORE mutating any rows
+    if (hours) {
+      for (const h of hours) {
+        if (h.end_minute <= h.start_minute) {
+          throw new BookingApiError("Shift end time must be after start time.", 400);
+        }
+      }
+    }
+    if (overrides) {
+      for (const o of overrides) {
+        if (
+          o.kind === "extra_hours" &&
+          (o.start_minute == null || o.end_minute == null || o.end_minute <= o.start_minute)
+        ) {
+          throw new BookingApiError("Extra hours end time must be after start time.", 400);
+        }
+      }
+    }
+
     const patch: Record<string, unknown> = { ...fields, updated_at: new Date().toISOString() };
     if ("email" in patch) {
       patch.email = typeof patch.email === "string" && patch.email.trim() ? patch.email.trim().toLowerCase() : null;
@@ -69,7 +89,12 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
     if (!updated) throw new BookingApiError("Team member not found.", 404, "NOT_FOUND");
 
     if (services) {
-      await admin.from("booking_staff_services").delete().eq("store_id", store.id).eq("staff_id", id);
+      const { error: delSsErr } = await admin
+        .from("booking_staff_services")
+        .delete()
+        .eq("store_id", store.id)
+        .eq("staff_id", id);
+      if (delSsErr) throw new BookingApiError(delSsErr.message, 400);
       if (services.length > 0) {
         const { error: ssErr } = await admin.from("booking_staff_services").insert(
           services.map((s) => ({
@@ -85,7 +110,12 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
     }
 
     if (hours) {
-      await admin.from("booking_staff_hours").delete().eq("store_id", store.id).eq("staff_id", id);
+      const { error: delHErr } = await admin
+        .from("booking_staff_hours")
+        .delete()
+        .eq("store_id", store.id)
+        .eq("staff_id", id);
+      if (delHErr) throw new BookingApiError(delHErr.message, 400);
       if (hours.length > 0) {
         const { error: hErr } = await admin.from("booking_staff_hours").insert(
           hours.map((h) => ({
@@ -101,7 +131,12 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
     }
 
     if (overrides) {
-      await admin.from("booking_staff_overrides").delete().eq("store_id", store.id).eq("staff_id", id);
+      const { error: delOErr } = await admin
+        .from("booking_staff_overrides")
+        .delete()
+        .eq("store_id", store.id)
+        .eq("staff_id", id);
+      if (delOErr) throw new BookingApiError(delOErr.message, 400);
       if (overrides.length > 0) {
         const { error: oErr } = await admin.from("booking_staff_overrides").insert(
           overrides.map((o) => ({

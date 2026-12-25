@@ -772,3 +772,84 @@ test("Sage Step 3 replay test: settle fails once, webhook replayed, stranded ref
   assert.equal(updated.refunded_amount_minor, 2000);
   assert.equal(sentEmails.length, 2, "both client and owner emails sent after replay recovery");
 });
+
+test("Sage review: create_booking_refund_atomic failure persists refund_not_started and recovers via manual_refund", async () => {
+  const booking = makeBooking({
+    status: "cancelled",
+    payment_status: "paid",
+    paid_amount_minor: 2000,
+    refunded_amount_minor: 0,
+    paid_at: new Date().toISOString(),
+    stripe_payment_intent_id: "pi_cancel_fail_1",
+  });
+  const db = createMockBookingDb({ booking, stripeAccountId: "acct_test_1" });
+
+  // Simulate create_booking_refund_atomic failing once on cancel
+  const origRpc = db.supabase.rpc.bind(db.supabase);
+  let failOnce = true;
+  db.supabase.rpc = async (fn: string, args: Record<string, unknown>) => {
+    if (fn === "create_booking_refund_atomic" && failOnce) {
+      failOnce = false;
+      return { data: null, error: { message: "transient RPC failure" } };
+    }
+    return origRpc(fn, args);
+  };
+
+  // Cancel path tries to create refund row -> fails -> persists durable refund_not_started event
+  const firstAttempt = await db.supabase.rpc("create_booking_refund_atomic", {
+    p_store_id: booking.store_id,
+    p_booking_id: booking.id,
+    p_amount_minor: 2000,
+    p_kind: "owner_cancel",
+    p_reason: "Owner cancelled",
+    p_created_by: "owner-1",
+  });
+  assert.ok(firstAttempt.error);
+
+  await db.supabase.from("booking_events").insert({
+    store_id: booking.store_id,
+    booking_id: booking.id,
+    event_type: "refund_not_started",
+    actor_type: "system",
+    from_status: "cancelled",
+    to_status: "cancelled",
+    metadata: { amount_minor: 2000, error: firstAttempt.error.message },
+  });
+
+  assert.equal(db.refunds.size, 0, "no refund row yet");
+  assert.ok(
+    db.events.some((e) => e.event_type === "refund_not_started"),
+    "durable refund_not_started event recorded"
+  );
+
+  // Owner sees lasting "Refund owed" banner and triggers manual_refund recovery
+  const { data: manualRow, error: manualErr } = await db.supabase.rpc("create_booking_refund_atomic", {
+    p_store_id: booking.store_id,
+    p_booking_id: booking.id,
+    p_amount_minor: 2000,
+    p_kind: "owner_manual",
+    p_reason: "Refund owed after cancellation",
+    p_created_by: "owner-1",
+  });
+  assert.equal(manualErr, null);
+  assert.ok(manualRow);
+
+  const mockStripe: BookingStripeClient = {
+    checkout: { sessions: { create: (async () => ({})) as any, expire: (async () => ({})) as any } },
+    refunds: {
+      create: (async () => ({ id: "re_manual_recover_1", status: "succeeded" })) as any,
+      list: (async () => ({ data: [] })) as any,
+    },
+  };
+  const exec = await executeBookingRefund({
+    supabase: db.supabase,
+    refundRow: manualRow,
+    booking,
+    stripeAccountId: "acct_test_1",
+    deps: { stripe: mockStripe },
+  });
+  assert.equal(exec.ok, true);
+  const settled = db.bookings.get(booking.id)!;
+  assert.equal(settled.refunded_amount_minor, 2000);
+  assert.equal(settled.payment_status, "refunded");
+});

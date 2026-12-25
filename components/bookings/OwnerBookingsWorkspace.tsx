@@ -2889,6 +2889,57 @@ export function OwnerBookingsWorkspace() {
               </button>
             </div>
 
+            {(() => {
+              const unrefundedMinor = Math.max(
+                0,
+                selectedBooking.paid_amount_minor - selectedBooking.refunded_amount_minor
+              );
+              const hasActiveRefund = selectedRefunds.some(
+                (r) => r.status === "pending" || (r.status === "failed" && r.retryable)
+              );
+              const hasRefundNotStarted = selectedEvents.some((ev) => ev.event_type === "refund_not_started");
+              if (unrefundedMinor <= 0 || hasActiveRefund || (!hasRefundNotStarted && selectedBooking.status !== "cancelled")) {
+                return null;
+              }
+              return (
+                <div className="ob-error" style={{ marginBottom: 16 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                    <div>
+                      <strong>Refund owed: {formatMoneyMinor(unrefundedMinor, selectedBooking.currency)}</strong>
+                      <div style={{ fontSize: 12, marginTop: 2 }}>
+                        This appointment was cancelled, but the deposit refund has not been completed yet.
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      className="ob-btn"
+                      disabled={drawerBusy}
+                      onClick={() =>
+                        askConfirm({
+                          title: "Issue deposit refund?",
+                          description: `This refunds ${formatMoneyMinor(
+                            unrefundedMinor,
+                            selectedBooking.currency
+                          )} to ${selectedBooking.client_name_snapshot} via Stripe.`,
+                          confirmLabel: "Start refund",
+                          danger: true,
+                          onConfirm: async () => {
+                            await runBookingAction({
+                              action: "manual_refund",
+                              amount_minor: unrefundedMinor,
+                              reason: "Refund owed after cancellation",
+                            });
+                          },
+                        })
+                      }
+                    >
+                      Start refund
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
+
             {selectedRefunds.length > 0 && (
               <div style={{ marginBottom: 16 }}>
                 <h3 style={{ fontSize: 13, fontWeight: 700, margin: "0 0 6px" }}>Refunds</h3>

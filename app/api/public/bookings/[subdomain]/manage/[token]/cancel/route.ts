@@ -71,6 +71,19 @@ export async function POST(
         p_created_by: null,
       });
       if (refErr || !refRow) {
+        await admin.from("booking_events").insert({
+          store_id: store.id,
+          booking_id: booking.id,
+          event_type: "refund_not_started",
+          actor_type: "system",
+          from_status: cancelled.status,
+          to_status: cancelled.status,
+          metadata: {
+            amount_minor: policy.refundAmountMinor,
+            kind: "client_cancel",
+            error: refErr?.message ?? "create_booking_refund_atomic returned no row",
+          },
+        });
         refundPending = true;
         refundWarning = "Your booking is cancelled, but your deposit refund is still to be processed.";
       } else if (!store.stripe_account_id) {

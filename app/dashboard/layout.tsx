@@ -279,7 +279,7 @@ export default function DashboardLayout({
   }, [supabase, router]);
 
   // Without a plan (it ended, not paid yet) a website is still a website: then its saved kind decides.
-  const siteMode = isSiteModeStore(store, { planName: effectivePlan });
+  const siteMode = isSiteModeStore(store, { planName: effectivePlan || undefined });
   const [currentHost, setCurrentHost] = useState<string | null>(null);
   useEffect(() => setCurrentHost(window.location.host), []);
   const storeUrl = store ? getPublicStoreUrl(store, currentHost) : undefined;
@@ -506,7 +506,7 @@ export default function DashboardLayout({
       storeName={store?.name}
       isAdmin={isAdmin}
       isSiteMode={siteMode}
-      hasBookings={planHasBookings(effectivePlan ?? store?.current_plan_name)}
+      hasBookings={planHasBookings(effectivePlan || store?.current_plan_name)}
       unreadMessagesCount={unreadMessages + unreadEnquiries}
       storeUrl={storeUrl}
       onSignOut={handleSignOut}

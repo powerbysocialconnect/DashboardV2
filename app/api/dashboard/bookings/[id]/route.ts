@@ -164,6 +164,20 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
           p_created_by: user.id,
         });
         if (refErr || !refRow) {
+          await admin.from("booking_events").insert({
+            store_id: store.id,
+            booking_id: id,
+            event_type: "refund_not_started",
+            actor_type: "system",
+            actor_id: user.id,
+            from_status: booking.status,
+            to_status: booking.status,
+            metadata: {
+              amount_minor: remainingPaid,
+              kind: act.action === "decline" ? "owner_decline" : "owner_cancel",
+              error: refErr?.message ?? "create_booking_refund_atomic returned no row",
+            },
+          });
           refundPending = true;
           refundWarning = "Booking was cancelled, but the deposit refund could not be started automatically and still needs to be processed.";
         } else if (!store.stripe_account_id) {

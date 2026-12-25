@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { bookingErrorResponse, BookingApiError, requireBookingDashboardStore } from "@/lib/bookings/serverAuth";
 import { getOrCreateBookingSettings } from "@/lib/bookings/db";
@@ -74,8 +74,12 @@ const UpdateSettingsSchema = z.object({
 export async function GET() {
   try {
     const { store, admin } = await requireBookingDashboardStore();
-    // Best-effort sweeper on owner bookings load so stranded retryable refunds recover automatically
-    void sweepPendingBookingWork(admin).catch(() => {});
+    // Best-effort sweeper after response so stranded retryable refunds recover automatically without blocking
+    after(() =>
+      sweepPendingBookingWork(admin).catch((err) => {
+        console.error("[bookings/settings] sweeper error:", err);
+      })
+    );
 
     const settings = await getOrCreateBookingSettings(store.id, admin);
     const [hoursRes, closuresRes] = await Promise.all([

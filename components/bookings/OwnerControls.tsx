@@ -273,6 +273,25 @@ export function OwnerConfirmDialog({
   onCancel: () => void;
   onConfirm: () => void;
 }) {
+  const cancelBtnRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const prevFocus = document.activeElement as HTMLElement | null;
+    cancelBtnRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !busy) {
+        e.preventDefault();
+        onCancel();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      prevFocus?.focus?.();
+    };
+  }, [open, busy, onCancel]);
+
   if (!open) return null;
   return (
     <div className="ob-modal-backdrop" onClick={() => !busy && onCancel()}>
@@ -288,7 +307,7 @@ export function OwnerConfirmDialog({
         </h2>
         <p style={{ margin: "0 0 18px", color: "var(--ob-muted)", fontSize: 13 }}>{description}</p>
         <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
-          <button type="button" className="ob-btn-secondary" disabled={busy} onClick={onCancel}>
+          <button ref={cancelBtnRef} type="button" className="ob-btn-secondary" disabled={busy} onClick={onCancel}>
             Cancel
           </button>
           <button

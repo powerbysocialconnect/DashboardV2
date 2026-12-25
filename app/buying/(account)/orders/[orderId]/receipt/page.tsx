@@ -56,14 +56,20 @@ export default async function BuyingOrderReceiptPage({
   const { data: order, error } = await admin
     .from("orders")
     .select(
-      "id, store_id, is_stall_order, created_at, currency, subtotal, shipping_cost, shipping_carrier, tax_minor, discount_amount, discount_minor, buyer_protection_fee_minor, total, refunded_amount, payment_status, products, address"
+      "id, store_id, is_stall_order, created_at, currency, subtotal, shipping_cost, shipping_carrier, tax_minor, discount_amount, discount_minor, buyer_protection_fee_minor, total, refunded_amount, payment_status, status, products, address"
     )
     .eq("id", orderId)
     .eq("buyer_user_id", buyer.userId)
     .maybeSingle();
   if (error) throw error;
   // No receipt for an order that was never paid.
-  if (!order || ["pending", "failed"].includes(order.payment_status ?? "")) notFound();
+  if (
+    !order ||
+    ["pending", "failed", "unpaid"].includes(order.payment_status ?? "") ||
+    ["pending", "failed"].includes(order.status ?? "")
+  ) {
+    notFound();
+  }
 
   const { data: store } = await admin
     .from("stores")

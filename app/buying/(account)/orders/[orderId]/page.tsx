@@ -40,7 +40,8 @@ export default async function BuyingOrderPage({ params }: { params: Promise<{ or
     .select("id, store_id, address, is_stall_order, products, currency, total, subtotal, shipping_cost, discount_amount, refunded_amount, payment_status, fulfillment_status, status, created_at, tracking_number, shipping_carrier")
     .eq("id", orderId)
     .eq("buyer_user_id", buyer.userId)
-    .not("payment_status", "in", "(pending,failed)")
+    .not("payment_status", "in", "(pending,failed,unpaid)")
+    .not("status", "in", "(pending,failed)")
     .maybeSingle();
   if (!data) notFound();
   if (!data.is_stall_order) {

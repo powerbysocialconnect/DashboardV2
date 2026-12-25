@@ -44,7 +44,8 @@ export default async function BuyingOrdersPage({
       "id, store_id, created_at, total, currency, products, payment_status, fulfillment_status, payout_status, problem_reported_at, withdrawal_status, is_stall_order, tracking_number, shipping_carrier, fulfilled_at, delivered_at, refunded_amount, payout_released_at, buyer_confirmed_at, withdrawal_requested_at, status, release_at, shipping_tracked"
     )
     .eq("buyer_user_id", buyer.userId)
-    .not("payment_status", "in", "(pending,failed)")
+    .not("payment_status", "in", "(pending,failed,unpaid)")
+    .not("status", "in", "(pending,failed)")
     .order("created_at", { ascending: false })
     .limit(100);
   if (error) throw error;

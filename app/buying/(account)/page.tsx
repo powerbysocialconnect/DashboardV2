@@ -120,7 +120,7 @@ export default async function BuyingOrdersPage({
     const actions = deriveOrderRowActions({
       order,
       store,
-      threadId: latestThreadByStore.get(order.store_id) ?? null,
+      threadId: order.is_stall_order ? (latestThreadByStore.get(order.store_id) ?? null) : null,
       issue: latestIssueByOrder.get(order.id) ?? null,
       product: firstProduct,
       currentHost,
@@ -146,7 +146,7 @@ export default async function BuyingOrdersPage({
       ),
       photos: (products.length ? products : [{} as NonNullable<OrderForActions["products"]>[number]])
         .slice(0, 1)
-        .map((p) => ({ src: p.image_url ?? null, digital: Boolean(p.digital) })),
+        .map((p) => ({ src: p.image_url ?? p.image ?? null, digital: Boolean(p.digital) })),
       status: actions.status,
       tone: actions.tone,
       group: actions.group,

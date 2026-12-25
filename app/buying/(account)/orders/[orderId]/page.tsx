@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { BuyerIssues } from "@/components/issues/BuyerIssues";
 import { BuyIcon, ItemPhoto } from "@/components/stalls/buyer/BuyIcon";
@@ -7,6 +8,8 @@ import BuyerStallOrderClient from "@/app/stall-order/[orderId]/BuyerStallOrderCl
 import { buildTrackingUrl } from "@/lib/commerce/carriers";
 import { isUuid } from "@/lib/products/handle";
 import { requireBuyer } from "@/lib/stalls/buyer";
+import { buildStorefrontUrl } from "@/lib/stores/routing";
+import { stallNames } from "../../stallNames";
 
 export const dynamic = "force-dynamic";
 
@@ -28,17 +31,26 @@ function addressLines(address: Address | null) {
 export default async function BuyingOrderPage({ params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
   if (!isUuid(orderId)) notFound();
-  const { admin, buyer } = await requireBuyer(`/buying/orders/${orderId}`);
+  const [reqHeaders, { admin, buyer }] = await Promise.all([
+    headers(),
+    requireBuyer(`/buying/orders/${orderId}`),
+  ]);
   const { data } = await admin
     .from("orders")
-    .select("id, store_id, address, is_stall_order, products, currency, total, subtotal, shipping_cost, discount_amount, refunded_amount, payment_status, fulfillment_status, created_at, tracking_number, shipping_carrier")
+    .select("id, store_id, address, is_stall_order, products, currency, total, subtotal, shipping_cost, discount_amount, refunded_amount, payment_status, fulfillment_status, status, created_at, tracking_number, shipping_carrier")
     .eq("id", orderId)
     .eq("buyer_user_id", buyer.userId)
+    .not("payment_status", "in", "(pending,failed)")
     .maybeSingle();
   if (!data) notFound();
   if (!data.is_stall_order) {
-    const { data: store } = await admin.from("stores").select("name").eq("id", data.store_id).maybeSingle();
-    return <StoreOrder order={data} storeName={store?.name ?? "the store"} />;
+    const currentHost = reqHeaders.get("x-forwarded-host") || reqHeaders.get("host");
+    const store = (await stallNames(admin, [data.store_id])).get(data.store_id) ?? null;
+    const storeHref =
+      store && store.open !== false
+        ? buildStorefrontUrl({ subdomain: store.subdomain, customDomain: store.custom_domain, currentHost })
+        : null;
+    return <StoreOrder order={data} storeName={store?.name ?? "the store"} storeHref={storeHref} />;
   }
   // The latest chat with this stall, if there is one, is where "Message seller" goes.
   const { data: thread } = await admin
@@ -66,7 +78,7 @@ export default async function BuyingOrderPage({ params }: { params: Promise<{ or
 type StoreOrderRow = {
   id: string;
   address: unknown;
-  products: Array<{ name?: string; quantity?: number; price?: number; variant_label?: string; image?: string | null; image_url?: string | null }> | null;
+  products: Array<{ name?: string; quantity?: number; price?: number; unit_price?: number | null; variant_label?: string; image?: string | null; image_url?: string | null }> | null;
   currency: string | null;
   total: number | string | null;
   subtotal: number | string | null;
@@ -75,23 +87,26 @@ type StoreOrderRow = {
   refunded_amount: number | string | null;
   payment_status: string | null;
   fulfillment_status: string | null;
+  status: string | null;
   created_at: string;
   tracking_number: string | null;
   shipping_carrier: string | null;
 };
 
 /** An order from a Store, in the buyer account: what was bought, its state, and the problem form. */
-function StoreOrder({ order, storeName }: { order: StoreOrderRow; storeName: string }) {
+function StoreOrder({ order, storeName, storeHref }: { order: StoreOrderRow; storeName: string; storeHref: string | null }) {
   const cur = String(order.currency || "GBP").toUpperCase() as StallCurrency;
   const money = (v: number | string | null) => formatStallMoney(Math.round(Number(v || 0) * 100), cur);
   const state =
     order.payment_status === "refunded"
       ? "Refunded"
-      : order.fulfillment_status === "delivered"
-        ? "Delivered"
-        : order.fulfillment_status === "shipped"
-          ? "Posted"
-          : "Paid";
+      : order.fulfillment_status === "cancelled" || order.status === "cancelled"
+        ? "Cancelled"
+        : order.fulfillment_status === "delivered"
+          ? "Delivered"
+          : order.fulfillment_status === "shipped"
+            ? "Posted"
+            : "Paid";
   const tone = state === "Delivered" ? "is-delivered" : state === "Posted" ? "is-posted" : "";
   const address = addressLines(order.address as Address | null);
   const trackingUrl = buildTrackingUrl(order.shipping_carrier, order.tracking_number);
@@ -128,9 +143,20 @@ function StoreOrder({ order, storeName }: { order: StoreOrderRow; storeName: str
                 <div>
                   <h3>{it.name || "Item"}</h3>
                   <p>{[it.variant_label, `Qty ${Number(it.quantity) || 1}`].filter(Boolean).join(" · ")}</p>
-                  <p className="pc-buy-od-seller">{storeName} · store</p>
+                  <p className="pc-buy-od-seller">
+                    {storeHref ? (
+                      <a href={storeHref} target="_blank" rel="noopener noreferrer" className="pc-buy-link">
+                        {storeName}
+                      </a>
+                    ) : (
+                      storeName
+                    )}
+                    {" · store"}
+                  </p>
                 </div>
-                <strong>{money((Number(it.price) || 0) * (Number(it.quantity) || 1))}</strong>
+                <strong>
+                  {money(it.unit_price != null ? Number(it.price) || 0 : (Number(it.price) || 0) * (Number(it.quantity) || 1))}
+                </strong>
               </li>
             ))}
           </ul>
@@ -146,7 +172,7 @@ function StoreOrder({ order, storeName }: { order: StoreOrderRow; storeName: str
                 </div>
               ) : null}
               <div>
-                <dt>Postage</dt>
+                <dt>Shipping</dt>
                 <dd>{money(order.shipping_cost)}</dd>
               </div>
               {Number(order.discount_amount) > 0 ? (

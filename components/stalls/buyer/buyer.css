@@ -1467,6 +1467,13 @@ section.pc-buy-od-state h1 + p {
   margin: 0;
 }
 
+/* Embedded buyer card on store success and private order pages. */
+.pc-buy.pc-buy-embed {
+  min-height: auto;
+  background: transparent;
+  text-align: left;
+}
+
 .pc-buy-save > .pc-buy-btn {
   width: 100%;
   margin-top: 4px;
@@ -2488,7 +2495,14 @@ section.pc-buy-od-state h1 + p {
 /* ─── Sizes ─────────────────────────────────────────────────────────────── */
 
 @media (min-width: 600px) {
-  .pc-buy-save > .pc-buy-btn {
+  /* Embedded buyer card on store success and private order pages. */
+.pc-buy.pc-buy-embed {
+  min-height: auto;
+  background: transparent;
+  text-align: left;
+}
+
+.pc-buy-save > .pc-buy-btn {
     width: auto;
   }
 

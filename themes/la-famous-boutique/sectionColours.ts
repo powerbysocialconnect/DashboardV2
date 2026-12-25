@@ -12,9 +12,11 @@ export interface LfbSectionAttrs {
 const EMPTY_ATTRS: LfbSectionAttrs = { style: undefined };
 
 /**
- * Returns true when a hex colour (#RGB or #RRGGBB) has dark relative luminance.
- * Used to raise red accent contrast and switch the default dark header logo
- * only when the owner saves a dark background colour.
+ * Returns true when a hex colour has dark relative luminance.
+ * Uses the exact equal-contrast crossover between the base ink (L=0.0044) and
+ * white (L=1.0), which is sqrt((0.0044+0.05)*(1+0.05)) - 0.05 = 0.189 (~0.19).
+ * Mid-tones above 0.19 keep the base ink logo and base red; darker backgrounds
+ * switch to the light logo and accessible lighter red.
  */
 export function isDarkBgColour(value: string | undefined): boolean {
   if (!value) return false;
@@ -28,7 +30,7 @@ export function isDarkBgColour(value: string | undefined): boolean {
   const b = parseInt(hex.slice(4, 6), 16) / 255;
   const lin = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
   const lum = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
-  return lum < 0.45;
+  return lum < 0.19;
 }
 
 /**

@@ -242,12 +242,7 @@ export function LaFamousItemPage({
           <span aria-current="page">{item.title}</span>
         </nav>
 
-        <div
-          className="lfb-pd"
-          data-pc-section="catalog"
-          data-editor-section={isPreview ? "catalog" : undefined}
-          {...lfbSectionAttrs(sectionStyle("catalog"))}
-        >
+        <div className="lfb-pd">
           <div className="lfb-gal">
             {photos.length > 1 ? (
               <div className="lfb-thumbs">

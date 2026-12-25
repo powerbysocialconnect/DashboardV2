@@ -323,7 +323,7 @@
   height: 14px;
   padding: 0 3px;
   border-radius: 3px;
-  background: var(--lfb-red);
+  background: var(--lfb-base-red);
   color: #ffffff;
   font: 700 9px/14px var(--lfb-sans);
   text-align: center;
@@ -2800,12 +2800,20 @@
     background: rgb(14 14 14 / 0.48);
   }
 
-  /* Keep the header bar and category row above the scrim so they stay clickable. */
+  /* Keep the header bar above the category row (so search suggestions are not
+     clipped) and both above the mega-menu scrim (z-index 15). */
   .lfb-root .lfb-hd-bar,
   .lfb-root .lfb-cats > ul {
     position: relative;
-    z-index: 16;
     background: var(--lfb-cats-bg, #ffffff);
+  }
+
+  .lfb-root .lfb-hd-bar {
+    z-index: 17;
+  }
+
+  .lfb-root .lfb-cats > ul {
+    z-index: 16;
   }
 
   /* The category list is centred, so paint its background across the full row width. */
@@ -3328,17 +3336,37 @@
   padding-bottom: 24px;
 }
 
+.lfb-root .lfb-sec[data-own-bg] + .lfb-sec[data-own-bg],
+.lfb-root .lfb-strip + .lfb-sec[data-own-bg] {
+  margin-top: 0;
+}
+
 .lfb-root .lfb-cats[data-own-bg] {
   --lfb-cats-bg: var(--lfb-page);
 }
 
-/* Accessible lighter red on dark saved backgrounds (~6.4:1 on #1F1916). */
+/* Accessible lighter red on dark saved backgrounds (~6.3:1 on #1F1916). */
 .lfb-root [data-own-bg-dark] {
   --lfb-red: #f87171;
 }
 
+/* Keep dark primary CTAs and the selected shop chip readable on dark bands. */
+.lfb-root [data-own-bg-dark] .lfb-btn:not(:disabled),
+.lfb-root [data-own-bg-dark] .pc-stall-shop-chip.is-active {
+  background: var(--lfb-section-ink, #faf7f2);
+  border-color: var(--lfb-section-ink, #faf7f2);
+  color: var(--lfb-base-ink);
+}
+
+/* Restore the dark CTA inside the light Order Summary box. */
+.lfb-root :is([data-own-ink], [data-own-bg-dark]) .lfb-sum .lfb-btn:not(:disabled) {
+  background: var(--lfb-btn-ink);
+  border-color: var(--lfb-btn-ink);
+  color: #ffffff;
+}
+
 /* One shared reset for every fixed white/light surface inside a coloured section. */
-.lfb-root [data-own-ink] :is(
+.lfb-root :is([data-own-ink], [data-own-bg-dark]) :is(
   .lfb-sum,
   .lfb-search,
   .lfb-s-panel,

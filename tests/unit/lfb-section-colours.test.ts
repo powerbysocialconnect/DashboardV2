@@ -156,6 +156,12 @@ describe("La Famous dark-section contrast and band padding guards", () => {
   it("detects dark backgrounds for accessible red and default header logo swap", () => {
     assert.equal(isDarkBgColour("#1F1916"), true);
     assert.equal(isDarkBgColour("#000"), true);
+    // Mid-tone crossover between #0E0E0E and #FFFFFF is ~0.189 luminance.
+    assert.equal(isDarkBgColour("#737373"), true);  // lum ~0.171
+    assert.equal(isDarkBgColour("#767676"), true);  // lum ~0.184
+    assert.equal(isDarkBgColour("#808080"), false); // lum ~0.216
+    assert.equal(isDarkBgColour("#9CA3AF"), false); // mid-grey
+    assert.equal(isDarkBgColour("#D4D4D4"), false);
     assert.equal(isDarkBgColour("#F4EDE6"), false);
     assert.equal(isDarkBgColour("#fff"), false);
     assert.equal(isDarkBgColour(undefined), false);
@@ -164,15 +170,38 @@ describe("La Famous dark-section contrast and band padding guards", () => {
     assert.equal(darkRes["data-own-bg-dark"], "");
     const lightRes = lfbSectionAttrs({ backgroundColor: "#F4EDE6", color: "#1B1B1B" });
     assert.equal(lightRes["data-own-bg-dark"], undefined);
+    const midRes = lfbSectionAttrs({ backgroundColor: "#808080" });
+    assert.equal(midRes["data-own-bg-dark"], undefined);
 
     assert.match(css, /\.lfb-root\s+\[data-own-bg-dark\]\s*\{[\s\S]*?--lfb-red:\s*#f87171;/);
+    assert.match(css, /\.lfb-badge\s*\{[\s\S]*?background:\s*var\(--lfb-base-red\);/);
+  });
+
+  it("keeps header bar above category row so search suggestions are not clipped", () => {
+    assert.match(css, /\.lfb-root\s+\.lfb-hd-bar\s*\{\s*z-index:\s*17;\s*\}/);
+    assert.match(css, /\.lfb-root\s+\.lfb-cats\s*>\s*ul\s*\{\s*z-index:\s*16;\s*\}/);
+  });
+
+  it("removes top gap between touching coloured sections and after the dark strip", () => {
+    assert.match(css, /\.lfb-root\s+\.lfb-sec\[data-own-bg\]\s*\+\s*\.lfb-sec\[data-own-bg\],\s*\.lfb-root\s+\.lfb-strip\s*\+\s*\.lfb-sec\[data-own-bg\]\s*\{\s*margin-top:\s*0;\s*\}/);
+  });
+
+  it("keeps primary CTA and active shop chip readable on dark bands", () => {
+    assert.match(css, /\.lfb-root\s+\[data-own-bg-dark\]\s+\.lfb-btn:not\(:disabled\),\s*\.lfb-root\s+\[data-own-bg-dark\]\s+\.pc-stall-shop-chip\.is-active\s*\{[\s\S]*?background:\s*var\(--lfb-section-ink,\s*#faf7f2\);[\s\S]*?color:\s*var\(--lfb-base-ink\);/);
+    assert.match(css, /\.lfb-root\s+:is\(\[data-own-ink\],\s*\[data-own-bg-dark\]\)\s+\.lfb-sum\s+\.lfb-btn:not\(:disabled\)\s*\{[\s\S]*?background:\s*var\(--lfb-btn-ink\);[\s\S]*?color:\s*#ffffff;/);
   });
 
   it("resets fixed white/light surfaces inside coloured sections via one shared rule", () => {
     for (const sel of [".lfb-sum", ".lfb-search", ".lfb-s-panel", ".lfb-mega", ".lfb-dr-in", ".lfb-wr", ".lfb-arr", ".lfb-pg", ".lfb-card-w", ".lfb-card-q", ".pc-stall-option", ".pc-stall-shop-sort select"]) {
       assert.ok(css.includes(sel), `Expected ${sel} in shared reset`);
     }
+    assert.match(css, /\.lfb-root\s+:is\(\[data-own-ink\],\s*\[data-own-bg-dark\]\)\s+:is\(/);
     assert.match(css, /\.lfb-root\s+\.lfb-cats\[data-own-bg\]\s*\{[\s\S]*?--lfb-cats-bg:\s*var\(--lfb-page\);/);
+  });
+
+  it("does not duplicate data-pc-section='catalog' on .lfb-pd inside LaFamousItemPage", () => {
+    const itemPage = fs.readFileSync(path.join(process.cwd(), "themes", "la-famous-boutique", "LaFamousItemPage.tsx"), "utf8");
+    assert.ok(itemPage.includes('<div className="lfb-pd">'));
   });
 
   it("wires share_stall and reviews section colours", () => {

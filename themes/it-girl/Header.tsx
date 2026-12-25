@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useRef, useState } from "react";
+import React, { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useShopperAccount } from "@/components/themes/shared/useShopperAccount";
@@ -15,6 +15,8 @@ import { listSocialLinks } from "@/lib/social/links";
 import { cn } from "@/lib/utils";
 
 const IMG = "/themes/it-girl";
+
+const noSubscription = () => () => {};
 
 export const ItGirlAnnouncementContext = createContext<any>(null);
 
@@ -48,8 +50,8 @@ export default function ItGirlHeader() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [desktopMenuOpen, setDesktopMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => { setMounted(true); }, []);
+  // False on the server and while hydrating, true after, so both renders match.
+  const mounted = useSyncExternalStore(noSubscription, () => true, () => false);
   const menuBtnRef = useRef<HTMLButtonElement | null>(null);
   const drawerRef = useRef<HTMLDivElement | null>(null);
   const [scrimTop, setScrimTop] = useState(96);

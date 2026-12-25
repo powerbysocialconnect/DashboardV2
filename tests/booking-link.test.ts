@@ -228,6 +228,14 @@ test("fold shows exactly one booking link and keeps a header button the owner ch
   assert.deepEqual(bookLinkPlace({ ...defaults, ctaUrl: "/contact" }, defaults, live), { place: "nav", label: "Book" });
   // The owner's button already opens /book.
   assert.equal(bookLinkPlace({ ...defaults, ctaUrl: "/book" }, defaults, live).place, "none");
+  // ...but a /book link the owner saved in the menu stays beside it, only while bookings are live.
+  const ownButton = { ...defaults, ctaLabel: "Appointments", ctaUrl: "/book" };
+  const ownMenu = [{ title: "Reserve", slug: "book", href: "/book" }];
+  assert.deepEqual(bookLinkPlace(ownButton, defaults, { live: true, headerPages: ownMenu }), { place: "nav", label: "Reserve" });
+  assert.equal(bookLinkPlace(ownButton, defaults, { live: false, headerPages: ownMenu }).place, "none");
+  // A /book button with no name at all does not show, so the menu keeps the link.
+  assert.equal(bookLinkPlace({ ...ownButton, ctaLabel: "", navVisit: "" }, defaults, live).place, "nav");
+  assert.equal(bookLinkPlace({ ...ownButton, ctaLabel: "", navVisit: "Visit" }, defaults, live).place, "none");
   assert.equal(bookLinkPlace({ ...defaults, navBook: "" }, defaults, live).place, "none");
   assert.equal(bookLinkPlace(defaults, defaults, { live: false, headerPages: [{ title: "Book", href: "/book" }] }).place, "none");
   // The owner's own menu link gives the name, unless the editor name was changed.

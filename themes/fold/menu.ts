@@ -30,13 +30,15 @@ export function savedBookLabel(headerPages: ReadonlyArray<MenuPageInput> | undef
   return "";
 }
 
-type FoldHeaderWords = { navBook?: unknown; ctaLabel?: unknown; ctaUrl?: unknown };
+type FoldHeaderWords = { navBook?: unknown; navVisit?: unknown; ctaLabel?: unknown; ctaUrl?: unknown };
 
 /**
  * Where the header shows the one link to the booking page.
- * - "none": bookings are off, the name was cleared, or the owner's header button already opens /book.
+ * - "none": bookings are off, the name was cleared, or the owner's header button already opens /book
+ *   and they have no /book link of their own in the menu.
  * - "button": the "Book a table" button is untouched, so it becomes the booking link. Fold would otherwise show two.
- * - "nav": the owner changed that button, so it stays as saved and the link sits in the menu.
+ * - "nav": the owner changed that button, so it stays as saved and the link sits in the menu. A /book
+ *   link the owner saved in the menu always stays, also beside a button that opens /book.
  */
 export function bookLinkPlace(
   header: FoldHeaderWords,
@@ -45,8 +47,14 @@ export function bookLinkPlace(
 ): { place: "none" | "button" | "nav"; label: string } {
   const text = (v: unknown) => String(v ?? "").trim();
   const name = text(header.navBook);
-  const label = name && name !== text(defaults.navBook) ? name : savedBookLabel(headerPages) || name;
-  if (!live || !label || isBookPath(text(header.ctaUrl))) return { place: "none", label: "" };
+  const saved = savedBookLabel(headerPages);
+  const label = name && name !== text(defaults.navBook) ? name : saved || name;
+  if (!live || !label) return { place: "none", label: "" };
+  if (isBookPath(text(header.ctaUrl))) {
+    // The button takes the Visit name when it has none of its own; with neither it does not show.
+    const buttonShows = Boolean(text(header.ctaLabel) || text(header.navVisit));
+    return saved || !buttonShows ? { place: "nav", label } : { place: "none", label: "" };
+  }
   const untouched =
     text(header.ctaUrl) === text(defaults.ctaUrl) && text(header.ctaLabel) === text(defaults.ctaLabel);
   return { place: untouched ? "button" : "nav", label };

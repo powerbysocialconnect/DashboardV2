@@ -7,6 +7,7 @@ import { latestPostsSpans, latestPostsView } from "@/lib/blog/latestPosts";
 import { useStorefront } from "@/components/themes/shared/ThemeFrame";
 import { homePartOrder, type HomePartId } from "./homeOrder";
 import { validSocialUrl } from "./socials";
+import { isBookPath } from "@/lib/bookings/live";
 import {
   BannerSection,
   DishRow,
@@ -32,6 +33,8 @@ export default function HomePage({ order }: { order?: readonly unknown[] | null 
     .filter((item: any) => String(item?.name ?? "").trim().toLowerCase() !== featuredName)
     .slice(0, 5);
   const menuHref = link(mp.buttonUrl || PAGE_PATHS.menu);
+  // The category tiles open a part of the Menu page, also when the button opens the booking page.
+  const tilesHref = isBookPath(mp.buttonUrl) ? link(PAGE_PATHS.menu) : menuHref;
 
   const stats: Array<{ number?: string; label?: string }> = Array.isArray(story.stats)
     ? story.stats.filter((s: any) => s?.number || s?.label)
@@ -129,7 +132,7 @@ export default function HomePage({ order }: { order?: readonly unknown[] | null 
                 {categories.map((cat, idx) => (
                   <li key={cat.id}>
                     <a
-                      href={menuHref ? `${menuHref}#${cat.id}` : `#${cat.id}`}
+                      href={tilesHref ? `${tilesHref}#${cat.id}` : `#${cat.id}`}
                       className={idx === 0 ? "is-on" : undefined}
                     >
                       <span className="num">{String(idx + 1).padStart(2, "0")}</span>

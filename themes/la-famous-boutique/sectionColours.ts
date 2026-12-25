@@ -5,10 +5,31 @@ export type RawSectionStyle = Record<string, string> | CSSProperties | undefined
 export interface LfbSectionAttrs {
   style: CSSProperties | undefined;
   "data-own-bg"?: "";
+  "data-own-bg-dark"?: "";
   "data-own-ink"?: "";
 }
 
 const EMPTY_ATTRS: LfbSectionAttrs = { style: undefined };
+
+/**
+ * Returns true when a hex colour (#RGB or #RRGGBB) has dark relative luminance.
+ * Used to raise red accent contrast and switch the default dark header logo
+ * only when the owner saves a dark background colour.
+ */
+export function isDarkBgColour(value: string | undefined): boolean {
+  if (!value) return false;
+  const trimmed = value.trim();
+  const m = trimmed.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+  if (!m) return false;
+  const raw = m[1];
+  const hex = raw.length === 3 ? raw.split("").map((c) => c + c).join("") : raw;
+  const r = parseInt(hex.slice(0, 2), 16) / 255;
+  const g = parseInt(hex.slice(2, 4), 16) / 255;
+  const b = parseInt(hex.slice(4, 6), 16) / 255;
+  const lin = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  const lum = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+  return lum < 0.45;
+}
 
 /**
  * Adapts the stall kit's `sectionStyle(id)` output for La Famous Boutique sections.
@@ -35,6 +56,7 @@ export function lfbSectionAttrs(
   if (Object.keys(out).length === 0) return EMPTY_ATTRS;
 
   const hasBg = Boolean(out.backgroundColor || out.backgroundImage);
+  const isDarkBg = isDarkBgColour(out.backgroundColor);
   const ink = out.color;
   if (ink) {
     out["--lfb-section-ink"] = ink;
@@ -50,6 +72,7 @@ export function lfbSectionAttrs(
   return {
     style: out as CSSProperties,
     ...(hasBg ? { "data-own-bg": "" as const } : {}),
+    ...(isDarkBg ? { "data-own-bg-dark": "" as const } : {}),
     ...(ink ? { "data-own-ink": "" as const } : {}),
   };
 }

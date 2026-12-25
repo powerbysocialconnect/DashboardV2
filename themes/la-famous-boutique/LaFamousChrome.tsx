@@ -81,6 +81,11 @@ export function LaFamousHeader({
   const { cart, isPreview, isSample, stall, sectionStyle } = useStall();
   const annAttrs = lfbAnnouncementAttrs(sectionStyle("announcement_bar"), announcementBg, announcementTextColor);
   const hdrAttrs = lfbSectionAttrs(sectionStyle("header"));
+  const headerLogoSrc =
+    hdrAttrs["data-own-bg-dark"] === "" &&
+    logoLight.includes("lafamous-editorial-serif-light.svg")
+      ? logoLight.replace("lafamous-editorial-serif-light.svg", "lafamous-editorial-serif-dark.svg")
+      : logoLight;
   const shopHref =
     shopHrefProp ||
     (isPreview
@@ -197,7 +202,7 @@ export function LaFamousHeader({
           </button>
 
           <a href={homeHref} className="lfb-logo lfb-hd-logo" aria-label={stallName}>
-            <img src={logoLight} alt={stallName} />
+            <img src={headerLogoSrc} alt={stallName} />
           </a>
 
           {tabLabel.trim() ? (
@@ -693,7 +698,12 @@ export function LaFamousFooter({
             <LaFamousSocials stall={stall} profileSocials={profileSocials} isSample={isSample} className="lfb-ft-socials" />
           </div>
           {showShare ? (
-            <div className="lfb-ft-share">
+            <div
+              className="lfb-ft-share"
+              data-pc-section="share_stall"
+              data-editor-section={isPreview ? "share_stall" : undefined}
+              {...lfbSectionAttrs(sectionStyle("share_stall"), "surface")}
+            >
               <div className="lfb-ft-qr">
                 <StallQRCode url={shareLink} alt={`QR code for ${stallName}`} />
               </div>

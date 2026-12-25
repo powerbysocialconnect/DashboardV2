@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { buildHype3ExcludeIds } from "../../themes/la-famous-boutique/hypeAndLooks";
-import { lfbAnnouncementAttrs, lfbSectionAttrs } from "../../themes/la-famous-boutique/sectionColours";
+import { lfbAnnouncementAttrs, lfbSectionAttrs, isDarkBgColour } from "../../themes/la-famous-boutique/sectionColours";
 
 describe("buildHype3ExcludeIds", () => {
   const row1 = [{ id: "a" }, { id: "b" }];
@@ -150,6 +150,36 @@ describe("La Famous dark-section contrast and band padding guards", () => {
   });
 
   it("adds bottom padding under sections with a saved background only", () => {
-    assert.match(css, /\.lfb-root\s+\.lfb-sec\[data-own-bg\]\s*\{[\s\S]*?padding-bottom:\s*24px;/);
+    assert.match(css, /\.lfb-root\s+\.lfb-sec\[data-own-bg\]\s*\{[\s\S]*?margin-top:\s*24px;[\s\S]*?padding-bottom:\s*24px;/);
+  });
+
+  it("detects dark backgrounds for accessible red and default header logo swap", () => {
+    assert.equal(isDarkBgColour("#1F1916"), true);
+    assert.equal(isDarkBgColour("#000"), true);
+    assert.equal(isDarkBgColour("#F4EDE6"), false);
+    assert.equal(isDarkBgColour("#fff"), false);
+    assert.equal(isDarkBgColour(undefined), false);
+
+    const darkRes = lfbSectionAttrs({ backgroundColor: "#1F1916", color: "#FAF7F2" });
+    assert.equal(darkRes["data-own-bg-dark"], "");
+    const lightRes = lfbSectionAttrs({ backgroundColor: "#F4EDE6", color: "#1B1B1B" });
+    assert.equal(lightRes["data-own-bg-dark"], undefined);
+
+    assert.match(css, /\.lfb-root\s+\[data-own-bg-dark\]\s*\{[\s\S]*?--lfb-red:\s*#f87171;/);
+  });
+
+  it("resets fixed white/light surfaces inside coloured sections via one shared rule", () => {
+    for (const sel of [".lfb-sum", ".lfb-search", ".lfb-s-panel", ".lfb-mega", ".lfb-dr-in", ".lfb-wr", ".lfb-arr", ".lfb-pg", ".lfb-card-w", ".lfb-card-q", ".pc-stall-option", ".pc-stall-shop-sort select"]) {
+      assert.ok(css.includes(sel), `Expected ${sel} in shared reset`);
+    }
+    assert.match(css, /\.lfb-root\s+\.lfb-cats\[data-own-bg\]\s*\{[\s\S]*?--lfb-cats-bg:\s*var\(--lfb-page\);/);
+  });
+
+  it("wires share_stall and reviews section colours", () => {
+    const chrome = fs.readFileSync(path.join(process.cwd(), "themes", "la-famous-boutique", "LaFamousChrome.tsx"), "utf8");
+    assert.ok(chrome.includes('sectionStyle("share_stall")'));
+    assert.ok(chrome.includes("lafamous-editorial-serif-dark.svg"));
+    const reviews = fs.readFileSync(path.join(process.cwd(), "themes", "la-famous-boutique", "LaFamousItemReviews.tsx"), "utf8");
+    assert.ok(reviews.includes('sectionStyle("reviews")'));
   });
 });

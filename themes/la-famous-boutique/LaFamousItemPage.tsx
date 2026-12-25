@@ -66,6 +66,7 @@ export function LaFamousItemPage({
   reviews,
 }: LaFamousItemPageProps) {
   const { stall, name, cart, postage, homeHref, isPreview, isDemo, isSample, sectionStyle } = useStall();
+  const catalogAttrs = lfbSectionAttrs(sectionStyle("catalog"));
   const currency = normalizeStallCurrency(stall?.currency);
   const bpEnabled = stall?.buyerProtection !== false;
 
@@ -215,7 +216,15 @@ export function LaFamousItemPage({
         onMessageSeller={() => (isDemo ? setDemoNotice(DEMO_STALL_NOTE) : setContactMode("message"))}
       />
 
-      <main className="lfb-main" style={{ paddingBottom: 80 }}>
+      <main
+        className="lfb-main lfb-item-main"
+        data-pc-section="catalog"
+        data-editor-section={isPreview ? "catalog" : undefined}
+        data-own-bg={catalogAttrs["data-own-bg"]}
+        data-own-bg-dark={catalogAttrs["data-own-bg-dark"]}
+        data-own-ink={catalogAttrs["data-own-ink"]}
+        style={{ paddingBottom: 80, ...catalogAttrs.style }}
+      >
         <nav className="lfb-crumb" aria-label="Breadcrumb">
           {item.category ? (
             <>

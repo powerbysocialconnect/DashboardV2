@@ -97,10 +97,10 @@ export function LaFamousItemReviews({
   return (
     <section
       className="lfb-rev"
-      data-pc-section="catalog"
-      data-editor-section={isPreview ? "catalog" : undefined}
+      data-pc-section="reviews"
+      data-editor-section={isPreview ? "reviews" : undefined}
       aria-label="Buyer reviews"
-      {...lfbSectionAttrs(sectionStyle("catalog"))}
+      {...lfbSectionAttrs(sectionStyle("reviews") || sectionStyle("catalog"))}
     >
       <div className="lfb-rev-h">
         <h2>Buyer Reviews{reviews.length > 0 ? ` (${reviews.length})` : ""}</h2>

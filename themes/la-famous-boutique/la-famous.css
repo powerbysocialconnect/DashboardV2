@@ -13,7 +13,10 @@
 
 .lfb-root {
   --lfb-page: var(--pc-bg, #ffffff);
+  --lfb-base-page: var(--pc-bg, #ffffff);
   --lfb-base-ink: var(--pc-text, #0e0e0e);
+  --lfb-base-text2: #444444;
+  --lfb-base-red: var(--pc-accent, #dc2626);
   --lfb-ink: var(--pc-text, #0e0e0e);
   --lfb-red: var(--pc-accent, #dc2626);
   --lfb-campaign: var(--lfb-campaign-token, #e11d2e);
@@ -2802,12 +2805,12 @@
   .lfb-root .lfb-cats > ul {
     position: relative;
     z-index: 16;
-    background: #ffffff;
+    background: var(--lfb-cats-bg, #ffffff);
   }
 
-  /* The category list is centred, so paint its white across the full row width. */
+  /* The category list is centred, so paint its background across the full row width. */
   .lfb-root .lfb-cats > ul {
-    box-shadow: 0 0 0 100vmax #ffffff;
+    box-shadow: 0 0 0 100vmax var(--lfb-cats-bg, #ffffff);
     clip-path: inset(0 -100vmax);
   }
 
@@ -3321,5 +3324,38 @@
 }
 
 .lfb-root .lfb-sec[data-own-bg] {
+  margin-top: 24px;
   padding-bottom: 24px;
+}
+
+.lfb-root .lfb-cats[data-own-bg] {
+  --lfb-cats-bg: var(--lfb-page);
+}
+
+/* Accessible lighter red on dark saved backgrounds (~6.4:1 on #1F1916). */
+.lfb-root [data-own-bg-dark] {
+  --lfb-red: #f87171;
+}
+
+/* One shared reset for every fixed white/light surface inside a coloured section. */
+.lfb-root [data-own-ink] :is(
+  .lfb-sum,
+  .lfb-search,
+  .lfb-s-panel,
+  .lfb-mega,
+  .lfb-dr-in,
+  .lfb-wr,
+  .lfb-arr,
+  .lfb-pg,
+  .lfb-card-w,
+  .lfb-card-q,
+  .pc-stall-option,
+  .pc-stall-shop-sort select
+) {
+  --lfb-page: var(--lfb-base-page);
+  --lfb-ink: var(--lfb-base-ink);
+  --lfb-text2: var(--lfb-base-text2);
+  --lfb-section-ink: var(--lfb-base-ink);
+  --lfb-red: var(--lfb-base-red);
+  color: var(--lfb-base-ink);
 }

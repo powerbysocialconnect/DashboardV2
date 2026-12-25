@@ -182,8 +182,8 @@ describe("La Famous dark-section contrast and band padding guards", () => {
     assert.match(css, /\.lfb-root\s+\.lfb-cats\s*>\s*ul\s*\{\s*z-index:\s*16;\s*\}/);
   });
 
-  it("removes top gap between touching coloured sections and after the dark strip", () => {
-    assert.match(css, /\.lfb-root\s+\.lfb-sec\[data-own-bg\]\s*\+\s*\.lfb-sec\[data-own-bg\],\s*\.lfb-root\s+\.lfb-strip\s*\+\s*\.lfb-sec\[data-own-bg\]\s*\{\s*margin-top:\s*0;\s*\}/);
+  it("removes top gap between touching coloured sections and after full-width blocks", () => {
+    assert.match(css, /\.lfb-root\s+\.lfb-sec\[data-own-bg\]\s*\+\s*\.lfb-sec\[data-own-bg\],\s*\.lfb-root\s+\.lfb-strip\s*\+\s*\.lfb-sec\[data-own-bg\],\s*\.lfb-root\s+\.lfb-hero\s*\+\s*\.lfb-sec\[data-own-bg\],\s*\.lfb-root\s+\.lfb-ban\s*\+\s*\.lfb-sec\[data-own-bg\]\s*\{\s*margin-top:\s*0;\s*\}/);
   });
 
   it("keeps primary CTA and active shop chip readable on dark bands", () => {

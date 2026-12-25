@@ -3337,7 +3337,9 @@
 }
 
 .lfb-root .lfb-sec[data-own-bg] + .lfb-sec[data-own-bg],
-.lfb-root .lfb-strip + .lfb-sec[data-own-bg] {
+.lfb-root .lfb-strip + .lfb-sec[data-own-bg],
+.lfb-root .lfb-hero + .lfb-sec[data-own-bg],
+.lfb-root .lfb-ban + .lfb-sec[data-own-bg] {
   margin-top: 0;
 }
 

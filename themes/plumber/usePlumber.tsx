@@ -4,6 +4,7 @@ import { createContext, useContext } from "react";
 import { useStoreLink, useStorefront } from "@/components/themes/shared/ThemeFrame";
 import { getPlan } from "@/lib/billing/plans";
 import { planHasBlog } from "@/lib/blog/plan";
+import { bookingsLiveFromSettings, isBookPath } from "@/lib/bookings/live";
 import { projectPagesAllowed } from "@/lib/portfolio/plan";
 import type { Content } from "./content";
 import { pageAvailable, type MenuKey } from "./menu";
@@ -18,6 +19,7 @@ export const PAGE_PATHS: Record<MenuKey, string> = {
   work: "/work",
   contact: "/contact",
   blog: "/blog",
+  book: "/book",
 };
 
 const ContentContext = createContext<Content>({});
@@ -25,7 +27,7 @@ export const ContentProvider = ContentContext.Provider;
 
 export function usePlumber() {
   const content = useContext(ContentContext);
-  const { store, headerPages, footerPages, isPreview, isSiteMode, projects: ownedProjects, posts } = useStorefront();
+  const { store, headerPages, footerPages, settings, isPreview, isSiteMode, projects: ownedProjects, posts } = useStorefront();
   const storeLink = useStoreLink();
 
   const maxPages = getPlan(store?.current_plan_name).maxPages;
@@ -33,7 +35,8 @@ export function usePlumber() {
 
   const published = new Set([...headerPages, ...footerPages].map((p) => String(p.slug || "")));
   const blog = !isSiteMode || planHasBlog(store?.current_plan_name);
-  const hasPage = (key: MenuKey) => pageAvailable(key, { isEntry, isPreview: Boolean(isPreview), published, blog });
+  const book = bookingsLiveFromSettings(settings);
+  const hasPage = (key: MenuKey) => pageAvailable(key, { isEntry, isPreview: Boolean(isPreview), published, blog, book });
   const projectPages = projectPagesAllowed(store?.current_plan_name, Boolean(isSiteMode));
 
   const link = (raw: unknown): string => {
@@ -41,7 +44,7 @@ export function usePlumber() {
     if (!value) return "";
     if (/^(https?:|mailto:|tel:)/i.test(value)) return value;
     const basePath = value.split("#")[0].split("?")[0] || "/";
-    const key = (Object.keys(PAGE_PATHS) as MenuKey[]).find((k) => PAGE_PATHS[k] === basePath);
+    const key = isBookPath(value) ? "book" : (Object.keys(PAGE_PATHS) as MenuKey[]).find((k) => PAGE_PATHS[k] === basePath);
     if (key && !hasPage(key)) return "";
     return storeLink(value);
   };

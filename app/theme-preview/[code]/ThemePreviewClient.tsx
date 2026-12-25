@@ -201,6 +201,7 @@ export function ThemePreviewClient({
   fixture: savedFixture,
   settings: savedSettings,
   sections: savedSections,
+  bookingsLive = false,
   acceptsDraft = false,
   waitForDraft = false,
   trustedDraft = false,
@@ -211,6 +212,8 @@ export function ThemePreviewClient({
   fixture: any;
   settings: Record<string, unknown>;
   sections: any[];
+  /** The website takes bookings right now, so the Book link and buttons show here as on the website. */
+  bookingsLive?: boolean;
   /** The visitor may preview unsaved changes of this store. */
   acceptsDraft?: boolean;
   /** Opened by the theme editor: show nothing until its first draft arrives, so defaults never flash. */
@@ -226,7 +229,11 @@ export function ThemePreviewClient({
       ? resolvePreviewDraft(themeDef, draft, trustedDraft)
       : { settings: savedSettings, sections: savedSections };
   }, [draft, themeCode, trustedDraft, savedSettings, savedSections]);
-  const { settings, sections } = rendered;
+  const { sections } = rendered;
+  const settings = useMemo<Record<string, unknown>>(
+    () => (bookingsLive ? { ...rendered.settings, bookingsLive } : rendered.settings),
+    [rendered.settings, bookingsLive]
+  );
 
   const draftLogoUrl = sanitizePreviewLogoUrl(draft?.logoUrl);
   const fixture = useMemo(

@@ -1,4 +1,6 @@
-export type MenuKey = "home" | "about" | "services" | "work" | "contact" | "blog";
+import { isBookPath } from "@/lib/bookings/live";
+
+export type MenuKey = "home" | "about" | "services" | "work" | "contact" | "blog" | "book";
 
 /** Entry Website: 3 pages (Home, Work, Contact). Bigger plans show all five menu pages. */
 export const ENTRY_PAGES: MenuKey[] = ["home", "work", "contact"];
@@ -7,11 +9,19 @@ export const ENTRY_PAGES: MenuKey[] = ["home", "work", "contact"];
  * Whether a menu page may be shown or linked: the plan allows it and the site has it published.
  * The editor preview has no real pages, so it shows them all.
  * Blog is the exception: only a plan with the blog has it, in the preview too.
+ * Book is live only when the server marks bookings live (website + booking plan + enabled).
  */
 export function pageAvailable(
   key: MenuKey,
-  { isEntry, isPreview, published, blog = false }: { isEntry: boolean; isPreview: boolean; published: ReadonlySet<string>; blog?: boolean }
+  {
+    isEntry,
+    isPreview,
+    published,
+    blog = false,
+    book = false,
+  }: { isEntry: boolean; isPreview: boolean; published: ReadonlySet<string>; blog?: boolean; book?: boolean }
 ): boolean {
+  if (key === "book") return Boolean(book);
   if (isEntry && !ENTRY_PAGES.includes(key)) return false;
   if (key === "blog" && !blog) return false;
   return key === "home" || isPreview || published.has(key);
@@ -61,6 +71,7 @@ const THEME_PATHS: Record<string, MenuKey> = {
   "/work": "work",
   "/contact": "contact",
   "/blog": "blog",
+  "/book": "book",
 };
 
 export interface FollowedLink {
@@ -136,4 +147,38 @@ export function followMenuLinks(
     if (link) out.push(link);
   });
   return out;
+}
+
+/**
+ * True when a resolved menu (at top level or inside any dropdown) already links to /book.
+ */
+export function menuHasBookLink(
+  items: ReadonlyArray<{ key?: string; href?: string; children?: ReadonlyArray<{ key?: string; href?: string }> }>
+): boolean {
+  return items.some(
+    (item) =>
+      item.key === "book" ||
+      item.key === "owner:book" ||
+      isBookPath(item.href) ||
+      (Array.isArray(item.children) && menuHasBookLink(item.children))
+  );
+}
+
+/**
+ * Appends the automatic Book link to a header menu when bookings are live, the owner has not
+ * cleared the "Menu: Book" label, and the menu does not already contain a /book link (top level
+ * or in a dropdown). When the owner's own header button already opens /book, that button is the
+ * booking link, so the theme's Book entry stays out of the menu. Links the owner saved are kept.
+ */
+export function withAutoBookLink<T extends { key: string; label: string; href: string; children?: T[] }>(
+  items: T[],
+  opts: { hasBook: boolean; label: unknown; href: string; button?: { label: unknown; url: unknown }; ownerMenu?: boolean }
+): T[] {
+  if (String(opts.button?.label ?? "").trim() && isBookPath(String(opts.button?.url ?? ""))) {
+    return opts.ownerMenu ? items : items.filter((item) => item.key !== "book");
+  }
+  const cleanLabel = String(opts.label ?? "").trim();
+  if (!opts.hasBook || !cleanLabel || !opts.href) return items;
+  if (menuHasBookLink(items)) return items;
+  return [...items, { key: "book", label: cleanLabel, href: opts.href } as T];
 }

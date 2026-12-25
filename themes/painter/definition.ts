@@ -109,6 +109,7 @@ export const theme: ThemeDefinition = {
         navWork: "Projects",
         navContact: "Contact",
         navBlog: "Blog",
+        navBook: "Book",
       },
     }),
     section("hero", "Home: hero", [

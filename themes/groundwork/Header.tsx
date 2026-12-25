@@ -7,7 +7,7 @@ import { ArrowUpRight, ChevronDown, Menu, X } from "lucide-react";
 import { Pill } from "./parts";
 import { useStorefront } from "@/components/themes/shared/ThemeFrame";
 import { PAGE_PATHS, usePortfolio, type MenuKey, type PageKey } from "./usePortfolio";
-import { followMenuLinks, ownerHeaderLinks, type FollowedLink } from "./menu";
+import { followMenuLinks, ownerHeaderLinks, withAutoBookLink, type FollowedLink } from "./menu";
 import theme from "./definition";
 
 const MENU: Array<[MenuKey, string]> = [
@@ -17,6 +17,7 @@ const MENU: Array<[MenuKey, string]> = [
   ["work", "navWork"],
   ["contact", "navContact"],
   ["blog", "navBlog"],
+  ["book", "navBook"],
 ];
 
 type NavItem = { key: string; label: string; href: string; newTab?: boolean; children?: NavItem[] };
@@ -33,8 +34,9 @@ export function useMenu() {
     navWork: s.navWork,
     navContact: s.navContact,
     navBlog: s.navBlog,
+    navBook: s.navBook,
   };
-  return MENU.filter(([key]) => hasPage(key)).map(([key, field]) => ({
+  return MENU.filter(([key, field]) => hasPage(key) && (key !== "book" || String(labels[field] ?? "").trim())).map(([key, field]) => ({
     key,
     label: labels[field],
     href: link(PAGE_PATHS[key]),
@@ -58,7 +60,7 @@ export default function PortfolioHeader({
   const { hasPage } = usePortfolio();
   // The links the owner saved in Dashboard > Menus, in their order. With none, the theme's own five links
   // (the published ones) show, followed by any page the owner added to the header.
-  const labels = { home: s.navHome, about: s.navAbout, services: s.navServices, work: s.navWork, contact: s.navContact, blog: s.navBlog };
+  const labels = { home: s.navHome, about: s.navAbout, services: s.navServices, work: s.navWork, contact: s.navContact, blog: s.navBlog, book: s.navBook };
   const defaults = Object.fromEntries(
     MENU.map(([key, field]) => [key, String(theme.editableSections.find((x) => x.id === "header")?.fields.find((f) => f.key === field)?.defaultValue ?? "")])
   );
@@ -70,16 +72,24 @@ export default function PortfolioHeader({
     newTab: l.openInNewTab,
     children: l.children.map(toItem).filter((c) => c.href),
   });
-  const menu: NavItem[] = followed
+  const baseMenu: NavItem[] = followed
     ? followed.map(toItem).flatMap((l) => (l.href ? [l] : l.children ?? []))
     : [
         ...themeMenu,
-        ...ownerHeaderLinks(headerPages, ["", "about", "services", "work", "contact", "blog"]).map((p) => ({ key: p.key, label: p.label, href: link(p.path) })),
+        ...ownerHeaderLinks(headerPages, ["", "about", "services", "work", "contact", "blog", "book"]).map((p) => ({ key: p.key, label: p.label, href: link(p.path) })),
       ];
+  const menu: NavItem[] = withAutoBookLink(baseMenu, {
+    hasBook: hasPage("book"),
+    label: s.navBook,
+    href: link(PAGE_PATHS.book),
+    button: { label: s.ctaLabel, url: s.ctaUrl },
+    ownerMenu: Boolean(followed),
+  });
   const pathname = usePathname() ?? "";
-  // The blog addresses (/blog, a post, a category) show inside the theme as "other" pages.
+  // The blog and booking addresses show inside the theme as "other" pages.
   const onBlog = page === "other" && /\/blog(\/|$)/.test(pathname);
-  const active = page === "project" ? "work" : onBlog ? "blog" : page;
+  const onBook = page === "other" && /\/book(\/|$)/.test(pathname);
+  const active = page === "project" ? "work" : onBlog ? "blog" : onBook ? "book" : page;
   const [logoFailed, setLogoFailed] = useState(false);
   // Touch screens have no hover: the first tap on a link with a dropdown opens it, the second follows the link.
   const [dropKey, setDropKey] = useState<string | null>(null);

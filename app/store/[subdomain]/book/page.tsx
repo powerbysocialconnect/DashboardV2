@@ -1,7 +1,7 @@
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getStorefrontRequest, storefrontNoIndex } from "@/lib/storefront/storefrontRequest";
-import { planHasBookings } from "@/lib/bookings/plan";
+import { isBookingsLive } from "@/lib/bookings/live";
 import { createAdminClient } from "@/lib/supabase/server";
 import { VisitorBookingFlow } from "@/components/bookings/VisitorBookingFlow";
 
@@ -22,16 +22,10 @@ export default async function StoreBookPage(props: PageProps) {
   const { subdomain } = await props.params;
   const access = await getStorefrontRequest(subdomain);
   if (!access?.store) notFound();
-  if (!planHasBookings(access.store.current_plan_name)) notFound();
 
   const admin = createAdminClient();
-  const { data: settings } = await admin
-    .from("booking_settings")
-    .select("enabled")
-    .eq("store_id", access.store.id)
-    .maybeSingle();
-
-  if (!settings?.enabled) notFound();
+  const live = await isBookingsLive(admin, access.store);
+  if (!live) notFound();
 
   return <VisitorBookingFlow subdomain={subdomain} />;
 }

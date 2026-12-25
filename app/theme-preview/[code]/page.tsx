@@ -15,6 +15,7 @@ import {
 import { loadProjects, type ProjectSummary } from "@/lib/portfolio/loadProjects";
 import { loadPostPool, type PostSummary } from "@/lib/blog/loadPosts";
 import { resolvePreviewDraft } from "@/lib/themes/previewDraft";
+import { bookingsLiveFromSettings } from "@/lib/bookings/live";
 import { ThemePreviewClient } from "./ThemePreviewClient";
 
 export const dynamic = "force-dynamic";
@@ -145,6 +146,8 @@ export default async function ThemePreviewPage({
   );
 
   let previewData: ReturnType<typeof buildThemeFixture>;
+  // The real website's "bookings live" flag, so the Book link shows in the editor too.
+  let bookingsLive = false;
 
   if (storeSubdomain) {
     let storefront = null;
@@ -200,6 +203,7 @@ export default async function ThemePreviewPage({
 
     if (!storefront) notFound();
 
+    bookingsLive = bookingsLiveFromSettings({ ...storefront.config.effectiveThemeSettings });
     const realStore = storefront.config.store;
     const realCurrency =
       typeof sp.currency === "string" && sp.currency
@@ -286,6 +290,7 @@ export default async function ThemePreviewPage({
       productId={productId}
       fixture={previewData}
       settings={settings}
+      bookingsLive={bookingsLive}
       sections={isSiteModePreview ? [] : sections}
       acceptsDraft={(access.isAdmin || access.canEditDraft === true) && !isSiteModePreview}
       waitForDraft={sp.live === "1"}

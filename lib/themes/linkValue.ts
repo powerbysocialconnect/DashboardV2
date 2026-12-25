@@ -77,6 +77,7 @@ export function builtInLinkLabel(url: string): string | null {
   if (clean === "/shop") return "All products";
   if (clean === "/collections/all") return "Shop all";
   if (clean === "/blog") return "Blog";
+  if (clean === "/book") return "Booking page";
   if (clean === "/contact") return "Contact";
   if (clean === "/work") return "Work";
   if (clean === "/about") return "About";

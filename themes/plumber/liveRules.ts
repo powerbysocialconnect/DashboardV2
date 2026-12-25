@@ -15,6 +15,7 @@ export const PLUMBER_LIVE_RULES: Record<string, Record<string, Record<string, st
     navWork: { projects: "Projects" },
     navContact: { contact: "Contact" },
     navBlog: { blog: "Blog" },
+    navBook: { book: "Book" },
   },
   hero: {
     eyebrow: { "plumbing, heating & bathrooms": "PLUMBING, HEATING & BATHROOMS" },

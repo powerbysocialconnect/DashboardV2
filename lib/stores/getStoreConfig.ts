@@ -1,4 +1,5 @@
 import { planHasBlog } from "@/lib/blog/plan";
+import { isBookingsLive } from "@/lib/bookings/live";
 import { storeHasReviews } from "@/lib/reviews/plan";
 import { checkoutPageActive } from "@/lib/stores/brandSettings";
 import { SupabaseClient } from "@supabase/supabase-js";
@@ -190,6 +191,14 @@ export async function getStoreConfig(
   const checkoutPageOn = checkoutPageActive(adminStoreMeta?.current_plan_name, storeBranding);
   // Lets a footer keep its Blog link on every page, including ones that are not sent the plan.
   const blogOnPlan = planHasBlog(adminStoreMeta?.current_plan_name);
+  // Shared server-side rule: website + planHasBookings + booking_settings.enabled.
+  // Never queries booking_settings for stalls, stores, or plans without bookings.
+  const bookingsLive = await isBookingsLive(adminClient, {
+    id: storeId,
+    lane: (adminStoreMeta as { lane?: string | null } | null)?.lane,
+    current_plan_name: adminStoreMeta?.current_plan_name ?? null,
+    branding: storeBranding,
+  });
   // Server-derived plan/add-on gate for customer product reviews (never leaks current_plan_name to browser).
   const reviewsAllowed = storeHasReviews({
     current_plan_name: adminStoreMeta?.current_plan_name ?? null,
@@ -296,7 +305,7 @@ export async function getStoreConfig(
         return {
           store: (stall ? { ...store, stall } : store) as unknown as Store,
           themeConfig: themeConfig as StoreThemeConfig,
-          effectiveThemeSettings: { ...mappedSettings, ...(themeDef.stallOnly ? resolved.tokens : {}), blogOnPlan, reviewsAllowed } as ThemeSettings,
+          effectiveThemeSettings: { ...mappedSettings, ...(themeDef.stallOnly ? resolved.tokens : {}), blogOnPlan, bookingsLive, reviewsAllowed } as ThemeSettings,
           effectiveHomepageLayout,
           sectionOverrides,
           isUsingNewConfig: true,
@@ -329,6 +338,7 @@ export async function getStoreConfig(
         showPlatformBadge,
         checkoutPageActive: checkoutPageOn,
         blogOnPlan,
+        bookingsLive,
         reviewsAllowed,
       } as ThemeSettings,
       effectiveHomepageLayout,
@@ -340,7 +350,7 @@ export async function getStoreConfig(
   // Fallback: derive settings from old branding field
   const fallback = getFallbackCoreConfig();
   const branding = (store.branding as Record<string, unknown>) || {};
-  const fallbackSettings: ThemeSettings & { showPlatformBadge?: boolean; checkoutPageActive?: boolean; blogOnPlan?: boolean; reviewsAllowed?: boolean } = {
+  const fallbackSettings: ThemeSettings & { showPlatformBadge?: boolean; checkoutPageActive?: boolean; blogOnPlan?: boolean; bookingsLive?: boolean; reviewsAllowed?: boolean } = {
     ...fallback.settings,
     primaryColor:
       (branding.primaryColor as string) || fallback.settings.primaryColor,
@@ -349,6 +359,7 @@ export async function getStoreConfig(
     showPlatformBadge,
     checkoutPageActive: checkoutPageOn,
     blogOnPlan,
+    bookingsLive,
     reviewsAllowed,
   };
 

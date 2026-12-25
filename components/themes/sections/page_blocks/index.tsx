@@ -5,6 +5,7 @@ export { ImageTextSection } from "./ImageTextBlock";
 export { CTABannerSection } from "./CTABlock";
 export { SpacerSection } from "./SpacerBlock";
 
+import { shouldHideBookButtons, withoutBookButtons } from "@/lib/bookings/sectionLinks";
 import { PageHeading } from "@/components/themes/shared/PageHeading";
 import { buttonColourProps, readButtonColour, MAIN_LOOK } from "@/lib/themes/buttonColours";
 import React, { useEffect, useState } from "react";
@@ -368,8 +369,10 @@ export function TestimonialsSection({ section }: { section: PageSection & Record
 }
 
 
-export function AnnouncementBarSection({ section }: { section: Record<string, any> }) {
-  const isPreview = Boolean(useStorefrontOptional()?.isPreview);
+export function AnnouncementBarSection({ section: savedSection }: { section: Record<string, any> }) {
+  const ctx = useStorefrontOptional();
+  const isPreview = Boolean(ctx?.isPreview);
+  const section = shouldHideBookButtons(ctx) ? withoutBookButtons(savedSection) : savedSection;
   const storeLink = useStoreLink();
   if (!section || section.enabled === false) return null;
 

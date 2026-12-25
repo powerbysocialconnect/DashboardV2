@@ -138,6 +138,7 @@ const foldTheme: ThemeDefinition = {
         text("navVisit", "Menu: Visit & Book", "Book a table"),
         text("navContact", "Menu: Contact", "Contact"),
         text("navBlog", "Menu: Blog", "Blog"),
+        text("navBook", "Menu: Book", "Book"),
         text("ctaLabel", "Header button label", "Book a table"),
         url("ctaUrl", "Header button link", "/visit"),
       ],

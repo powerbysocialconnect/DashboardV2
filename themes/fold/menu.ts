@@ -1,16 +1,55 @@
 import type { MenuPageInput } from "@/lib/themes/websiteMenu";
+import { isBookPath } from "@/lib/bookings/live";
 
-export type FoldMenuKey = "home" | "menu" | "about" | "visit" | "contact" | "blog";
+export type FoldMenuKey = "home" | "menu" | "about" | "visit" | "contact" | "blog" | "book";
 
 export const ENTRY_PAGES: FoldMenuKey[] = ["home", "menu", "contact"];
 
 export function pageAvailable(
   key: FoldMenuKey,
-  { isEntry, isPreview, published, blog = false }: { isEntry: boolean; isPreview: boolean; published: ReadonlySet<string>; blog?: boolean }
+  {
+    isEntry,
+    isPreview,
+    published,
+    blog = false,
+    book = false,
+  }: { isEntry: boolean; isPreview: boolean; published: ReadonlySet<string>; blog?: boolean; book?: boolean }
 ): boolean {
+  if (key === "book") return Boolean(book);
   if (isEntry && !ENTRY_PAGES.includes(key)) return false;
   if (key === "blog" && !blog) return false;
   return key === "home" || isPreview || published.has(key);
+}
+
+/** The name of the owner's own top-level /book link from Dashboard > Menus. Fold shows no dropdown links from Menus. */
+export function savedBookLabel(headerPages: ReadonlyArray<MenuPageInput> | undefined): string {
+  for (const p of headerPages ?? []) {
+    const slug = String(p?.slug || "").replace(/^\/+/, "").toLowerCase();
+    if (slug === "book" || isBookPath(p?.href)) return String(p?.title || "").trim();
+  }
+  return "";
+}
+
+type FoldHeaderWords = { navBook?: unknown; ctaLabel?: unknown; ctaUrl?: unknown };
+
+/**
+ * Where the header shows the one link to the booking page.
+ * - "none": bookings are off, the name was cleared, or the owner's header button already opens /book.
+ * - "button": the "Book a table" button is untouched, so it becomes the booking link. Fold would otherwise show two.
+ * - "nav": the owner changed that button, so it stays as saved and the link sits in the menu.
+ */
+export function bookLinkPlace(
+  header: FoldHeaderWords,
+  defaults: FoldHeaderWords,
+  { live, headerPages }: { live: boolean; headerPages?: ReadonlyArray<MenuPageInput> }
+): { place: "none" | "button" | "nav"; label: string } {
+  const text = (v: unknown) => String(v ?? "").trim();
+  const name = text(header.navBook);
+  const label = name && name !== text(defaults.navBook) ? name : savedBookLabel(headerPages) || name;
+  if (!live || !label || isBookPath(text(header.ctaUrl))) return { place: "none", label: "" };
+  const untouched =
+    text(header.ctaUrl) === text(defaults.ctaUrl) && text(header.ctaLabel) === text(defaults.ctaLabel);
+  return { place: untouched ? "button" : "nav", label };
 }
 
 export function ownerHeaderLinks(

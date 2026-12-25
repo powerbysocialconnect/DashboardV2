@@ -30,6 +30,9 @@ export const FOLD_LIVE_RULES: Record<string, Record<string, Record<string, strin
     "navBlog": {
       "blog": "Blog"
     },
+    "navBook": {
+      "book": "Book"
+    },
     "ctaLabel": {
       "book a table": "Book a table"
     }

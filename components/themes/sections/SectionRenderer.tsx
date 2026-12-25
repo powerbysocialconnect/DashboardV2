@@ -37,9 +37,10 @@ import { TextStyleScope } from "@/components/themes/shared/TextStyleScope";
 import { PageTitleProvider } from "@/components/themes/shared/PageHeading";
 import { pageTitleSection } from "@/lib/pages/pageTitle";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
+import { shouldHideBookButtons, withoutBookButtons } from "@/lib/bookings/sectionLinks";
 
 export function SectionRenderer({
-  section,
+  section: savedSection,
   products,
   categories,
   currency,
@@ -55,7 +56,9 @@ export function SectionRenderer({
   subdomain?: string;
 }) {
   const ctx = useStorefrontOptional();
-  if (!section || section.enabled === false) return null;
+  if (!savedSection || savedSection.enabled === false) return null;
+  // Bookings are off: a saved button to /book hides instead of opening a missing page.
+  const section = shouldHideBookButtons(ctx) ? withoutBookButtons(savedSection) : savedSection;
 
   let content: React.ReactNode = null;
   switch (section.type) {

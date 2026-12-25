@@ -247,6 +247,8 @@ export function renderSanitizedRichTextHtml(
         }
         const resolved =
           href.startsWith("/") && resolveStoreLink ? resolveStoreLink(href) : href;
+        // The page is not on this website right now: keep the words, drop the link.
+        if (!resolved) return { tagName: "span", attribs: {} };
         const isExternal = /^https?:/i.test(resolved);
         return {
           tagName,

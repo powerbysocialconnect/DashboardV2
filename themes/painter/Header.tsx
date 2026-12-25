@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { ArrowRight, ChevronDown, ChevronUp, Menu, X } from "lucide-react";
 import { useStorefront } from "@/components/themes/shared/ThemeFrame";
 import { buttonColourProps } from "@/lib/themes/buttonColours";
-import { followMenuLinks, ownerHeaderLinks, type FollowedLink, type MenuKey } from "@/lib/themes/websiteMenu";
+import { followMenuLinks, ownerHeaderLinks, withAutoBookLink, type FollowedLink, type MenuKey } from "@/lib/themes/websiteMenu";
 import { PAGE_PATHS, usePainter, type PageKey } from "./usePainter";
 import theme from "./definition";
 
@@ -16,6 +16,7 @@ const MENU: Array<[MenuKey, string]> = [
   ["about", "navAbout"],
   ["blog", "navBlog"],
   ["contact", "navContact"],
+  ["book", "navBook"],
 ];
 
 type NavItem = { key: string; label: string; href: string; newTab?: boolean; children?: NavItem[] };
@@ -25,7 +26,7 @@ const newTabProps = (item: NavItem) => (item.newTab ? { target: "_blank", rel: "
 export function useMenu() {
   const { content, hasPage, link } = usePainter();
   const s = content.header;
-  return MENU.filter(([key]) => hasPage(key)).map(([key, field]) => ({
+  return MENU.filter(([key, field]) => hasPage(key) && (key !== "book" || String(s[field] ?? "").trim())).map(([key, field]) => ({
     key,
     label: String(s[field] ?? ""),
     href: link(PAGE_PATHS[key]),
@@ -52,6 +53,7 @@ export default function PainterHeader({
     work: s.navWork,
     contact: s.navContact,
     blog: s.navBlog,
+    book: s.navBook,
   };
   const defaults = Object.fromEntries(
     MENU.map(([key, field]) => [
@@ -71,7 +73,7 @@ export default function PainterHeader({
     }))
     .filter((c) => c.label && c.href);
 
-  const themeMenu: NavItem[] = MENU.filter(([key]) => hasPage(key)).map(([key, field]) => ({
+  const themeMenu: NavItem[] = MENU.filter(([key, field]) => hasPage(key) && (key !== "book" || String(s[field] ?? "").trim())).map(([key, field]) => ({
     key,
     label: String(s[field] ?? ""),
     href: link(PAGE_PATHS[key]),
@@ -88,22 +90,30 @@ export default function PainterHeader({
   });
 
   const isFixture = Boolean(store?.id?.startsWith("fixture-"));
-  const menu: NavItem[] = followed
+  const baseMenu: NavItem[] = followed
     ? followed.map(toItem).flatMap((l) => (l.href ? [l] : l.children ?? []))
     : [
         ...themeMenu,
         ...(isFixture
           ? []
-          : ownerHeaderLinks(headerPages, ["", "about", "services", "work", "contact", "blog"]).map((p) => ({
+          : ownerHeaderLinks(headerPages, ["", "about", "services", "work", "contact", "blog", "book"]).map((p) => ({
               key: p.key,
               label: p.label,
               href: link(p.path),
             }))),
       ];
+  const menu: NavItem[] = withAutoBookLink(baseMenu, {
+    hasBook: hasPage("book"),
+    label: s.navBook,
+    href: link(PAGE_PATHS.book),
+    button: { label: s.ctaLabel, url: s.ctaUrl },
+    ownerMenu: Boolean(followed),
+  });
 
   const pathname = usePathname() ?? "";
   const onBlog = page === "other" && /\/blog(\/|$)/.test(pathname);
-  const active = page === "project" ? "work" : onBlog ? "blog" : page;
+  const onBook = page === "other" && /\/book(\/|$)/.test(pathname);
+  const active = page === "project" ? "work" : onBlog ? "blog" : onBook ? "book" : page;
 
   const [logoFailed, setLogoFailed] = useState(false);
   const [dropKey, setDropKey] = useState<string | null>(null);

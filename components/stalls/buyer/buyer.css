@@ -2495,18 +2495,9 @@ section.pc-buy-od-state h1 + p {
 /* ─── Sizes ─────────────────────────────────────────────────────────────── */
 
 @media (min-width: 600px) {
-  /* Embedded buyer card on store success and private order pages. */
-.pc-buy.pc-buy-embed {
-  min-height: auto;
-  background: transparent;
-  text-align: left;
-}
-
-.pc-buy-save > .pc-buy-btn {
+  .pc-buy-save > .pc-buy-btn {
     width: auto;
   }
-
-
 }
 
 @media (min-width: 900px) {

@@ -128,6 +128,8 @@ export function createHeaderSection(
     defaultSticky?: boolean;
     /** Adds the "Show wishlist" toggle (themes with supportsWishlist). */
     wishlist?: boolean;
+    /** Adds the account icon fields (shopping themes). */
+    account?: boolean;
   } & SectionOverrides = {}
 ): ThemeSectionDefinition {
   return {
@@ -154,10 +156,20 @@ export function createHeaderSection(
         ...(opts.wishlist
           ? [{ key: "showWishlist", label: "Show wishlist", type: "boolean" as const, defaultValue: true }]
           : []),
+        ...(opts.account ? accountFields() : []),
       ],
       opts.extraFields
     ),
   };
+}
+
+/** The header account icon: on by default, opens the buyer account unless the owner sets a link. */
+export function accountFields(): ThemeFieldDefinition[] {
+  return [
+    { key: "showAccount", label: "Show account icon", type: "boolean", defaultValue: true },
+    { key: "accountLabel", label: "Account icon label", type: "text", defaultValue: "My account" },
+    { key: "accountLink", label: "Account link (empty opens the buyer account)", type: "url", defaultValue: "" },
+  ];
 }
 
 // ─── Hero Banner ─────────────────────────────────────────────────────────────

@@ -413,8 +413,6 @@ function adapt(section: ThemeSectionDefinition): ThemeSectionDefinition {
             return f;
           }),
           { key: "showWishlist", label: "Show wishlist", type: "boolean" as const, defaultValue: true },
-          text("accountLabel", "Account link word", "My account"),
-          link("accountLink", "Account link (empty hides it)", ""),
         ],
       };
     case "announcement_bar":

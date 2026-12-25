@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowUpRight, ChevronDown, Menu, Search, ShoppingBag, X } from "lucide-react";
+import { ArrowUpRight, ChevronDown, Menu, Search, ShoppingBag, UserRound, X } from "lucide-react";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
@@ -11,6 +11,7 @@ import { resolveNavPageLink } from "@/lib/menus/navPageHelpers";
 import { MenuLink } from "@/components/themes/shop-kit/Header";
 import type { NavPage } from "@/components/themes/shared/NavSidebar";
 import { usePageHref } from "./links";
+import { useShopperAccount } from "@/components/themes/shared/useShopperAccount";
 import { editable, list, str, useKitDefault, useKitSection, type KitSection } from "@/components/themes/shop-kit/shared";
 
 const childrenOf = (page: NavPage): NavPage[] => (Array.isArray(page.children) ? page.children : []);
@@ -173,6 +174,8 @@ export default function LucintricHeader() {
     if (to && !event.currentTarget.contains(to)) closeAll();
   };
 
+  const account = useShopperAccount(h);
+
   if (h.enabled === false) return <Announcement />;
 
   const open = panel === null ? null : headerPages[panel];
@@ -222,6 +225,11 @@ export default function LucintricHeader() {
             {store?.logo_url ? <img src={store.logo_url} alt={name} /> : <span {...editable(isPreview, "logoText")}>{name}</span>}
           </Link>
           <div className="lc-actions">
+            {account ? (
+              <a href={account.href} className="lc-icon lc-account" aria-label={account.label}>
+                <UserRound aria-hidden="true" />
+              </a>
+            ) : null}
             {!isSiteMode ? (
               <button
                 type="button"

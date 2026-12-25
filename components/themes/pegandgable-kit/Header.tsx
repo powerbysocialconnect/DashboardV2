@@ -8,6 +8,7 @@ import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { listSocialLinks, type SocialPlatform } from "@/lib/social/links";
 import { WishlistLink } from "@/components/themes/shared/Wishlist";
+import { useShopperAccount } from "@/components/themes/shared/useShopperAccount";
 import { DesktopMenu, PhoneMenu } from "@/components/themes/shop-kit/Header";
 import { editable, kitHref, list, str, useKitDefault, useKitSection } from "@/components/themes/shop-kit/shared";
 import { SocialIcon, socialLinkProps } from "@/components/themes/shared/SocialLinks";
@@ -51,9 +52,7 @@ export default function PegHeader() {
   const closeLabel = str(h.closeLabel) || "Close";
   const searchLabel = str(h.searchLabel) || "Search";
   const bagLabel = str(h.bagLabel) || "Bag";
-  const accountLabel = str(h.accountLabel);
-  // There is no account page yet: the old "/orders" default may still be saved, and it is a 404.
-  const accountHref = /^\/orders\/?$/.test(str(h.accountLink).trim()) ? "" : kitHref(h.accountLink, getStoreLink);
+  const shopper = useShopperAccount(h);
   const words = h.iconStyle === "text";
   const ctaHref = kitHref(h.ctaLink, getStoreLink);
 
@@ -102,16 +101,15 @@ export default function PegHeader() {
   // Shows nothing when the wishlist is switched off, and never on a website.
   const wishlist = <WishlistLink className="kit-icon-button pg-wishlist" />;
 
-  const account =
-    accountHref && accountLabel ? (
-      <Link href={accountHref} className="kit-icon-button pg-account" aria-label={accountLabel} onClick={() => setMenuOpen(false)}>
-        <UserRound aria-hidden="true" />
-      </Link>
-    ) : null;
+  const account = shopper ? (
+    <a href={shopper.href} className="kit-icon-button pg-account" aria-label={shopper.label} onClick={() => setMenuOpen(false)}>
+      <UserRound aria-hidden="true" />
+    </a>
+  ) : null;
 
   return (
     <header className="kit-header pg-header" data-sticky={h.sticky !== false || undefined}>
-      <div className="kit-bar pg-bar">
+      <div className="kit-bar pg-bar" data-no-menu={headerPages.length === 0 || undefined}>
         <DesktopMenu pages={headerPages} panels={list(h.menuPanels)} itemIcon={<ArrowRight aria-hidden="true" />} />
         {logo}
         <div className="kit-actions pg-actions">
@@ -167,10 +165,10 @@ export default function PegHeader() {
           }
           footer={
             <>
-              {accountHref && accountLabel ? (
-                <Link href={accountHref} className="pg-drawer-account" onClick={() => setMenuOpen(false)}>
-                  <span {...editable(isPreview, "accountLabel")}>{accountLabel}</span>
-                </Link>
+              {shopper ? (
+                <a href={shopper.href} className="pg-drawer-account" onClick={() => setMenuOpen(false)}>
+                  <span {...editable(isPreview, "accountLabel")}>{shopper.label}</span>
+                </a>
               ) : null}
               <div className="pg-drawer-icons">
                 <SocialRow links={social} />

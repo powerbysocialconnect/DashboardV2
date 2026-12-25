@@ -68,9 +68,33 @@ type Tile = {
   url?: string;
 };
 
+// Plain names for the whole shop, so spare tiles do not all repeat the same words.
+const WHOLE_SHOP_NAMES = ["Shop all", "All hair", "The collection"];
+
+/** On a live store, untouched sample tiles open the store's own categories, then the whole shop. */
+function liveTiles(tiles: Tile[], categories: any[], products: any[]): Tile[] {
+  const isSample = (t: Tile) =>
+    !str(t.categoryId) && str(t.title) === "Shop all" && str(t.label) === "Shop all" && str(t.url) === "/collections/all";
+  // One "Shop all" tile can be the owner's own; several together are the untouched samples.
+  if (tiles.filter(isSample).length < 2) return tiles;
+  const used = new Set(tiles.map((t) => str(t.categoryId)).filter(Boolean));
+  const spare = categories.filter(
+    (c) => !used.has(String(c.id)) && products.some((p) => String(p.category_id) === String(c.id))
+  );
+  let wholeShop = 0;
+  return tiles.map((t) => {
+    if (!isSample(t)) return t;
+    const own = spare.shift();
+    if (own) return { ...t, title: own.name, label: own.name, url: `/collections/${own.slug}` };
+    const name = WHOLE_SHOP_NAMES[wholeShop++ % WHOLE_SHOP_NAMES.length];
+    return { ...t, title: name, label: name };
+  });
+}
+
 export function Tiles({ section }: Props) {
   const { categories = [], products = [], isPreview } = useStorefront();
-  const tiles = rows<Tile>(section.items).map((tile) => {
+  const items = rows<Tile>(section.items);
+  const tiles = (isPreview ? items : liveTiles(items, categories, products)).map((tile) => {
     const id = str(tile.categoryId);
     const category: any = id ? categories.find((c: any) => String(c.id) === id) : null;
     // A live store does not link to a category that is gone or has nothing in it.
@@ -168,8 +192,10 @@ export function Social({ section }: Props) {
   const { isPreview } = useStorefront();
   const handle = str(section.handle);
   const url = str(section.handleUrl);
-  // A live store with no account to point at shows no "follow" banner.
-  if (!isPreview && !handle && !url) return null;
+  // A live store with no account yet keeps the banner, but points at the shop instead of asking for a follow.
+  const noAccount = !isPreview && !handle && !url;
+  const heading = str(section.heading);
+  const title = noAccount && heading === "Follow us" ? "The collection" : heading;
   const inner = (
     <>
       <Icon name="instagram" />
@@ -180,7 +206,7 @@ export function Social({ section }: Props) {
     <section className="ox-social">
       {str(section.image) ? <img src={str(section.image)} alt={str(section.imageAlt)} loading="lazy" {...field(isPreview, "image")} /> : null}
       <div className="ox-social__copy">
-        <h2 className="ox-display ox-social__title" {...field(isPreview, "heading")}>{str(section.heading)}</h2>
+        <h2 className="ox-display ox-social__title" {...field(isPreview, "heading")}>{title}</h2>
         {str(section.subtext) ? <p className="ox-social__sub" {...field(isPreview, "subtext")}>{str(section.subtext)}</p> : null}
         {handle || url ? (
           url ? (
@@ -188,6 +214,8 @@ export function Social({ section }: Props) {
           ) : (
             <p className="ox-social__handle">{inner}</p>
           )
+        ) : noAccount ? (
+          <OxLink className="ox-social__handle" href="/collections/all">Shop all</OxLink>
         ) : null}
       </div>
     </section>

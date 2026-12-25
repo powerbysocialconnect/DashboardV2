@@ -92,6 +92,8 @@ function MarqueeStripSection({ section }: { section: KitSection }) {
   );
 }
 
+// Plain names for the whole shop, so spare tiles do not all repeat the same words.
+const WHOLE_SHOP_NAMES = ["Shop all", "All hair", "The collection"];
 const SAMPLE_TILE_LINKS = ["/collections/bundles", "/collections/wigs", "/collections/all"];
 
 function CategoryTilesSection({ section }: { section: KitSection }) {
@@ -99,12 +101,22 @@ function CategoryTilesSection({ section }: { section: KitSection }) {
   const getStoreLink = useStoreLink();
   // On a live store, tiles the owner has not changed open the store's own categories, then the whole shop.
   const spare = isPreview ? [] : categories.filter((c: any) => products.some((p: any) => String(p.category_id) === String(c.id)));
+  let wholeShop = 0;
   const rawTiles = list(section.tiles).map((tile) => {
     if (isPreview || str(tile.categoryId) || str(tile.title) !== "Shop all" || !SAMPLE_TILE_LINKS.includes(str(tile.link))) return tile;
     const own: any = spare.shift();
-    return own
-      ? { ...tile, title: own.name, ctaLabel: own.name, subtitle: str(own.name).charAt(0).toUpperCase(), image: str(own.image_url) || tile.image, link: `/collections/${own.slug}` }
-      : { ...tile, link: "/collections/all" };
+    const name = WHOLE_SHOP_NAMES[wholeShop % WHOLE_SHOP_NAMES.length];
+    if (!own) wholeShop += 1;
+    // Button words, script letter or photo the owner already changed stay theirs.
+    const words = str(own?.name) || name;
+    return {
+      ...tile,
+      title: words,
+      ctaLabel: str(tile.ctaLabel) === "Shop all" ? words : tile.ctaLabel,
+      subtitle: str(tile.subtitle) === "S" ? words.charAt(0).toUpperCase() : tile.subtitle,
+      image: (str(tile.image).startsWith("/themes/lacelle/") && str(own?.image_url)) || tile.image,
+      link: own ? `/collections/${own.slug}` : "/collections/all",
+    };
   });
   const pairedTiles = pairResolvedCategoryTiles(rawTiles, categories, {
     isPreview: Boolean(isPreview),

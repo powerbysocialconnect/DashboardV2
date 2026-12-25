@@ -89,6 +89,10 @@ const onyxRowThemeBase: ThemeDefinition = {
     deliveryNoteText: "",
   },
 
+  // Real, editable pages behind the Help and About links, made when the theme is applied.
+  starterPages: ["Delivery", "Return Policy", "Contact", "About", "Privacy Policy"],
+  publishStarterPages: true,
+
   editableTokens: [
     { key: "background", label: "Page background", type: "color", defaultValue: "#FFFFFF" },
     { key: "surface", label: "Soft panel colour", type: "color", defaultValue: "#F5F3FA" },
@@ -220,8 +224,8 @@ const onyxRowThemeBase: ThemeDefinition = {
             { column: "Shop", label: "Bundles", url: "/collections/all" },
             { column: "Shop", label: "Lace wigs", url: "/collections/all" },
             { column: "Help", label: "Delivery", url: "/delivery" },
-            { column: "Help", label: "Returns", url: "/returns" },
-            { column: "About", label: "Our story", url: "/our-story" },
+            { column: "Help", label: "Returns", url: "/return-policy" },
+            { column: "About", label: "Our story", url: "/about" },
             { column: "About", label: "Contact", url: "/contact" },
           ],
         } as ThemeFieldDefinition,

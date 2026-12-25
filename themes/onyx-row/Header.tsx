@@ -9,6 +9,7 @@ import { WishlistLink } from "@/components/themes/shared/Wishlist";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { StorefrontNavLink } from "@/components/themes/shared/StorefrontNavLink";
 import { resolveNavPageLink, type NavPage } from "@/lib/menus/navPageHelpers";
+import { isUnpublishedPageLink } from "@/lib/themes/pageLinks";
 import { buildBuyerPagesUrl } from "@/lib/stores/routing";
 import { field, Icon, OxLink, str, useSection } from "./parts";
 
@@ -25,7 +26,7 @@ export function useBrandName(typed: unknown): string {
 export default function OnyxHeader() {
   const router = useRouter();
   const pathname = usePathname();
-  const { store, headerPages, footerPages, cartDrawerConfig, isPreview } = useStorefront();
+  const { store, headerPages, footerPages, cartDrawerConfig, isPreview, settings } = useStorefront();
   const getStoreLink = useStoreLink();
   const { openCart, openSearch } = useUI();
   const { items } = useCart();
@@ -64,7 +65,7 @@ export default function OnyxHeader() {
     : [
         { title: "Home", slug: "", href: "/" },
         { title: "Shop", slug: "shop", href: "/collections/all" },
-        ...(isPreview ? [{ title: "Contact", slug: "contact", href: "/contact" }] : []),
+        ...(isPreview || !isUnpublishedPageLink("/contact", settings?.publishedPageSlugs) ? [{ title: "Contact", slug: "contact", href: "/contact" }] : []),
       ];
 
   const openBag = () => {

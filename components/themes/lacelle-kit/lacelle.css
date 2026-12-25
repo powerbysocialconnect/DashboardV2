@@ -2639,6 +2639,33 @@ a.lc-studio-handle::before {
   color: var(--lc-muted);
 }
 
+/* Whole-page empty messages (wishlist, shop) sit in the middle; the bag keeps its own layout. */
+.lc-page > .lc-empty {
+  justify-items: center;
+  gap: 14px;
+  padding: 56px 0 72px;
+  text-align: center;
+}
+
+.lc-page > .lc-empty .lc-btn {
+  margin-top: 10px;
+}
+
+.lc-page[data-pc-wishlist-page]:has(> .lc-empty:not([aria-busy])) > .lc-page-title {
+  padding-top: 24px;
+  text-align: center;
+}
+
+@media (max-width: 767px) {
+  .lc-page > .lc-empty {
+    padding: 36px 0 48px;
+  }
+
+  .lc-page > .lc-empty h2 {
+    font-size: 26px;
+  }
+}
+
 /* ─── Shared bag, restyled through its data-pc-bag parts ────────────────── */
 
 .lc-root [data-pc-bag="shade"] {

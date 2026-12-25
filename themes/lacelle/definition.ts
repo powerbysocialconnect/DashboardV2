@@ -80,17 +80,17 @@ const SAMPLE_TILES = [
 const SAMPLE_FAQ = [
   {
     question: "Are your bundles made with human hair?",
-    answer: "Check the Hair details section for the fibre and finish of the style you choose.",
+    answer: "Check the product description for the fibre and finish of the style you choose.",
     openByDefault: true,
   },
   {
     question: "Are wigs pre-plucked or knots bleached?",
-    answer: "Wig details are listed on each product page.",
+    answer: "Check the photos and description of the wig you choose.",
     openByDefault: false,
   },
   {
-    question: "How long do processing and delivery take?",
-    answer: "Processing and delivery times are set by the store. Check Delivery and returns on each product page.",
+    question: "What are the delivery options?",
+    answer: "Delivery options and prices are shown before you pay.",
     openByDefault: false,
   },
   {
@@ -197,7 +197,7 @@ const marqueeStrip: ThemeSectionDefinition = {
   id: "marquee_strip",
   type: "marquee_strip",
   label: "Moving message strip",
-  description: "Black scrolling announcement strip under the hero. Live stores hide sample offers until you edit them.",
+  description: "Black scrolling announcement strip under the hero. A live store shows plain words in place of the sample offer.",
   supportsToggle: true,
   defaultEnabled: true,
   reorderable: true,
@@ -205,8 +205,8 @@ const marqueeStrip: ThemeSectionDefinition = {
     text("text", "Strip message", "FREE DELIVERY ON ORDERS OVER £90", {
       isDemo: true,
       isSample: true,
-      liveValue: "",
-      hint: "Sample offer shown in preview only. Write your own message before going live.",
+      liveValue: "THE NEW COLLECTION",
+      hint: "The sample offer shows in the preview only. Your store shows \"The new collection\" until you write your own message.",
     }),
     link("link", "Optional link", ""),
     flag("animate", "Move the text", true),
@@ -279,9 +279,9 @@ const faq: ThemeSectionDefinition = {
       type: "repeater",
       maxItems: 12,
       defaultValue: SAMPLE_FAQ,
-      isDemo: true,
+      // Plain answers that are true for any store, so the section shows on a live store too.
       isSample: true,
-      hint: "Sample questions shown in preview only. Add your own store answers to show this section live.",
+      hint: "Starter questions with general answers. Change them to suit your store.",
       itemFields: [
         text("question", "Question", ""),
         textarea("answer", "Answer", ""),
@@ -617,7 +617,7 @@ const footer: ThemeSectionDefinition = {
       isSample: true,
       defaultValue: [
         { label: "Delivery", link: "/delivery" },
-        { label: "Returns", link: "/returns" },
+        { label: "Returns", link: "/return-policy" },
       ],
       itemFields: [text("label", "Text", "", { isSample: true }), link("link", "Link", "")],
     },
@@ -661,6 +661,9 @@ export const lacelleTheme: ThemeDefinition = {
   version: 1,
   name: "Lacelle",
   description: "An editorial hair studio storefront with lilac-white surfaces, Bodoni Moda serif headlines, Pinyon Script accents and blush-pink details.",
+  // Real, editable pages behind the Help and About links, made when the theme is applied.
+  starterPages: ["Delivery", "Return Policy", "Contact", "About", "Privacy Policy"],
+  publishStarterPages: true,
   supportsWishlist: true,
   supportsReviews: true,
   ownsAnnouncementBar: true,

@@ -4,10 +4,15 @@ import { readFileSync } from "node:fs";
 import {
   planBrandUpdate,
   resolveBrowserIcon,
+  resolveBrowserIcons,
+  readThemeHeaderLogo,
   cleanStoreName,
   cleanImageUrl,
   readBrowserIcon,
 } from "@/lib/stores/brandSettings";
+import { theme as laFamousTheme } from "@/themes/la-famous-boutique/definition";
+import foldTheme from "@/themes/fold/definition";
+import { theme as coreTheme } from "@/themes/core/definition";
 import { isLeavingLink } from "@/lib/dashboard/useUnsavedChangesWarning";
 
 const store = {
@@ -50,6 +55,104 @@ test("browser icon falls back to logo then null", () => {
   assert.equal(resolveBrowserIcon({ logo_url: null, branding: null }), null);
   assert.equal(resolveBrowserIcon({ logo_url: "javascript:alert(1)", branding: {} }), null);
   assert.equal(readBrowserIcon({}), "");
+});
+
+test("browser icon follows the 5-step priority order with safe URLs and PNG apple icon", () => {
+  const platform = "/pimain2-64.png";
+  const lfbTheme = { themeDefinition: laFamousTheme, themeSettings: {} };
+  const lfbWithHeaderLogo = {
+    themeDefinition: laFamousTheme,
+    themeSettings: { sections: { header: { logo: "https://cdn.example.com/owner-header-logo.png" } } },
+  };
+
+  // 1. Saved browser icon wins over everything
+  assert.deepEqual(
+    resolveBrowserIcons(
+      { logo_url: "https://cdn.example.com/store-logo.png", branding: { faviconUrl: "https://cdn.example.com/fav.png" } },
+      lfbWithHeaderLogo,
+      platform
+    ),
+    {
+      icon: "https://cdn.example.com/fav.png",
+      shortcut: "https://cdn.example.com/fav.png",
+      apple: "https://cdn.example.com/fav.png",
+    }
+  );
+
+  // 2. Store logo in Brand and logo wins over header logo and built-in icon
+  assert.deepEqual(
+    resolveBrowserIcons(
+      { logo_url: "https://cdn.example.com/store-logo.png", branding: {} },
+      lfbWithHeaderLogo,
+      platform
+    ),
+    {
+      icon: "https://cdn.example.com/store-logo.png",
+      shortcut: "https://cdn.example.com/store-logo.png",
+      apple: "https://cdn.example.com/store-logo.png",
+    }
+  );
+
+  // 3. Owner-uploaded logo in the theme's own header field wins over built-in icon
+  assert.deepEqual(
+    resolveBrowserIcons({ logo_url: null, branding: {} }, lfbWithHeaderLogo, platform),
+    {
+      icon: "https://cdn.example.com/owner-header-logo.png",
+      shortcut: "https://cdn.example.com/owner-header-logo.png",
+      apple: "https://cdn.example.com/owner-header-logo.png",
+    }
+  );
+
+  // 3b. Works for shared theme header logo field (fold's logoUrl)
+  assert.equal(
+    resolveBrowserIcon(
+      { logo_url: null, branding: {} },
+      { themeDefinition: foldTheme, themeSettings: { sections: { header: { logoUrl: "https://cdn.example.com/fold-logo.png" } } } }
+    ),
+    "https://cdn.example.com/fold-logo.png"
+  );
+
+  // 3c. Demo/sample /themes/ logos never count as an owner's uploaded logo
+  assert.equal(
+    readThemeHeaderLogo({
+      themeDefinition: laFamousTheme,
+      themeSettings: { sections: { header: { logo: "/themes/la-famous-boutique/logo/lafamous-editorial-serif-light.svg" } } },
+    }),
+    null
+  );
+  assert.equal(
+    readThemeHeaderLogo({
+      themeDefinition: foldTheme,
+      themeSettings: { sections: { header: { logoUrl: "/themes/fold/sample-logo.svg" } } },
+    }),
+    null
+  );
+
+  // 4. Built-in icon for custom single-client theme (with 180x180 PNG apple icon)
+  assert.deepEqual(
+    resolveBrowserIcons({ logo_url: null, branding: {} }, lfbTheme, platform),
+    {
+      icon: "/themes/la-famous-boutique/logo/favicon.svg",
+      shortcut: "/themes/la-famous-boutique/logo/favicon.svg",
+      apple: "/themes/la-famous-boutique/logo/apple-touch-icon.png",
+      appleIs180Png: true,
+    }
+  );
+
+  // 5. Shared theme with no logo (e.g. Core / North Loom) keeps PixeoCommerce icon
+  assert.deepEqual(
+    resolveBrowserIcons({ logo_url: null, branding: {} }, { themeDefinition: coreTheme, themeSettings: {} }, platform),
+    { icon: platform, shortcut: platform, apple: platform }
+  );
+
+  // Unsafe URLs are skipped at every step and fall through to the next safe step
+  assert.equal(
+    resolveBrowserIcon(
+      { logo_url: "//evil.example/logo.png", branding: { faviconUrl: "javascript:alert(1)" } },
+      { themeDefinition: laFamousTheme, themeSettings: { sections: { header: { logo: "data:image/svg+xml;base64,abc" } } } }
+    ),
+    "/themes/la-famous-boutique/logo/favicon.svg"
+  );
 });
 
 test("validation", () => {

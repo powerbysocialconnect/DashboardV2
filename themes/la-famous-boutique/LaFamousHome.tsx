@@ -65,6 +65,7 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref, car
   const promoSec = sec("promo_banner");
   const hypeSec = sec("hype_row");
   const hype2Sec = sec("hype_row_2");
+  const hype3Sec = sec("hype_row_3");
   const collSec = sec("collections_edit");
   const looksSec = sec("irl_looks");
   const pinnedSec = sec("pinned_item");
@@ -118,6 +119,21 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref, car
         max: 4,
       }).cards,
     [allCards, hype2Sec.productIds, hype2Sec.photoOverrides, isSample]
+  );
+
+  const hype3ExcludeIds = useMemo(
+    () => [...hypeCards.map((c) => c.id), ...hype2Cards.map((c) => c.id)],
+    [hypeCards, hype2Cards]
+  );
+
+  const hype3Cards = useMemo(
+    () =>
+      resolveHypeCards(allCards, hype3Sec.productIds, hype3Sec.photoOverrides, {
+        isSample,
+        max: 4,
+        excludeIds: hype3ExcludeIds,
+      }).cards,
+    [allCards, hype3Sec.productIds, hype3Sec.photoOverrides, isSample, hype3ExcludeIds]
   );
 
   const collections = useMemo(() => [
@@ -336,8 +352,33 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref, car
           </section>
         ) : null}
 
-        {/* 4–7. Locked-order sections dispatched by type */}
-        {(["lfb_promo_banner", "lfb_hype_row", "lfb_collections_edit", "lfb_hype_row_2", "lfb_irl_looks"] as const).map((type) => {
+        {/* 4–8. Locked-order sections dispatched by type */}
+        {(["lfb_promo_banner", "lfb_hype_row", "lfb_collections_edit", "lfb_hype_row_2", "lfb_hype_row_3", "lfb_irl_looks"] as const).map((type) => {
+          const renderHypeRow = (
+            sectionId: string,
+            domId: string,
+            sectionData: Record<string, unknown>,
+            cards: LfbCardView[],
+            fallbackHeading: string
+          ) => {
+            if (sectionData.enabled === false || cards.length === 0) return null;
+            return (
+              <section
+                key={type}
+                id={domId}
+                className="lfb-sec lfb-hype"
+                data-pc-section={sectionId}
+                data-editor-section={isPreview ? sectionId : undefined}
+              >
+                <div className="lfb-sec-h">
+                  <h2>{str(sectionData.heading) || fallbackHeading}</h2>
+                </div>
+                <div className="lfb-cards lfb-two">
+                  {cards.map(renderCard)}
+                </div>
+              </section>
+            );
+          };
           switch (type) {
             case "lfb_promo_banner":
               if (promoSec.enabled === false) return null;
@@ -370,23 +411,7 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref, car
                 </section>
               );
             case "lfb_hype_row":
-              if (hypeSec.enabled === false || hypeCards.length === 0) return null;
-              return (
-                <section
-                  key={type}
-                  id="lfb-hype"
-                  className="lfb-sec lfb-hype"
-                  data-pc-section="hype_row"
-                  data-editor-section={isPreview ? "hype_row" : undefined}
-                >
-                  <div className="lfb-sec-h">
-                    <h2>{str(hypeSec.heading) || "Shop the Hype"}</h2>
-                  </div>
-                  <div className="lfb-cards lfb-two">
-                    {hypeCards.map(renderCard)}
-                  </div>
-                </section>
-              );
+              return renderHypeRow("hype_row", "lfb-hype", hypeSec, hypeCards, "Shop the Hype");
             case "lfb_collections_edit":
               if (collSec.enabled === false) return null;
               return (
@@ -420,23 +445,9 @@ export function LaFamousHome({ items, categories, sec, itemHref, sampleHref, car
                 </section>
               );
             case "lfb_hype_row_2":
-              if (hype2Sec.enabled === false || hype2Cards.length === 0) return null;
-              return (
-                <section
-                  key={type}
-                  id="lfb-hype-2"
-                  className="lfb-sec lfb-hype"
-                  data-pc-section="hype_row_2"
-                  data-editor-section={isPreview ? "hype_row_2" : undefined}
-                >
-                  <div className="lfb-sec-h">
-                    <h2>{str(hype2Sec.heading) || "Shop the Hype"}</h2>
-                  </div>
-                  <div className="lfb-cards lfb-two">
-                    {hype2Cards.map(renderCard)}
-                  </div>
-                </section>
-              );
+              return renderHypeRow("hype_row_2", "lfb-hype-2", hype2Sec, hype2Cards, "Shop the Hype");
+            case "lfb_hype_row_3":
+              return renderHypeRow("hype_row_3", "lfb-hype-3", hype3Sec, hype3Cards, "More to shop");
             case "lfb_irl_looks":
               if (looksSec.enabled === false) return null;
               return (

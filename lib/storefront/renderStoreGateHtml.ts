@@ -86,6 +86,7 @@ export function renderStoreGateHtml(opts: {
   state?: StoreGateState;
   publicNoticeCopy?: string | null;
   isWebsite?: boolean;
+  iconLinksHtml?: string;
 }): string {
   const state: StoreGateState =
     opts.state && opts.state in GATE_COPY ? opts.state : "disabled";
@@ -102,7 +103,7 @@ export function renderStoreGateHtml(opts: {
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex, nofollow" />
-  <title>${escapeHtml(copy.title)}</title>
+  <title>${escapeHtml(copy.title)}</title>${opts.iconLinksHtml ? `\n  ${opts.iconLinksHtml}` : ""}
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     body {

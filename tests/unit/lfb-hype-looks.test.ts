@@ -149,6 +149,92 @@ describe("La Famous second product row", () => {
   });
 });
 
+describe("La Famous third product row", () => {
+  const find = (id: string) => laFamousBoutiqueTheme.editableSections?.find((s) => s.id === id);
+
+  it("has the same editor fields (with default heading More to shop) and sits between hype_row_2 and irl_looks", () => {
+    const row1Fields = find("hype_row")?.fields ?? [];
+    const row3Fields = find("hype_row_3")?.fields ?? [];
+    assert.deepEqual(
+      row3Fields.map(({ defaultValue: _d, ...rest }) => rest),
+      row1Fields.map(({ defaultValue: _d, ...rest }) => rest)
+    );
+    assert.equal(row3Fields.find((f) => f.key === "heading")?.defaultValue, "More to shop");
+    const ids = (laFamousBoutiqueTheme.editableSections ?? []).map((s) => s.id);
+    assert.equal(ids.indexOf("hype_row_3"), ids.indexOf("hype_row_2") + 1);
+    assert.equal(ids.indexOf("irl_looks"), ids.indexOf("hype_row_3") + 1);
+    assert.notEqual(shortPartLabel(find("hype_row_3")?.label ?? ""), shortPartLabel(find("hype_row_2")?.label ?? ""));
+    assert.notEqual(shortPartLabel(find("hype_row_3")?.label ?? ""), shortPartLabel(find("hype_row")?.label ?? ""));
+  });
+
+  it("keeps rows 1 and 2 unchanged when row 3 changes, and defaults on for older saved stalls", () => {
+    const first = { heading: "Shop the Hype", productIds: ["p-1"] };
+    const second = { heading: "Shop On Fleek", productIds: ["p-2"] };
+    const third = { heading: "Evening picks", productIds: ["p-3"], photoOverrides: { "p-3": "https://cdn.example.com/3.jpg" } };
+    const save = (sections: Record<string, Record<string, unknown>>) =>
+      mergeThemeConfigWithDefaults(
+        laFamousBoutiqueTheme,
+        sanitizeStoredConfig(laFamousBoutiqueTheme, { tokens: {}, sections })
+      ).sections;
+
+    const all = save({ hype_row: first, hype_row_2: second, hype_row_3: third });
+    assert.equal(all.hype_row.heading, "Shop the Hype");
+    assert.deepEqual(all.hype_row.productIds, ["p-1"]);
+    assert.equal(all.hype_row_2.heading, "Shop On Fleek");
+    assert.deepEqual(all.hype_row_2.productIds, ["p-2"]);
+    assert.equal(all.hype_row_3.heading, "Evening picks");
+    assert.deepEqual(all.hype_row_3.productIds, ["p-3"]);
+    assert.deepEqual(all.hype_row_3.photoOverrides, third.photoOverrides);
+
+    const older = save({ hype_row: first, hype_row_2: second });
+    assert.notEqual(older.hype_row_3.enabled, false);
+    assert.equal(older.hype_row_3.heading, "More to shop");
+    assert.deepEqual(older.hype_row_3.productIds, []);
+  });
+
+  it("skips items shown in rows 1 and 2 on auto-fill when enough items exist, and allows repeats when too few", () => {
+    const many = Array.from({ length: 12 }, (_, i) => ({
+      id: `p-${i + 1}`,
+      title: `Dress ${i + 1}`,
+      image: `/img/${i + 1}.jpg`,
+      href: `/product/dress-${i + 1}`,
+      sold: false,
+    }));
+    const row3Fresh = resolveHypeCards(many, [], undefined, {
+      isSample: false,
+      max: 4,
+      excludeIds: ["p-1", "p-2", "p-3", "p-4", "p-5", "p-6", "p-7", "p-8"],
+    });
+    assert.equal(row3Fresh.isAutomatic, true);
+    assert.deepEqual(
+      row3Fresh.cards.map((c) => c.id),
+      ["p-9", "p-10", "p-11", "p-12"]
+    );
+
+    const few = many.slice(0, 5);
+    const row3Wrap = resolveHypeCards(few, [], undefined, {
+      isSample: false,
+      max: 4,
+      excludeIds: ["p-1", "p-2", "p-3"],
+    });
+    assert.deepEqual(
+      row3Wrap.cards.map((c) => c.id),
+      ["p-4", "p-5", "p-1", "p-2"]
+    );
+
+    const picked = resolveHypeCards(many, ["p-1", "p-2"], undefined, {
+      isSample: false,
+      max: 4,
+      excludeIds: ["p-1", "p-2"],
+    });
+    assert.equal(picked.isAutomatic, false);
+    assert.deepEqual(
+      picked.cards.map((c) => c.id),
+      ["p-1", "p-2"]
+    );
+  });
+});
+
 describe("La Famous irl_looks helpers", () => {
   it("opens quick shop for live products, item page for sold products, and href for categories/All products", () => {
     const liveProd = resolveLookAction("/product/dress-3", "", LIVE_CARDS, { isSample: false });

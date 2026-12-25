@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { getStorefrontRequest, getPasswordPageStore } from "@/lib/storefront/storefrontRequest";
 import { sanitizeReturnTo } from "@/lib/storefront/unlockHandler";
 import { isSafeRelativePath } from "@/lib/safeAssetUrl";
+import { getStoreBrowserIcons, renderBrowserIconLinksHtml } from "@/lib/storefront/browserIcons";
 
 const responseHeaders = {
   "Content-Type": "text/html; charset=utf-8",
@@ -24,6 +25,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   }
 
   const store = getPasswordPageStore(access.store);
+  const iconLinksHtml = renderBrowserIconLinksHtml(await getStoreBrowserIcons(access.store));
   const returnTo = sanitizeReturnTo(request.headers.get("x-store-pathname"), request.url);
   const rawError = request.headers.get("x-store-unlock-error");
   const error = rawError === "incorrect" ? "Incorrect password. Please try again."
@@ -42,6 +44,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <title>Password-protected store</title>
+  ${iconLinksHtml}
   <link rel="stylesheet" href="/storefront-holding.css">
 </head>
 <body>

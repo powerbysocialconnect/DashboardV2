@@ -87,17 +87,36 @@ export function resolveHypeCards<T extends { id: string; image: string }>(
   allCards: T[],
   rawIds: unknown,
   rawPhotoOverrides: unknown,
-  opts?: { isSample?: boolean; max?: number }
+  opts?: { isSample?: boolean; max?: number; excludeIds?: Iterable<string> }
 ): { cards: T[]; isAutomatic: boolean } {
   const max = opts?.max ?? LFB_HYPE_MAX;
   const isSample = Boolean(opts?.isSample);
   const overrides = parsePhotoOverrides(rawPhotoOverrides);
   const ids = parseHypeProductIds(rawIds, { isSample, max });
+  const excludeSet = new Set<string>();
+  if (opts?.excludeIds) {
+    for (const id of opts.excludeIds) {
+      const lower = id.trim().toLowerCase();
+      if (lower) excludeSet.add(lower);
+    }
+  }
 
   const applyOverride = (card: T): T => {
     const overrideUrl = lookupOverride(overrides, card.id);
     if (!overrideUrl || overrideUrl === card.image) return card;
     return { ...card, image: overrideUrl };
+  };
+
+  const pickWithExclusions = (pool: T[]): T[] => {
+    if (excludeSet.size === 0) return pool.slice(0, max);
+    const fresh: T[] = [];
+    const skipped: T[] = [];
+    for (const card of pool) {
+      if (excludeSet.has(card.id.toLowerCase())) skipped.push(card);
+      else fresh.push(card);
+    }
+    if (fresh.length >= max) return fresh.slice(0, max);
+    return [...fresh, ...skipped].slice(0, max);
   };
 
   if (ids.length === 0) {
@@ -106,11 +125,15 @@ export function resolveHypeCards<T extends { id: string; image: string }>(
       const samplePicked = LFB_SAMPLE_HYPE_IDS.map((id) => sampleMap.get(id)).filter(
         (c): c is T => Boolean(c)
       );
-      if (samplePicked.length > 0) {
+      if (samplePicked.length > 0 && excludeSet.size === 0) {
         return { cards: samplePicked.slice(0, max).map(applyOverride), isAutomatic: true };
       }
+      if (samplePicked.length > 0) {
+        const picked = pickWithExclusions(allCards);
+        return { cards: picked.map(applyOverride), isAutomatic: true };
+      }
     }
-    return { cards: allCards.slice(0, max).map(applyOverride), isAutomatic: true };
+    return { cards: pickWithExclusions(allCards).map(applyOverride), isAutomatic: true };
   }
 
   const byId = new Map(allCards.map((c) => [c.id.toLowerCase(), c]));

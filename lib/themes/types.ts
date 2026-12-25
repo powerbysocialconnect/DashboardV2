@@ -302,6 +302,15 @@ export interface ThemeDefinition {
    * store's menu matches the demo. Only for themes whose pages carry honest text on their own.
    */
   publishStarterPages?: boolean;
+  /**
+   * Built-in browser-tab icon for a custom single-client theme (never set on shared themes).
+   * Used only when the owner has not saved a browser icon, store logo, or theme header logo.
+   * `apple` should be a 180x180 PNG because iOS does not reliably render SVG touch icons.
+   */
+  builtInBrowserIcon?: {
+    icon: string;
+    apple?: string;
+  };
 }
 
 // ─── Persisted config shape (stored in store_theme_configs.theme_settings) ──

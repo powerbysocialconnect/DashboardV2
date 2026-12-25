@@ -105,8 +105,9 @@ export default function RosethimbleHeader() {
                 <WishlistLink display="text" className="hidden md:inline-flex" />
                 <WishlistLink display="icon" className="md:hidden" />
                 {account && (
-                  <a href={account.href} className="hidden md:inline-flex min-h-[44px] items-center whitespace-nowrap px-2 text-xs uppercase tracking-[0.18em] text-[var(--pc-text)] hover:opacity-60 transition-opacity">
-                    {account.label}
+                  <a href={account.href} aria-label={account.label} className="hidden md:inline-flex min-h-[44px] items-center whitespace-nowrap px-2 text-xs uppercase tracking-[0.18em] text-[var(--pc-text)] hover:opacity-60 transition-opacity">
+                    <UserRound className="h-5 w-5 lg:hidden" aria-hidden />
+                    <span className="hidden lg:inline">{account.label}</span>
                   </a>
                 )}
                 <button

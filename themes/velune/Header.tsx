@@ -85,7 +85,7 @@ export default function VeluneHeader() {
             <span
               title={storeName}
               data-long={(!nameFit && storeName.length > 18) || undefined}
-              className={cn("pc-wordmark pc-heading pc-store-name text-[var(--pc-text)]", nameFit ? nameFit.className : "max-md:line-clamp-2")}
+              className={cn("pc-wordmark pc-heading pc-store-name text-[var(--pc-text)]", nameFit ? nameFit.className : "max-md:line-clamp-2", account && "md:max-lg:!text-[1.7rem]")}
               style={nameFit?.style}
             >
               {storeName}
@@ -112,11 +112,12 @@ export default function VeluneHeader() {
                 >
                   <Search className="h-5 w-5" aria-hidden />
                 </button>
-                <WishlistLink display="text" className="hidden md:inline-flex" />
-                <WishlistLink display="icon" className="md:hidden" />
+                <WishlistLink display="text" className="hidden lg:inline-flex" />
+                <WishlistLink display="icon" className="lg:hidden" />
                 {account && (
-                  <a href={account.href} className="hidden min-h-11 items-center whitespace-nowrap text-[15px] text-[var(--pc-text)] transition-opacity hover:opacity-60 md:inline-flex">
-                    {account.label}
+                  <a href={account.href} aria-label={account.label} className="hidden min-h-11 items-center whitespace-nowrap text-[15px] text-[var(--pc-text)] transition-opacity hover:opacity-60 md:inline-flex">
+                    <UserRound className="h-5 w-5 lg:hidden" aria-hidden />
+                    <span className="hidden lg:inline">{account.label}</span>
                   </a>
                 )}
                 <button

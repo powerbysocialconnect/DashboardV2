@@ -96,8 +96,9 @@ export default function GlowingHeader() {
                 </button>
                 <WishlistLink display="text" className="px-2 text-xs uppercase tracking-[0.18em]" />
                 {account && (
-                  <a href={account.href} className="hidden md:inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-2 text-xs uppercase tracking-[0.18em] text-[var(--pc-text)] hover:opacity-60 transition-opacity">
-                    {account.label}
+                  <a href={account.href} aria-label={account.label} className="max-md:!hidden md:inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-2 text-xs uppercase tracking-[0.18em] text-[var(--pc-text)] hover:opacity-60 transition-opacity">
+                    <UserRound className="h-5 w-5 lg:hidden" aria-hidden />
+                    <span className="hidden lg:inline">{account.label}</span>
                   </a>
                 )}
                 <button
@@ -121,7 +122,7 @@ export default function GlowingHeader() {
                 </button>
                 <WishlistLink display="icon" />
                 {account && (
-                  <a href={account.href} aria-label={account.label} title={account.label} className="hidden md:inline-flex min-h-[44px] min-w-[44px] h-11 w-11 shrink-0 items-center justify-center text-[var(--pc-text)] hover:opacity-60 transition-opacity">
+                  <a href={account.href} aria-label={account.label} title={account.label} className="max-md:!hidden md:inline-flex min-h-[44px] min-w-[44px] h-11 w-11 shrink-0 items-center justify-center text-[var(--pc-text)] hover:opacity-60 transition-opacity">
                     <UserRound className="h-5 w-5" aria-hidden />
                   </a>
                 )}

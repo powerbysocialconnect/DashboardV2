@@ -96,8 +96,9 @@ export default function CoreHeader() {
                   <Search className="h-5 w-5 md:hidden" /><span className="hidden md:inline">Search</span>
                 </button>
                 {account && (
-                  <a href={account.href} className="hidden md:inline-flex min-h-[44px] min-w-[44px] items-center justify-center whitespace-nowrap px-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--pc-text)] hover:opacity-60 transition-opacity">
-                    {account.label}
+                  <a href={account.href} aria-label={account.label} className="hidden md:inline-flex min-h-[44px] min-w-[44px] items-center justify-center whitespace-nowrap px-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--pc-text)] hover:opacity-60 transition-opacity">
+                    <UserRound className="h-5 w-5 lg:hidden" aria-hidden />
+                    <span className="hidden lg:inline">{account.label}</span>
                   </a>
                 )}
                 <button type="button" onClick={handleCartClick} aria-label={`Bag, ${itemCount} ${itemCount === 1 ? "item" : "items"}`} className="relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--pc-text)] hover:opacity-60 transition-opacity">

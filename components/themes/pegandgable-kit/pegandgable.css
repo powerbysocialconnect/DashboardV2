@@ -567,7 +567,7 @@
   [data-pc-theme="pegandgable"] .pg-actions { gap: 0; }
   [data-pc-theme="pegandgable"] .pg-bar > .pg-menu-button { margin-right: -10px; }
   [data-pc-theme="pegandgable"] .pg-bar .kit-icon-button { width: 40px; }
-  [data-pc-theme="pegandgable"] .pg-account,
+  [data-pc-theme="pegandgable"] .pg-bar .pg-actions .pg-account,
   [data-pc-theme="pegandgable"] .pg-header-cta { display: none; }
   [data-pc-theme="pegandgable"] .pg-drawer-icons .pg-account { display: grid; }
   [data-pc-theme="pegandgable"] .pg-page-title { font-size: clamp(38px, 12.7vw, 49.5px); line-height: 52px; }
@@ -691,4 +691,4 @@
 }
 
 /* A shop with no menu pages has no phone menu, so the account icon stays in the header. */
-[data-pc-theme="pegandgable"] .pg-bar[data-no-menu] .pg-account { display: grid; }
+[data-pc-theme="pegandgable"] .pg-bar[data-no-menu] .pg-actions .pg-account { display: grid; }

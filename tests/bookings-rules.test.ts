@@ -99,6 +99,48 @@ test("client cancellation prevents cancel-cutoff dodging via LEAST(original_star
     refundedAmountMinor: 0,
   });
   assert.equal(freeCancel.refundEligible, true);
+  assert.equal(freeCancel.refundAmountMinor, 2000);
+
+  // Pending approval always refunds in full even within 24h
+  const pending = evaluateClientCancellation({
+    status: "pending_approval",
+    originalStartsAtMs: nowMs + 2 * 3600_000,
+    startsAtMs: nowMs + 2 * 3600_000,
+    nowMs,
+    cancelCutoffHours: 24,
+    paidAmountMinor: 2000,
+    refundedAmountMinor: 0,
+  });
+  assert.equal(pending.refundEligible, true);
+  assert.equal(pending.refundAmountMinor, 2000);
+});
+
+test("reschedule cutoff and derived HMAC manage tokens", () => {
+  const nowMs = Date.parse("2027-01-12T10:00:00Z");
+  assert.equal(
+    evaluateClientReschedule({
+      status: "confirmed",
+      startsAtMs: nowMs + 30 * 3600_000,
+      nowMs,
+      rescheduleCutoffHours: 24,
+    }).canReschedule,
+    true
+  );
+  assert.equal(
+    evaluateClientReschedule({
+      status: "confirmed",
+      startsAtMs: nowMs + 10 * 3600_000,
+      nowMs,
+      rescheduleCutoffHours: 24,
+    }).canReschedule,
+    false
+  );
+
+  const token = deriveManageToken("booking-123", 1, "test-secret");
+  const hash = hashManageToken(token);
+  assert.equal(verifyManageTokenHash(token, hash), true);
+  assert.equal(verifyManageTokenHash("wrong-token", hash), false);
+  assert.notEqual(deriveManageToken("booking-123", 2, "test-secret"), token);
 });
 
 test("Sage review: Refund owed banner only shows when refund_not_started was recorded (not on late cancel or no-refund owner cancel)", () => {
@@ -156,47 +198,4 @@ test("Sage review: Refund owed banner only shows when refund_not_started was rec
     }),
     false
   );
-});
-  assert.equal(freeCancel.refundAmountMinor, 2000);
-
-  // Pending approval always refunds in full even within 24h
-  const pending = evaluateClientCancellation({
-    status: "pending_approval",
-    originalStartsAtMs: nowMs + 2 * 3600_000,
-    startsAtMs: nowMs + 2 * 3600_000,
-    nowMs,
-    cancelCutoffHours: 24,
-    paidAmountMinor: 2000,
-    refundedAmountMinor: 0,
-  });
-  assert.equal(pending.refundEligible, true);
-  assert.equal(pending.refundAmountMinor, 2000);
-});
-
-test("reschedule cutoff and derived HMAC manage tokens", () => {
-  const nowMs = Date.parse("2027-01-12T10:00:00Z");
-  assert.equal(
-    evaluateClientReschedule({
-      status: "confirmed",
-      startsAtMs: nowMs + 30 * 3600_000,
-      nowMs,
-      rescheduleCutoffHours: 24,
-    }).canReschedule,
-    true
-  );
-  assert.equal(
-    evaluateClientReschedule({
-      status: "confirmed",
-      startsAtMs: nowMs + 10 * 3600_000,
-      nowMs,
-      rescheduleCutoffHours: 24,
-    }).canReschedule,
-    false
-  );
-
-  const token = deriveManageToken("booking-123", 1, "test-secret");
-  const hash = hashManageToken(token);
-  assert.equal(verifyManageTokenHash(token, hash), true);
-  assert.equal(verifyManageTokenHash("wrong-token", hash), false);
-  assert.notEqual(deriveManageToken("booking-123", 2, "test-secret"), token);
 });

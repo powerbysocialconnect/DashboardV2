@@ -33,7 +33,7 @@ export default function OnyxFooter() {
   const legal = str(footer.copyrightText, "© {year} {store name}")
     .replace(/\{year\}/g, String(year))
     .replace(/\{store name\}/g, name);
-  const logos = rows<{ image?: string; name?: string }>(footer.paymentLogos).filter((l) => str(l.image));
+  const logos = rows<{ image?: string; name?: string }>(footer.paymentLogos).filter((l) => str(l.image) || str(l.name));
 
   return (
     <footer className="ox-footer" style={footer.style === "boxed" ? { padding: "0 12px" } : undefined}>
@@ -93,9 +93,13 @@ export default function OnyxFooter() {
         {footer.showPaymentLogos !== false && logos.length > 0 ? (
           <div className="ox-footer__bottom">
             <div className="ox-footer__pay" role="group" aria-label={str(footer.paymentLabel, "Cards accepted")}>
-              {logos.map((logo, i) => (
-                <img key={i} src={str(logo.image)} alt={str(logo.name)} width={48} height={30} loading="lazy" />
-              ))}
+              {logos.map((logo, i) =>
+                str(logo.image) ? (
+                  <img key={i} src={str(logo.image)} alt={str(logo.name)} width={48} height={30} loading="lazy" />
+                ) : (
+                  <span key={i} className="ox-footer__payname">{str(logo.name)}</span>
+                )
+              )}
             </div>
           </div>
         ) : null}

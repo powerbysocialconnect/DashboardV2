@@ -236,10 +236,10 @@ const onyxRowThemeBase: ThemeDefinition = {
           label: "Card logos",
           type: "repeater",
           maxItems: 6,
-          itemFields: [image("image", "Logo"), text("name", "Card name", "", sample)],
+          itemFields: [image("image", "Logo (optional)"), text("name", "Card name (shown when there is no logo)", "", sample)],
           defaultValue: [
-            { image: `${IMG}/pay-visa.webp`, name: "Visa" },
-            { image: `${IMG}/pay-mastercard.webp`, name: "Mastercard" },
+            { image: "", name: "Visa" },
+            { image: "", name: "Mastercard" },
           ],
         } as ThemeFieldDefinition,
       ],

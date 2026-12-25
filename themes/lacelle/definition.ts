@@ -128,8 +128,9 @@ const SAMPLE_PRODUCT_ROWS = [
 ];
 
 const SAMPLE_PAYMENT_LOGOS = [
-  { logoImage: "/themes/lacelle/img/pay-visa.webp", logoName: "Visa" },
-  { logoImage: "/themes/lacelle/img/pay-mastercard.webp", logoName: "Mastercard" },
+  // Plain names, not card artwork: see IMAGE_SOURCES.md. An owner may add their own logo file.
+  { logoImage: "", logoName: "Visa" },
+  { logoImage: "", logoName: "Mastercard" },
 ];
 
 const header: ThemeSectionDefinition = {
@@ -644,8 +645,8 @@ const footer: ThemeSectionDefinition = {
       maxItems: 8,
       defaultValue: SAMPLE_PAYMENT_LOGOS,
       itemFields: [
-        image("logoImage", "Logo image", ""),
-        text("logoName", "Card name (screen readers)", ""),
+        image("logoImage", "Logo image (optional)", ""),
+        text("logoName", "Card name (shown when there is no image)", ""),
       ],
     },
     text("copyrightText", "Copyright ({year} and {store name} fill in)", "© {year} {store name}"),

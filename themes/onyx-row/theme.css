@@ -188,6 +188,7 @@
 .ox-footer__bottom { display: flex; justify-content: flex-end; min-height: 61px; padding-top: 16px; border-top: 1px solid var(--ox-line-dark); }
 .ox-footer__pay { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 2px 0 0; }
 .ox-footer__pay img { width: 48px; height: 30px; border-radius: 3px; object-fit: cover; }
+.ox-footer__payname { padding: 0 4px; font-size: 13px; font-weight: 600; line-height: 30px; }
 .ox-footer__legal { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-top: 19px; font-size: 11px; line-height: 16px; color: var(--ox-soft-on-dark); }
 
 /* Product page */

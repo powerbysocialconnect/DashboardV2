@@ -79,7 +79,7 @@ export default function Footer() {
   const realSocial = listSocialLinks(store?.social_links);
   const showSampleSocial = Boolean(isPreview) && realSocial.length === 0;
   const showSocial = f.showSocial !== false && (realSocial.length > 0 || showSampleSocial);
-  const paymentLogos = list(f.paymentLogos).filter((p) => str(p.logoImage).trim());
+  const paymentLogos = list(f.paymentLogos).filter((p) => str(p.logoImage).trim() || str(p.logoName).trim());
   const paymentLabel = str(f.paymentLabel).trim() || "Cards accepted";
 
   return (
@@ -153,14 +153,18 @@ export default function Footer() {
                   <ul className="lc-pay" aria-label={paymentLabel}>
                     {paymentLogos.map((logo, idx) => (
                       <li key={`${str(logo.logoImage)}-${idx}`}>
-                        <img
-                          src={str(logo.logoImage)}
-                          alt={str(logo.logoName)}
-                          width={48}
-                          height={30}
-                          loading="lazy"
-                          decoding="async"
-                        />
+                        {str(logo.logoImage).trim() ? (
+                          <img
+                            src={str(logo.logoImage)}
+                            alt={str(logo.logoName)}
+                            width={48}
+                            height={30}
+                            loading="lazy"
+                            decoding="async"
+                          />
+                        ) : (
+                          <span className="lc-pay-name">{str(logo.logoName)}</span>
+                        )}
                       </li>
                     ))}
                   </ul>

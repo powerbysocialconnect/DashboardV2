@@ -5,11 +5,18 @@ import { SectionColourScope } from "./SectionColourScope";
 
 const NON_VISUAL_TAGS = new Set(["STYLE", "LINK", "SCRIPT"]);
 
-function findFirstVisualChild(container: Element): Element | null {
+/** A header component may draw the announcement bar above itself. That bar is its own section, never the header. */
+function isOtherSection(el: Element, sectionId: string): boolean {
+  if (sectionId !== "header") return false;
+  const own = el.getAttribute("data-pc-section-marker") ?? el.getAttribute("data-editor-section");
+  return own !== null && own !== sectionId;
+}
+
+function findFirstVisualChild(container: Element, sectionId: string): Element | null {
   for (let el = container.firstElementChild; el; el = el.nextElementSibling) {
-    if (NON_VISUAL_TAGS.has(el.tagName.toUpperCase())) continue;
+    if (NON_VISUAL_TAGS.has(el.tagName.toUpperCase()) || isOtherSection(el, sectionId)) continue;
     if (el.hasAttribute("data-pc-section-colours")) {
-      const inner = findFirstVisualChild(el);
+      const inner = findFirstVisualChild(el, sectionId);
       if (inner) return inner;
       continue;
     }
@@ -50,7 +57,7 @@ export function EditorSectionMarker({
     let stampedEl: Element | null = null;
 
     const apply = () => {
-      const next = findFirstVisualChild(wrapper);
+      const next = findFirstVisualChild(wrapper, sectionId);
       if (stampedEl && stampedEl !== next) {
         if (stampedEl.getAttribute("data-editor-section") === sectionId) {
           stampedEl.removeAttribute("data-editor-section");
@@ -92,7 +99,7 @@ export function EditorSectionMarker({
   }
 
   return (
-    <div ref={wrapperRef} style={{ display: "contents" }}>
+    <div ref={wrapperRef} data-pc-section-marker={sectionId} style={{ display: "contents" }}>
       {scopedChildren}
     </div>
   );

@@ -692,3 +692,6 @@
 
 /* A shop with no menu pages has no phone menu, so the account icon stays in the header. */
 [data-pc-theme="pegandgable"] .pg-bar[data-no-menu] .pg-actions .pg-account { display: grid; }
+
+/* Beside the menu button the icons stop at its edge, so the Cart and Menu tap areas never overlap. */
+@media (max-width: 1023px) { [data-pc-theme="pegandgable"] .pg-bar:not([data-no-menu]) .pg-actions { margin-right: -8px; } }

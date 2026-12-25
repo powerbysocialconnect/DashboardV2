@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { isPaidOrderStatus, verifyStoreOrderToken } from "@/lib/stalls/buyerShop";
+import { isPaidOrderStatus, PAID_ORDER_STATUS_OR, verifyStoreOrderToken } from "@/lib/stalls/buyerShop";
 import { STRIPE_CHECKOUT_SESSION_RE } from "@/lib/storefront/loadOrderBySession";
 import { resolveStoreContactPath } from "@/lib/storefront/contactPath";
 import { orderStatus } from "@/components/stalls/buyer/orderStatus";
@@ -54,10 +54,13 @@ test("isPaidOrderStatus accepts paid and refunded states and rejects pending, fa
   assert.equal(isPaidOrderStatus("refunded", "refunded"), true);
   assert.equal(isPaidOrderStatus("partially_refunded", "paid"), true);
   assert.equal(isPaidOrderStatus("paid", "cancelled"), true);
+  assert.equal(isPaidOrderStatus("paid", null), true);
+  assert.equal(isPaidOrderStatus("paid", undefined), true);
 
   assert.equal(isPaidOrderStatus("pending", "pending"), false);
   assert.equal(isPaidOrderStatus("failed", "failed"), false);
   assert.equal(isPaidOrderStatus("unpaid", "pending"), false);
+  assert.equal(isPaidOrderStatus("unpaid", null), false);
   assert.equal(isPaidOrderStatus("paid", "pending"), false);
   assert.equal(isPaidOrderStatus("paid", "failed"), false);
   assert.equal(isPaidOrderStatus(null, "paid"), false);
@@ -225,4 +228,18 @@ test("claim route enforces paid order, store binding, separate stall/store token
   assert.match(src, /isPaidOrderStatus\(order\.payment_status, order\.status\)/);
   assert.match(src, /order\.is_stall_order\s*\?\s*await verifyOrderBuyerToken\(admin, orderId, token\)\s*:\s*verifyStoreOrderToken\(order\.status_token, token\)/);
   assert.match(src, /buyer_user_id\.is\.null,buyer_user_id\.eq\.\$\{buyer\.userId\}/);
+});
+
+test("buyer account order queries allow NULL orders.status while still excluding unpaid/pending/failed", () => {
+  assert.equal(PAID_ORDER_STATUS_OR, "status.is.null,status.not.in.(pending,failed)");
+  for (const file of [
+    "app/buying/(account)/account/page.tsx",
+    "app/buying/(account)/page.tsx",
+    "app/buying/(account)/orders/[orderId]/page.tsx",
+  ]) {
+    const src = readFileSync(file, "utf8");
+    assert.match(src, /\.not\("payment_status", "in", "\(pending,failed,unpaid\)"\)/, `${file} must exclude unpaid payment_status`);
+    assert.match(src, /\.or\(PAID_ORDER_STATUS_OR\)/, `${file} must allow NULL status via PAID_ORDER_STATUS_OR`);
+    assert.doesNotMatch(src, /\.not\("status", "in", "\(pending,failed\)"\)/, `${file} must not drop NULL status with NOT IN`);
+  }
 });

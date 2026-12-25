@@ -2,6 +2,7 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { ChevronRight } from "lucide-react";
 import { requireBuyer } from "@/lib/stalls/buyer";
+import { PAID_ORDER_STATUS_OR } from "@/lib/stalls/buyerShop";
 import { formatStallMoney, type StallCurrency } from "@/lib/stalls/currencies";
 import { OrdersEmpty } from "@/components/stalls/buyer/OrdersEmpty";
 import { OrdersList, type OrderRowView } from "@/components/stalls/buyer/OrdersList";
@@ -45,7 +46,7 @@ export default async function BuyingOrdersPage({
     )
     .eq("buyer_user_id", buyer.userId)
     .not("payment_status", "in", "(pending,failed,unpaid)")
-    .not("status", "in", "(pending,failed)")
+    .or(PAID_ORDER_STATUS_OR)
     .order("created_at", { ascending: false })
     .limit(100);
   if (error) throw error;

@@ -8,6 +8,7 @@ import BuyerStallOrderClient from "@/app/stall-order/[orderId]/BuyerStallOrderCl
 import { buildTrackingUrl } from "@/lib/commerce/carriers";
 import { isUuid } from "@/lib/products/handle";
 import { requireBuyer } from "@/lib/stalls/buyer";
+import { PAID_ORDER_STATUS_OR } from "@/lib/stalls/buyerShop";
 import { buildStorefrontUrl } from "@/lib/stores/routing";
 import { stallNames } from "../../../stallNames";
 
@@ -41,7 +42,7 @@ export default async function BuyingOrderPage({ params }: { params: Promise<{ or
     .eq("id", orderId)
     .eq("buyer_user_id", buyer.userId)
     .not("payment_status", "in", "(pending,failed,unpaid)")
-    .not("status", "in", "(pending,failed)")
+    .or(PAID_ORDER_STATUS_OR)
     .maybeSingle();
   if (!data) notFound();
   if (!data.is_stall_order) {

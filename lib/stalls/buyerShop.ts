@@ -28,6 +28,9 @@ export async function loadBuyerShop(admin: SupabaseClient, subdomain: unknown): 
   };
 }
 
+/** PostgREST filter for `orders.status` that excludes unpaid pending/failed rows while keeping NULL status rows. */
+export const PAID_ORDER_STATUS_OR = "status.is.null,status.not.in.(pending,failed)";
+
 /** True only when an order has been paid (including later refunds/partial refunds). Never true for pending/failed/unpaid. */
 export function isPaidOrderStatus(paymentStatus: string | null | undefined, status?: string | null): boolean {
   const pay = String(paymentStatus ?? "").trim().toLowerCase();

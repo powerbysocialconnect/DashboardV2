@@ -4,6 +4,7 @@ import { AccountHubIllustration } from "@/components/stalls/buyer/AccountHubIllu
 import { ItemPhoto } from "@/components/stalls/buyer/BuyIcon";
 import { buildRecentOrderCards, type RecentOrderInput } from "@/components/stalls/buyer/orderActions";
 import { requireBuyer } from "@/lib/stalls/buyer";
+import { PAID_ORDER_STATUS_OR } from "@/lib/stalls/buyerShop";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +25,7 @@ export default async function BuyingAccountHubPage() {
       .select("id, store_id, is_stall_order, created_at, products, payment_status, fulfillment_status, payout_status, withdrawal_status, buyer_confirmed_at, status")
       .eq("buyer_user_id", buyer.userId)
       .not("payment_status", "in", "(pending,failed,unpaid)")
-      .not("status", "in", "(pending,failed)")
+      .or(PAID_ORDER_STATUS_OR)
       .order("created_at", { ascending: false })
       .limit(3),
   ]);

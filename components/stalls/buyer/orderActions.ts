@@ -24,6 +24,8 @@ export interface OrderActionStore {
   open?: boolean;
   /** False when nothing can be bought there right now. */
   selling?: boolean;
+  /** Relative path to the store's contact page or section, when switched on. */
+  contactPath?: string | null;
 }
 
 export interface OrderIssueSummary {
@@ -83,6 +85,7 @@ export function buildOrderCardButtons(input: {
   canConfirm: boolean;
   trackUrl: string | null;
   messageHref: string | null;
+  contactHref?: string | null;
   problemAction: ProblemActionKind;
   problemHref: string | null;
   buyAgainHref: string | null;
@@ -102,6 +105,8 @@ export function buildOrderCardButtons(input: {
   }
   if (input.messageHref) {
     buttons.push({ label: "Message seller", href: input.messageHref });
+  } else if (input.contactHref) {
+    buttons.push({ label: "Contact store", href: input.contactHref, external: true });
   }
   if (input.problemAction && input.problemHref) {
     buttons.push({
@@ -287,6 +292,7 @@ export function deriveOrderRowActions(input: {
   canConfirm: boolean;
   trackUrl: string | null;
   messageHref: string | null;
+  contactHref: string | null;
   problemAction: ProblemActionKind;
   problemHref: string | null;
   buyAgainHref: string | null;
@@ -328,6 +334,7 @@ export function deriveOrderRowActions(input: {
     : null;
 
   const messageHref = order.is_stall_order && threadId ? `/buying/messages/${threadId}` : null;
+  const contactHref = !order.is_stall_order && storeHref && store?.contactPath ? `${storeHref}${store.contactPath}` : null;
 
   const openIssue = Boolean(issue && UNDECIDED.includes(issue.status as IssueStatus));
   const hasIssue =
@@ -352,6 +359,7 @@ export function deriveOrderRowActions(input: {
     canConfirm,
     trackUrl,
     messageHref,
+    contactHref,
     problemAction,
     problemHref: problemAction ? `/buying/orders/${order.id}#issues` : null,
     buyAgainHref: buildBuyAgainHref({ product, store, currentHost }),

@@ -24,7 +24,7 @@ export async function Inbox({ admin, userId, activeId }: { admin: SupabaseClient
       <section className="pc-buy-msg-empty">
         <BuyIcon name="chat" size={44} />
         <h2>No messages yet</h2>
-        <p>When you message a seller, you’ll find the conversation here.</p>
+        <p>Stall chats and offers appear here. To reach a store, use Contact store on your order.</p>
         <Link href="/buying" className="pc-buy-btn is-primary">
           Go to orders
         </Link>

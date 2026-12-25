@@ -74,7 +74,7 @@ export default async function BuyingAccountHubPage() {
                 </span>
               ) : null}
             </h2>
-            <p>Read and reply to messages from sellers.</p>
+            <p>Read and reply to stall chats and offers.</p>
           </div>
           <ChevronRight size={16} strokeWidth={1.8} aria-hidden="true" className="pc-buy-hub-chev" />
         </Link>

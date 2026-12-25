@@ -50,7 +50,8 @@ export default async function BuyingOrderPage({ params }: { params: Promise<{ or
       store && store.open !== false
         ? buildStorefrontUrl({ subdomain: store.subdomain, customDomain: store.custom_domain, currentHost })
         : null;
-    return <StoreOrder order={data} storeName={store?.name ?? "the store"} storeHref={storeHref} />;
+    const contactHref = storeHref && store?.contactPath ? `${storeHref}${store.contactPath}` : null;
+    return <StoreOrder order={data} storeName={store?.name ?? "the store"} storeHref={storeHref} contactHref={contactHref} />;
   }
   // The latest chat with this stall, if there is one, is where "Message seller" goes.
   const { data: thread } = await admin
@@ -94,7 +95,17 @@ type StoreOrderRow = {
 };
 
 /** An order from a Store, in the buyer account: what was bought, its state, and the problem form. */
-function StoreOrder({ order, storeName, storeHref }: { order: StoreOrderRow; storeName: string; storeHref: string | null }) {
+function StoreOrder({
+  order,
+  storeName,
+  storeHref,
+  contactHref,
+}: {
+  order: StoreOrderRow;
+  storeName: string;
+  storeHref: string | null;
+  contactHref: string | null;
+}) {
   const cur = String(order.currency || "GBP").toUpperCase() as StallCurrency;
   const money = (v: number | string | null) => formatStallMoney(Math.round(Number(v || 0) * 100), cur);
   const state =
@@ -201,6 +212,14 @@ function StoreOrder({ order, storeName, storeHref }: { order: StoreOrderRow; sto
                   <span key={i}>{line}</span>
                 ))}
               </address>
+            </section>
+          ) : null}
+          {contactHref ? (
+            <section className="pc-buy-sec">
+              <h2>Need to reach the store?</h2>
+              <a href={contactHref} target="_blank" rel="noopener noreferrer" className="pc-buy-btn is-wide">
+                Contact store
+              </a>
             </section>
           ) : null}
         </div>

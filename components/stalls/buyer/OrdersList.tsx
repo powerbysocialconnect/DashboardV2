@@ -32,6 +32,7 @@ export interface OrderRowView {
   canConfirm: boolean;
   trackUrl: string | null;
   messageHref: string | null;
+  contactHref?: string | null;
   problemAction: ProblemActionKind;
   problemHref: string | null;
   buyAgainHref: string | null;

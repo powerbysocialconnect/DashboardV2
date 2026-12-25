@@ -154,6 +154,7 @@ export default async function BuyingOrdersPage({
       canConfirm: actions.canConfirm,
       trackUrl: actions.trackUrl,
       messageHref: actions.messageHref,
+      contactHref: actions.contactHref,
       problemAction: actions.problemAction,
       problemHref: actions.problemHref,
       buyAgainHref: actions.buyAgainHref,

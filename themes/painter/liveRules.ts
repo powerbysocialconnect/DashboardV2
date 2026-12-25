@@ -33,6 +33,9 @@ export const PAINTER_LIVE_RULES: Record<string, Record<string, Record<string, st
     },
     "navBlog": {
       "blog": "Blog"
+    },
+    "navBook": {
+      "book": "Book"
     }
   },
   "hero": {

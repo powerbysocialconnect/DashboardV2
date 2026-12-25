@@ -4,7 +4,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronDown, Menu, Phone, X } from "lucide-react";
 import { useStorefront } from "@/components/themes/shared/ThemeFrame";
-import { followMenuLinks, ownerHeaderLinks, type FollowedLink, type MenuKey } from "@/lib/themes/websiteMenu";
+import { followMenuLinks, ownerHeaderLinks, withAutoBookLink, type FollowedLink, type MenuKey } from "@/lib/themes/websiteMenu";
 import { ActionButton, resolveActionHref, SectionMark, telHref } from "./LocalServiceShared";
 
 export interface LocalServiceNavItem {
@@ -39,6 +39,7 @@ const BUILTIN_MENU: Array<[MenuKey, string]> = [
   ["work", "navWork"],
   ["contact", "navContact"],
   ["blog", "navBlog"],
+  ["book", "navBook"],
 ];
 
 const newTabProps = (item: LocalServiceNavItem) =>
@@ -72,6 +73,7 @@ export function LocalServiceHeader({
     work: String(data.navWork ?? "").trim(),
     contact: String(data.navContact ?? "").trim(),
     blog: String(data.navBlog ?? "").trim(),
+    book: String(data.navBook ?? "").trim(),
   };
 
   const builtinItems: LocalServiceNavItem[] = BUILTIN_MENU
@@ -91,16 +93,23 @@ export function LocalServiceHeader({
     children: item.children.map(toNavItem).filter((c) => c.href),
   });
 
-  const menu: LocalServiceNavItem[] = followed
+  const baseMenu: LocalServiceNavItem[] = followed
     ? followed.map(toNavItem).flatMap((l) => (l.href ? [l] : l.children ?? []))
     : [
         ...builtinItems,
-        ...ownerHeaderLinks(headerPages, ["", "about", "services", "work", "contact", "blog"]).map((p) => ({
+        ...ownerHeaderLinks(headerPages, ["", "about", "services", "work", "contact", "blog", "book"]).map((p) => ({
           key: p.key,
           label: p.label,
           href: link(p.path),
         })),
       ];
+  const menu: LocalServiceNavItem[] = withAutoBookLink(baseMenu, {
+    hasBook: hasPage("book"),
+    label: data.navBook,
+    href: link(pagePaths.book),
+    button: { label: data.ctaLabel, url: data.ctaUrl },
+    ownerMenu: Boolean(followed),
+  });
 
   useEffect(() => {
     if (!dropKey) return;

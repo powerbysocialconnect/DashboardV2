@@ -8,6 +8,7 @@
  * Pure TypeScript (no Supabase, no React) so unit tests can load it.
  */
 import type { StoreMenuItem } from "@/lib/menus/types";
+import { isBookPath } from "@/lib/bookings/live";
 import { BK_SALE_PATH, isOnSale, renderedAnchors } from "@/themes/beauty-klub/homeAnchors";
 
 export interface LiveLinkContext {
@@ -15,10 +16,13 @@ export interface LiveLinkContext {
   anchors: ReadonlySet<string> | null;
   /** True when a product is discounted; null = not known (the sale link stays). */
   hasSale: boolean | null;
+  /** True when online bookings are live on a website; false hides /book; null/undefined = not judged. */
+  bookingsLive?: boolean | null;
 }
 
 export const NO_SALE_NOTE = "Hidden on your store for now: no product is on sale. It comes back when one is.";
 export const HIDDEN_SECTION_NOTE = "Hidden on your store for now: that part of your home page is off or empty. It comes back when it is shown again.";
+export const BOOKINGS_OFF_NOTE = "Hidden on your website for now: online bookings are switched off. It comes back when bookings are on.";
 
 /** Only Beauty Klub names its home sections; for other themes anchors are not judged. */
 export function buildLiveLinkContext(input: {
@@ -27,10 +31,13 @@ export function buildLiveLinkContext(input: {
   products: any[] | null;
   /** Sale answer from a query over ALL products (storeHasSale); undefined = work it out from `products`. */
   hasSale?: boolean | null;
+  /** Website bookings status; null/undefined leaves /book untouched for stalls and stores. */
+  bookingsLive?: boolean | null;
 }): LiveLinkContext {
   return {
     anchors: input.themeCode === "beauty-klub" && input.products ? renderedAnchors(input.sections, input.products) : null,
     hasSale: input.hasSale !== undefined ? input.hasSale : input.products ? input.products.some((p) => isOnSale(p)) : null,
+    bookingsLive: input.bookingsLive ?? null,
   };
 }
 
@@ -49,6 +56,7 @@ function deadReason(item: StoreMenuItem, ctx: LiveLinkContext): string | null {
   if (!url) return null;
   const path = url.split("?")[0];
   if (path === BK_SALE_PATH && ctx.hasSale === false) return NO_SALE_NOTE;
+  if (isBookPath(url) && ctx.bookingsLive === false) return BOOKINGS_OFF_NOTE;
   const hash = url.startsWith("/#") ? url.slice(1) : url.startsWith("#") ? url : "";
   if (hash && /^#[^/?\s]+$/.test(hash) && ctx.anchors && !ctx.anchors.has(hash.slice(1))) return HIDDEN_SECTION_NOTE;
   return null;

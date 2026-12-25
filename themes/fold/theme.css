@@ -302,6 +302,29 @@
   font-size: 15px;
 }
 
+/* One more link (Book) must still fit on one line; websites without bookings keep their spacing. */
+[data-pc-theme="fold"] .hd:has(.has-book) .hd-left,
+[data-pc-theme="fold"] .hd-right.has-book {
+  gap: 32px;
+}
+
+[data-pc-theme="fold"] .hd:has(.has-book) .nav {
+  gap: 32px;
+}
+
+[data-pc-theme="fold"] .has-book .nav-right {
+  gap: 24px;
+}
+
+[data-pc-theme="fold"] .hd:has(.has-book) .nav a,
+[data-pc-theme="fold"] .has-book a {
+  white-space: nowrap;
+}
+
+[data-pc-theme="fold"] .has-book .hd-pill {
+  flex-shrink: 0;
+}
+
 [data-pc-theme="fold"] .hd-pill[aria-current="page"] {
   background: transparent;
   color: var(--porcelain);
@@ -1786,6 +1809,23 @@
     display: inline-flex;
     align-items: center;
     min-height: 44px;
+  }
+  /* With the booking button, the name takes the room that is left and ends in "..." when it must. */
+  [data-pc-theme="fold"] .hd:has(.books) .hd-left {
+    flex: 1 1 0;
+  }
+  [data-pc-theme="fold"] .hd:has(.books) .mob-brand {
+    display: block;
+    max-width: none;
+    line-height: 44px;
+  }
+  [data-pc-theme="fold"] .hd:has(.books) .mob-logo {
+    display: inline-block;
+    max-width: 100%;
+    vertical-align: middle;
+  }
+  [data-pc-theme="fold"] .books .hd-pill .ico {
+    display: none;
   }
   [data-pc-theme="fold"] .site-header {
     border-bottom: 1px solid rgba(255, 249, 240, 0.18);

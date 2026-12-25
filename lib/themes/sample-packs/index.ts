@@ -365,6 +365,7 @@ export function toWebsiteSectionDefaults(pack: WebsiteSamplePack): WebsiteSectio
       navWork: navLabel("/projects", "Projects"),
       navContact: navLabel("/contact", "Contact"),
       navBlog: navLabel("/blog", "Blog"),
+      navBook: navLabel("/book", "Book"),
     },
     headerMenu,
     hero: {

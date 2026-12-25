@@ -5,9 +5,15 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowRight, ArrowUpRight, ChevronDown, Menu, X } from "lucide-react";
 import { useStorefront } from "@/components/themes/shared/ThemeFrame";
-import { ownerHeaderLinks } from "./menu";
+import { isBookPath } from "@/lib/bookings/live";
+import { bookLinkPlace, ownerHeaderLinks } from "./menu";
 import { foldButtonColour, getMenuCategories } from "./parts";
 import { PAGE_PATHS, useFold, type PageKey } from "./useFold";
+import theme from "./definition";
+
+const HEADER_DEFAULTS = Object.fromEntries(
+  (theme.editableSections.find((x) => x.id === "header")?.fields ?? []).map((f) => [f.key, f.defaultValue])
+);
 
 export default function FoldHeader({
   page,
@@ -25,7 +31,8 @@ export default function FoldHeader({
   const pathname = usePathname() ?? "";
 
   const onBlog = page === "other" && /\/blog(\/|$)/.test(pathname);
-  const active = onBlog ? "blog" : page;
+  const onBook = page === "other" && /\/book(\/|$)/.test(pathname);
+  const active = onBlog ? "blog" : onBook ? "book" : page;
 
   const [ddOpen, setDdOpen] = useState(false);
   const [mobMenuOpen, setMobMenuOpen] = useState(false);
@@ -59,20 +66,28 @@ export default function FoldHeader({
   const visitHref = link(PAGE_PATHS.visit);
   const contactHref = link(PAGE_PATHS.contact);
   const blogHref = hasPage("blog") ? link(PAGE_PATHS.blog) : "";
+  const bookHref = hasPage("book") ? link(PAGE_PATHS.book) : "";
   const galleryHref = aboutHref ? `${aboutHref}#gallery` : "";
   const rv = content.reviews;
   const rvItems = Array.isArray(rv?.items) ? rv.items.filter((r: any) => r?.quote) : [];
   const hasReviews = Boolean(rv && rv.enabled !== false && (rvItems.length > 0 || String(rv.ratingNumber ?? "").trim()));
   const reviewsHref = aboutHref && hasReviews ? `${aboutHref}#reviews` : "";
 
-  const ctaLabel = String(s.ctaLabel || s.navVisit || "").trim();
-  const ctaHref = link(s.ctaUrl || PAGE_PATHS.visit);
+  const book = bookLinkPlace(s, HEADER_DEFAULTS, { live: Boolean(bookHref), headerPages });
+  const bookInNav = book.place === "nav";
+  const bookInButton = book.place === "button";
+
+  const ctaLabel = bookInButton ? book.label : String(s.ctaLabel || s.navVisit || "").trim();
+  const ctaHref = bookInButton ? bookHref : link(s.ctaUrl || PAGE_PATHS.visit);
+  // A button to the booking page hides with the bookings; it never falls back to another page.
+  const mobileCtaHref = ctaHref || (isBookPath(s.ctaUrl) ? "" : visitHref);
+  const ctaPage = bookInButton || isBookPath(s.ctaUrl) ? "book" : "visit";
   const pillColour = foldButtonColour(s, "ctaLabel", "second");
 
   const brandName = String(s.brandName || store?.name || (isPreview ? "Fold Café" : "")).trim();
   const logoUrl = String(s.logoUrl ?? "").trim();
 
-  const extraLinks = ownerHeaderLinks(headerPages, ["", "menu", "about", "visit", "contact", "blog"]).map((p) => ({
+  const extraLinks = ownerHeaderLinks(headerPages, ["", "menu", "about", "visit", "contact", "blog", "book"]).map((p) => ({
     key: p.key,
     label: p.label,
     href: link(p.path),
@@ -155,7 +170,7 @@ export default function FoldHeader({
           </nav>
         </div>
 
-        <div className="hd-right">
+        <div className={bookInNav ? "hd-right has-book" : bookInButton ? "hd-right books" : "hd-right"}>
           <nav className="nav-right" aria-label="Secondary">
             {s.navGallery && galleryHref ? <Link href={galleryHref}>{s.navGallery}</Link> : null}
             {s.navReviews && reviewsHref ? <Link href={reviewsHref}>{s.navReviews}</Link> : null}
@@ -167,6 +182,11 @@ export default function FoldHeader({
             {s.navBlog && blogHref ? (
               <Link href={blogHref} aria-current={active === "blog" ? "page" : undefined}>
                 {s.navBlog}
+              </Link>
+            ) : null}
+            {bookInNav ? (
+              <Link href={bookHref} aria-current={active === "book" ? "page" : undefined}>
+                {book.label}
               </Link>
             ) : null}
             {extraLinks.map((item) =>
@@ -183,7 +203,7 @@ export default function FoldHeader({
               className={`btn btn--light hd-pill ${pillColour.className}`.trim()}
               href={ctaHref}
               style={pillColour.style}
-              aria-current={active === "visit" ? "page" : undefined}
+              aria-current={active === ctaPage ? "page" : undefined}
             >
               {ctaLabel} <ArrowRight className="ico" aria-hidden />
             </Link>
@@ -253,6 +273,12 @@ export default function FoldHeader({
           </Link>
         ) : null}
 
+        {bookInNav ? (
+          <Link href={bookHref} aria-current={active === "book" ? "page" : undefined} onClick={() => setOpen(false)}>
+            {book.label}
+          </Link>
+        ) : null}
+
         {extraLinks.map((item) =>
           item.href ? (
             <Link key={item.key} href={item.href} onClick={() => setOpen(false)}>
@@ -261,8 +287,8 @@ export default function FoldHeader({
           ) : null
         )}
 
-        {ctaLabel && (visitHref || ctaHref) ? (
-          <Link className="btn m-book" href={ctaHref || visitHref} onClick={() => setOpen(false)}>
+        {ctaLabel && mobileCtaHref ? (
+          <Link className="btn m-book" href={mobileCtaHref} onClick={() => setOpen(false)}>
             {ctaLabel} <ArrowRight className="ico" aria-hidden />
           </Link>
         ) : null}

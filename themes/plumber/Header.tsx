@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { ArrowRight, ChevronDown, ChevronUp, Menu, Phone, Wrench, X } from "lucide-react";
 import { useStorefront } from "@/components/themes/shared/ThemeFrame";
 import { buttonColourProps } from "@/lib/themes/buttonColours";
-import { followMenuLinks, ownerHeaderLinks, type FollowedLink, type MenuKey } from "@/lib/themes/websiteMenu";
+import { followMenuLinks, ownerHeaderLinks, withAutoBookLink, type FollowedLink, type MenuKey } from "@/lib/themes/websiteMenu";
 import { PAGE_PATHS, usePlumber, type PageKey } from "./usePlumber";
 import theme from "./definition";
 
@@ -16,13 +16,15 @@ const MENU: Array<[MenuKey, string]> = [
   ["about", "navAbout"],
   ["blog", "navBlog"],
   ["contact", "navContact"],
+  ["book", "navBook"],
 ];
 
 type NavItem = { key: string; label: string; href: string; newTab?: boolean; children?: NavItem[] };
 
 const newTabProps = (item: NavItem) => (item.newTab ? { target: "_blank", rel: "noopener noreferrer" } : {});
 
-export function usePlumberMenu(): NavItem[] {
+/** The menu links. The header also passes its button, so a button to /book is not repeated in the menu. */
+export function usePlumberMenu({ besideButton = false }: { besideButton?: boolean } = {}): NavItem[] {
   const { content, store, hasPage, link } = usePlumber();
   const s = content.header ?? {};
   const { headerPages } = useStorefront();
@@ -34,6 +36,7 @@ export function usePlumberMenu(): NavItem[] {
     work: s.navWork,
     contact: s.navContact,
     blog: s.navBlog,
+    book: s.navBook,
   };
   const defaults = Object.fromEntries(
     MENU.map(([key, field]) => [
@@ -65,7 +68,7 @@ export function usePlumberMenu(): NavItem[] {
     })
     .filter((c) => c.label && c.href);
 
-  const themeMenu: NavItem[] = MENU.filter(([key]) => hasPage(key)).map(([key, field]) => ({
+  const themeMenu: NavItem[] = MENU.filter(([key, field]) => hasPage(key) && (key !== "book" || String(s[field] ?? "").trim())).map(([key, field]) => ({
     key,
     label: String(s[field] ?? ""),
     href: link(PAGE_PATHS[key]),
@@ -82,18 +85,25 @@ export function usePlumberMenu(): NavItem[] {
   });
 
   const isFixture = Boolean(store?.id?.startsWith("fixture-"));
-  return followed
+  const baseMenu: NavItem[] = followed
     ? followed.map(toItem).flatMap((l) => (l.href ? [l] : l.children ?? []))
     : [
         ...themeMenu,
         ...(isFixture
           ? []
-          : ownerHeaderLinks(headerPages, ["", "about", "services", "work", "contact", "blog"]).map((p) => ({
+          : ownerHeaderLinks(headerPages, ["", "about", "services", "work", "contact", "blog", "book"]).map((p) => ({
               key: p.key,
               label: p.label,
               href: link(p.path),
             }))),
       ];
+  return withAutoBookLink(baseMenu, {
+    hasBook: hasPage("book"),
+    label: s.navBook,
+    href: link(PAGE_PATHS.book),
+    button: besideButton ? { label: s.ctaLabel, url: s.ctaUrl } : undefined,
+    ownerMenu: Boolean(followed),
+  });
 }
 
 export default function PlumberHeader({
@@ -107,11 +117,12 @@ export default function PlumberHeader({
 }) {
   const { content, store, link } = usePlumber();
   const s = content.header ?? {};
-  const menu = usePlumberMenu();
+  const menu = usePlumberMenu({ besideButton: true });
 
   const pathname = usePathname() ?? "";
   const onBlog = page === "other" && /\/blog(\/|$)/.test(pathname);
-  const active = page === "project" ? "work" : onBlog ? "blog" : page;
+  const onBook = page === "other" && /\/book(\/|$)/.test(pathname);
+  const active = page === "project" ? "work" : onBlog ? "blog" : onBook ? "book" : page;
 
   const [logoFailed, setLogoFailed] = useState(false);
   const [dropKey, setDropKey] = useState<string | null>(null);

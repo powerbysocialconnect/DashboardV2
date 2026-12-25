@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { assertStoreOwnerOrAdmin } from "@/lib/themes/themeEditorAccess";
 import { planHasBlog } from "@/lib/blog/plan";
+import { bookingLinkTarget, isBookingsLive } from "@/lib/bookings/live";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
 import { isStallStore } from "@/lib/stalls/plans";
 import { productPath } from "@/lib/products/handle";
@@ -40,8 +41,10 @@ function matchesSearch(q: string, ...fields: Array<string | undefined | null>): 
 function builtInPages(
   isWebsite: boolean,
   showBuiltInBlog: boolean,
+  showBuiltInBooking: boolean,
   q: string
 ): Array<LinkTargetOption & { type: "page" }> {
+  const bookingChoice = bookingLinkTarget(showBuiltInBooking, q);
   const candidates: Array<LinkTargetOption & { type: "page" }> = [
     {
       type: "page",
@@ -75,6 +78,7 @@ function builtInPages(
           },
         ]
       : []),
+    ...(bookingChoice ? [bookingChoice] : []),
   ];
   return candidates.filter((c) => matchesSearch(q, c.label, c.href));
 }
@@ -267,12 +271,17 @@ export async function GET(
           })()
         : Promise.resolve(null);
 
-    const [pagesRes, catsRes, prodsRes, postsRes, blogAvailRes, checkedTarget] = await Promise.all([
+    const bookingsLiveQuery = wantPages
+      ? isBookingsLive(access.admin, access.store)
+      : Promise.resolve(false);
+
+    const [pagesRes, catsRes, prodsRes, postsRes, blogAvailRes, bookingsLive, checkedTarget] = await Promise.all([
       pagesQuery,
       categoriesQuery,
       productsQuery,
       postsQuery,
       blogAvailabilityQuery,
+      bookingsLiveQuery,
       checkedTargetQuery,
     ]);
 
@@ -303,7 +312,7 @@ export async function GET(
           ].filter((c) => matchesSearch(q, c.label, c.href))
         : []
       : wantPages
-      ? mergeBuiltInAndCustomPages(builtInPages(isWebsite, showBuiltInBlog, q), rawCustomPages, {
+      ? mergeBuiltInAndCustomPages(builtInPages(isWebsite, showBuiltInBlog, bookingsLive, q), rawCustomPages, {
           hasBlog: showBuiltInBlog,
         })
       : [];
@@ -404,7 +413,7 @@ export async function GET(
       });
 
     return NextResponse.json(
-      { isWebsite, isStall, hasBlog, pages, categories, products, posts, checkedTarget },
+      { isWebsite, isStall, hasBlog, bookingsLive, pages, categories, products, posts, checkedTarget },
       { headers: { "Cache-Control": "no-store" } }
     );
   } catch (err: unknown) {

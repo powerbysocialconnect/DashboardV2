@@ -58,6 +58,7 @@ export function createLocalServiceHeaderSection(opts: LocalServiceSectionOpts = 
         text("navWork", "Menu: Work", "Work"),
         text("navContact", "Menu: Contact", "Contact"),
         text("navBlog", "Menu: Blog", "Blog"),
+        text("navBook", "Menu: Book", "Book"),
       ],
       opts.defaults
     ),

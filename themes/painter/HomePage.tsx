@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { isBookPath } from "@/lib/bookings/live";
 import Link from "next/link";
 import { ArrowRight, Minus, Phone, Plus, Star } from "lucide-react";
 import { buttonColourProps } from "@/lib/themes/buttonColours";
@@ -107,6 +108,22 @@ function TrustSection() {
   );
 }
 
+/** A card whose /book link is off right now has no link; every other card keeps its own. */
+function cardHref(link: (raw: string) => string, raw: unknown, fallback: string): string {
+  const value = String(raw || fallback);
+  return link(value) || (isBookPath(value) ? "" : "#");
+}
+
+function PhotoCard({ href, children }: { href: string; children: React.ReactNode }) {
+  return href ? (
+    <Link href={href} className="ao-photo-card">
+      {children}
+    </Link>
+  ) : (
+    <div className="ao-photo-card">{children}</div>
+  );
+}
+
 function ServicesSection() {
   const { content, link } = usePainter();
   const s = content.services ?? {};
@@ -124,10 +141,10 @@ function ServicesSection() {
 
           <div className="ao-grid-3">
             {items.map((item, idx) => {
-              const href = link(String(item.linkUrl || "/services")) || "#";
+              const href = cardHref(link, item.linkUrl, "/services");
               const title = String(item.title ?? "");
               return (
-                <Link key={`${title}-${idx}`} href={href} className="ao-photo-card">
+                <PhotoCard key={`${title}-${idx}`} href={href}>
                   <div className="ao-card-media">
                     {item.photo ? (
                       <img src={String(item.photo)} alt={String(item.photoAlt || title)} loading="lazy" />
@@ -138,7 +155,7 @@ function ServicesSection() {
                     <p className="ao-card-desc">{String(item.description ?? "")}</p>
                     <ArrowRight size={16} className="ao-card-arrow" aria-hidden />
                   </div>
-                </Link>
+                </PhotoCard>
               );
             })}
           </div>
@@ -202,10 +219,10 @@ function RecentProjectsSection() {
 
           <div className="ao-grid-3">
             {items.map((item, idx) => {
-              const href = link(String(item.linkUrl || "/work")) || "#";
+              const href = cardHref(link, item.linkUrl, "/work");
               const title = String(item.title ?? "");
               return (
-                <Link key={`${title}-${idx}`} href={href} className="ao-photo-card">
+                <PhotoCard key={`${title}-${idx}`} href={href}>
                   <div className="ao-card-media">
                     {item.photo ? (
                       <img src={String(item.photo)} alt={String(item.photoAlt || title)} loading="lazy" />
@@ -216,7 +233,7 @@ function RecentProjectsSection() {
                     <p className="ao-card-desc">{String(item.description ?? "")}</p>
                     <ArrowRight size={16} className="ao-card-arrow" aria-hidden />
                   </div>
-                </Link>
+                </PhotoCard>
               );
             })}
           </div>

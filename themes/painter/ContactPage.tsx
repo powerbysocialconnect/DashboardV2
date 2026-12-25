@@ -14,6 +14,8 @@ export default function ContactPage() {
   const { content, link } = usePainter();
   const s = content.contact_page ?? {};
   const { store, subdomain, isPreview } = useStorefront();
+  // Empty when the button opens the booking page and bookings are off: the button then hides.
+  const successHref = link(String(s.successButtonUrl || "/"));
 
   const [values, setValues] = useState({
     name: "",
@@ -122,11 +124,11 @@ export default function ContactPage() {
                 <h2 className="ao-success-title">{s.successTitle || "Your enquiry is in."}</h2>
               </div>
               <p className="ao-success-body">{s.successText}</p>
-              {s.successButtonLabel ? (
+              {s.successButtonLabel && successHref ? (
                 <Link
                   className={`ao-pill ao-pill--dark ${successBtn.className}`.trim()}
                   style={successBtn.style}
-                  href={link(String(s.successButtonUrl || "/"))}
+                  href={successHref}
                 >
                   <span>{s.successButtonLabel}</span>
                   <ArrowRight size={16} aria-hidden />

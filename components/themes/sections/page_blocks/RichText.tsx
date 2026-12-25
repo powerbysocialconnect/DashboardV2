@@ -2,7 +2,9 @@
 
 import React, { useMemo } from "react";
 import { renderSanitizedRichTextHtml } from "@/lib/pages/richText";
-import { useStoreLink } from "@/components/themes/shared/ThemeFrame";
+import { useStorefrontOptional, useStoreLink } from "@/components/themes/shared/ThemeFrame";
+import { isBookPath } from "@/lib/bookings/live";
+import { shouldHideBookButtons } from "@/lib/bookings/sectionLinks";
 
 export function RichText({
   doc,
@@ -12,15 +14,19 @@ export function RichText({
   fallbackText?: string;
 }) {
   const getStoreLink = useStoreLink();
+  const hideBookLinks = shouldHideBookButtons(useStorefrontOptional());
 
   const html = useMemo(() => {
     if (!doc || typeof doc !== "object") return null;
     try {
-      return renderSanitizedRichTextHtml(doc, getStoreLink);
+      return renderSanitizedRichTextHtml(doc, (href) =>
+        // An empty address keeps the words and drops the link.
+        hideBookLinks && isBookPath(href) ? "" : getStoreLink(href)
+      );
     } catch {
       return null;
     }
-  }, [doc, getStoreLink]);
+  }, [doc, getStoreLink, hideBookLinks]);
 
   if (html) {
     return (

@@ -8,6 +8,7 @@ import { CLIENT_MARKS, ContactBox, Mark, Photo, Pill, TwoTone, SocialAnchor, use
 import { homePartOrder, type HomePartId } from "./homeOrder";
 import { PAGE_PATHS, usePortfolio } from "./usePortfolio";
 import { homeProjects } from "./projects";
+import { isBookPath } from "@/lib/bookings/live";
 import PostCard from "@/components/blog/PostCard";
 import { latestPostsSpans, latestPostsView } from "@/lib/blog/latestPosts";
 import { useStorefront } from "@/components/themes/shared/ThemeFrame";
@@ -90,9 +91,10 @@ export default function HomePage({ order }: { order?: readonly unknown[] | null 
   const stats: any[] = !isEntry && band.showStats !== false ? band.stats ?? [] : [];
   const servicesLink = link("/services") || link("/contact");
   // The About button falls back to Contact, with the contact box's wording, while About is not published.
+  // A button to the booking page hides with the bookings instead.
   const aboutAction = aboutButton({
     aboutHref: link(about.buttonUrl),
-    contactHref: link("/contact"),
+    contactHref: isBookPath(about.buttonUrl) ? "" : link("/contact"),
     label: about.buttonLabel,
     contactLabel: content.cta.buttonLabel,
   });

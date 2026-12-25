@@ -1474,6 +1474,18 @@ section.pc-buy-od-state h1 + p {
   text-align: left;
 }
 
+/* Matches the white cards around it on the store pages. */
+.pc-buy.pc-buy-embed .pc-buy-save {
+  padding: 24px;
+  border: 1px solid #e5e5e5;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.pc-buy.pc-buy-embed .pc-buy-save > .pc-buy-text {
+  max-width: none;
+}
+
 .pc-buy-save > .pc-buy-btn {
   width: 100%;
   margin-top: 4px;
@@ -3696,7 +3708,7 @@ section.pc-buy-od-state h1 + p {
 
 @media (min-width: 720px) {
   .pc-buy-orders-head {
-    grid-template-columns: minmax(0, 1fr) 310px;
+    grid-template-columns: minmax(0, 1fr) 350px;
     align-items: center;
   }
 

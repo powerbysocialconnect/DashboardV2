@@ -8,6 +8,13 @@ export interface ResendSendResult {
   retryable?: boolean;
 }
 
+export interface ResendAttachment {
+  filename: string;
+  /** Base64-encoded file content. */
+  content: string;
+  content_type?: string;
+}
+
 export async function sendResendEmail(opts: {
   to: string | string[];
   subject: string;
@@ -15,6 +22,7 @@ export async function sendResendEmail(opts: {
   html?: string;
   from?: string;
   idempotencyKey?: string;
+  attachments?: ResendAttachment[];
 }): Promise<ResendSendResult> {
   const apiKey = process.env.RESEND_API_KEY;
   const recipients = (Array.isArray(opts.to) ? opts.to : [opts.to])
@@ -47,6 +55,9 @@ export async function sendResendEmail(opts: {
         subject: opts.subject,
         text: opts.text,
         ...(opts.html ? { html: opts.html } : {}),
+        ...(opts.attachments && opts.attachments.length > 0
+          ? { attachments: opts.attachments }
+          : {}),
       }),
     });
 

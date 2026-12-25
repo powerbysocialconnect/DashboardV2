@@ -189,11 +189,13 @@ export function evaluateClientReschedule(opts: {
  * Derived HMAC manage link token + SHA-256 hash for DB storage.
  */
 function getManageTokenSecret(): string {
-  return (
-    process.env.BOOKING_MANAGE_TOKEN_SECRET ||
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    "pixeocommerce-local-dev-booking-manage-secret"
-  );
+  const secret =
+    process.env.BOOKING_MANAGE_TOKEN_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (secret) return secret;
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("BOOKING_MANAGE_TOKEN_SECRET must be configured in production");
+  }
+  return "pixeocommerce-local-dev-booking-manage-secret";
 }
 
 export function deriveManageToken(bookingId: string, version = 1, secret?: string): string {
@@ -217,11 +219,14 @@ export function verifyManageTokenHash(token: string, expectedHash: string | null
   return crypto.timingSafeEqual(a, b);
 }
 
-export function hashClientIp(ip: string | null | undefined): string | null {
+export function hashClientIp(ip: string | null | undefined, secret?: string): string | null {
   if (!ip) return null;
   const cleaned = ip.split(",")[0]?.trim();
   if (!cleaned) return null;
-  return crypto.createHash("sha256").update(`booking-ip:${cleaned}`).digest("hex");
+  return crypto
+    .createHmac("sha256", secret ?? getManageTokenSecret())
+    .update(`booking-ip:${cleaned}`)
+    .digest("hex");
 }
 
 export function generateBookingReference(): string {

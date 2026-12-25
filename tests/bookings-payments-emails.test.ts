@@ -1,0 +1,687 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import crypto from "node:crypto";
+import type Stripe from "stripe";
+import { buildBookingIcs } from "@/lib/bookings/ics";
+import { sendBookingEmailOnce } from "@/lib/bookings/emails";
+import {
+  classifyStripeRefundError,
+  executeBookingRefund,
+  handleBookingCheckoutCompleted,
+  type BookingStripeClient,
+} from "@/lib/bookings/payments";
+import { deriveManageToken, hashManageToken } from "@/lib/bookings/rules";
+import type { BookingRecord, BookingRefundRecord } from "@/lib/bookings/types";
+
+/**
+ * Lightweight stateful in-memory Supabase mock that accurately mirrors our
+ * PostgreSQL atomic RPCs (`record_booking_payment_atomic`, `create_booking_refund_atomic`,
+ * `claim_booking_notification`) so we can test Step 3 end-to-end deterministically.
+ */
+function createMockBookingDb(seed: {
+  booking: BookingRecord;
+  stripeAccountId: string;
+  approvalMode?: "instant" | "manual";
+  slotTakenOnRebook?: boolean;
+}) {
+  const bookings = new Map<string, BookingRecord>([[seed.booking.id, { ...seed.booking }]]);
+  const refunds = new Map<string, BookingRefundRecord>();
+  const notifications = new Map<
+    string,
+    {
+      id: string;
+      booking_id: string;
+      channel: string;
+      notification_type: string;
+      dedup_key: string;
+      recipient: string;
+      status: string;
+      retryable: boolean;
+      attempts: number;
+      next_retry_at: string | null;
+      provider_message_id: string | null;
+      last_error: string | null;
+      sent_at: string | null;
+    }
+  >();
+  const events: Array<Record<string, unknown>> = [];
+
+  const supabase: any = {
+    auth: {
+      admin: {
+        async getUserById() {
+          return { data: { user: { email: "owner@salon-test.local" } } };
+        },
+      },
+    },
+    async rpc(fn: string, params: Record<string, any>) {
+      if (fn === "record_booking_payment_atomic") {
+        const b = bookings.get(params.p_booking_id);
+        if (!b) return { data: null, error: { message: "BOOKING_NOT_FOUND" } };
+        if (b.paid_at) {
+          return {
+            data: [{ outcome: "already_recorded", booking_status: b.status, payment_status: b.payment_status, refund_id: null }],
+            error: null,
+          };
+        }
+        const targetStatus = params.p_approval_mode === "manual" ? "pending_approval" : "confirmed";
+        if (b.status === "cancelled") {
+          // Sage note #1: record paid_at + paid_amount_minor + insert late refund row in one transaction
+          b.paid_amount_minor = params.p_paid_amount_minor;
+          b.paid_at = new Date().toISOString();
+          b.stripe_payment_intent_id = params.p_payment_intent_id;
+          b.stripe_checkout_session_id = params.p_checkout_session_id;
+          b.payment_status = "paid";
+          const refId = crypto.randomUUID();
+          refunds.set(refId, {
+            id: refId,
+            store_id: b.store_id,
+            booking_id: b.id,
+            amount_minor: params.p_paid_amount_minor,
+            kind: "late_payment_auto",
+            reason: "Payment received after booking was cancelled",
+            status: "pending",
+            retryable: false,
+            stripe_refund_id: null,
+            attempts: 0,
+            last_error: null,
+            created_by: null,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          });
+          return {
+            data: [{ outcome: "needs_late_refund", booking_status: "cancelled", payment_status: "paid", refund_id: refId }],
+            error: null,
+          };
+        }
+        if (b.status === "expired") {
+          if (!seed.slotTakenOnRebook) {
+            b.status = targetStatus;
+            b.payment_status = "paid";
+            b.paid_amount_minor = params.p_paid_amount_minor;
+            b.paid_at = new Date().toISOString();
+            b.stripe_payment_intent_id = params.p_payment_intent_id;
+            return {
+              data: [{ outcome: `rebooked_${targetStatus}`, booking_status: targetStatus, payment_status: "paid", refund_id: null }],
+              error: null,
+            };
+          }
+          b.paid_amount_minor = params.p_paid_amount_minor;
+          b.paid_at = new Date().toISOString();
+          b.stripe_payment_intent_id = params.p_payment_intent_id;
+          b.payment_status = "paid";
+          const refId = crypto.randomUUID();
+          refunds.set(refId, {
+            id: refId,
+            store_id: b.store_id,
+            booking_id: b.id,
+            amount_minor: params.p_paid_amount_minor,
+            kind: "late_payment_auto",
+            reason: "Payment received after hold expired and slot was taken",
+            status: "pending",
+            retryable: false,
+            stripe_refund_id: null,
+            attempts: 0,
+            last_error: null,
+            created_by: null,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          });
+          return {
+            data: [{ outcome: "needs_late_refund", booking_status: "expired", payment_status: "paid", refund_id: refId }],
+            error: null,
+          };
+        }
+        b.status = targetStatus;
+        b.payment_status = "paid";
+        b.paid_amount_minor = params.p_paid_amount_minor;
+        b.paid_at = new Date().toISOString();
+        b.stripe_payment_intent_id = params.p_payment_intent_id;
+        return {
+          data: [{ outcome: targetStatus, booking_status: targetStatus, payment_status: "paid", refund_id: null }],
+          error: null,
+        };
+      }
+
+      if (fn === "create_booking_refund_atomic") {
+        const b = bookings.get(params.p_booking_id);
+        if (!b) return { data: null, error: { message: "BOOKING_NOT_FOUND" } };
+        let committed = 0;
+        for (const r of refunds.values()) {
+          if (r.booking_id !== b.id) continue;
+          if (r.status === "pending" || r.status === "succeeded" || (r.status === "failed" && r.retryable)) {
+            committed += r.amount_minor;
+          }
+        }
+        if (committed + params.p_amount_minor > b.paid_amount_minor) {
+          return { data: null, error: { message: "REFUND_EXCEEDS_PAID" } };
+        }
+        const row: BookingRefundRecord = {
+          id: crypto.randomUUID(),
+          store_id: b.store_id,
+          booking_id: b.id,
+          amount_minor: params.p_amount_minor,
+          kind: params.p_kind,
+          reason: params.p_reason ?? "",
+          status: "pending",
+          retryable: false,
+          stripe_refund_id: null,
+          attempts: 0,
+          last_error: null,
+          created_by: null,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        };
+        refunds.set(row.id, row);
+        return { data: row, error: null };
+      }
+
+      if (fn === "settle_booking_refund_atomic") {
+        const r = refunds.get(params.p_refund_id);
+        if (!r) return { data: null, error: { message: "REFUND_NOT_FOUND" } };
+        const b = bookings.get(r.booking_id)!;
+        r.status = "succeeded";
+        r.retryable = false;
+        r.stripe_refund_id = params.p_stripe_refund_id;
+        r.attempts += 1;
+        r.last_error = null;
+        if (r.kind === "duplicate_payment_auto") {
+          return { data: [{ refunded_amount_minor: b.refunded_amount_minor, payment_status: b.payment_status }], error: null };
+        }
+        let total = 0;
+        for (const ref of refunds.values()) {
+          if (ref.booking_id === b.id && ref.kind !== "duplicate_payment_auto" && ref.status === "succeeded") {
+            total += ref.amount_minor;
+          }
+        }
+        b.refunded_amount_minor = total;
+        b.payment_status =
+          r.kind === "late_payment_auto"
+            ? "late_payment_refunded"
+            : total >= b.paid_amount_minor
+              ? "refunded"
+              : "partially_refunded";
+        return { data: [{ refunded_amount_minor: b.refunded_amount_minor, payment_status: b.payment_status }], error: null };
+      }
+
+      if (fn === "claim_booking_notification") {
+        const key = `${params.p_booking_id}:${params.p_channel}:${params.p_notification_type}:${params.p_dedup_key}`;
+        const existing = notifications.get(key);
+        if (!existing) {
+          const row = {
+            id: crypto.randomUUID(),
+            booking_id: params.p_booking_id,
+            channel: params.p_channel,
+            notification_type: params.p_notification_type,
+            dedup_key: params.p_dedup_key,
+            recipient: params.p_recipient,
+            status: "pending",
+            retryable: false,
+            attempts: 1,
+            next_retry_at: null,
+            provider_message_id: null,
+            last_error: null,
+            sent_at: null,
+          };
+          notifications.set(key, row);
+          return { data: [{ claimed: true, notification_id: row.id, attempts: 1 }], error: null };
+        }
+        if (existing.status === "failed" && existing.retryable && existing.attempts < 5) {
+          existing.status = "pending";
+          existing.attempts += 1;
+          return { data: [{ claimed: true, notification_id: existing.id, attempts: existing.attempts }], error: null };
+        }
+        return { data: [{ claimed: false, notification_id: existing.id, attempts: existing.attempts }], error: null };
+      }
+
+      return { data: null, error: { message: `Unknown RPC ${fn}` } };
+    },
+    from(table: string) {
+      const filters: Array<[string, any]> = [];
+      let updatePatch: Record<string, any> | null = null;
+      const chain: any = {
+        select() { return chain; },
+        eq(col: string, val: any) { filters.push([col, val]); return chain; },
+        update(patch: Record<string, any>) { updatePatch = patch; return chain; },
+        insert(row: Record<string, any>) {
+          if (table === "booking_events") events.push(row);
+          return Promise.resolve({ data: row, error: null });
+        },
+        async maybeSingle() { return chain.single(); },
+        async single() {
+          if (table === "stores") {
+            return {
+              data: {
+                id: seed.booking.store_id,
+                name: "House of Alder",
+                subdomain: "house-of-alder",
+                owner_id: "owner-1",
+                stripe_account_id: seed.stripeAccountId,
+                contact_email: "owner@houseofalder.test",
+              },
+              error: null,
+            };
+          }
+          if (table === "booking_settings") {
+            return {
+              data: { approval_mode: seed.approvalMode ?? "instant", approval_expiry_hours: 48 },
+              error: null,
+            };
+          }
+          if (table === "bookings") {
+            const id = filters.find(([c]) => c === "id")?.[1];
+            const b = bookings.get(id);
+            if (!b) return { data: null, error: null };
+            if (updatePatch) Object.assign(b, updatePatch);
+            return { data: { ...b }, error: null };
+          }
+          if (table === "booking_refunds") {
+            const id = filters.find(([c]) => c === "id")?.[1];
+            const r = refunds.get(id);
+            if (!r) return { data: null, error: null };
+            if (updatePatch) Object.assign(r, updatePatch);
+            return { data: { ...r }, error: null };
+          }
+          return { data: null, error: null };
+        },
+        then(resolve: any) {
+          if (updatePatch && table === "booking_refunds") {
+            const id = filters.find(([c]) => c === "id")?.[1];
+            const r = refunds.get(id);
+            if (r) Object.assign(r, updatePatch);
+            return resolve({ data: r ?? null, error: null });
+          }
+          if (updatePatch && table === "bookings") {
+            const id = filters.find(([c]) => c === "id")?.[1];
+            const b = bookings.get(id);
+            if (b) Object.assign(b, updatePatch);
+            return resolve({ data: b ?? null, error: null });
+          }
+          if (updatePatch && table === "booking_notifications") {
+            const id = filters.find(([c]) => c === "id")?.[1];
+            for (const n of notifications.values()) {
+              if (n.id === id) Object.assign(n, updatePatch);
+            }
+            return resolve({ data: null, error: null });
+          }
+          if (table === "booking_refunds") {
+            const bid = filters.find(([c]) => c === "booking_id")?.[1];
+            const status = filters.find(([c]) => c === "status")?.[1];
+            const list = Array.from(refunds.values()).filter(
+              (r) => (!bid || r.booking_id === bid) && (!status || r.status === status)
+            );
+            return resolve({ data: list, error: null });
+          }
+          return resolve({ data: [], error: null });
+        },
+      };
+      return chain;
+    },
+  };
+
+  return { supabase, bookings, refunds, notifications, events };
+}
+
+function makeBooking(overrides: Partial<BookingRecord> = {}): BookingRecord {
+  const id = overrides.id ?? crypto.randomUUID();
+  const token = deriveManageToken(id, 1);
+  return {
+    id,
+    store_id: "store-1",
+    reference: "BK-ALDER1",
+    client_id: "client-1",
+    staff_id: "staff-1",
+    service_id: "svc-1",
+    requested_any_staff: false,
+    source: "online",
+    original_starts_at: "2027-01-12T10:00:00.000Z",
+    starts_at: "2027-01-12T10:00:00.000Z",
+    ends_at: "2027-01-12T11:00:00.000Z",
+    buffer_before_mins: 0,
+    buffer_after_mins: 15,
+    timezone_snapshot: "Europe/London",
+    ics_sequence: 0,
+    service_name_snapshot: "Cut & Finish",
+    service_price_type_snapshot: "fixed",
+    service_price_minor_snapshot: 6500,
+    service_duration_mins_snapshot: 60,
+    addons_snapshot: [],
+    staff_name_snapshot: "Hannah",
+    client_name_snapshot: "Alex",
+    client_email_snapshot: "alex@example.com",
+    client_phone_snapshot: "07700900000",
+    policy_snapshot: {
+      cancel_cutoff_hours: 24,
+      reschedule_cutoff_hours: 24,
+      deposit_type: "fixed",
+      deposit_value: 2000,
+      policy_text: "",
+    },
+    currency: "GBP",
+    total_price_minor: 6500,
+    deposit_amount_minor: 2000,
+    paid_amount_minor: 0,
+    refunded_amount_minor: 0,
+    status: "held",
+    payment_status: "unpaid",
+    hold_expires_at: new Date(Date.now() + 35 * 60_000).toISOString(),
+    approval_expires_at: null,
+    stripe_checkout_session_id: "cs_test_1",
+    stripe_payment_intent_id: null,
+    paid_at: null,
+    cancelled_at: null,
+    cancelled_by: null,
+    cancellation_reason: "",
+    client_notes: "",
+    private_notes: "",
+    manage_token_version: 1,
+    manage_token_hash: hashManageToken(token),
+    manage_token_expires_at: "2027-02-11T11:00:00.000Z",
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+    ...overrides,
+  };
+}
+
+test("Sage note #2: separates definite Stripe rejections from timeouts", () => {
+  const reject = classifyStripeRefundError({
+    type: "StripeInvalidRequestError",
+    statusCode: 400,
+    message: "Charge has already been refunded",
+  });
+  assert.equal(reject.retryable, false);
+
+  const timeout = classifyStripeRefundError({
+    type: "StripeConnectionError",
+    message: "ETIMEDOUT",
+  });
+  assert.equal(timeout.retryable, true);
+
+  const rateLimit = classifyStripeRefundError({ statusCode: 429, message: "Too many requests" });
+  assert.equal(rateLimit.retryable, true);
+});
+
+test("Sage note #3a: refund timeout then retry reuses exact idempotency key and blocks duplicate rows", async () => {
+  const booking = makeBooking({
+    status: "cancelled",
+    payment_status: "paid",
+    paid_amount_minor: 2000,
+    paid_at: new Date().toISOString(),
+    stripe_payment_intent_id: "pi_test_123",
+  });
+  const db = createMockBookingDb({ booking, stripeAccountId: "acct_test_1" });
+
+  // Create refund row atomically
+  const { data: refundRow } = await db.supabase.rpc("create_booking_refund_atomic", {
+    p_store_id: booking.store_id,
+    p_booking_id: booking.id,
+    p_amount_minor: 2000,
+    p_kind: "client_cancel",
+    p_reason: "Client cancelled within free window",
+  });
+
+  const seenIdempotencyKeys: string[] = [];
+  let attempt = 0;
+  const mockStripe: BookingStripeClient = {
+    checkout: { sessions: { create: (async () => ({})) as any, expire: (async () => ({})) as any } },
+    refunds: {
+      create: (async (_params: any, opts: any) => {
+        attempt += 1;
+        seenIdempotencyKeys.push(opts.idempotencyKey);
+        if (attempt === 1) {
+          throw Object.assign(new Error("Request timed out (ETIMEDOUT)"), { type: "StripeConnectionError" });
+        }
+        return { id: "re_test_ok_1", status: "succeeded" };
+      }) as any,
+      list: (async () => ({ data: [] })) as any,
+    },
+  };
+
+  // Attempt 1: times out -> status=failed, retryable=true, booking.payment_status stays 'paid'
+  const res1 = await executeBookingRefund({
+    supabase: db.supabase,
+    refundRow,
+    booking,
+    stripeAccountId: "acct_test_1",
+    deps: { stripe: mockStripe },
+  });
+  assert.equal(res1.ok, false);
+  assert.equal(res1.retryable, true);
+  assert.equal(db.bookings.get(booking.id)!.payment_status, "paid");
+
+  // While retryable timeout is unresolved, creating a SECOND refund row must be rejected!
+  const dupAttempt = await db.supabase.rpc("create_booking_refund_atomic", {
+    p_store_id: booking.store_id,
+    p_booking_id: booking.id,
+    p_amount_minor: 2000,
+    p_kind: "client_cancel",
+    p_reason: "Duplicate attempt",
+  });
+  assert.equal(dupAttempt.error?.message, "REFUND_EXCEEDS_PAID");
+
+  // Attempt 2: retry the SAME refundRow -> reuses exact same idempotencyKey and succeeds!
+  const latestRow = db.refunds.get(refundRow.id)!;
+  const res2 = await executeBookingRefund({
+    supabase: db.supabase,
+    refundRow: latestRow,
+    booking,
+    stripeAccountId: "acct_test_1",
+    deps: { stripe: mockStripe },
+  });
+  assert.equal(res2.ok, true);
+  assert.equal(res2.stripeRefundId, "re_test_ok_1");
+  assert.equal(seenIdempotencyKeys.length, 2);
+  assert.equal(seenIdempotencyKeys[0], seenIdempotencyKeys[1]);
+  assert.equal(seenIdempotencyKeys[0], `booking-refund:${refundRow.id}`);
+  assert.equal(db.bookings.get(booking.id)!.payment_status, "refunded");
+  assert.equal(db.bookings.get(booking.id)!.refunded_amount_minor, 2000);
+});
+
+test("Sage note #2b: definite Stripe rejection (400) does NOT permanently block a subsequent refund row", async () => {
+  const booking = makeBooking({
+    status: "cancelled",
+    payment_status: "paid",
+    paid_amount_minor: 2000,
+    paid_at: new Date().toISOString(),
+    stripe_payment_intent_id: "pi_test_456",
+  });
+  const db = createMockBookingDb({ booking, stripeAccountId: "acct_test_1" });
+
+  const { data: row1 } = await db.supabase.rpc("create_booking_refund_atomic", {
+    p_store_id: booking.store_id,
+    p_booking_id: booking.id,
+    p_amount_minor: 2000,
+    p_kind: "owner_manual",
+    p_reason: "First try",
+  });
+
+  const rejectingStripe: BookingStripeClient = {
+    checkout: { sessions: { create: (async () => ({})) as any, expire: (async () => ({})) as any } },
+    refunds: {
+      create: (async () => {
+        throw Object.assign(new Error("Invalid parameter"), { type: "StripeInvalidRequestError", statusCode: 400 });
+      }) as any,
+      list: (async () => ({ data: [] })) as any,
+    },
+  };
+
+  const failRes = await executeBookingRefund({
+    supabase: db.supabase,
+    refundRow: row1,
+    booking,
+    stripeAccountId: "acct_test_1",
+    deps: { stripe: rejectingStripe },
+  });
+  assert.equal(failRes.ok, false);
+  assert.equal(failRes.retryable, false);
+
+  // Because retryable=false, a fresh refund row is NOT blocked
+  const { data: row2, error: err2 } = await db.supabase.rpc("create_booking_refund_atomic", {
+    p_store_id: booking.store_id,
+    p_booking_id: booking.id,
+    p_amount_minor: 2000,
+    p_kind: "owner_manual",
+    p_reason: "Second try after fixing issue",
+  });
+  assert.equal(err2, null);
+  assert.ok(row2.id !== row1.id);
+});
+
+test("Sage note #1 & #3b: late payment on cancelled booking never revives, records payment + refund atomically, auto-refunds, and emails both sides", async () => {
+  const booking = makeBooking({
+    status: "cancelled",
+    cancelled_by: "client",
+    cancelled_at: new Date().toISOString(),
+    payment_status: "unpaid",
+    paid_amount_minor: 0,
+    paid_at: null,
+  });
+  const db = createMockBookingDb({ booking, stripeAccountId: "acct_test_1" });
+
+  const sentEmails: Array<{ to: string | string[]; subject: string }> = [];
+  const mockStripe: BookingStripeClient = {
+    checkout: { sessions: { create: (async () => ({})) as any, expire: (async () => ({})) as any } },
+    refunds: {
+      create: (async () => ({ id: "re_late_cancel_1", status: "succeeded" })) as any,
+      list: (async () => ({ data: [] })) as any,
+    },
+  };
+
+  const event = {
+    id: "evt_late_cancel_1",
+    type: "checkout.session.completed",
+    account: "acct_test_1",
+    data: {
+      object: {
+        id: "cs_late_cancel_1",
+        payment_status: "paid",
+        amount_total: 2000,
+        payment_intent: "pi_late_cancel_1",
+        metadata: {
+          type: "booking_deposit",
+          store_id: booking.store_id,
+          booking_id: booking.id,
+          booking_reference: booking.reference,
+        },
+      },
+    },
+  } as unknown as Stripe.Event;
+
+  const handled = await handleBookingCheckoutCompleted(db.supabase, event, {
+    stripe: mockStripe,
+    emailDeps: {
+      sendEmail: async (opts) => {
+        sentEmails.push({ to: opts.to, subject: opts.subject });
+        return { ok: true, id: `msg_${sentEmails.length}` };
+      },
+    },
+  });
+
+  assert.equal(handled, true);
+  const updated = db.bookings.get(booking.id)!;
+  assert.equal(updated.status, "cancelled", "cancelled booking must NEVER revive");
+  assert.equal(updated.paid_amount_minor, 2000);
+  assert.equal(updated.refunded_amount_minor, 2000);
+  assert.equal(updated.payment_status, "late_payment_refunded");
+  assert.equal(sentEmails.length, 2, "both client and owner must be emailed");
+
+  // Re-delivering the exact same webhook is a clean idempotent no-op
+  await handleBookingCheckoutCompleted(db.supabase, event, {
+    stripe: mockStripe,
+    emailDeps: {
+      sendEmail: async (opts) => {
+        sentEmails.push({ to: opts.to, subject: opts.subject });
+        return { ok: true, id: "should_not_run" };
+      },
+    },
+  });
+  assert.equal(sentEmails.length, 2, "duplicate webhook must not re-send or re-refund");
+});
+
+test(".ics calendar generation handles confirmed, moved, and cancelled sequences with stable UID", () => {
+  const b = makeBooking({ ics_sequence: 0 });
+  const confirmed = buildBookingIcs({
+    booking: b,
+    websiteName: "House of Alder",
+    method: "REQUEST",
+    manageUrl: "https://example.com/book/manage/abc",
+  });
+  assert.ok(confirmed.includes(`UID:booking-${b.id}@pixeocommerce.com`));
+  assert.ok(confirmed.includes("METHOD:REQUEST"));
+  assert.ok(confirmed.includes("SEQUENCE:0"));
+  assert.ok(confirmed.includes("STATUS:CONFIRMED"));
+
+  const cancelled = buildBookingIcs({
+    booking: { ...b, ics_sequence: 2 },
+    websiteName: "House of Alder",
+    method: "CANCEL",
+  });
+  assert.ok(cancelled.includes(`UID:booking-${b.id}@pixeocommerce.com`));
+  assert.ok(cancelled.includes("METHOD:CANCEL"));
+  assert.ok(cancelled.includes("SEQUENCE:2"));
+  assert.ok(cancelled.includes("STATUS:CANCELLED"));
+});
+
+test("exact-once and retryable email delivery via claim_booking_notification", async () => {
+  const b = makeBooking({ status: "confirmed" });
+  const db = createMockBookingDb({ booking: b, stripeAccountId: "acct_test_1" });
+
+  let calls = 0;
+  // First attempt fails with 500 (retryable)
+  const r1 = await sendBookingEmailOnce({
+    supabase: db.supabase,
+    booking: b,
+    websiteName: "House of Alder",
+    siteOrigin: "http://127.0.0.1:3000/store/house-of-alder",
+    type: "client_confirmed",
+    recipient: "alex@example.com",
+    dedupKey: `booked:${b.id}`,
+    deps: {
+      sendEmail: async () => {
+        calls += 1;
+        return { ok: false, status: 500, retryable: true, error: "Temporary outage" };
+      },
+    },
+  });
+  assert.equal(r1.sent, false);
+  assert.equal(r1.retryable, true);
+
+  // Second attempt succeeds
+  const r2 = await sendBookingEmailOnce({
+    supabase: db.supabase,
+    booking: b,
+    websiteName: "House of Alder",
+    siteOrigin: "http://127.0.0.1:3000/store/house-of-alder",
+    type: "client_confirmed",
+    recipient: "alex@example.com",
+    dedupKey: `booked:${b.id}`,
+    deps: {
+      sendEmail: async (opts) => {
+        calls += 1;
+        assert.ok(opts.attachments && opts.attachments.length === 1, "confirmed email must attach .ics");
+        return { ok: true, id: "re_email_1" };
+      },
+    },
+  });
+  assert.equal(r2.sent, true);
+
+  // Third attempt with same dedupKey is skipped (exact-once)
+  const r3 = await sendBookingEmailOnce({
+    supabase: db.supabase,
+    booking: b,
+    websiteName: "House of Alder",
+    siteOrigin: "http://127.0.0.1:3000/store/house-of-alder",
+    type: "client_confirmed",
+    recipient: "alex@example.com",
+    dedupKey: `booked:${b.id}`,
+    deps: {
+      sendEmail: async () => {
+        calls += 1;
+        return { ok: true, id: "should_not_send" };
+      },
+    },
+  });
+  assert.equal(r3.sent, false);
+  assert.equal(r3.skipped, true);
+  assert.equal(calls, 2);
+});

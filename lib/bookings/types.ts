@@ -233,10 +233,12 @@ export interface BookingRefundRecord {
     | "owner_decline"
     | "approval_expired"
     | "late_payment_auto"
+    | "duplicate_payment_auto"
     | "owner_manual";
   reason: string;
   status: "pending" | "succeeded" | "failed";
   retryable: boolean;
+  payment_intent_id?: string | null;
   stripe_refund_id: string | null;
   attempts: number;
   last_error: string | null;

@@ -58,12 +58,17 @@ export async function getOrCreateBookingSettings(
 
   if (data) return data as BookingSettings;
 
-  const { data: created, error } = await db
+  const { error } = await db
     .from("booking_settings")
-    .upsert({ store_id: storeId, ...DEFAULT_BOOKING_SETTINGS }, { onConflict: "store_id" })
-    .select("*")
-    .single();
+    .upsert({ store_id: storeId, ...DEFAULT_BOOKING_SETTINGS }, { onConflict: "store_id", ignoreDuplicates: true });
   if (error) throw new Error(`Failed to initialize booking_settings: ${error.message}`);
+
+  const { data: created, error: readErr } = await db
+    .from("booking_settings")
+    .select("*")
+    .eq("store_id", storeId)
+    .single();
+  if (readErr || !created) throw new Error(`Failed to read booking_settings: ${readErr?.message ?? "not found"}`);
 
   // Seed default Mon-Sat opening hours if none exist
   const { count } = await db
@@ -74,7 +79,7 @@ export async function getOrCreateBookingSettings(
   if (!count) {
     await db.from("booking_business_hours").upsert(
       DEFAULT_BUSINESS_HOURS.map((h) => ({ store_id: storeId, ...h })),
-      { onConflict: "store_id,day_of_week" }
+      { onConflict: "store_id,day_of_week", ignoreDuplicates: true }
     );
   }
 
@@ -112,7 +117,7 @@ export async function loadStoreAvailabilityData(opts: {
     staffHoursRes,
     overridesRes,
   ] = await Promise.all([
-    db.from("booking_services").select("*").eq("store_id", opts.storeId).eq("id", opts.serviceId).maybeSingle(),
+    db.from("booking_services").select("*").eq("store_id", opts.storeId).eq("id", opts.serviceId).eq("is_active", true).maybeSingle(),
     db.from("booking_service_addons").select("*").eq("store_id", opts.storeId).eq("service_id", opts.serviceId).eq("is_active", true).order("sort_order"),
     db.from("booking_staff").select("*").eq("store_id", opts.storeId).eq("is_active", true).order("sort_order"),
     db.from("booking_staff_services").select("*").eq("store_id", opts.storeId).eq("service_id", opts.serviceId),
@@ -121,6 +126,19 @@ export async function loadStoreAvailabilityData(opts: {
     db.from("booking_staff_hours").select("*").eq("store_id", opts.storeId),
     db.from("booking_staff_overrides").select("*").eq("store_id", opts.storeId).gte("override_date", addDaysToDateKey(opts.fromDate, -1)).lte("override_date", addDaysToDateKey(opts.toDate, 1)),
   ]);
+
+  for (const [label, res] of [
+    ["booking_services", svcRes],
+    ["booking_service_addons", addonsRes],
+    ["booking_staff", staffRes],
+    ["booking_staff_services", staffSvcRes],
+    ["booking_business_hours", bizHoursRes],
+    ["booking_business_closures", closuresRes],
+    ["booking_staff_hours", staffHoursRes],
+    ["booking_staff_overrides", overridesRes],
+  ] as const) {
+    if (res.error) throw new Error(`Availability read failed (${label}): ${res.error.message}`);
+  }
 
   if (!svcRes.data) {
     throw new Error("SERVICE_NOT_FOUND");
@@ -170,7 +188,10 @@ export async function loadStoreAvailabilityData(opts: {
           .lt("starts_at", rangeEndIso)
           .gt("ends_at", rangeStartIso),
       ])
-    : [{ data: [] }, { data: [] }];
+    : [{ data: [], error: null }, { data: [], error: null }];
+
+  if (bookingsRes.error) throw new Error(`Availability read failed (bookings): ${bookingsRes.error.message}`);
+  if (blocksRes.error) throw new Error(`Availability read failed (booking_time_blocks): ${blocksRes.error.message}`);
 
   const availability = computeAvailability({
     settings: {
@@ -291,13 +312,14 @@ export async function findOrCreateClientSafe(opts: {
   const normEmail = opts.email?.trim().toLowerCase() || null;
 
   if (normEmail) {
-    const { data: existing } = await db
+    const { data: existing, error: findErr } = await db
       .from("booking_clients")
       .select("id")
       .eq("store_id", opts.storeId)
       .is("anonymised_at", null)
-      .ilike("email", normEmail)
+      .eq("email", normEmail)
       .maybeSingle();
+    if (findErr) throw new Error(`Failed to lookup booking client: ${findErr.message}`);
     if (existing?.id) return existing.id as string;
   }
 
@@ -315,13 +337,14 @@ export async function findOrCreateClientSafe(opts: {
   if (error) {
     // Handle concurrent unique index race on (store_id, lower(email))
     if (error.code === "23505" && normEmail) {
-      const { data: existing } = await db
+      const { data: existing, error: findErr } = await db
         .from("booking_clients")
         .select("id")
         .eq("store_id", opts.storeId)
         .is("anonymised_at", null)
-        .ilike("email", normEmail)
+        .eq("email", normEmail)
         .maybeSingle();
+      if (findErr) throw new Error(`Failed to lookup booking client: ${findErr.message}`);
       if (existing?.id) return existing.id as string;
     }
     throw new Error(`Failed to create booking client: ${error.message}`);

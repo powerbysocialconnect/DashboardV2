@@ -202,9 +202,10 @@ describe("La Famous dark-section contrast and band padding guards", () => {
 
   it("does not duplicate data-pc-section='catalog' on .lfb-pd inside LaFamousItemPage", () => {
     const itemPage = fs.readFileSync(path.join(process.cwd(), "themes", "la-famous-boutique", "LaFamousItemPage.tsx"), "utf8");
-    const matches = itemPage.match(/data-pc-section="catalog"/g) || [];
-    assert.equal(matches.length, 1, `Expected 1 data-pc-section="catalog" in LaFamousItemPage.tsx, found ${matches.length}`);
-    assert.ok(itemPage.includes('<div className="lfb-pd">'));
+    const pdTag = itemPage.match(/<div\s+[^>]*className="lfb-pd"[^>]*>/);
+    assert.ok(pdTag, "Expected <div className=\"lfb-pd\"> tag in LaFamousItemPage.tsx");
+    assert.ok(!pdTag[0].includes("data-pc-section"), ".lfb-pd must not carry data-pc-section");
+    assert.ok(!pdTag[0].includes("lfbSectionAttrs"), ".lfb-pd must not reapply lfbSectionAttrs");
   });
 
   it("wires share_stall and reviews section colours", () => {

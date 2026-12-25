@@ -119,19 +119,141 @@ export function readBrowserIcon(branding: unknown): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
+export interface BrowserIconThemeInput {
+  /** Raw saved theme_settings from store_theme_configs (never merged with demo defaults). */
+  themeSettings?: unknown;
+  /** The ThemeDefinition for the store's theme_code, if available. */
+  themeDefinition?: {
+    editableSections?: ReadonlyArray<{
+      id: string;
+      fields: ReadonlyArray<{ key: string; type: string; defaultValue?: unknown }>;
+    }>;
+    builtInBrowserIcon?: {
+      icon: string;
+      apple?: string;
+    };
+  } | null;
+}
+
+export interface ResolvedBrowserIcons {
+  icon: string;
+  shortcut: string;
+  apple: string;
+  /** True only when apple points to a theme's dedicated 180x180 PNG icon. */
+  appleIs180Png?: boolean;
+}
+
+function isSafeIconUrl(value: unknown): value is string {
+  if (typeof value !== "string") return false;
+  const trimmed = value.trim();
+  return trimmed.length > 0 && trimmed.length <= MAX_IMAGE_URL_LENGTH && SAFE_IMAGE_URL_RE.test(trimmed);
+}
+
 /**
- * The icon browsers show in the tab: the saved browser icon, else the store logo,
- * else null (the platform default icon applies).
+ * Reads a logo the owner explicitly uploaded in the theme's own header section.
+ * Demo/sample defaults and bundled /themes/ assets are ignored so shared themes
+ * never leak a sample logo into a store's browser tab icon.
  */
-export function resolveBrowserIcon(store: {
-  logo_url?: string | null;
-  branding?: unknown;
-}): string | null {
-  const icon = readBrowserIcon(store.branding);
-  if (icon && SAFE_IMAGE_URL_RE.test(icon)) return icon;
-  const logo = typeof store.logo_url === "string" ? store.logo_url.trim() : "";
-  if (logo && SAFE_IMAGE_URL_RE.test(logo)) return logo;
+export function readThemeHeaderLogo(theme?: BrowserIconThemeInput | null): string | null {
+  if (!theme) return null;
+  const settings = asRecord(theme.themeSettings);
+  const sections = asRecord(settings.sections);
+  const rawHeader = asRecord(sections.header);
+  if (Object.keys(rawHeader).length === 0) return null;
+
+  const headerDef = theme.themeDefinition?.editableSections?.find((s) => s.id === "header");
+  const defaultByKey = new Map<string, string>();
+  const candidateKeys = new Set<string>(["logo", "logoUrl"]);
+  if (headerDef) {
+    for (const field of headerDef.fields) {
+      if (field.type === "image" && /^logo(Url|Image)?$/i.test(field.key)) {
+        candidateKeys.add(field.key);
+        if (typeof field.defaultValue === "string") {
+          defaultByKey.set(field.key, field.defaultValue.trim());
+        }
+      }
+    }
+  }
+
+  for (const key of candidateKeys) {
+    const raw = rawHeader[key];
+    if (!isSafeIconUrl(raw)) continue;
+    const value = raw.trim();
+    const defaultVal = defaultByKey.get(key);
+    if (defaultVal && value === defaultVal) continue;
+    if (value.startsWith("/themes/")) continue;
+    return value;
+  }
   return null;
+}
+
+/**
+ * The icon browsers show in the tab, in order:
+ * 1. Browser icon the owner saved in Brand and logo
+ * 2. The store's logo in Brand and logo
+ * 3. A logo the owner uploaded in the theme's own header field
+ * 4. The theme's built-in icon (only for custom single-client themes that declare it)
+ * 5. null (the PixeoCommerce platform default icon applies)
+ */
+export function resolveBrowserIcon(
+  store: {
+    logo_url?: string | null;
+    branding?: unknown;
+  },
+  theme?: BrowserIconThemeInput | null
+): string | null {
+  const icon = readBrowserIcon(store.branding);
+  if (isSafeIconUrl(icon)) return icon.trim();
+
+  if (isSafeIconUrl(store.logo_url)) return store.logo_url.trim();
+
+  const headerLogo = readThemeHeaderLogo(theme);
+  if (headerLogo) return headerLogo;
+
+  const builtIn = theme?.themeDefinition?.builtInBrowserIcon?.icon;
+  if (isSafeIconUrl(builtIn)) return builtIn.trim();
+
+  return null;
+}
+
+/**
+ * Resolves favicon, shortcut, and Apple touch icon URLs using the same 5-step order.
+ * For a theme's built-in icon, uses its dedicated PNG Apple icon when provided (since
+ * iOS does not reliably render SVG touch icons).
+ */
+export function resolveBrowserIcons(
+  store: {
+    logo_url?: string | null;
+    branding?: unknown;
+  },
+  theme: BrowserIconThemeInput | null | undefined,
+  platformIcon: string
+): ResolvedBrowserIcons {
+  const icon = readBrowserIcon(store.branding);
+  if (isSafeIconUrl(icon)) {
+    const val = icon.trim();
+    return { icon: val, shortcut: val, apple: val };
+  }
+
+  if (isSafeIconUrl(store.logo_url)) {
+    const val = store.logo_url.trim();
+    return { icon: val, shortcut: val, apple: val };
+  }
+
+  const headerLogo = readThemeHeaderLogo(theme);
+  if (headerLogo) {
+    return { icon: headerLogo, shortcut: headerLogo, apple: headerLogo };
+  }
+
+  const builtIn = theme?.themeDefinition?.builtInBrowserIcon;
+  if (builtIn && isSafeIconUrl(builtIn.icon)) {
+    const iconVal = builtIn.icon.trim();
+    const hasDedicatedApple = isSafeIconUrl(builtIn.apple);
+    const appleVal = hasDedicatedApple ? builtIn.apple!.trim() : iconVal;
+    return { icon: iconVal, shortcut: iconVal, apple: appleVal, appleIs180Png: hasDedicatedApple && appleVal.split(/[?#]/, 1)[0].toLowerCase().endsWith(".png") };
+  }
+
+  return { icon: platformIcon, shortcut: platformIcon, apple: platformIcon };
 }
 
 /**

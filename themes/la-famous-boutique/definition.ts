@@ -326,6 +326,10 @@ export const LA_FAMOUS_PRESET: StallThemePresetOptions = {
 
 const laFamousTheme = createStallThemeDefinition(LA_FAMOUS_PRESET);
 laFamousTheme.ownsAnnouncementBar = true;
+laFamousTheme.builtInBrowserIcon = {
+  icon: `${BASE}/logo/favicon.svg`,
+  apple: `${BASE}/logo/apple-touch-icon.png`,
+};
 
 const gridToken = laFamousTheme.editableTokens?.find((t) => t.key === "gridColumns");
 if (gridToken) gridToken.defaultValue = "4";
@@ -534,6 +538,29 @@ if (laFamousTheme.editableSections) {
       reorderable: false,
       fields: [
         { key: "heading", label: "Heading", type: "text" as const, defaultValue: "Shop the Hype", isSample: true },
+        {
+          key: "productIds",
+          label: "Featured items (up to 4)",
+          type: "product_multi" as const,
+          max: 4,
+          photoOverrideKey: "photoOverrides",
+          defaultValue: [],
+          hint: "Pick up to 4 items and optionally set a photo for this section only. Leave empty to show your newest items automatically.",
+        },
+      ],
+    },
+    {
+      id: "hype_row_3",
+      type: "lfb_hype_row_3",
+      zone: "page" as const,
+      pages: ["home" as const],
+      label: "Third product row",
+      helpTip: { text: "A third row of 4 items below the second product row, with its own heading and items." },
+      supportsToggle: true,
+      defaultEnabled: true,
+      reorderable: false,
+      fields: [
+        { key: "heading", label: "Heading", type: "text" as const, defaultValue: "More to shop", isSample: true },
         {
           key: "productIds",
           label: "Featured items (up to 4)",

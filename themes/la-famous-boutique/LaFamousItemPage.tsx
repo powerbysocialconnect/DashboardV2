@@ -23,6 +23,7 @@ import {
 import { LaFamousFooter, LaFamousHeader } from "./LaFamousChrome";
 import { LaFamousItemReviews } from "./LaFamousItemReviews";
 import { LfbIcon } from "./icons";
+import { lfbSectionAttrs } from "./sectionColours";
 import { useLfbWishlist } from "./useLfbWishlist";
 import { stallPhotoSrcSet } from "@/lib/stalls/photoVariants";
 
@@ -64,7 +65,8 @@ export function LaFamousItemPage({
   acceptedOffer = null,
   reviews,
 }: LaFamousItemPageProps) {
-  const { stall, name, cart, postage, homeHref, isPreview, isDemo, isSample } = useStall();
+  const { stall, name, cart, postage, homeHref, isPreview, isDemo, isSample, sectionStyle } = useStall();
+  const catalogAttrs = lfbSectionAttrs(sectionStyle("catalog"));
   const currency = normalizeStallCurrency(stall?.currency);
   const bpEnabled = stall?.buyerProtection !== false;
 
@@ -214,7 +216,15 @@ export function LaFamousItemPage({
         onMessageSeller={() => (isDemo ? setDemoNotice(DEMO_STALL_NOTE) : setContactMode("message"))}
       />
 
-      <main className="lfb-main" style={{ paddingBottom: 80 }}>
+      <main
+        className="lfb-main lfb-item-main"
+        data-pc-section="catalog"
+        data-editor-section={isPreview ? "catalog" : undefined}
+        data-own-bg={catalogAttrs["data-own-bg"]}
+        data-own-bg-dark={catalogAttrs["data-own-bg-dark"]}
+        data-own-ink={catalogAttrs["data-own-ink"]}
+        style={{ paddingBottom: 80, ...catalogAttrs.style }}
+      >
         <nav className="lfb-crumb" aria-label="Breadcrumb">
           {item.category ? (
             <>
@@ -232,11 +242,7 @@ export function LaFamousItemPage({
           <span aria-current="page">{item.title}</span>
         </nav>
 
-        <div
-          className="lfb-pd"
-          data-pc-section="catalog"
-          data-editor-section={isPreview ? "catalog" : undefined}
-        >
+        <div className="lfb-pd">
           <div className="lfb-gal">
             {photos.length > 1 ? (
               <div className="lfb-thumbs">
@@ -489,6 +495,7 @@ export function LaFamousItemPage({
               className="lfb-accs"
               data-pc-section="item_page"
               data-editor-section={isPreview ? "item_page" : undefined}
+              {...lfbSectionAttrs(sectionStyle("item_page"))}
             >
               {showDetails ? (
                 <div className="lfb-acc">
@@ -549,6 +556,7 @@ export function LaFamousItemPage({
             className="lfb-sec lfb-sim"
             data-pc-section="catalog"
             data-editor-section={isPreview ? "catalog" : undefined}
+            {...lfbSectionAttrs(sectionStyle("catalog"))}
           >
             <div className="lfb-sec-h">
               <h2>Shop Similar</h2>

@@ -13,6 +13,7 @@ import { LFB_SAMPLE_PRODUCTS } from "./definition";
 import { buildStallCategoryHref } from "./hypeAndLooks";
 import { LaFamousFooter, LaFamousHeader } from "./LaFamousChrome";
 import { LfbIcon } from "./icons";
+import { lfbSectionAttrs } from "./sectionColours";
 
 const BASE = "/themes/la-famous-boutique";
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
@@ -32,7 +33,7 @@ export function LaFamousCartPage({
   onMessageSeller,
   demoNotice,
 }: LaFamousCartPageProps) {
-  const { stall, name, cart, postage, isDemo, isPreview, isSample, homeHref } = useStall();
+  const { stall, name, cart, postage, isDemo, isPreview, isSample, homeHref, sectionStyle } = useStall();
   const currency = normalizeStallCurrency(stall?.currency);
   const bpEnabled = stall?.buyerProtection !== false;
   const [checkoutMsg, setCheckoutMsg] = useState("");
@@ -123,6 +124,7 @@ export function LaFamousCartPage({
         className="lfb-main lfb-cart-page"
         data-pc-section="cart_page"
         data-editor-section={isPreview ? "cart_page" : undefined}
+        {...lfbSectionAttrs(sectionStyle("cart_page"))}
       >
         <div className="lfb-cart-in">
           <div className="lfb-cart-head">

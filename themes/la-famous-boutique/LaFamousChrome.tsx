@@ -9,6 +9,7 @@ import type { StallCategoryNode } from "@/lib/stalls/categories";
 import { LA_FAMOUS_PRESET } from "./definition";
 import { buildLfbWishlistHref } from "./hypeAndLooks";
 import { LfbIcon } from "./icons";
+import { lfbAnnouncementAttrs, lfbSectionAttrs } from "./sectionColours";
 import { useLfbWishlist } from "./useLfbWishlist";
 import { stallPhotoSrcSet } from "@/lib/stalls/photoVariants";
 
@@ -77,7 +78,14 @@ export function LaFamousHeader({
   shopHref: shopHrefProp,
   shopNavLabel = "Shop all",
 }: LfbHeaderProps) {
-  const { cart, isPreview, isSample, stall } = useStall();
+  const { cart, isPreview, isSample, stall, sectionStyle } = useStall();
+  const annAttrs = lfbAnnouncementAttrs(sectionStyle("announcement_bar"), announcementBg, announcementTextColor);
+  const hdrAttrs = lfbSectionAttrs(sectionStyle("header"));
+  const headerLogoSrc =
+    hdrAttrs["data-own-bg-dark"] === "" &&
+    logoLight.includes("lafamous-editorial-serif-light.svg")
+      ? logoLight.replace("lafamous-editorial-serif-light.svg", "lafamous-editorial-serif-dark.svg")
+      : logoLight;
   const shopHref =
     shopHrefProp ||
     (isPreview
@@ -154,10 +162,11 @@ export function LaFamousHeader({
           <a
             href={announcementLink}
             className="lfb-ann"
+            data-own-bg={annAttrs["data-own-bg"]}
+            data-own-ink={annAttrs["data-own-ink"]}
             style={{
               display: "block",
-              ...(announcementBg ? { background: announcementBg } : {}),
-              ...(announcementTextColor ? { color: announcementTextColor } : {}),
+              ...annAttrs.style,
             }}
             data-pc-section="announcement_bar"
             data-editor-section={isPreview ? "announcement_bar" : undefined}
@@ -167,16 +176,9 @@ export function LaFamousHeader({
         ) : (
           <div
             className="lfb-ann"
-            style={
-              announcementBg || announcementTextColor
-                ? {
-                    ...(announcementBg ? { background: announcementBg } : {}),
-                    ...(announcementTextColor ? { color: announcementTextColor } : {}),
-                  }
-                : undefined
-            }
             data-pc-section="announcement_bar"
             data-editor-section={isPreview ? "announcement_bar" : undefined}
+            {...annAttrs}
           >
             {announcementText}
           </div>
@@ -187,6 +189,7 @@ export function LaFamousHeader({
         className="lfb-hd-bar"
         data-pc-section="header"
         data-editor-section={isPreview ? "header" : undefined}
+        {...hdrAttrs}
       >
         <div className="lfb-hd-1">
           <button
@@ -199,7 +202,7 @@ export function LaFamousHeader({
           </button>
 
           <a href={homeHref} className="lfb-logo lfb-hd-logo" aria-label={stallName}>
-            <img src={logoLight} alt={stallName} />
+            <img src={headerLogoSrc} alt={stallName} />
           </a>
 
           {tabLabel.trim() ? (
@@ -292,6 +295,7 @@ export function LaFamousHeader({
           aria-label="Categories"
           data-pc-section="header"
           data-editor-section={isPreview ? "header" : undefined}
+          {...hdrAttrs}
           onMouseLeave={() => {
             setOpenMegaId(null);
             openedByHoverRef.current = false;
@@ -671,7 +675,7 @@ export function LaFamousFooter({
   shareCopyLabel?: string;
   shareDownloadLabel?: string;
 }) {
-  const { isPreview, isSample, hideBranding, reportLabel: ctxReportLabel, stall } = useStall();
+  const { isPreview, isSample, hideBranding, reportLabel: ctxReportLabel, stall, sectionStyle } = useStall();
   const [reportOpen, setReportOpen] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const label = reportLabel || ctxReportLabel || "Report stall";
@@ -683,6 +687,7 @@ export function LaFamousFooter({
       className="lfb-ft"
       data-pc-section="footer"
       data-editor-section={isPreview ? "footer" : undefined}
+      {...lfbSectionAttrs(sectionStyle("footer"), "surface")}
     >
       <div className="lfb-ft-in">
         <div className="lfb-ft-top">
@@ -693,7 +698,12 @@ export function LaFamousFooter({
             <LaFamousSocials stall={stall} profileSocials={profileSocials} isSample={isSample} className="lfb-ft-socials" />
           </div>
           {showShare ? (
-            <div className="lfb-ft-share">
+            <div
+              className="lfb-ft-share"
+              data-pc-section="share_stall"
+              data-editor-section={isPreview ? "share_stall" : undefined}
+              {...lfbSectionAttrs(sectionStyle("share_stall"), "surface")}
+            >
               <div className="lfb-ft-qr">
                 <StallQRCode url={shareLink} alt={`QR code for ${stallName}`} />
               </div>

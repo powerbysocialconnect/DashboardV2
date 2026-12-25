@@ -3,16 +3,13 @@ import { headers } from "next/headers";
 import { getPasswordPageStore, getStorefrontRequest, storefrontNoIndex } from "@/lib/storefront/storefrontRequest";
 import { sanitizeReturnTo } from "@/lib/storefront/unlockHandler";
 import { getPrimaryStoreOrigin } from "@/lib/stores/origin";
-import { resolveBrowserIcon } from "@/lib/stores/brandSettings";
+import { buildBrowserIconMetadata, getStoreBrowserIcons } from "@/lib/storefront/browserIcons";
 import DisabledStoreView from "@/components/storefront/DisabledStoreView";
 import StorefrontPasswordPage from "@/components/storefront/StorefrontPasswordPage";
 import { StorefrontHostProvider } from "@/components/storefront/StorefrontHostProvider";
 import { notFound } from "next/navigation";
 
 export const dynamic = "force-dynamic";
-
-// Browser-tab icon when a store has no icon or logo: a 64px copy of the PixeoCommerce dashboard icon.
-const PLATFORM_BROWSER_ICON = "/pimain2-64.png";
 
 interface StorefrontLayoutProps {
   children: React.ReactNode;
@@ -24,9 +21,7 @@ export async function generateMetadata({ params }: Pick<StorefrontLayoutProps, "
   const access = await getStorefrontRequest(subdomain);
   if (!access) return storefrontNoIndex;
 
-  // Browser icon: the saved icon, else the store logo, else the PixeoCommerce icon the dashboard uses.
-  const icon = resolveBrowserIcon(access.store) ?? PLATFORM_BROWSER_ICON;
-  const iconMetadata: Metadata = icon ? { icons: { icon, shortcut: icon, apple: icon } } : {};
+  const iconMetadata: Metadata = buildBrowserIconMetadata(await getStoreBrowserIcons(access.store));
   if (!access.client || access.state === "password_locked") {
     return { ...storefrontNoIndex, ...iconMetadata };
   }

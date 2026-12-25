@@ -15,6 +15,7 @@ import { LFB_SAMPLE_PRODUCTS } from "./definition";
 import { buildStallCategoryHref, formatLfbCardPrice } from "./hypeAndLooks";
 import { LaFamousFooter, LaFamousHeader } from "./LaFamousChrome";
 import { LfbIcon } from "./icons";
+import { lfbSectionAttrs } from "./sectionColours";
 import { useLfbWishlist } from "./useLfbWishlist";
 
 const BASE = "/themes/la-famous-boutique";
@@ -38,7 +39,7 @@ export function LaFamousShopPage({
   cartHref,
   initialCategory = "",
 }: LaFamousShopPageProps) {
-  const { stall, postage, name, isDemo, homeHref, isSample, isPreview } = useStall();
+  const { stall, postage, name, isDemo, homeHref, isSample, isPreview, sectionStyle } = useStall();
   const currency = normalizeStallCurrency(stall?.currency);
   const wishlist = useLfbWishlist();
   const [messaging, setMessaging] = useState(false);
@@ -128,7 +129,12 @@ export function LaFamousShopPage({
         onMessageSeller={() => (isDemo ? setDemoNotice(DEMO_STALL_NOTE) : setMessaging(true))}
       />
 
-      <main className="lfb-main lfb-shop-main">
+      <main
+        className="lfb-main lfb-shop-main"
+        data-pc-section="shop_page"
+        data-editor-section={isPreview ? "shop_page" : undefined}
+        {...lfbSectionAttrs(sectionStyle("shop_page"))}
+      >
         {demoNotice ? <p className="lfb-item-note" role="status">{demoNotice}</p> : null}
         <StallShopPage
           items={displayItems}

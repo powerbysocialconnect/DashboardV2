@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import type { StallItemReview } from "@/components/themes/stall-kit/StallItemPage";
 import { useStall } from "@/components/themes/stall-kit/StallContext";
+import { lfbSectionAttrs } from "./sectionColours";
 
 const EMPTY_REVIEWS: StallItemReview[] = [];
 
@@ -13,7 +14,7 @@ export function LaFamousItemReviews({
   productId: string;
   initialReviews?: StallItemReview[];
 }) {
-  const { isPreview, storeId } = useStall();
+  const { isPreview, storeId, sectionStyle } = useStall();
   const [reviews, setReviews] = useState<StallItemReview[]>(initialReviews);
   const [canReview, setCanReview] = useState(false);
   const [open, setOpen] = useState(false);
@@ -96,9 +97,10 @@ export function LaFamousItemReviews({
   return (
     <section
       className="lfb-rev"
-      data-pc-section="catalog"
-      data-editor-section={isPreview ? "catalog" : undefined}
+      data-pc-section="reviews"
+      data-editor-section={isPreview ? "reviews" : undefined}
       aria-label="Buyer reviews"
+      {...lfbSectionAttrs(sectionStyle("reviews") || sectionStyle("catalog"))}
     >
       <div className="lfb-rev-h">
         <h2>Buyer Reviews{reviews.length > 0 ? ` (${reviews.length})` : ""}</h2>

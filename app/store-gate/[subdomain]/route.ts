@@ -3,6 +3,7 @@ import type { StoreGateState } from "@/components/storefront/StoreGatePage";
 import { renderStoreGateHtml } from "@/lib/storefront/renderStoreGateHtml";
 import { createAdminClient } from "@/lib/supabase/server";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
+import { getStoreBrowserIcons, renderBrowserIconLinksHtml } from "@/lib/storefront/browserIcons";
 
 export const dynamic = "force-dynamic";
 
@@ -13,18 +14,23 @@ const VALID_GATE_STATES = new Set<StoreGateState>([
   "trashed",
 ]);
 
-/** Websites (site mode) get "website" wording. Any lookup failure falls back to store wording. */
-async function lookupIsWebsite(subdomain: string): Promise<boolean> {
-  if (!/^[a-z0-9-]{1,63}$/i.test(subdomain)) return false;
+/** Websites (site mode) get "website" wording; also resolves the store's browser-tab icons. */
+async function lookupGateStore(subdomain: string): Promise<{ isWebsite: boolean; iconLinksHtml?: string }> {
+  if (!/^[a-z0-9-]{1,63}$/i.test(subdomain)) return { isWebsite: false };
   try {
     const { data } = await createAdminClient()
       .from("stores")
-      .select("current_plan_name, branding")
+      .select("id, logo_url, current_plan_name, branding")
       .eq("subdomain", subdomain.toLowerCase())
       .maybeSingle();
-    return isSiteModeStore(data);
+    if (!data) return { isWebsite: false };
+    const icons = await getStoreBrowserIcons(data);
+    return {
+      isWebsite: isSiteModeStore(data),
+      iconLinksHtml: renderBrowserIconLinksHtml(icons),
+    };
   } catch {
-    return false;
+    return { isWebsite: false };
   }
 }
 
@@ -54,10 +60,12 @@ async function buildGateResponse(
     return new NextResponse(null, { status, headers });
   }
 
+  const gateStore = await lookupGateStore(subdomain);
   const html = renderStoreGateHtml({
     state,
     publicNoticeCopy,
-    isWebsite: await lookupIsWebsite(subdomain),
+    isWebsite: gateStore.isWebsite,
+    iconLinksHtml: gateStore.iconLinksHtml,
   });
   return new NextResponse(html, { status, headers });
 }

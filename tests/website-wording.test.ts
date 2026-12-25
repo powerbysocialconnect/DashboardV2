@@ -86,7 +86,8 @@ test("send.ts and gate route pass the site's mode", async () => {
   assert.match(send, /isWebsite: Boolean\(mode\?\.isWebsite\)/);
   assert.match(send, /isSiteModeStore\(store\) \? "Your website" : "Your store"/);
   const route = fs.readFileSync("app/store-gate/[subdomain]/route.ts", "utf8");
-  assert.match(route, /isWebsite: await lookupIsWebsite\(subdomain\)/);
+  assert.match(route, /const gateStore = await lookupGateStore\(subdomain\);/);
+  assert.match(route, /isWebsite: gateStore\.isWebsite,/);
 });
 
 test("theme editor toasts and hints follow the site's mode", async () => {

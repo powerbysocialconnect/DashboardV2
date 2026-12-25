@@ -99,8 +99,9 @@ export default function MorrowFenHeader() {
                 <WishlistLink display="text" className={cn(actionClass, "hidden md:inline-flex")} />
                 <WishlistLink display="icon" className="md:hidden" />
                 {account && (
-                  <a href={account.href} className={cn(actionClass, "hidden md:inline-flex")}>
-                    {account.label}
+                  <a href={account.href} aria-label={account.label} className={cn(actionClass, "hidden md:inline-flex")}>
+                    <UserRound className="h-5 w-5 lg:hidden" aria-hidden />
+                    <span className="hidden lg:inline">{account.label}</span>
                   </a>
                 )}
                 <button type="button" onClick={handleCartClick} aria-label={t.shoppingCart} className={actionClass}>

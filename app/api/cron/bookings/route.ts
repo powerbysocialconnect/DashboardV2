@@ -10,7 +10,6 @@ export const dynamic = "force-dynamic";
  * GET /api/cron/bookings
  * Sweeps overdue pending_approval booking requests (freeing slots + queueing full deposit refunds)
  * and retries any pending/retryable booking refunds.
- * NOTE: Not yet added to vercel.json — schedule only on founder launch approval.
  */
 export async function GET(req: NextRequest) {
   if (!isAuthorizedCronRequest(req.headers.get("authorization"), process.env.CRON_SECRET)) {

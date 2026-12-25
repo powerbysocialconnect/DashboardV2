@@ -209,6 +209,10 @@ export const THEME_SCALAR_RULES: ThemeScalarRuleMap = {
   },
 
   motion: {
+    contact_words: {
+      // The description fits the sample photo only, so it never stays on an owner's own photo.
+      imageAlt: { "two women in training sets against a sunlit wall": "" },
+    },
     announcement_bar: {
       text: {
         "welcome to the studio": "",
@@ -726,6 +730,11 @@ export const SAFE_NEUTRAL_DEFAULTS: ReadonlySet<string> = new Set([
   "message",
   "how can we help?",
   "send message",
+  // Motion contact page
+  "contact us",
+  "sending",
+  "phone",
+  "address",
   "thanks, your message has been sent.",
   "your message could not be sent. please try again.",
   "leave this field empty",

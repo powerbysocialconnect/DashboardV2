@@ -205,7 +205,7 @@ const rosethimbleThemeBase: ThemeDefinition = {
     createAnnouncementBarSection({ defaultText: "Welcome to the ritual" }),
 
     withDefaults(
-      createHeaderSection({ wishlist: true, defaultLogoText: "", defaultSticky: true, supportsToggle: false }),
+      createHeaderSection({ account: true, wishlist: true, defaultLogoText: "", defaultSticky: true, supportsToggle: false }),
       { iconStyle: "text" }
     ),
 

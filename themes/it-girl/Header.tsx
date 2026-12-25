@@ -1,8 +1,9 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useRef, useState } from "react";
+import React, { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { useShopperAccount } from "@/components/themes/shared/useShopperAccount";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { WishlistLink } from "@/components/themes/shared/Wishlist";
@@ -14,6 +15,8 @@ import { listSocialLinks } from "@/lib/social/links";
 import { cn } from "@/lib/utils";
 
 const IMG = "/themes/it-girl";
+
+const noSubscription = () => () => {};
 
 export const ItGirlAnnouncementContext = createContext<any>(null);
 
@@ -47,14 +50,15 @@ export default function ItGirlHeader() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [desktopMenuOpen, setDesktopMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => { setMounted(true); }, []);
+  // False on the server and while hydrating, true after, so both renders match.
+  const mounted = useSyncExternalStore(noSubscription, () => true, () => false);
   const menuBtnRef = useRef<HTMLButtonElement | null>(null);
   const drawerRef = useRef<HTMLDivElement | null>(null);
   const [scrimTop, setScrimTop] = useState(96);
 
   const totalCount = items.reduce((sum, item) => sum + (item.quantity || 1), 0);
   const headerSection = sections?.find((s: any) => s.type === "header") || {};
+  const account = useShopperAccount(headerSection);
   const isSticky = headerSection.sticky === true;
   const storeName = store?.name || headerSection.logoText || "It Girl";
   const wordmarkUrl = headerSection.wordmarkImage || `${IMG}/header/it-girl-wordmark.svg`;
@@ -240,6 +244,11 @@ export default function ItGirlHeader() {
             <span className="ig-desktop-only">
               <WishlistLink display="icon" />
             </span>
+            {account && (
+              <a href={account.href} aria-label={account.label} title={account.label} className="ig-icon-btn ig-desktop-only">
+                <img src={`${IMG}/icons/user.svg`} alt="" width={21} height={21} />
+              </a>
+            )}
             <button
               type="button"
               onClick={handleCartClick}
@@ -387,6 +396,13 @@ export default function ItGirlHeader() {
                 <li className="ig-mobile-nav-item ig-mobile-wishlist-row" onClick={() => closeMobileMenu(false)}>
                   <WishlistLink display="text" className="ig-mobile-wishlist-link" />
                 </li>
+                {account && (
+                  <li className="ig-mobile-nav-item">
+                    <a href={account.href} className="ig-mobile-nav-link" onClick={() => closeMobileMenu(false)}>
+                      {account.label}
+                    </a>
+                  </li>
+                )}
               </ul>
             </nav>
           </div>

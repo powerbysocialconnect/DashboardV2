@@ -34,7 +34,7 @@ export function SignInClient({
     }).catch(() => null);
     const json = res ? await res.json().catch(() => ({})) : {};
     if (res?.ok && json.redirect) return window.location.replace(json.redirect);
-    setError(json.error || "Could not send you back to the stall. Go back and try again.");
+    setError(json.error || "Could not send you back. Go back and try again.");
   }, [handoff, next]);
 
   useEffect(() => {
@@ -64,7 +64,7 @@ export function SignInClient({
           {step === "code" ? "Check your email" : confirm ? "Confirm your email" : handoff && !ready && !error ? "One moment" : "Sign in"}
         </h1>
         {step === "email" && !confirm && (ready || !handoff) ? (
-          <p className="pc-buy-text">See your orders and messages from every stall.</p>
+          <p className="pc-buy-text">See your orders from every store and stall, and your messages.</p>
         ) : null}
         {error ? (
           <p className="pc-buy-error" role="alert">
@@ -74,6 +74,7 @@ export function SignInClient({
         {ready ? (
           <BuyerSignIn
             look="dashboard"
+            kind="both"
             next={here}
             confirm={confirm}
             startError={startError}

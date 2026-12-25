@@ -32,6 +32,7 @@ export interface OrderRowView {
   canConfirm: boolean;
   trackUrl: string | null;
   messageHref: string | null;
+  contactHref?: string | null;
   problemAction: ProblemActionKind;
   problemHref: string | null;
   buyAgainHref: string | null;
@@ -106,8 +107,8 @@ export function OrdersList({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search item, stall or order number"
-            aria-label="Search orders by item, stall, or order number"
+            placeholder="Search item, store, stall or order number"
+            aria-label="Search orders by item, store, stall, or order number"
             autoComplete="off"
           />
           {query ? (
@@ -177,7 +178,7 @@ export function OrdersList({
           <h2>{hasSearchOrDate ? "No matching orders" : "No orders here"}</h2>
           <p>
             {hasSearchOrDate
-              ? "Try a different item name, stall, order number, or date range."
+              ? "Try a different item name, store, stall, order number, or date range."
               : "None of your orders match this filter."}
           </p>
           <button type="button" className="pc-buy-btn" onClick={clearAll}>

@@ -3,6 +3,7 @@
  * Built on the shop kit. This file must stay plain data: the registry generator evaluates it.
  */
 import { createShopKitTheme } from "@/lib/themes/shopKit";
+import { accountFields } from "@/lib/themes/sectionBuilders";
 import { createAnnouncementBarSection, createNewsletterSection } from "@/lib/themes/sectionBuilders";
 import type { EditorPageType, ThemeDefinition, ThemeFieldDefinition, ThemeSectionDefinition } from "@/lib/themes/types";
 
@@ -118,6 +119,7 @@ const header = section(
     text("navFaqLabel", "Default menu: FAQ", "FAQ"),
     text("navContactLabel", "Default menu: Contact", "Contact"),
     flag("showWishlist", "Show the wishlist heart"),
+    ...accountFields(),
   ],
   { supportsToggle: false }
 );

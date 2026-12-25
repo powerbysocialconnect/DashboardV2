@@ -2,8 +2,9 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronDown, Menu, Search, ShoppingBag, X } from "lucide-react";
+import { ChevronDown, Menu, Search, ShoppingBag, UserRound, X } from "lucide-react";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
+import { useShopperAccount } from "@/components/themes/shared/useShopperAccount";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { resolveNavPageLink } from "@/lib/menus/navPageHelpers";
@@ -298,6 +299,8 @@ export default function ShopKitHeader({ cartIcon }: { cartIcon?: React.ReactNode
   const ctaHref = kitHref(h.ctaLink, getStoreLink);
   const cta = buttonColourProps(h, "ctaLabel", "main", { bg: "var(--pc-accent)", fg: "var(--pc-accent-text)" });
 
+  const account = useShopperAccount(h);
+
   if (h.enabled === false) return null;
 
   return (
@@ -325,6 +328,11 @@ export default function ShopKitHeader({ cartIcon }: { cartIcon?: React.ReactNode
               <button type="button" className="kit-icon-button" onClick={openSearch} aria-label={searchLabel}>
                 {words ? <span>{searchLabel}</span> : <Search aria-hidden="true" />}
               </button>
+              {account ? (
+                <a href={account.href} className="kit-icon-button kit-account" data-no-menu={headerPages.length === 0 || undefined} aria-label={account.label}>
+                  {words ? <span>{account.label}</span> : <UserRound aria-hidden="true" />}
+                </a>
+              ) : null}
               <button type="button" className="kit-icon-button kit-bag" onClick={openCart} aria-label={`${bagLabel} (${count})`}>
                 {words ? <span>{bagLabel}</span> : cartIcon ?? <ShoppingBag aria-hidden="true" />}
                 {count > 0 ? <span className="kit-count">{count}</span> : null}
@@ -347,6 +355,13 @@ export default function ShopKitHeader({ cartIcon }: { cartIcon?: React.ReactNode
             setMenuOpen(false);
             menuButton.current?.focus();
           }}
+          footer={
+            account ? (
+              <a href={account.href} className="kit-drawer-account" onClick={() => setMenuOpen(false)}>
+                <span {...editable(isPreview, "accountLabel")}>{account.label}</span>
+              </a>
+            ) : null
+          }
         />
       ) : null}
     </header>

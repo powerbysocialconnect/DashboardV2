@@ -159,7 +159,7 @@ const glowingThemeBase: ThemeDefinition = {
       defaultTextColor: "#FFFFFF",
     }),
 
-    createHeaderSection({ wishlist: true,
+    createHeaderSection({ account: true, wishlist: true,
       defaultLogoText: "",
       defaultSticky: true,
       supportsToggle: false,

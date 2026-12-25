@@ -87,6 +87,7 @@ export function BuyerSignIn({
   subdomain,
   next,
   look = "chat",
+  kind,
   submitLabel = "Sign in",
   confirm = null,
   startError = "",
@@ -97,6 +98,7 @@ export function BuyerSignIn({
   subdomain?: string;
   next?: string;
   look?: keyof typeof LOOKS;
+  kind?: "stall" | "store" | "both";
   /** What the code button does next. */
   submitLabel?: string;
   /** Already signed in with this email, which still needs one emailed code. */
@@ -212,12 +214,14 @@ export function BuyerSignIn({
     </>
   );
 
+  const effectiveKind = kind ?? (look === "chat" ? "stall" : "both");
   if (!codeSent && !other) {
     return (
       <form className={css.form} onSubmit={submit} noValidate>
         <p className={css.text}>
-          You’re signed in as {email}. Stalls need to know this email is yours, so enter one code from it. You only do this
-          once.
+          {effectiveKind === "stall"
+            ? `You’re signed in as ${email}. Stalls need to know this email is yours, so enter one code from it. You only do this once.`
+            : `You’re signed in as ${email}. Confirm this email is yours by entering one code from it. You only do this once.`}
         </p>
         {problem}
         <button type="submit" className={css.button} disabled={busy}>

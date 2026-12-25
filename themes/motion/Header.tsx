@@ -3,10 +3,11 @@
 import React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Menu, Search, ShoppingBag } from "lucide-react";
+import { Menu, Search, ShoppingBag, UserRound } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
 import { STOREFRONT_LOGO_HEADER_CLASSES } from "@/components/themes/core/storefrontLogo";
+import { useShopperAccount } from "@/components/themes/shared/useShopperAccount";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { WishlistLink } from "@/components/themes/shared/Wishlist";
@@ -28,6 +29,7 @@ export default function MotionHeader() {
 
   const totalCount = items.reduce((sum, item) => sum + (item.quantity || 1), 0);
   const headerSection = sections?.find((s: any) => s.type === "header") || {};
+  const account = useShopperAccount(headerSection);
   const isSticky = headerSection.sticky !== false;
   const iconStyle = headerSection.iconStyle === "icons" ? "icons" : "text";
   const searchLabel = headerSection.searchLabel || t.search;
@@ -110,8 +112,14 @@ export default function MotionHeader() {
                 >
                   <Search className="h-5 w-5" />
                 </button>
-                <WishlistLink display="text" className="hidden md:inline-flex" />
-                <WishlistLink display="icon" className="md:hidden" />
+                <WishlistLink display="text" className="hidden lg:inline-flex" />
+                <WishlistLink display="icon" className="lg:hidden" />
+                {account && (
+                  <a href={account.href} aria-label={account.label} className="hidden min-h-11 items-center whitespace-nowrap text-[15px] text-[var(--pc-text)] transition-opacity hover:opacity-60 md:inline-flex">
+                    <UserRound className="h-5 w-5 lg:hidden" aria-hidden />
+                    <span className="hidden lg:inline">{account.label}</span>
+                  </a>
+                )}
                 <button
                   type="button"
                   onClick={handleCartClick}
@@ -140,6 +148,11 @@ export default function MotionHeader() {
                   <Search className="h-5 w-5" />
                 </button>
                 <WishlistLink display="icon" />
+                {account && (
+                  <a href={account.href} aria-label={account.label} title={account.label} className="hidden md:inline-flex h-11 w-11 shrink-0 items-center justify-center text-[var(--pc-text)] transition-opacity hover:opacity-60">
+                    <UserRound className="h-5 w-5" aria-hidden />
+                  </a>
+                )}
                 <button
                   type="button"
                   onClick={handleCartClick}

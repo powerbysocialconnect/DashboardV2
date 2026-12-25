@@ -101,7 +101,7 @@ const sableacreThemeBase: ThemeDefinition = {
     }),
 
     withFieldDefaults(
-      createHeaderSection({ wishlist: true,
+      createHeaderSection({ account: true, wishlist: true,
         defaultLogoText: "",
         defaultSticky: false,
         supportsToggle: false,

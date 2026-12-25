@@ -108,6 +108,7 @@ export function createShopKitTheme(options: ShopKitOptions): ThemeDefinition {
   const headerBase = createHeaderSection({
     defaultLogoText: content.logoText,
     supportsToggle: true,
+    account: true,
     extraFields: [
       text("ctaLabel", "Header button label", "Shop all"),
       link("ctaLink", "Header button link", "/collections/all"),

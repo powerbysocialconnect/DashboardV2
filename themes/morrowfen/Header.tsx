@@ -3,10 +3,11 @@
 import React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Menu, Search, ShoppingBag } from "lucide-react";
+import { Menu, Search, ShoppingBag, UserRound } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
 import { STOREFRONT_LOGO_HEADER_CLASSES } from "@/components/themes/core/storefrontLogo";
+import { useShopperAccount } from "@/components/themes/shared/useShopperAccount";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useStorefront, useStoreLink, useUIStrings } from "@/components/themes/shared/ThemeFrame";
@@ -25,6 +26,7 @@ export default function MorrowFenHeader() {
 
   const totalCount = items.reduce((sum, item) => sum + (item.quantity || 1), 0);
   const headerSection = sections?.find((s: any) => s.type === "header") || {};
+  const account = useShopperAccount(headerSection);
   const isSticky = headerSection.sticky === true;
   const iconStyle = headerSection.iconStyle === "icons" ? "icons" : "text";
   const storeName = store?.name || headerSection.logoText || "";
@@ -96,6 +98,12 @@ export default function MorrowFenHeader() {
                 </button>
                 <WishlistLink display="text" className={cn(actionClass, "hidden md:inline-flex")} />
                 <WishlistLink display="icon" className="md:hidden" />
+                {account && (
+                  <a href={account.href} aria-label={account.label} className={cn(actionClass, "hidden md:inline-flex")}>
+                    <UserRound className="h-5 w-5 lg:hidden" aria-hidden />
+                    <span className="hidden lg:inline">{account.label}</span>
+                  </a>
+                )}
                 <button type="button" onClick={handleCartClick} aria-label={t.shoppingCart} className={actionClass}>
                   {t.bag} ({totalCount})
                 </button>
@@ -106,6 +114,11 @@ export default function MorrowFenHeader() {
                   <Search className="h-5 w-5" />
                 </button>
                 <WishlistLink display="icon" />
+                {account && (
+                  <a href={account.href} aria-label={account.label} title={account.label} className={cn(iconClass, "hidden md:inline-flex")}>
+                    <UserRound className="h-5 w-5" aria-hidden />
+                  </a>
+                )}
                 <button type="button" onClick={handleCartClick} aria-label={t.shoppingCart} className={iconClass}>
                   <ShoppingBag className="h-5 w-5" />
                   {totalCount > 0 && (

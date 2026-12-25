@@ -3,7 +3,7 @@ import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/se
 import { codeCheckLimited, codeClient, signInWithCode, WRONG_CODE } from "@/lib/auth/emailCode";
 import { chatFailure, readBody, refuse, reply } from "@/lib/stalls/chatHttp";
 import { cleanEmail, cleanMessage } from "@/lib/stalls/messageRules";
-import { loadChatStall } from "@/lib/stalls/messaging";
+import { loadBuyerShop } from "@/lib/stalls/buyerShop";
 import {
   BUYER_COOKIE,
   buyerCookieOptions,
@@ -20,7 +20,7 @@ import { getVerifiedStoreDomains } from "@/lib/stores/origin";
  */
 export async function POST(request: NextRequest) {
   try {
-    if (!sameOrigin(request)) return refuse("Please try again from the stall page.", 403);
+    if (!sameOrigin(request)) return refuse("Please try again from the page you were on.", 403);
     const body = await readBody(request);
     const email = cleanEmail(body.email);
     const code = String(body.code ?? "").replace(/\s/g, "");
@@ -34,10 +34,10 @@ export async function POST(request: NextRequest) {
     const ownHost = isStallOwnHost(host);
     let storeId: string | null = null;
     if (ownHost) {
-      const stall = await loadChatStall(admin, { subdomain: body.subdomain });
-      const verified = stall ? (await getVerifiedStoreDomains(admin, stall.id)).domains : [];
-      if (!stall || !verified.includes(host.split(":")[0])) return refuse("Please try again from the stall page.", 403);
-      storeId = stall.id;
+      const shop = await loadBuyerShop(admin, body.subdomain);
+      const verified = shop ? (await getVerifiedStoreDomains(admin, shop.id)).domains : [];
+      if (!shop || !verified.includes(host.split(":")[0])) return refuse("Please try again from the page you were on.", 403);
+      storeId = shop.id;
     }
     const supabase = ownHost ? codeClient() : await createServerSupabaseClient();
     const signedIn = await signInWithCode(admin, supabase, { email, code, fromStall: true });

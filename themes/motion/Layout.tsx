@@ -10,6 +10,7 @@ import MotionHeader from "./Header";
 import MotionFooter from "./Footer";
 import MotionSearchPanel from "./SearchPanel";
 import MotionWishlist from "./WishlistPage";
+import MotionContact from "./ContactPage";
 import { ThemePageViewsProvider, type ThemePageViews } from "@/components/themes/shared/pageViews";
 
 /**
@@ -26,6 +27,16 @@ const MOTION_CSS = `
 @media (max-width:767px){[data-pc-theme="motion"] .pc-wordmark{font-size:20px}}
 @media (min-width:768px){[data-pc-theme="motion"] .pc-wordmark{font-size:38px}}
 `;
+
+/** Sections that only hold a page's words and photo, never a block on the home page. */
+function isPageWords(type: unknown): boolean {
+  switch (type) {
+    case "contact_words":
+      return true;
+    default:
+      return false;
+  }
+}
 
 export function resolveMotionActiveSections(
   props: Pick<ThemeLayoutProps, "sections" | "store" | "isSiteMode">
@@ -44,12 +55,12 @@ export function resolveMotionActiveSections(
   const filteredSections = isSiteMode
     ? rawSections.filter((s: any) => !isSiteModeSkippedSection(s?.type))
     : rawSections;
-  return isSiteMode && !hasUsableBodySections(filteredSections, true)
+  return isSiteMode && !hasUsableBodySections(filteredSections.filter((s: any) => !isPageWords(s?.type)), true)
     ? [...filteredSections, ...getSiteStarterLayout(store)]
     : filteredSections;
 }
 
-const VIEWS: ThemePageViews = { wishlist: MotionWishlist };
+const VIEWS: ThemePageViews = { wishlist: MotionWishlist, contact: MotionContact };
 
 export default function MotionThemeLayout(props: ThemeLayoutProps) {
   const { products = [], categories = [], store, children } = props;
@@ -71,7 +82,7 @@ export default function MotionThemeLayout(props: ThemeLayoutProps) {
       <style dangerouslySetInnerHTML={{ __html: MOTION_CSS }} />
       <ThemePageViewsProvider value={VIEWS}>
         {children ??
-          activeSections.map((section: any, idx: number) => (
+          activeSections.filter((s: any) => !isPageWords(s?.type)).map((section: any, idx: number) => (
             <div
               key={section.id || `${section.type}-${idx}`}
               data-pc-section={section.type}

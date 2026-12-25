@@ -3,10 +3,11 @@
 import React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Menu, Search, ShoppingBag } from "lucide-react";
+import { Menu, Search, ShoppingBag, UserRound } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
 import { STOREFRONT_LOGO_HEADER_CLASSES } from "@/components/themes/core/storefrontLogo";
+import { useShopperAccount } from "@/components/themes/shared/useShopperAccount";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
@@ -21,6 +22,7 @@ export default function CoreHeader() {
   const { itemCount } = useCart();
 
   const headerSection = sections?.find((s: any) => s.type === "header") || {};
+  const account = useShopperAccount(headerSection);
   const isSticky = headerSection.sticky !== false;
   const iconStyle = headerSection.iconStyle === "text" ? "text" : "icons";
   const storeName = store?.name || headerSection.logoText || "";
@@ -62,7 +64,7 @@ export default function CoreHeader() {
           )}
         </div>
         {/* Reserve room for two action buttons on each side so the wordmark stays centered. */}
-        <div className={cn("flex min-w-0 justify-center items-center md:max-w-[min(60vw,640px,calc(100cqw_-_304px))] lg:max-w-[min(60vw,640px,calc(100cqw_-_336px))]", nameFit && STORE_NAME_FIT_BOX)}>
+        <div className={cn("flex min-w-0 justify-center items-center", account ? "md:max-w-[min(60vw,640px,calc(100cqw_-_424px))] lg:max-w-[min(60vw,640px,calc(100cqw_-_456px))]" : "md:max-w-[min(60vw,640px,calc(100cqw_-_304px))] lg:max-w-[min(60vw,640px,calc(100cqw_-_336px))]", nameFit && STORE_NAME_FIT_BOX)}>
           <Link
             href={getStoreLink("/")}
             className="flex min-h-[44px] min-w-0 max-w-full items-center justify-center transition-transform active:scale-95"
@@ -93,6 +95,12 @@ export default function CoreHeader() {
                 <button type="button" onClick={toggleSearch} aria-label="Search" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--pc-text)] hover:opacity-60 transition-opacity">
                   <Search className="h-5 w-5 md:hidden" /><span className="hidden md:inline">Search</span>
                 </button>
+                {account && (
+                  <a href={account.href} aria-label={account.label} className="hidden md:inline-flex min-h-[44px] min-w-[44px] items-center justify-center whitespace-nowrap px-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--pc-text)] hover:opacity-60 transition-opacity">
+                    <UserRound className="h-5 w-5 lg:hidden" aria-hidden />
+                    <span className="hidden lg:inline">{account.label}</span>
+                  </a>
+                )}
                 <button type="button" onClick={handleCartClick} aria-label={`Bag, ${itemCount} ${itemCount === 1 ? "item" : "items"}`} className="relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--pc-text)] hover:opacity-60 transition-opacity">
                   <ShoppingBag className="h-5 w-5 md:hidden" /><span className="hidden md:inline">Bag ({itemCount})</span>
                   {itemCount > 0 && (
@@ -107,6 +115,11 @@ export default function CoreHeader() {
                 <button type="button" onClick={toggleSearch} aria-label="Search" className="inline-flex min-h-[44px] min-w-[44px] h-11 w-11 shrink-0 items-center justify-center hover:opacity-40 transition-opacity">
                   <Search className="w-5 h-5 text-[var(--pc-text)] stroke-[1.25]" />
                 </button>
+                {account && (
+                  <a href={account.href} aria-label={account.label} title={account.label} className="hidden md:inline-flex h-11 w-11 shrink-0 items-center justify-center hover:opacity-40 transition-opacity">
+                    <UserRound className="w-5 h-5 text-[var(--pc-text)] stroke-[1.25]" />
+                  </a>
+                )}
                 <button type="button" onClick={handleCartClick} aria-label={`Cart, ${itemCount} ${itemCount === 1 ? "item" : "items"}`} className="relative inline-flex min-h-[44px] min-w-[44px] h-11 w-11 shrink-0 items-center justify-center hover:opacity-40 transition-opacity">
                   <ShoppingBag className="w-5 h-5 text-[var(--pc-text)] stroke-[1.25]" />
                   {itemCount > 0 && (

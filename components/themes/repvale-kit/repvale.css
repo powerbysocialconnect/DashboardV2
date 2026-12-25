@@ -2657,3 +2657,8 @@
     padding-top: 56px;
   }
 }
+
+/* A shop with no menu pages has no phone menu, so the account icon stays in the header. */
+[data-pc-theme="repvale"] .rv-bar[data-no-menu] .rv-actions .rv-account {
+  display: inline-flex;
+}

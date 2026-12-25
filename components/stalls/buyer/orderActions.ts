@@ -24,6 +24,8 @@ export interface OrderActionStore {
   open?: boolean;
   /** False when nothing can be bought there right now. */
   selling?: boolean;
+  /** Relative path to the store's contact page or section, when switched on. */
+  contactPath?: string | null;
 }
 
 export interface OrderIssueSummary {
@@ -45,6 +47,7 @@ export interface OrderForActions {
     variant_label?: string;
     meta?: string;
     image_url?: string | null;
+    image?: string | null;
     digital?: boolean;
   }> | null;
   is_stall_order: boolean;
@@ -82,6 +85,7 @@ export function buildOrderCardButtons(input: {
   canConfirm: boolean;
   trackUrl: string | null;
   messageHref: string | null;
+  contactHref?: string | null;
   problemAction: ProblemActionKind;
   problemHref: string | null;
   buyAgainHref: string | null;
@@ -101,6 +105,8 @@ export function buildOrderCardButtons(input: {
   }
   if (input.messageHref) {
     buttons.push({ label: "Message seller", href: input.messageHref });
+  } else if (input.contactHref) {
+    buttons.push({ label: "Contact store", href: input.contactHref, external: true });
   }
   if (input.problemAction && input.problemHref) {
     buttons.push({
@@ -123,11 +129,12 @@ export type DateRangeKey = "all" | "30d" | "90d" | `year:${number}`;
 export interface RecentOrderInput {
   id: string;
   created_at: string;
-  products: Array<{ name?: string; image_url?: string | null; digital?: boolean }> | null;
+  products: Array<{ name?: string; image_url?: string | null; image?: string | null; digital?: boolean }> | null;
   payment_status: string;
   fulfillment_status: string | null;
   payout_status: string | null;
   withdrawal_status: string | null;
+  status?: string | null;
   store_id: string;
   is_stall_order: boolean;
   buyer_confirmed_at: string | null;
@@ -154,6 +161,7 @@ export function buildRecentOrderCards(orders: RecentOrderInput[], limit = 3): Re
         paymentStatus: order.payment_status,
         payoutStatus: order.payout_status,
         fulfillmentStatus: order.fulfillment_status,
+        orderStatus: order.status ?? null,
         withdrawalStatus: order.withdrawal_status,
         noHold: order.is_stall_order && isNoHoldStall(order.store_id),
         buyerConfirmedAt: order.buyer_confirmed_at,
@@ -161,7 +169,7 @@ export function buildRecentOrderCards(orders: RecentOrderInput[], limit = 3): Re
       return {
         id: order.id,
         title: first?.name || "Order",
-        imageUrl: first?.image_url ?? null,
+        imageUrl: first?.image_url ?? first?.image ?? null,
         digital: Boolean(first?.digital),
         statusLabel: state.label,
         statusTone: state.tone,
@@ -214,6 +222,9 @@ export function buildOrderMilestone(order: OrderForActions, statusLabel: string,
   const refundedMinor = Math.round(Number(order.refunded_amount ?? 0) * 100);
   if (statusLabel === "Refunded") {
     return refundedMinor > 0 ? `${formatStallMoney(refundedMinor, cur)} refunded` : "Order refunded";
+  }
+  if (statusLabel === "Cancelled") {
+    return refundedMinor > 0 ? `Cancelled · ${formatStallMoney(refundedMinor, cur)} refunded` : "Order cancelled";
   }
   if (refundedMinor > 0) {
     return `${formatStallMoney(refundedMinor, cur)} refunded`;
@@ -281,6 +292,7 @@ export function deriveOrderRowActions(input: {
   canConfirm: boolean;
   trackUrl: string | null;
   messageHref: string | null;
+  contactHref: string | null;
   problemAction: ProblemActionKind;
   problemHref: string | null;
   buyAgainHref: string | null;
@@ -293,6 +305,7 @@ export function deriveOrderRowActions(input: {
     paymentStatus: order.payment_status,
     payoutStatus: order.payout_status,
     fulfillmentStatus: order.fulfillment_status,
+    orderStatus: order.status ?? null,
     withdrawalStatus: order.withdrawal_status,
     noHold,
     buyerConfirmedAt: order.buyer_confirmed_at,
@@ -320,7 +333,8 @@ export function deriveOrderRowActions(input: {
       })
     : null;
 
-  const messageHref = threadId ? `/buying/messages/${threadId}` : null;
+  const messageHref = order.is_stall_order && threadId ? `/buying/messages/${threadId}` : null;
+  const contactHref = !order.is_stall_order && storeHref && store?.contactPath ? `${storeHref}${store.contactPath}` : null;
 
   const openIssue = Boolean(issue && UNDECIDED.includes(issue.status as IssueStatus));
   const hasIssue =
@@ -345,6 +359,7 @@ export function deriveOrderRowActions(input: {
     canConfirm,
     trackUrl,
     messageHref,
+    contactHref,
     problemAction,
     problemHref: problemAction ? `/buying/orders/${order.id}#issues` : null,
     buyAgainHref: buildBuyAgainHref({ product, store, currentHost }),

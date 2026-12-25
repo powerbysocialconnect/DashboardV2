@@ -4,6 +4,7 @@ import { AccountHubIllustration } from "@/components/stalls/buyer/AccountHubIllu
 import { ItemPhoto } from "@/components/stalls/buyer/BuyIcon";
 import { buildRecentOrderCards, type RecentOrderInput } from "@/components/stalls/buyer/orderActions";
 import { requireBuyer } from "@/lib/stalls/buyer";
+import { PAID_ORDER_STATUS_OR } from "@/lib/stalls/buyerShop";
 
 export const dynamic = "force-dynamic";
 
@@ -21,9 +22,10 @@ export default async function BuyingAccountHubPage() {
     admin.from("stall_threads").select("id").eq("buyer_user_id", buyer.userId).limit(100),
     admin
       .from("orders")
-      .select("id, store_id, is_stall_order, created_at, products, payment_status, fulfillment_status, payout_status, withdrawal_status, buyer_confirmed_at")
+      .select("id, store_id, is_stall_order, created_at, products, payment_status, fulfillment_status, payout_status, withdrawal_status, buyer_confirmed_at, status")
       .eq("buyer_user_id", buyer.userId)
-      .not("payment_status", "in", "(pending,failed)")
+      .not("payment_status", "in", "(pending,failed,unpaid)")
+      .or(PAID_ORDER_STATUS_OR)
       .order("created_at", { ascending: false })
       .limit(3),
   ]);
@@ -74,7 +76,7 @@ export default async function BuyingAccountHubPage() {
                 </span>
               ) : null}
             </h2>
-            <p>Read and reply to messages from sellers.</p>
+            <p>Read and reply to stall chats and offers.</p>
           </div>
           <ChevronRight size={16} strokeWidth={1.8} aria-hidden="true" className="pc-buy-hub-chev" />
         </Link>

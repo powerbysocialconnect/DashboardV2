@@ -183,8 +183,9 @@ export function CartDrawer(props: CartDrawerProps = {}) {
           : {})}
         data-pc-bag="panel"
         className={cn(
-          "fixed top-0 right-0 h-full w-full md:w-[480px] bg-[var(--pc-surface)] z-[70] shadow-2xl transition-transform duration-500 ease-out",
-          isCartOpen ? "translate-x-0" : "translate-x-full"
+          "fixed top-0 right-0 h-full w-full md:w-[480px] bg-[var(--pc-surface)] z-[70] transition-[transform,box-shadow] duration-500 ease-out",
+          // Closed, the shadow would show as a grey strip down the right edge of the page.
+          isCartOpen ? "translate-x-0 shadow-2xl" : "translate-x-full"
         )}
       >
         <div className="flex flex-col h-full bg-[var(--pc-surface)] pc-body">

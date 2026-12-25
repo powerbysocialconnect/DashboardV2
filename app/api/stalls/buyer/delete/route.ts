@@ -20,7 +20,7 @@ export async function POST(request: NextRequest) {
     if ((await readBody(request)).confirm !== "DELETE") return refuse("Type DELETE to confirm.");
     const { data: profile } = await admin.from("profiles").select("is_admin").eq("id", buyer.userId).maybeSingle();
     if (profile?.is_admin || (await ownsAnyStore(admin, buyer.userId))) {
-      return refuse("This account also runs a stall. Contact support to delete it.", 409);
+      return refuse("This account also runs a store or stall. Contact support to delete it.", 409);
     }
 
     const threads = await admin.from("stall_threads").select("id").eq("buyer_user_id", buyer.userId);

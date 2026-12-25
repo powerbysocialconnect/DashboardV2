@@ -26,6 +26,34 @@ function withFieldDefaults(
   };
 }
 
+/** Photo and words of the contact page. The page's own heading, intro and button win over these. */
+const contactPage: ThemeSectionDefinition = {
+  id: "contact_words",
+  type: "contact_words",
+  label: "Contact page",
+  description: "The photo and form words on your contact page",
+  supportsToggle: false,
+  defaultEnabled: true,
+  reorderable: false,
+  fields: [
+    { key: "image", label: "Photo", type: "image", defaultValue: "/themes/motion/hero.webp", helpText: "Recommended: 2400×1100px landscape, with the subject on the right" },
+    { key: "imageAlt", label: "Photo description", type: "text", level: "advanced", defaultValue: "Two women in training sets against a sunlit wall" },
+    { key: "title", label: "Heading (used when the page has none)", type: "text", defaultValue: "Contact us" },
+    { key: "intro", label: "Line under the heading (used when the page has none)", type: "textarea", defaultValue: "Questions about an item or an order? Send us a message." },
+    { key: "nameLabel", label: "Name", type: "text", level: "advanced", defaultValue: "Name" },
+    { key: "emailLabel", label: "Email", type: "text", level: "advanced", defaultValue: "Email" },
+    { key: "needPlaceholder", label: "Choice box before a choice is made", type: "text", level: "advanced", defaultValue: "Choose one" },
+    { key: "messageLabel", label: "Message", type: "text", level: "advanced", defaultValue: "Message" },
+    { key: "sendLabel", label: "Send button", type: "text", defaultValue: "Send message" },
+    { key: "sendingLabel", label: "Send button while sending", type: "text", level: "advanced", defaultValue: "Sending" },
+    { key: "sentText", label: "After sending", type: "text", defaultValue: "Thanks, your message has been sent." },
+    { key: "errorText", label: "Sending failed", type: "text", level: "advanced", defaultValue: "Your message could not be sent. Please try again." },
+    { key: "detailEmailLabel", label: "Word beside your email address", type: "text", level: "advanced", defaultValue: "Email" },
+    { key: "detailPhoneLabel", label: "Word beside your phone number", type: "text", level: "advanced", defaultValue: "Phone" },
+    { key: "detailAddressLabel", label: "Word beside your address", type: "text", level: "advanced", defaultValue: "Address" },
+  ],
+};
+
 /**
  * Motion — "Form Hour" demo. Free tier. Clean activewear storefront:
  * overlay-card hero, sage text strip, three-up product grid, square buttons.
@@ -65,7 +93,7 @@ const motionThemeBase: ThemeDefinition = {
     }),
 
     withFieldDefaults(
-      createHeaderSection({ wishlist: true,
+      createHeaderSection({ account: true, wishlist: true,
         defaultLogoText: "",
         defaultSticky: true,
         supportsToggle: false,
@@ -158,6 +186,8 @@ const motionThemeBase: ThemeDefinition = {
         image6: "/themes/motion/hero-mobile.webp",
       }
     ),
+
+    contactPage,
 
     withFieldDefaults(
       createFooterSection({

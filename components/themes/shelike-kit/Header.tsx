@@ -15,6 +15,7 @@ import { usePageHref } from "./links";
 import { isUnpublishedPageLink } from "@/lib/themes/pageLinks";
 import { searchCategoryLinks } from "@/lib/storefront/searchItems";
 import { Icon } from "./icons";
+import { useShopperAccount } from "@/components/themes/shared/useShopperAccount";
 
 const childrenOf = (page: NavPage): NavPage[] => (Array.isArray(page.children) ? page.children : []);
 
@@ -107,6 +108,8 @@ export default function SheLikeHeader() {
     return () => window.removeEventListener("keydown", onKey);
   }, [menuOpen, openDd]);
 
+  const account = useShopperAccount(h);
+
   if (h.enabled === false) return null;
 
   const menuLabelFor = menuOpen ? closeLabel : menuLabel;
@@ -137,6 +140,12 @@ export default function SheLikeHeader() {
                 <span className="tlb">{wishlistLabel}</span>
                 <span className="cnt">{wishlist.count}</span>
               </Link>
+            ) : null}
+            {account ? (
+              <a className={headerPages.length > 0 ? "tool hide-m" : "tool"} href={account.href} aria-label={account.label}>
+                <Icon name="user" />
+                <span className="tlb">{account.label}</span>
+              </a>
             ) : null}
             {!isSiteMode ? (
               <Link className="tool" href={cartHref} aria-label={`${bagLabel}, ${bagCount}`} onClick={closeAll}>
@@ -219,6 +228,14 @@ export default function SheLikeHeader() {
                 {wishlistLabel}
                 <span className="cnt">{wishlist.count}</span>
               </Link>
+            </div>
+          ) : null}
+          {account ? (
+            <div className="mm__row">
+              <a href={account.href} onClick={closeAll}>
+                <Icon name="user" />
+                <span {...editable(isPreview, "accountLabel")}>{account.label}</span>
+              </a>
             </div>
           ) : null}
         </nav>

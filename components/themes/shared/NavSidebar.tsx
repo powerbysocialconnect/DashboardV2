@@ -10,6 +10,7 @@ import { isSiteModeStore } from "@/lib/themes/siteMode";
 import { resolveNavPageLink, type NavPage } from "@/lib/menus/navPageHelpers";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useStorefront, useStoreLink, useUIStrings } from "./ThemeFrame";
+import { useShopperAccount } from "./useShopperAccount";
 
 export type { NavPage };
 
@@ -39,6 +40,13 @@ export function NavSidebar(props: NavSidebarProps = {}) {
   }, [isSidebarOpen]);
 
   const getStoreLink = useStoreLink();
+  // Only themes whose header settings offer an account icon list it here.
+  const offersAccount = ctx?.themeDef?.editableSections?.some(
+    (s) => s.type === "header" && s.fields.some((f) => f.key === "showAccount")
+  );
+  const account = useShopperAccount(
+    offersAccount ? ctx?.sections?.find((s) => s.type === "header") ?? {} : { showAccount: false }
+  );
   const isSiteMode = ctx?.isSiteMode ?? isSiteModeStore(ctx?.store);
 
   const navLinks: Array<{
@@ -163,6 +171,15 @@ export function NavSidebar(props: NavSidebarProps = {}) {
               >
                 {t.search}
               </button>
+            )}
+            {account && (
+              <a
+                href={account.href}
+                onClick={closeSidebar}
+                className="min-h-[44px] flex items-center text-2xl md:text-3xl font-bold tracking-tight uppercase text-[var(--pc-muted)] hover:text-[var(--pc-text)] transition-colors"
+              >
+                {account.label}
+              </a>
             )}
           </nav>
 

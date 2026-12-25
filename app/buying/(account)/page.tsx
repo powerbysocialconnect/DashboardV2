@@ -2,6 +2,7 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { ChevronRight } from "lucide-react";
 import { requireBuyer } from "@/lib/stalls/buyer";
+import { PAID_ORDER_STATUS_OR } from "@/lib/stalls/buyerShop";
 import { formatStallMoney, type StallCurrency } from "@/lib/stalls/currencies";
 import { OrdersEmpty } from "@/components/stalls/buyer/OrdersEmpty";
 import { OrdersList, type OrderRowView } from "@/components/stalls/buyer/OrdersList";
@@ -44,7 +45,8 @@ export default async function BuyingOrdersPage({
       "id, store_id, created_at, total, currency, products, payment_status, fulfillment_status, payout_status, problem_reported_at, withdrawal_status, is_stall_order, tracking_number, shipping_carrier, fulfilled_at, delivered_at, refunded_amount, payout_released_at, buyer_confirmed_at, withdrawal_requested_at, status, release_at, shipping_tracked"
     )
     .eq("buyer_user_id", buyer.userId)
-    .not("payment_status", "in", "(pending,failed)")
+    .not("payment_status", "in", "(pending,failed,unpaid)")
+    .or(PAID_ORDER_STATUS_OR)
     .order("created_at", { ascending: false })
     .limit(100);
   if (error) throw error;
@@ -120,7 +122,7 @@ export default async function BuyingOrdersPage({
     const actions = deriveOrderRowActions({
       order,
       store,
-      threadId: latestThreadByStore.get(order.store_id) ?? null,
+      threadId: order.is_stall_order ? (latestThreadByStore.get(order.store_id) ?? null) : null,
       issue: latestIssueByOrder.get(order.id) ?? null,
       product: firstProduct,
       currentHost,
@@ -146,7 +148,7 @@ export default async function BuyingOrdersPage({
       ),
       photos: (products.length ? products : [{} as NonNullable<OrderForActions["products"]>[number]])
         .slice(0, 1)
-        .map((p) => ({ src: p.image_url ?? null, digital: Boolean(p.digital) })),
+        .map((p) => ({ src: p.image_url ?? p.image ?? null, digital: Boolean(p.digital) })),
       status: actions.status,
       tone: actions.tone,
       group: actions.group,
@@ -154,6 +156,7 @@ export default async function BuyingOrdersPage({
       canConfirm: actions.canConfirm,
       trackUrl: actions.trackUrl,
       messageHref: actions.messageHref,
+      contactHref: actions.contactHref,
       problemAction: actions.problemAction,
       problemHref: actions.problemHref,
       buyAgainHref: actions.buyAgainHref,

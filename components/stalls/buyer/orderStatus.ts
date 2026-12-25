@@ -2,6 +2,7 @@ export interface OrderState {
   paymentStatus: string;
   payoutStatus: string | null;
   fulfillmentStatus: string | null;
+  orderStatus?: string | null;
   withdrawalStatus?: string | null;
   /** The seller is paid straight away, so the order is finished by delivery and not by the payout. */
   noHold?: boolean;
@@ -16,6 +17,9 @@ export type OrderGroup = "way" | "finished" | "problem";
 /** The one word a buyer sees for an order, and the filter it sits under. */
 export function orderStatus(order: OrderState): { label: string; group: OrderGroup; tone: OrderTone } {
   if (order.paymentStatus === "refunded") return { label: "Refunded", group: "finished", tone: "" };
+  if (order.fulfillmentStatus === "cancelled" || order.orderStatus === "cancelled") {
+    return { label: "Cancelled", group: "finished", tone: "" };
+  }
   if (order.payoutStatus === "frozen" || order.payoutStatus === "disputed") {
     return { label: order.withdrawalStatus ? "Return requested" : "Problem open", group: "problem", tone: "is-problem" };
   }

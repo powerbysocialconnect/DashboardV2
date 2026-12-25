@@ -10,5 +10,5 @@ test("the success page empties the bag only after the saved bag has loaded", () 
 
 test("the success page hides the redirect line in fallback mode", () => {
   const src = readFileSync("app/store/[subdomain]/success/SuccessPageClient.tsx", "utf8");
-  assert.match(src, /\{!degraded && \(\s*<p[^>]*>\s*Redirecting to homepage in/);
+  assert.match(src, /\{!degraded && !paused && \(\s*<p[^>]*>\s*Redirecting to homepage in/);
 });

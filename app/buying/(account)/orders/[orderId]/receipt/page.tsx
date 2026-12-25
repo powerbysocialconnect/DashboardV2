@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 import { formatOrderDate } from "@/components/stalls/buyer/orderActions";
-import { receiptTotals, toMinor } from "@/components/stalls/buyer/receiptTotals";
+import { receiptLineMinor, receiptTotals } from "@/components/stalls/buyer/receiptTotals";
 import { shortOrderId } from "@/components/stalls/buyer/orderStatus";
 import { isUuid } from "@/lib/products/handle";
 import { requireBuyer } from "@/lib/stalls/buyer";
@@ -19,6 +19,7 @@ type ReceiptItem = {
   name?: string;
   quantity?: number;
   price?: number;
+  unit_price?: number | null;
   variant_label?: string;
   meta?: string;
   digital?: boolean;
@@ -55,14 +56,20 @@ export default async function BuyingOrderReceiptPage({
   const { data: order, error } = await admin
     .from("orders")
     .select(
-      "id, store_id, is_stall_order, created_at, currency, subtotal, shipping_cost, shipping_carrier, tax_minor, discount_amount, discount_minor, buyer_protection_fee_minor, total, refunded_amount, payment_status, products, address"
+      "id, store_id, is_stall_order, created_at, currency, subtotal, shipping_cost, shipping_carrier, tax_minor, discount_amount, discount_minor, buyer_protection_fee_minor, total, refunded_amount, payment_status, status, products, address"
     )
     .eq("id", orderId)
     .eq("buyer_user_id", buyer.userId)
     .maybeSingle();
   if (error) throw error;
   // No receipt for an order that was never paid.
-  if (!order || ["pending", "failed"].includes(order.payment_status ?? "")) notFound();
+  if (
+    !order ||
+    ["pending", "failed", "unpaid"].includes(order.payment_status ?? "") ||
+    ["pending", "failed"].includes(order.status ?? "")
+  ) {
+    notFound();
+  }
 
   const { data: store } = await admin
     .from("stores")
@@ -79,7 +86,8 @@ export default async function BuyingOrderReceiptPage({
   const totals = receiptTotals(order, items);
   const sellerKind = order.is_stall_order ? "Stall" : "Store";
   const sellerName = store?.name || sellerKind;
-  const postageLabel = order.shipping_carrier ? `Postage · ${order.shipping_carrier}` : "Postage";
+  const shippingWord = order.is_stall_order ? "Postage" : "Shipping";
+  const postageLabel = order.shipping_carrier ? `${shippingWord} · ${order.shipping_carrier}` : shippingWord;
 
   return (
     <article className="pc-buy-receipt">
@@ -139,7 +147,7 @@ export default async function BuyingOrderReceiptPage({
             <tbody>
               {items.map((it, i) => {
                 const qty = Number(it.quantity) || 1;
-                const lineMinor = toMinor(it.price) * qty;
+                const lineMinor = receiptLineMinor(it);
                 const detail = it.variant_label || it.meta || (it.digital ? "Digital download" : "");
                 return (
                   <tr key={i}>

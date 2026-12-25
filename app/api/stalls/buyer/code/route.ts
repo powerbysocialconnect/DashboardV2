@@ -8,7 +8,7 @@ import { sameOrigin } from "@/lib/stalls/buyerTokens";
 /** Emails a one-time sign-in code (6 digits once Auth is set to 6). The reply never says whether the address already has an account. */
 export async function POST(request: NextRequest) {
   try {
-    if (!sameOrigin(request)) return refuse("Please try again from the stall page.", 403);
+    if (!sameOrigin(request)) return refuse("Please try again from the page you were on.", 403);
     const email = cleanEmail((await readBody(request)).email);
     if (!email) return refuse("Enter a valid email address.");
     if (await codeRequestLimited(createAdminClient(), request, email)) {

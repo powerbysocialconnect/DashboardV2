@@ -45,7 +45,7 @@ const coreThemeBase: ThemeDefinition = {
       defaultText: "",
     }),
 
-    createHeaderSection({
+    createHeaderSection({ account: true,
       defaultLogoText: "",
       defaultSticky: true,
       supportsToggle: false,

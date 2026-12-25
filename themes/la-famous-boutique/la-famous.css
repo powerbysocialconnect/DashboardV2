@@ -3358,16 +3358,26 @@
   color: var(--lfb-base-ink);
 }
 
-/* Restore the dark CTA inside the light Order Summary box. */
-.lfb-root :is([data-own-ink], [data-own-bg-dark]) .lfb-sum .lfb-btn:not(:disabled) {
+.lfb-root [data-own-bg-dark] .lfb-btn:not(:disabled):focus-visible {
+  outline-color: var(--lfb-base-ink);
+}
+
+/* Restore the dark CTA inside light surfaces (Order Summary, Quick shop, promo banner). */
+.lfb-root :is([data-own-ink], [data-own-bg-dark]) :is(.lfb-sum, .lfb-quick, .lfb-ban-in) .lfb-btn:not(:disabled) {
   background: var(--lfb-btn-ink);
   border-color: var(--lfb-btn-ink);
   color: #ffffff;
 }
 
+.lfb-root :is([data-own-ink], [data-own-bg-dark]) :is(.lfb-sum, .lfb-quick, .lfb-ban-in) .lfb-btn:not(:disabled):focus-visible {
+  outline-color: #ffffff;
+}
+
 /* One shared reset for every fixed white/light surface inside a coloured section. */
 .lfb-root :is([data-own-ink], [data-own-bg-dark]) :is(
   .lfb-sum,
+  .lfb-quick,
+  .lfb-ban-in,
   .lfb-search,
   .lfb-s-panel,
   .lfb-mega,

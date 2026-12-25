@@ -188,11 +188,12 @@ describe("La Famous dark-section contrast and band padding guards", () => {
 
   it("keeps primary CTA and active shop chip readable on dark bands", () => {
     assert.match(css, /\.lfb-root\s+\[data-own-bg-dark\]\s+\.lfb-btn:not\(:disabled\),\s*\.lfb-root\s+\[data-own-bg-dark\]\s+\.pc-stall-shop-chip\.is-active\s*\{[\s\S]*?background:\s*var\(--lfb-section-ink,\s*#faf7f2\);[\s\S]*?color:\s*var\(--lfb-base-ink\);/);
-    assert.match(css, /\.lfb-root\s+:is\(\[data-own-ink\],\s*\[data-own-bg-dark\]\)\s+\.lfb-sum\s+\.lfb-btn:not\(:disabled\)\s*\{[\s\S]*?background:\s*var\(--lfb-btn-ink\);[\s\S]*?color:\s*#ffffff;/);
+    assert.match(css, /\.lfb-root\s+:is\(\[data-own-ink\],\s*\[data-own-bg-dark\]\)\s+:is\(\.lfb-sum,\s*\.lfb-quick,\s*\.lfb-ban-in\)\s+\.lfb-btn:not\(:disabled\)\s*\{[\s\S]*?background:\s*var\(--lfb-btn-ink\);[\s\S]*?color:\s*#ffffff;/);
+    assert.match(css, /\.lfb-root\s+\[data-own-bg-dark\]\s+\.lfb-btn:not\(:disabled\):focus-visible\s*\{\s*outline-color:\s*var\(--lfb-base-ink\);\s*\}/);
   });
 
   it("resets fixed white/light surfaces inside coloured sections via one shared rule", () => {
-    for (const sel of [".lfb-sum", ".lfb-search", ".lfb-s-panel", ".lfb-mega", ".lfb-dr-in", ".lfb-wr", ".lfb-arr", ".lfb-pg", ".lfb-card-w", ".lfb-card-q", ".pc-stall-option", ".pc-stall-shop-sort select"]) {
+    for (const sel of [".lfb-sum", ".lfb-quick", ".lfb-ban-in", ".lfb-search", ".lfb-s-panel", ".lfb-mega", ".lfb-dr-in", ".lfb-wr", ".lfb-arr", ".lfb-pg", ".lfb-card-w", ".lfb-card-q", ".pc-stall-option", ".pc-stall-shop-sort select"]) {
       assert.ok(css.includes(sel), `Expected ${sel} in shared reset`);
     }
     assert.match(css, /\.lfb-root\s+:is\(\[data-own-ink\],\s*\[data-own-bg-dark\]\)\s+:is\(/);
@@ -201,6 +202,8 @@ describe("La Famous dark-section contrast and band padding guards", () => {
 
   it("does not duplicate data-pc-section='catalog' on .lfb-pd inside LaFamousItemPage", () => {
     const itemPage = fs.readFileSync(path.join(process.cwd(), "themes", "la-famous-boutique", "LaFamousItemPage.tsx"), "utf8");
+    const matches = itemPage.match(/data-pc-section="catalog"/g) || [];
+    assert.equal(matches.length, 1, `Expected 1 data-pc-section="catalog" in LaFamousItemPage.tsx, found ${matches.length}`);
     assert.ok(itemPage.includes('<div className="lfb-pd">'));
   });
 

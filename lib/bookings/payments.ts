@@ -735,6 +735,7 @@ export async function sweepPendingBookingWork(
   const MAX_DUE_NOTICES = 25;
   const PAGE_SIZE = 25;
   const MAX_SCAN_PAGES = 40;
+  const NOTIFICATION_CLAIM_WINDOW_MS = 23 * 3600_000;
   const cutoffIso = new Date(Date.now() - 7 * 24 * 3600_000).toISOString();
   const nowMs = Date.now();
   const dueMap = new Map<string, BookingRecord>();
@@ -747,11 +748,17 @@ export async function sweepPendingBookingWork(
           attempts: number;
           next_retry_at: string | null;
           lease_until: string | null;
+          created_at?: string | null;
         }
       | undefined
   ): boolean => {
     if (!existing) return true;
     if (existing.status === "sent") return false;
+    // Matches claim_booking_notification's 23h idempotency window: rows older than 23h
+    // are refused by the RPC and must not fill the due batch ahead of newer notices.
+    if (existing.created_at && nowMs - Date.parse(existing.created_at) >= NOTIFICATION_CLAIM_WINDOW_MS) {
+      return false;
+    }
     if (existing.status === "failed") {
       if (!existing.retryable || existing.attempts >= 5) return false;
       if (existing.next_retry_at && Date.parse(existing.next_retry_at) > nowMs) return false;
@@ -777,7 +784,7 @@ export async function sweepPendingBookingWork(
     const ids = withEmail.map((b) => b.id);
     const { data: existingNotifs, error: notifErr } = await supabase
       .from("booking_notifications")
-      .select("booking_id, status, retryable, attempts, next_retry_at, lease_until")
+      .select("booking_id, status, retryable, attempts, next_retry_at, lease_until, created_at")
       .in("booking_id", ids)
       .eq("channel", "email")
       .eq("notification_type", "client_request_expired");
@@ -796,6 +803,7 @@ export async function sweepPendingBookingWork(
         attempts: number;
         next_retry_at: string | null;
         lease_until: string | null;
+        created_at?: string | null;
       }
     >();
     for (const n of (existingNotifs ?? []) as Array<{
@@ -805,6 +813,7 @@ export async function sweepPendingBookingWork(
       attempts: number;
       next_retry_at: string | null;
       lease_until: string | null;
+      created_at?: string | null;
     }>) {
       notifByBooking.set(n.booking_id, n);
     }
@@ -863,6 +872,27 @@ export async function sweepPendingBookingWork(
         (booking.payment_status === "refunded" ||
           (booking.refunded_amount_minor ?? 0) >= paidMinor);
 
+      let refundPermanentlyFailed = false;
+      if (paidMinor > 0 && !refundSucceeded) {
+        const refQuery = supabase.from("booking_refunds").select("status, retryable");
+        if (typeof refQuery.eq === "function") {
+          const { data: refRows } = await refQuery.eq("booking_id", booking.id);
+          const list = (refRows ?? []) as Array<{ status: string; retryable: boolean }>;
+          if (
+            list.length > 0 &&
+            list.some((r) => r.status === "failed" && !r.retryable) &&
+            !list.some(
+              (r) =>
+                r.status === "succeeded" ||
+                r.status === "pending" ||
+                (r.status === "failed" && r.retryable)
+            )
+          ) {
+            refundPermanentlyFailed = true;
+          }
+        }
+      }
+
       const emailRes = await sendBookingEmailOnce({
         supabase,
         booking,
@@ -873,6 +903,7 @@ export async function sweepPendingBookingWork(
         dedupKey: `approval-expired:${booking.id}`,
         refundAmountMinor: paidMinor > 0 ? paidMinor : undefined,
         refundSucceeded,
+        refundPermanentlyFailed,
         deps: deps?.emailDeps,
       });
       if (emailRes.sent) {

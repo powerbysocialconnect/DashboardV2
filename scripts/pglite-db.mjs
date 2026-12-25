@@ -1,5 +1,6 @@
 /** A throwaway local Postgres (PGlite) with the live baseline and one migration applied. Never touches a real database. */
 import { PGlite } from "@electric-sql/pglite";
+import { btree_gist } from "@electric-sql/pglite/contrib/btree_gist";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -127,7 +128,7 @@ const prelude = `
 `;
 
 export async function openMigratedDb(migrationPath, log = () => {}) {
-  const db = new PGlite();
+  const db = new PGlite({ extensions: { btree_gist } });
   try {
     await migrate(db, migrationPath, log);
     return db;

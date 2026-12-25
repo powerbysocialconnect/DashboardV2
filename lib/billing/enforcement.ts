@@ -78,6 +78,7 @@ export async function getStoreEntitlements(
 
   const row = Array.isArray(rpcData) ? rpcData[0] : rpcData;
   if (!rpcError && row) {
+    const hasRpcPlanSlug = typeof row.plan_slug === "string" && row.plan_slug.trim().length > 0;
     const rpcResolved = resolveStorePlan({ current_plan_name: row.plan_slug });
     const resolved = rpcResolved.slug
       ? rpcResolved
@@ -88,7 +89,7 @@ export async function getStoreEntitlements(
     const unlimited = await isUnlimitedItemsStore(supabase, storeId);
     const maxProducts: number | null = unlimited
       ? null
-      : rpcResolved.slug
+      : hasRpcPlanSlug
         ? row.max_products === null || row.max_products === undefined || Number(row.max_products) === -1
           ? null
           : Number(row.max_products)
@@ -111,8 +112,8 @@ export async function getStoreEntitlements(
 
     return {
       storeId,
-      planSlug: resolved.slug ?? "",
-      displayName: plan?.displayName ?? "No plan",
+      planSlug: resolved.slug ?? (hasRpcPlanSlug ? row.plan_slug.trim() : ""),
+      displayName: plan?.displayName ?? (hasRpcPlanSlug ? row.plan_slug.trim() : "No plan"),
       customDomainAllowed: Boolean(row.custom_domain_allowed ?? plan?.features.customDomain ?? false),
       maxProducts,
       currentProducts,

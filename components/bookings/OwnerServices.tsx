@@ -455,6 +455,7 @@ export function OwnerServiceEditor({
   onDraft,
   categoryOptions,
   currency,
+  storeId,
   onSubmit,
   onDiscard,
 }: {
@@ -462,6 +463,7 @@ export function OwnerServiceEditor({
   onDraft: (draft: ServiceEditorDraft) => void;
   categoryOptions: MenuOption[];
   currency: string;
+  storeId?: string;
   onSubmit: (e: React.FormEvent) => void;
   onDiscard: () => void;
 }) {
@@ -532,6 +534,7 @@ export function OwnerServiceEditor({
                   safeZone="Keep the subject inside the centre 80%. PNG, JPG or WEBP up to 5 MB."
                   alt={draft.name || "Service photo"}
                   aspect="landscape"
+                  storeId={storeId}
                 />
               </div>
             </div>

@@ -186,6 +186,7 @@ export function OwnerTeamEditor({
   services,
   tz,
   today,
+  storeId,
   onSubmit,
   onDiscard,
   onError,
@@ -195,6 +196,7 @@ export function OwnerTeamEditor({
   services: ServiceWithMeta[];
   tz: string;
   today: string;
+  storeId?: string;
   onSubmit: (e: React.FormEvent) => void;
   onDiscard: () => void;
   onError: (message: string | null) => void;
@@ -321,6 +323,7 @@ export function OwnerTeamEditor({
                   safeZone="Keep the face inside the centre 80%. PNG, JPG or WEBP up to 5 MB."
                   alt={draft.name || "Team member photo"}
                   aspect="square"
+                  storeId={storeId}
                 />
               </div>
             </div>

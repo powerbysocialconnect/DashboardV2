@@ -339,6 +339,7 @@ export function OwnerPhotoUpload({
   safeZone,
   alt,
   aspect = "square",
+  storeId,
 }: {
   value: string;
   onChange: (url: string) => void;
@@ -346,6 +347,7 @@ export function OwnerPhotoUpload({
   safeZone: string;
   alt: string;
   aspect?: "square" | "landscape";
+  storeId?: string;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -368,6 +370,7 @@ export function OwnerPhotoUpload({
     try {
       const formData = new FormData();
       formData.append("file", file);
+      if (storeId) formData.append("storeId", storeId);
       const res = await fetch("/api/upload", { method: "POST", body: formData });
       const body = await res.json().catch(() => ({}));
       if (!res.ok || !body.url) {

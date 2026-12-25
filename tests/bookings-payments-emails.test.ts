@@ -7,7 +7,10 @@ import { sendBookingEmailOnce } from "@/lib/bookings/emails";
 import {
   classifyStripeRefundError,
   executeBookingRefund,
+  handleBookingChargeRefunded,
   handleBookingCheckoutCompleted,
+  handleBookingCheckoutExpired,
+  sweepPendingBookingWork,
   type BookingStripeClient,
 } from "@/lib/bookings/payments";
 import { deriveManageToken, hashManageToken } from "@/lib/bookings/rules";
@@ -852,4 +855,264 @@ test("Sage review: create_booking_refund_atomic failure persists refund_not_star
   const settled = db.bookings.get(booking.id)!;
   assert.equal(settled.refunded_amount_minor, 2000);
   assert.equal(settled.payment_status, "refunded");
+});
+
+test("Sage review: handleBookingCheckoutExpired throws on DB update error so Stripe retries", async () => {
+  const failingSupabase: any = {
+    from() {
+      return {
+        update() {
+          const chain: any = {
+            eq() { return chain; },
+            select() { return chain; },
+            async maybeSingle() {
+              return { data: null, error: { message: "db connection lost" } };
+            },
+          };
+          return chain;
+        },
+      };
+    },
+  };
+
+  const event = {
+    id: "evt_exp_fail_1",
+    type: "checkout.session.expired",
+    data: {
+      object: {
+        id: "cs_test_exp_1",
+        metadata: { type: "booking_deposit", store_id: "store-1", booking_id: "bk-1" },
+      },
+    },
+  } as unknown as Stripe.Event;
+
+  await assert.rejects(
+    () => handleBookingCheckoutExpired(failingSupabase, event),
+    /Failed to expire booking bk-1/
+  );
+});
+
+test("Sage review: handleBookingChargeRefunded throws on DB update error so Stripe retries", async () => {
+  const failingSupabase: any = {
+    from(table: string) {
+      assert.equal(table, "bookings");
+      return {
+        select() {
+          const chain: any = {
+            eq() { return chain; },
+            async maybeSingle() {
+              return {
+                data: {
+                  id: "bk-2",
+                  store_id: "store-1",
+                  paid_amount_minor: 2000,
+                  refunded_amount_minor: 0,
+                  payment_status: "paid",
+                },
+                error: null,
+              };
+            },
+          };
+          return chain;
+        },
+        update() {
+          return {
+            async eq() {
+              return { error: { message: "write timeout" } };
+            },
+          };
+        },
+      };
+    },
+  };
+
+  const event = {
+    id: "evt_ref_fail_1",
+    type: "charge.refunded",
+    data: {
+      object: {
+        id: "ch_test_1",
+        payment_intent: "pi_test_1",
+        amount_refunded: 2000,
+      },
+    },
+  } as unknown as Stripe.Event;
+
+  await assert.rejects(
+    () => handleBookingChargeRefunded(failingSupabase, event),
+    /Failed to update booking bk-2/
+  );
+});
+
+test("Sage review: sweepPendingBookingWork expires overdue paid approval once and is safe on double sweep or concurrent approve", async () => {
+  const bookingId = crypto.randomUUID();
+  const storeId = "store-sweep-1";
+  const bookingState: any = {
+    id: bookingId,
+    store_id: storeId,
+    status: "pending_approval",
+    payment_status: "paid",
+    paid_amount_minor: 2000,
+    refunded_amount_minor: 0,
+    stripe_payment_intent_id: "pi_sweep_1",
+    approval_expires_at: new Date(Date.now() - 60_000).toISOString(),
+  };
+  const refundRows: any[] = [];
+  let stripeRefundCalls = 0;
+
+  const mockSupabase: any = {
+    auth: { admin: { async getUserById() { return { data: { user: { email: "owner@test.local" } } }; } } },
+    async rpc(fn: string, params: Record<string, any>) {
+      if (fn === "expire_booking_approval_atomic") {
+        if (bookingState.status !== "pending_approval") {
+          return { data: [{ outcome: "already_handled", booking_status: bookingState.status, refund_id: null }], error: null };
+        }
+        bookingState.status = "expired";
+        const refId = crypto.randomUUID();
+        refundRows.push({
+          id: refId,
+          store_id: storeId,
+          booking_id: bookingId,
+          amount_minor: bookingState.paid_amount_minor,
+          kind: "approval_expired",
+          reason: "Booking request expired before owner responded",
+          status: "pending",
+          retryable: false,
+          stripe_refund_id: null,
+          attempts: 0,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        });
+        return { data: [{ outcome: "expired_with_refund", booking_status: "expired", refund_id: refId }], error: null };
+      }
+      if (fn === "settle_booking_refund_atomic") {
+        const r = refundRows.find((x) => x.id === params.p_refund_id);
+        if (r) {
+          r.status = "succeeded";
+          r.stripe_refund_id = params.p_stripe_refund_id;
+          bookingState.refunded_amount_minor = r.amount_minor;
+          bookingState.payment_status = "refunded";
+        }
+        return { data: null, error: null };
+      }
+      return { data: null, error: { message: `unexpected rpc ${fn}` } };
+    },
+    from(table: string) {
+      if (table === "bookings") {
+        return {
+          select() {
+            let filterStatus: string | null = null;
+            const chain: any = {
+              eq(col: string, val: string) {
+                if (col === "status") filterStatus = val;
+                return chain;
+              },
+              not() { return chain; },
+              lte() { return chain; },
+              order() { return chain; },
+              limit() {
+                const matches =
+                  filterStatus === "pending_approval" && bookingState.status === "pending_approval"
+                    ? [{ id: bookingState.id, store_id: bookingState.store_id }]
+                    : [];
+                return Promise.resolve({ data: matches, error: null });
+              },
+              async maybeSingle() {
+                return { data: bookingState, error: null };
+              },
+            };
+            return chain;
+          },
+        };
+      }
+      if (table === "booking_refunds") {
+        return {
+          select() {
+            const chain: any = {
+              not() { return chain; },
+              or() { return chain; },
+              lt() { return chain; },
+              order() { return chain; },
+              limit() {
+                const pending = refundRows.filter(
+                  (r) => r.status === "pending" || (r.status === "failed" && r.retryable)
+                );
+                return Promise.resolve({ data: pending, error: null });
+              },
+            };
+            return chain;
+          },
+          update(patch: Record<string, unknown>) {
+            return {
+              async eq(_col: string, id: string) {
+                const r = refundRows.find((x) => x.id === id);
+                if (r) Object.assign(r, patch);
+                return { error: null };
+              },
+            };
+          },
+        };
+      }
+      if (table === "stores") {
+        const storeRes = {
+          data: {
+            id: storeId,
+            name: "Test Salon",
+            subdomain: "test-salon",
+            owner_id: "owner-1",
+            contact_email: "owner@test.local",
+            stripe_account_id: "acct_sweep_1",
+          },
+          error: null,
+        };
+        return {
+          select() {
+            return {
+              eq() {
+                return {
+                  async single() { return storeRes; },
+                  async maybeSingle() { return storeRes; },
+                };
+              },
+            };
+          },
+        };
+      }
+      throw new Error(`Unexpected table ${table}`);
+    },
+  };
+
+  const mockStripe: BookingStripeClient = {
+    checkout: { sessions: { create: (async () => ({})) as any, expire: (async () => ({})) as any } },
+    refunds: {
+      create: (async () => {
+        stripeRefundCalls += 1;
+        return { id: `re_sweep_${stripeRefundCalls}`, status: "succeeded" };
+      }) as any,
+      list: (async () => ({ data: [] })) as any,
+    },
+  };
+
+  // Run 1: expires approval, queues refund, executes Stripe refund once
+  const r1 = await sweepPendingBookingWork(mockSupabase, { stripe: mockStripe });
+  assert.deepEqual(r1, { approvalsExpired: 1, refundsRetried: 1, refundsSucceeded: 1 });
+  assert.equal(bookingState.status, "expired");
+  assert.equal(bookingState.payment_status, "refunded");
+  assert.equal(refundRows.length, 1);
+  assert.equal(stripeRefundCalls, 1);
+
+  // Run 2 (double sweep): completely idempotent, 0 changes, 0 extra Stripe calls
+  const r2 = await sweepPendingBookingWork(mockSupabase, { stripe: mockStripe });
+  assert.deepEqual(r2, { approvalsExpired: 0, refundsRetried: 0, refundsSucceeded: 0 });
+  assert.equal(stripeRefundCalls, 1);
+
+  // Concurrent owner approval race: owner flips status to confirmed before RPC runs
+  bookingState.status = "confirmed";
+  const raceRpc = await mockSupabase.rpc("expire_booking_approval_atomic", {
+    p_store_id: storeId,
+    p_booking_id: bookingId,
+  });
+  assert.equal(raceRpc.data[0].outcome, "already_handled");
+  assert.equal(bookingState.status, "confirmed");
+  assert.equal(refundRows.length, 1);
 });

@@ -3,45 +3,16 @@ import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/se
 import { resolveDashboardStoreId } from "@/lib/admin/editStoreServer";
 import { planHasBookings } from "./plan";
 import { getStorefrontRequest } from "@/lib/storefront/storefrontRequest";
+import { BookingApiError, formatBookingErrorPayload } from "./errors";
 
-export class BookingApiError extends Error {
-  status: number;
-  code: string;
-  details?: Record<string, unknown>;
-
-  constructor(message: string, status = 400, code = "BAD_REQUEST", details?: Record<string, unknown>) {
-    super(message);
-    this.status = status;
-    this.code = code;
-    this.details = details;
-  }
-}
+export { BookingApiError };
 
 export function bookingErrorResponse(err: unknown) {
-  if (err instanceof BookingApiError) {
-    return NextResponse.json(
-      { error: err.message, code: err.code, ...(err.details ?? {}) },
-      { status: err.status }
-    );
+  const { status, body } = formatBookingErrorPayload(err);
+  if (status === 500) {
+    console.error("[bookings/api] internal error:", err);
   }
-  const message = err instanceof Error ? err.message : "Unexpected booking error";
-  if (message.includes("SLOT_TAKEN") || message.includes("bookings_no_staff_overlap")) {
-    return NextResponse.json({ error: "That time is no longer available.", code: "SLOT_TAKEN" }, { status: 409 });
-  }
-  if (message.includes("TIME_BLOCK_CONFLICT")) {
-    return NextResponse.json({ error: "This time overlaps an existing booking.", code: "TIME_BLOCK_CONFLICT" }, { status: 409 });
-  }
-  if (message.includes("HOLD_LIMIT_REACHED")) {
-    return NextResponse.json({ error: "Too many active booking holds. Please finish or wait for an existing hold.", code: "HOLD_LIMIT_REACHED" }, { status: 429 });
-  }
-  if (message.includes("CLIENT_HAS_UPCOMING_BOOKINGS")) {
-    return NextResponse.json({ error: "Cancel upcoming appointments for this client before deleting their details.", code: "CLIENT_HAS_UPCOMING_BOOKINGS" }, { status: 409 });
-  }
-  if (message.includes("REFUND_EXCEEDS_PAID")) {
-    return NextResponse.json({ error: "Refund exceeds the remaining paid balance.", code: "REFUND_EXCEEDS_PAID" }, { status: 409 });
-  }
-  console.error("[bookings/api] internal error:", err);
-  return NextResponse.json({ error: "Something went wrong. Please try again.", code: "INTERNAL_ERROR" }, { status: 500 });
+  return NextResponse.json(body, { status });
 }
 
 export async function requireBookingDashboardStore() {
@@ -94,7 +65,7 @@ export async function resolvePublicBookingStore(subdomain: string) {
     throw new BookingApiError("Bookings are not enabled on this website.", 404, "PLAN_REQUIRED");
   }
   const admin = createAdminClient();
-  const [{ data: settings }, { data: storeRow }] = await Promise.all([
+  const [{ data: settings, error: settingsErr }, { data: storeRow, error: storeErr }] = await Promise.all([
     admin
       .from("booking_settings")
       .select("*")
@@ -106,6 +77,14 @@ export async function resolvePublicBookingStore(subdomain: string) {
       .eq("id", access.store.id)
       .maybeSingle(),
   ]);
+
+  if (settingsErr || storeErr) {
+    throw new BookingApiError(
+      "Could not load booking settings right now. Please try again.",
+      500,
+      "INTERNAL_ERROR"
+    );
+  }
 
   if (!settings?.enabled) {
     throw new BookingApiError("Online bookings are currently paused.", 404, "BOOKINGS_DISABLED");

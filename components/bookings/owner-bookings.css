@@ -1211,18 +1211,13 @@
 
 @media (max-width: 760px) {
   .ob-tabs {
-    flex-wrap: nowrap;
+    gap: 6px 4px;
     margin-inline: -2px;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .ob-tabs::-webkit-scrollbar {
-    display: none;
   }
   .ob-tab,
   .ob-tab-link {
     flex: 0 0 auto;
-    padding: 7px 10px;
+    padding: 7px 8px;
     font-size: 12px;
   }
   .ob-tab-link {

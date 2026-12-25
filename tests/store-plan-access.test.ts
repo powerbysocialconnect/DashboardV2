@@ -40,6 +40,24 @@ test("no plan: the owner stays on products, sees the message and cannot save", a
   assert.equal(isSitePlanName(""), false);
 });
 
+test("unknown DB plan_slug keeps the database limit (null unlimited and numbered cap)", async () => {
+  const unlimited = await load({
+    rpcRow: { plan_slug: "starter-complete", max_products: null, current_products: 12 },
+  });
+  assert.equal(unlimited.maxProducts, null);
+  assert.equal(unlimited.remaining, null);
+  assert.equal(unlimited.isAtLimit, false);
+  assert.equal(unlimited.planSlug, "starter-complete");
+
+  const capped = await load({
+    rpcRow: { plan_slug: "legacy-25-plan", max_products: 25, current_products: 10 },
+  });
+  assert.equal(capped.maxProducts, 25);
+  assert.equal(capped.remaining, 15);
+  assert.equal(capped.isAtLimit, false);
+  assert.equal(capped.planSlug, "legacy-25-plan");
+});
+
 test("a plan set in admin unlocks products", async () => {
   const ent = await load({}, "starter-store");
   assert.equal(ent.maxProducts, 50);

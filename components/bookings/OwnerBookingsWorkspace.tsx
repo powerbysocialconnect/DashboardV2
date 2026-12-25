@@ -980,6 +980,7 @@ export function OwnerBookingsWorkspace() {
             onDraft={setServiceDraft}
             categoryOptions={categoryOptions}
             currency={currency}
+            storeId={storeInfo?.id}
             onSubmit={saveServiceDraft}
             onDiscard={() => {
               setServiceDraft(null);
@@ -1009,6 +1010,7 @@ export function OwnerBookingsWorkspace() {
             services={services}
             tz={tz}
             today={today}
+            storeId={storeInfo?.id}
             onSubmit={saveStaffDraft}
             onDiscard={() => {
               setStaffDraft(null);

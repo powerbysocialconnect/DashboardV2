@@ -6,6 +6,7 @@ import {
   syncStaffServices,
   type MergedStaffServiceRow,
 } from "@/lib/bookings/staffServices";
+import { formatBookingErrorPayload } from "@/lib/bookings/errors";
 
 test("manual booking & block time conversion handles July UK summer time (BST, Europe/London)", () => {
   // 2026-07-15 10:00 BST is 09:00 UTC (1 hour ahead of UTC)
@@ -213,4 +214,11 @@ test("syncStaffServices keeps custom price and duration on team save via PATCH r
     price_minor_override: null,
     duration_mins_override: null,
   });
+});
+
+test("INVALID_STATUS_TRANSITION maps to plain-English 409 message", () => {
+  const { status, body } = formatBookingErrorPayload(new Error("INVALID_STATUS_TRANSITION"));
+  assert.equal(status, 409);
+  assert.equal(body.code, "INVALID_STATUS_TRANSITION");
+  assert.equal(body.error, "This booking has already been updated. Refresh to see the latest.");
 });

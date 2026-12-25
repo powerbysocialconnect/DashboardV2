@@ -530,7 +530,7 @@ export async function handleBookingCheckoutExpired(
   const storeId = session.metadata.store_id;
   if (!bookingId || !storeId) return true;
 
-  const { data: updated } = await supabase
+  const { data: updated, error: updateErr } = await supabase
     .from("bookings")
     .update({ status: "expired" })
     .eq("store_id", storeId)
@@ -539,8 +539,12 @@ export async function handleBookingCheckoutExpired(
     .select("id")
     .maybeSingle();
 
+  if (updateErr) {
+    throw new Error(`Failed to expire booking ${bookingId} on checkout.session.expired: ${updateErr.message}`);
+  }
+
   if (updated) {
-    await supabase.from("booking_events").insert({
+    const { error: evErr } = await supabase.from("booking_events").insert({
       store_id: storeId,
       booking_id: bookingId,
       event_type: "checkout_expired",
@@ -549,6 +553,9 @@ export async function handleBookingCheckoutExpired(
       to_status: "expired",
       metadata: { session_id: session.id },
     });
+    if (evErr) {
+      console.error("[bookings/webhook] failed to log checkout_expired event:", evErr.message);
+    }
   }
 
   return true;
@@ -574,11 +581,14 @@ export async function handleBookingChargeRefunded(
 
   if (!booking) {
     // Also check duplicate-PI refunds so they never fall through to the store-order handler
-    const { data: dupRef } = await supabase
+    const { data: dupRef, error: dupRefErr } = await supabase
       .from("booking_refunds")
       .select("id")
       .eq("payment_intent_id", pi)
       .maybeSingle();
+    if (dupRefErr) {
+      throw new Error(`Failed to check duplicate booking refund for charge.refunded: ${dupRefErr.message}`);
+    }
     return Boolean(dupRef);
   }
 
@@ -593,7 +603,7 @@ export async function handleBookingChargeRefunded(
           ? "partially_refunded"
           : booking.payment_status;
 
-  await supabase
+  const { error: updateErr } = await supabase
     .from("bookings")
     .update({
       refunded_amount_minor: nextRefunded,
@@ -601,17 +611,53 @@ export async function handleBookingChargeRefunded(
     })
     .eq("id", booking.id);
 
+  if (updateErr) {
+    throw new Error(`Failed to update booking ${booking.id} on charge.refunded: ${updateErr.message}`);
+  }
+
   return true;
 }
 
 /**
- * Retry sweeper for pending/retryable refunds and expired approval requests.
- * No Vercel cron is scheduled without founder approval; ready to wire into POST /api/cron/bookings at launch.
+ * Retry sweeper for expired approval requests and pending/retryable refunds.
+ * No Vercel cron is scheduled without founder approval; ready to wire into GET /api/cron/bookings at launch.
  */
 export async function sweepPendingBookingWork(
   supabase: SupabaseClient,
   deps?: BookingPaymentDeps
-): Promise<{ refundsRetried: number; refundsSucceeded: number }> {
+): Promise<{ approvalsExpired: number; refundsRetried: number; refundsSucceeded: number }> {
+  let approvalsExpired = 0;
+
+  // 1. Atomically expire overdue pending_approval requests (frees slot + queues full deposit refund once)
+  const { data: overdueApprovals, error: expErr } = await supabase
+    .from("bookings")
+    .select("id, store_id")
+    .eq("status", "pending_approval")
+    .not("approval_expires_at", "is", null)
+    .lte("approval_expires_at", new Date().toISOString())
+    .order("approval_expires_at", { ascending: true })
+    .limit(25);
+
+  if (expErr) {
+    console.error("[bookings/sweeper] failed to read overdue approvals:", expErr.message);
+  } else if (overdueApprovals?.length) {
+    for (const row of overdueApprovals as Array<{ id: string; store_id: string }>) {
+      const { data: rpcRows, error: rpcErr } = await supabase.rpc("expire_booking_approval_atomic", {
+        p_store_id: row.store_id,
+        p_booking_id: row.id,
+      });
+      if (rpcErr) {
+        console.error(`[bookings/sweeper] expire_booking_approval_atomic failed for ${row.id}:`, rpcErr.message);
+        continue;
+      }
+      const res = Array.isArray(rpcRows) ? rpcRows[0] : rpcRows;
+      if (res?.outcome === "expired_with_refund" || res?.outcome === "expired_no_refund") {
+        approvalsExpired += 1;
+      }
+    }
+  }
+
+  // 2. Execute pending/retryable refunds (including any newly queued approval_expired refunds from step 1)
   const { data: pendingRefunds, error } = await supabase
     .from("booking_refunds")
     .select("*, stores!inner(stripe_account_id)")
@@ -623,10 +669,10 @@ export async function sweepPendingBookingWork(
 
   if (error) {
     console.error("[bookings/sweeper] failed to read pending refunds:", error.message);
-    return { refundsRetried: 0, refundsSucceeded: 0 };
+    return { approvalsExpired, refundsRetried: 0, refundsSucceeded: 0 };
   }
   if (!pendingRefunds?.length) {
-    return { refundsRetried: 0, refundsSucceeded: 0 };
+    return { approvalsExpired, refundsRetried: 0, refundsSucceeded: 0 };
   }
 
   let refundsRetried = 0;
@@ -654,5 +700,5 @@ export async function sweepPendingBookingWork(
     if (res.ok) refundsSucceeded += 1;
   }
 
-  return { refundsRetried, refundsSucceeded };
+  return { approvalsExpired, refundsRetried, refundsSucceeded };
 }

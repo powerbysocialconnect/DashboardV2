@@ -273,17 +273,46 @@ export async function POST(request: NextRequest, props: { params: Promise<{ subd
     const manageUrl = buildVerifiedManageUrl(createdBooking, siteOrigin);
 
     if (createdBooking.status === "held" && stripeAccountId) {
-      const session = await createBookingDepositCheckoutSession({
-        booking: createdBooking,
-        stripeAccountId,
-        websiteName: store.name,
-        successUrl: `${manageUrl}?paid=1`,
-        cancelUrl: `${siteOrigin}/book?cancelled=1`,
-      });
-      await admin
+      let session: { id: string; url: string };
+      try {
+        session = await createBookingDepositCheckoutSession({
+          booking: createdBooking,
+          stripeAccountId,
+          websiteName: store.name,
+          successUrl: `${manageUrl}?paid=1`,
+          cancelUrl: `${siteOrigin}/book?cancelled=1`,
+        });
+      } catch (checkoutErr) {
+        await admin
+          .from("bookings")
+          .update({ status: "expired" })
+          .eq("store_id", store.id)
+          .eq("id", createdBooking.id)
+          .eq("status", "held");
+        await admin.from("booking_events").insert({
+          store_id: store.id,
+          booking_id: createdBooking.id,
+          event_type: "checkout_creation_failed",
+          actor_type: "system",
+          from_status: "held",
+          to_status: "expired",
+          metadata: {
+            error: checkoutErr instanceof Error ? checkoutErr.message : String(checkoutErr),
+          },
+        });
+        throw new BookingApiError(
+          "Could not start payment right now. Your time slot was released, so please try again.",
+          502,
+          "CHECKOUT_CREATE_FAILED"
+        );
+      }
+      const { error: sessUpdateErr } = await admin
         .from("bookings")
         .update({ stripe_checkout_session_id: session.id })
         .eq("id", createdBooking.id);
+      if (sessUpdateErr) {
+        console.error("[bookings/book] failed to save checkout session id:", sessUpdateErr.message);
+      }
 
       return NextResponse.json(
         {

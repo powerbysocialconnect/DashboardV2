@@ -101,6 +101,15 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
       return NextResponse.json({ booking: updated });
     }
 
+    const statusTransitionError = (msg?: string) =>
+      msg?.includes("INVALID_STATUS_TRANSITION")
+        ? new BookingApiError(
+            "This booking has already been updated. Refresh to see the latest.",
+            409,
+            "INVALID_STATUS_TRANSITION"
+          )
+        : new BookingApiError(msg || "Could not update booking status.", 409);
+
     if (act.action === "approve") {
       const { data: updated, error } = await admin.rpc("transition_booking_status_atomic", {
         p_store_id: store.id,
@@ -110,7 +119,7 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
         p_actor_type: "owner",
         p_actor_id: user.id,
       });
-      if (error) throw new BookingApiError(error.message, 409);
+      if (error) throw statusTransitionError(error.message);
       const booking = updated as BookingRecord;
       await sendBookingEmailOnce({
         supabase: admin,
@@ -139,7 +148,7 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
         p_cancelled_by: "owner",
         p_cancellation_reason: act.reason,
       });
-      if (error) throw new BookingApiError(error.message, 409);
+      if (error) throw statusTransitionError(error.message);
       const booking = updated as BookingRecord;
 
       if (cur.status === "held" && cur.stripe_checkout_session_id) {
@@ -235,7 +244,7 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
         p_actor_type: "owner",
         p_actor_id: user.id,
       });
-      if (error) throw new BookingApiError(error.message, 409);
+      if (error) throw statusTransitionError(error.message);
       return NextResponse.json({ booking: updated });
     }
 
@@ -249,7 +258,7 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
         if (error.code === "23P01" || error.message.includes("SLOT_TAKEN")) {
           throw new BookingApiError("Cannot reopen: another booking or block now occupies this time.", 409, "SLOT_TAKEN");
         }
-        throw new BookingApiError(error.message, 409);
+        throw statusTransitionError(error.message);
       }
       return NextResponse.json({ booking: updated });
     }

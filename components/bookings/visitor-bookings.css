@@ -544,7 +544,7 @@
 .bk-summary-link {
   display: none;
 }
-.bk-continue {
+.bk-page .bk-continue {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -559,10 +559,10 @@
   font-weight: 700;
   text-decoration: none;
 }
-.bk-continue:hover:not(:disabled) {
+.bk-page .bk-continue:hover:not(:disabled) {
   background: var(--selected-hover);
 }
-.bk-continue:disabled {
+.bk-page .bk-continue:disabled {
   background: var(--full);
   color: var(--muted);
   border-color: var(--rule);

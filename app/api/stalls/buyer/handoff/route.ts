@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { chatFailure, ipLimited, readBody, refuse, reply } from "@/lib/stalls/chatHttp";
-import { loadChatStall } from "@/lib/stalls/messaging";
+import { loadBuyerShop } from "@/lib/stalls/buyerShop";
 import { sessionBuyer } from "@/lib/stalls/buyer";
 import {
   BUYER_COOKIE,
@@ -31,10 +31,10 @@ const secure = () => process.env.NODE_ENV === "production";
 /** People see this answer as a page, because the browser itself opened the address. */
 const refusePage = (message: string, status: number) =>
   new NextResponse(
-    `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sign-in</title><body style="max-width:420px;margin:15vh auto 0;padding:0 20px;font:16px/1.5 system-ui,sans-serif;color:#171717"><p>${message}</p><p><a href="/" style="color:inherit">Go to the stall</a></p></body></html>`,
+    `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sign-in</title><body style="max-width:420px;margin:15vh auto 0;padding:0 20px;font:16px/1.5 system-ui,sans-serif;color:#171717"><p>${message}</p><p><a href="/" style="color:inherit">Go back</a></p></body></html>`,
     { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } }
   );
-const EXPIRED = "This sign-in link has expired or was already used. Go back to the stall and try again.";
+const EXPIRED = "This sign-in link has expired or was already used. Go back and try again.";
 
 export async function GET(request: NextRequest) {
   try {
@@ -102,18 +102,18 @@ export async function POST(request: NextRequest) {
     if (!buyer) return refuse("Sign in first.", 401);
     if (await ipLimited(admin, request, "buyer-handoff", 20)) return refuse("Please wait a minute and try again.", 429);
     const body = await readBody(request);
-    const stall = await loadChatStall(admin, { subdomain: body.subdomain });
-    const domains = stall ? (await getVerifiedStoreDomains(admin, stall.id)).domains : [];
+    const shop = await loadBuyerShop(admin, body.subdomain);
+    const domains = shop ? (await getVerifiedStoreDomains(admin, shop.id)).domains : [];
     const target = handoffTarget(body.returnUrl, domains);
     const state = typeof body.state === "string" && /^[0-9a-f]{64}$/.test(body.state) ? body.state : "";
-    if (!stall || !target || !state) return refuse("That return address does not belong to this stall.", 400);
+    if (!shop || !target || !state) return refuse("That return address does not belong to this store or stall.", 400);
 
     const code = randomBytes(32).toString("base64url");
     const { error } = await admin.from("stall_buyer_handoffs").insert({
       code_hash: sha(code),
       user_id: buyer.userId,
       session_id: buyer.sessionId,
-      store_id: stall.id,
+      store_id: shop.id,
       host: target.host,
       return_path: target.path,
       state,

@@ -135,7 +135,7 @@ export async function PUT(request: NextRequest) {
     let depositValue = data.deposit_value ?? current.deposit_value;
     if (depositType === "none" || depositType === "full") depositValue = 0;
     if (depositType === "fixed" && depositValue < 50) {
-      throw new BookingApiError("Fixed deposit must be at least 50p (0.50).", 400);
+      throw new BookingApiError("Enter an amount of £0.50 or more.", 400);
     }
     if (depositType === "percent" && (depositValue < 1 || depositValue > 100)) {
       throw new BookingApiError("Percentage deposit must be between 1% and 100%.", 400);

@@ -408,7 +408,7 @@ export function VisitorBookingFlow({ subdomain }: { subdomain: string }) {
               </p>
               <p style={{ margin: 0, color: "var(--muted)" }}>
                 {outcome.status === "pending_approval"
-                  ? "Your request is awaiting confirmation from the website owner. We have emailed your details."
+                  ? "Your request is awaiting confirmation from the website owner. We have emailed your details. You can view or cancel while waiting, and any deposit paid is refunded in full."
                   : "Your appointment is confirmed. We have sent a confirmation email with your calendar file."}
               </p>
             </div>
@@ -416,7 +416,7 @@ export function VisitorBookingFlow({ subdomain }: { subdomain: string }) {
               {outcome.manageUrl && (
                 <>
                   <a href={outcome.manageUrl} className="bk-continue" style={{ width: "auto" }}>
-                    <span>Manage or cancel booking</span>
+                    <span>Manage booking</span>
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
                       <path d="M4 12h15m-6-6 6 6-6 6" />
                     </svg>

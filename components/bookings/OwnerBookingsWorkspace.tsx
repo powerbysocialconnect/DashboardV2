@@ -1595,28 +1595,30 @@ export function OwnerBookingsWorkspace() {
                             >
                               {s.is_active ? "Hide" : "Show"}
                             </button>
-                            <button
-                              type="button"
-                              className="ob-btn-secondary ob-btn-danger"
-                              onClick={() =>
-                                askConfirm({
-                                  title: `Delete "${s.name}"?`,
-                                  description: "Existing appointments keep a snapshot of this service, so past bookings are not affected.",
-                                  confirmLabel: "Delete service",
-                                  danger: true,
-                                  onConfirm: async () => {
-                                    const res = await fetch(`/api/dashboard/bookings/services/${s.id}`, {
-                                      method: "DELETE",
-                                    });
-                                    if (!res.ok) throw new Error("Could not delete service.");
-                                    setNotice("Service deleted.");
-                                    await loadAll();
-                                  },
-                                })
-                              }
-                            >
-                              Delete
-                            </button>
+                            {!s.is_active && (
+                              <button
+                                type="button"
+                                className="ob-btn-secondary ob-btn-danger"
+                                onClick={() =>
+                                  askConfirm({
+                                    title: `Delete "${s.name}"?`,
+                                    description: "Existing appointments keep a snapshot of this service, so past bookings are not affected.",
+                                    confirmLabel: "Delete service",
+                                    danger: true,
+                                    onConfirm: async () => {
+                                      const res = await fetch(`/api/dashboard/bookings/services/${s.id}`, {
+                                        method: "DELETE",
+                                      });
+                                      if (!res.ok) throw new Error("Could not delete service.");
+                                      setNotice("Service deleted.");
+                                      await loadAll();
+                                    },
+                                  })
+                                }
+                              >
+                                Delete
+                              </button>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -2417,9 +2419,13 @@ export function OwnerBookingsWorkspace() {
                       type="number"
                       min={settings.deposit_type === "fixed" ? 50 : 1}
                       max={settings.deposit_type === "percent" ? 100 : 1000000}
+                      aria-invalid={settings.deposit_type === "fixed" && settings.deposit_value < 50}
                       value={settings.deposit_value}
                       onChange={(e) => setSettings({ ...settings, deposit_value: Number(e.target.value) })}
                     />
+                    {settings.deposit_type === "fixed" && settings.deposit_value < 50 && (
+                      <span className="ob-field-error">Enter an amount of £0.50 or more.</span>
+                    )}
                   </label>
                 )}
 
@@ -2608,7 +2614,9 @@ export function OwnerBookingsWorkspace() {
                 )}
 
                 {closures.length === 0 ? (
-                  <p style={{ margin: 0, fontSize: 12, color: "var(--ob-muted)" }}>No closed days added.</p>
+                  <p style={{ margin: "10px 0 0", fontSize: 12, color: "var(--ob-muted)" }}>
+                    No closures or holidays added.
+                  </p>
                 ) : (
                   closures.map((c) => {
                     const affected = affectedByClosure[c.closure_date] ?? [];
@@ -2646,7 +2654,9 @@ export function OwnerBookingsWorkspace() {
                         </div>
                         {affected.length > 0 && (
                           <div className="ob-notice" style={{ marginBottom: 0 }}>
-                            <strong>{affected.length} existing booking(s) on this date:</strong>
+                            <strong>
+                              {affected.length} existing booking(s) on this date. Bookings stay until you move or cancel them:
+                            </strong>
                             <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
                               {affected.map((b: any) => (
                                 <button
@@ -2957,7 +2967,13 @@ export function OwnerBookingsWorkspace() {
                   >
                     <span>
                       {formatMoneyMinor(r.amount_minor, selectedBooking.currency)} · {r.kind.replace(/_/g, " ")} ·{" "}
-                      <strong>{r.status}</strong>
+                      <strong>
+                        {r.status === "pending"
+                          ? "Refund initiated"
+                          : r.status === "succeeded"
+                            ? "Refunded"
+                            : "Refund failed"}
+                      </strong>
                     </span>
                     {r.status === "failed" && r.retryable && (
                       <button

@@ -166,7 +166,7 @@ export async function POST(request: NextRequest) {
 
     const booking = created as BookingRecord;
     if (booking.client_email_snapshot) {
-      const origin = `${(process.env.NEXT_PUBLIC_APP_URL || "http://127.0.0.1:3000").replace(/\/+$/, "")}/store/${store.subdomain}`;
+      const origin = `${(process.env.NEXT_PUBLIC_APP_URL || "https://dashboard.pixeocommerce.com").replace(/\/+$/, "")}/store/${store.subdomain}`;
       await sendBookingEmailOnce({
         supabase: admin,
         booking,

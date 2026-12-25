@@ -291,3 +291,31 @@ test("Anyone mode unions eligible staff and rankStaffForSlot picks fairly", () =
   );
   assert.deepEqual(ranked.map((r) => r.id), ["s3", "s2", "s1"]);
 });
+
+test("extra_hours outside regular opening hours produces slots unless a business closure overrides the date", () => {
+  const res = computeAvailability(
+    baseInput({
+      range: { fromDate: "2027-01-10", toDate: "2027-01-10" }, // Sunday (normally business closed)
+      nowMs: Date.parse("2027-01-09T09:00:00Z"),
+      staffOverrides: [
+        { staff_id: "staff-1", override_date: "2027-01-10", kind: "extra_hours", start_minute: 600, end_minute: 720, note: "Special Sunday opening" },
+      ],
+    })
+  );
+  assert.equal(res.days[0].reason, "available");
+  assert.deepEqual(res.slotsByDate["2027-01-10"].map((s) => s.label), ["10:00", "10:30", "11:00"]);
+
+  // A business closure on the same date still overrides extra_hours
+  const closedRes = computeAvailability(
+    baseInput({
+      range: { fromDate: "2027-01-10", toDate: "2027-01-10" },
+      nowMs: Date.parse("2027-01-09T09:00:00Z"),
+      businessClosures: [{ closure_date: "2027-01-10", reason: "Public holiday" }],
+      staffOverrides: [
+        { staff_id: "staff-1", override_date: "2027-01-10", kind: "extra_hours", start_minute: 600, end_minute: 720, note: "Special Sunday opening" },
+      ],
+    })
+  );
+  assert.equal(closedRes.days[0].reason, "closed");
+  assert.equal(closedRes.slotsByDate["2027-01-10"].length, 0);
+});

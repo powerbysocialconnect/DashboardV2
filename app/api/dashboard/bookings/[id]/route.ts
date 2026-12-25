@@ -79,7 +79,7 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
     if (!existing) throw new BookingApiError("Booking not found.", 404, "NOT_FOUND");
     const cur = existing as BookingRecord;
 
-    const origin = `${(process.env.NEXT_PUBLIC_APP_URL || "http://127.0.0.1:3000").replace(/\/+$/, "")}/store/${store.subdomain}`;
+    const origin = `${(process.env.NEXT_PUBLIC_APP_URL || "https://dashboard.pixeocommerce.com").replace(/\/+$/, "")}/store/${store.subdomain}`;
     const act = parsed.data;
 
     if (act.action === "update_notes") {
@@ -150,9 +150,11 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
       }
 
       let refundedMinor = 0;
+      let refundPending = false;
+      let refundWarning: string | null = null;
       const shouldRefund = act.action === "decline" ? true : act.refund_deposit;
       const remainingPaid = Math.max(0, booking.paid_amount_minor - booking.refunded_amount_minor);
-      if (shouldRefund && remainingPaid > 0 && store.stripe_account_id) {
+      if (shouldRefund && remainingPaid > 0) {
         const { data: refRow, error: refErr } = await admin.rpc("create_booking_refund_atomic", {
           p_store_id: store.id,
           p_booking_id: id,
@@ -161,14 +163,29 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
           p_reason: act.reason || (act.action === "decline" ? "Owner declined request" : "Owner cancelled booking"),
           p_created_by: user.id,
         });
-        if (!refErr && refRow) {
+        if (refErr || !refRow) {
+          refundPending = true;
+          refundWarning = "Booking was cancelled, but the deposit refund could not be started automatically and still needs to be processed.";
+        } else if (!store.stripe_account_id) {
+          await admin
+            .from("booking_refunds")
+            .update({ status: "failed", retryable: true, last_error: "Stripe account not connected", updated_at: new Date().toISOString() })
+            .eq("id", (refRow as BookingRefundRecord).id);
+          refundPending = true;
+          refundWarning = "Booking was cancelled, but Stripe is not connected so the refund is still to be processed.";
+        } else {
           const exec = await executeBookingRefund({
             supabase: admin,
             refundRow: refRow as BookingRefundRecord,
             booking,
             stripeAccountId: store.stripe_account_id,
           });
-          if (exec.ok) refundedMinor = remainingPaid;
+          if (exec.ok) {
+            refundedMinor = remainingPaid;
+          } else {
+            refundPending = true;
+            refundWarning = "Booking was cancelled, but the deposit refund is still to be processed. You can retry it from the booking panel.";
+          }
         }
       }
 
@@ -184,7 +201,7 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
       });
 
       const { data: fresh } = await admin.from("bookings").select("*").eq("id", id).single();
-      return NextResponse.json({ booking: fresh ?? booking, refundedMinor });
+      return NextResponse.json({ booking: fresh ?? booking, refundedMinor, refundPending, refundWarning });
     }
 
     if (act.action === "mark_arrived" || act.action === "mark_completed" || act.action === "mark_no_show") {

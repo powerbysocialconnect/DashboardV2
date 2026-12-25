@@ -58,11 +58,39 @@ export async function DELETE(_request: NextRequest, props: { params: Promise<{ i
   try {
     const { store, admin } = await requireBookingDashboardStore();
     const { id } = await props.params;
+
+    // Pre-check upcoming bookings so we can return direct links if deletion is blocked
+    const { data: upcoming, error: upErr } = await admin
+      .from("bookings")
+      .select("id, reference, starts_at, service_name_snapshot, staff_name_snapshot, status")
+      .eq("store_id", store.id)
+      .eq("client_id", id)
+      .in("status", ["held", "pending_approval", "confirmed", "arrived"])
+      .gt("ends_at", new Date().toISOString())
+      .order("starts_at", { ascending: true });
+    if (upErr) throw new BookingApiError("Could not check upcoming appointments.", 500);
+
+    if (upcoming && upcoming.length > 0) {
+      throw new BookingApiError(
+        "Cancel or move this client's upcoming appointments before deleting their details.",
+        409,
+        "CLIENT_HAS_UPCOMING_BOOKINGS",
+        { upcomingBookings: upcoming }
+      );
+    }
+
     const { data, error } = await admin.rpc("anonymise_booking_client_atomic", {
       p_store_id: store.id,
       p_client_id: id,
     });
-    if (error) throw new BookingApiError(error.message, error.message.includes("CLIENT_HAS_UPCOMING_BOOKINGS") ? 409 : 400);
+    if (error) {
+      throw new BookingApiError(
+        error.message.includes("CLIENT_HAS_UPCOMING_BOOKINGS")
+          ? "Cancel or move this client's upcoming appointments before deleting their details."
+          : error.message,
+        error.message.includes("CLIENT_HAS_UPCOMING_BOOKINGS") ? 409 : 400
+      );
+    }
     const row = Array.isArray(data) ? data[0] : data;
     return NextResponse.json({ ok: true, mode: row?.mode ?? "deleted", scrubbedBookings: row?.scrubbed_bookings ?? 0 });
   } catch (err) {

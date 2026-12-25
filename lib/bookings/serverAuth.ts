@@ -40,7 +40,8 @@ export function bookingErrorResponse(err: unknown) {
   if (message.includes("REFUND_EXCEEDS_PAID")) {
     return NextResponse.json({ error: "Refund exceeds the remaining paid balance.", code: "REFUND_EXCEEDS_PAID" }, { status: 409 });
   }
-  return NextResponse.json({ error: message, code: "INTERNAL_ERROR" }, { status: 500 });
+  console.error("[bookings/api] internal error:", err);
+  return NextResponse.json({ error: "Something went wrong. Please try again.", code: "INTERNAL_ERROR" }, { status: 500 });
 }
 
 export async function requireBookingDashboardStore() {

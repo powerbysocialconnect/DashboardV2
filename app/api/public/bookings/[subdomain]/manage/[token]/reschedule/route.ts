@@ -4,6 +4,7 @@ import { bookingErrorResponse, BookingApiError, resolvePublicBookingStore } from
 import { evaluateClientReschedule } from "@/lib/bookings/rules";
 import { findNearestFreeSlots, loadStoreAvailabilityData } from "@/lib/bookings/db";
 import { sendBookingEmailOnce } from "@/lib/bookings/emails";
+import { resolveOwnerNotificationEmail } from "@/lib/bookings/payments";
 import { getLocalDateParts } from "@/lib/bookings/timezone";
 import { loadBookingByManageToken } from "../route";
 import type { BookingRecord } from "@/lib/bookings/types";
@@ -102,6 +103,7 @@ export async function POST(
 
     const moved = updated as BookingRecord;
     const siteOrigin = `${new URL(request.url).origin}/store/${store.subdomain}`;
+    const ownerEmail = await resolveOwnerNotificationEmail(admin, store as any);
     await Promise.all([
       sendBookingEmailOnce({
         supabase: admin,
@@ -118,7 +120,7 @@ export async function POST(
         websiteName: store.name,
         siteOrigin,
         type: "owner_moved",
-        recipient: store.contact_email,
+        recipient: ownerEmail,
         dedupKey: `moved:${moved.id}:${moved.ics_sequence}`,
       }),
     ]);

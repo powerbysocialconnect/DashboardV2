@@ -130,9 +130,11 @@ export function ManageBookingView({ subdomain, token }: { subdomain: string; tok
       if (!res.ok) throw new Error(body.error || "Could not cancel booking.");
       setMode("view");
       setActionMessage(
-        body.refundedMinor > 0
-          ? `Booking cancelled. A refund of ${formatMoneyMinor(body.refundedMinor, data?.booking.currency)} has been issued.`
-          : "Your booking has been cancelled."
+        body.refundWarning
+          ? body.refundWarning
+          : body.refundedMinor > 0
+            ? `Booking cancelled. A refund of ${formatMoneyMinor(body.refundedMinor, data?.booking.currency)} has been issued.`
+            : "Your booking has been cancelled."
       );
       await refresh();
     } catch (err) {

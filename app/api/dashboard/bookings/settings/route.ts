@@ -2,7 +2,40 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { bookingErrorResponse, BookingApiError, requireBookingDashboardStore } from "@/lib/bookings/serverAuth";
 import { getOrCreateBookingSettings } from "@/lib/bookings/db";
-import { isValidIanaTimezone } from "@/lib/bookings/timezone";
+import { getLocalDateParts, isValidIanaTimezone } from "@/lib/bookings/timezone";
+import { sweepPendingBookingWork } from "@/lib/bookings/payments";
+
+async function findAffectedBookingsForClosures(
+  admin: any,
+  storeId: string,
+  closureDates: string[],
+  timezone: string
+) {
+  if (closureDates.length === 0) return {};
+  const sorted = [...closureDates].sort();
+  const minIso = new Date(Date.parse(`${sorted[0]}T00:00:00Z`) - 24 * 3600_000).toISOString();
+  const maxIso = new Date(Date.parse(`${sorted[sorted.length - 1]}T23:59:59Z`) + 24 * 3600_000).toISOString();
+
+  const { data } = await admin
+    .from("bookings")
+    .select("id, reference, starts_at, client_name_snapshot, service_name_snapshot, staff_name_snapshot, status")
+    .eq("store_id", storeId)
+    .in("status", ["held", "pending_approval", "confirmed", "arrived"])
+    .gte("starts_at", minIso)
+    .lte("starts_at", maxIso)
+    .order("starts_at", { ascending: true });
+
+  const dateSet = new Set(closureDates);
+  const byDate: Record<string, any[]> = {};
+  for (const b of data ?? []) {
+    const dk = getLocalDateParts(Date.parse(b.starts_at), timezone).dateKey;
+    if (dateSet.has(dk)) {
+      byDate[dk] = byDate[dk] ?? [];
+      byDate[dk].push(b);
+    }
+  }
+  return byDate;
+}
 
 export const dynamic = "force-dynamic";
 
@@ -41,11 +74,21 @@ const UpdateSettingsSchema = z.object({
 export async function GET() {
   try {
     const { store, admin } = await requireBookingDashboardStore();
+    // Best-effort sweeper on owner bookings load so stranded retryable refunds recover automatically
+    void sweepPendingBookingWork(admin).catch(() => {});
+
     const settings = await getOrCreateBookingSettings(store.id, admin);
     const [hoursRes, closuresRes] = await Promise.all([
       admin.from("booking_business_hours").select("*").eq("store_id", store.id).order("day_of_week"),
       admin.from("booking_business_closures").select("*").eq("store_id", store.id).order("closure_date"),
     ]);
+    const closuresList = closuresRes.data ?? [];
+    const affectedByClosure = await findAffectedBookingsForClosures(
+      admin,
+      store.id,
+      closuresList.map((c: any) => c.closure_date),
+      settings.timezone
+    );
     return NextResponse.json({
       store: {
         id: store.id,
@@ -55,7 +98,8 @@ export async function GET() {
       },
       settings,
       business_hours: hoursRes.data ?? [],
-      closures: closuresRes.data ?? [],
+      closures: closuresList,
+      affectedByClosure,
     });
   } catch (err) {
     return bookingErrorResponse(err);
@@ -93,6 +137,15 @@ export async function PUT(request: NextRequest) {
       throw new BookingApiError("Percentage deposit must be between 1% and 100%.", 400);
     }
 
+    // Validate business_hours BEFORE mutating anything to prevent partial saves
+    if (data.business_hours) {
+      for (const h of data.business_hours) {
+        if (!h.is_closed && (h.open_minute === null || h.close_minute === null || h.close_minute <= h.open_minute)) {
+          throw new BookingApiError("Closing time must be after opening time.", 400);
+        }
+      }
+    }
+
     const patch: Record<string, unknown> = {
       enabled: data.enabled ?? current.enabled,
       timezone: data.timezone ?? current.timezone,
@@ -121,11 +174,6 @@ export async function PUT(request: NextRequest) {
     if (updErr) throw new BookingApiError(updErr.message, 400);
 
     if (data.business_hours) {
-      for (const h of data.business_hours) {
-        if (!h.is_closed && (h.open_minute === null || h.close_minute === null || h.close_minute <= h.open_minute)) {
-          throw new BookingApiError("Closing time must be after opening time.", 400);
-        }
-      }
       const { error: bhErr } = await admin.from("booking_business_hours").upsert(
         data.business_hours.map((h) => ({
           store_id: store.id,
@@ -140,10 +188,18 @@ export async function PUT(request: NextRequest) {
     }
 
     if (data.closures) {
-      await admin.from("booking_business_closures").delete().eq("store_id", store.id);
-      if (data.closures.length > 0) {
+      const uniqueClosures = Array.from(
+        new Map(data.closures.map((c) => [c.closure_date, c])).values()
+      );
+      const { error: delClErr } = await admin
+        .from("booking_business_closures")
+        .delete()
+        .eq("store_id", store.id);
+      if (delClErr) throw new BookingApiError(delClErr.message, 400);
+
+      if (uniqueClosures.length > 0) {
         const { error: clErr } = await admin.from("booking_business_closures").insert(
-          data.closures.map((c) => ({
+          uniqueClosures.map((c) => ({
             store_id: store.id,
             closure_date: c.closure_date,
             reason: c.reason ?? "",
@@ -157,11 +213,19 @@ export async function PUT(request: NextRequest) {
       admin.from("booking_business_hours").select("*").eq("store_id", store.id).order("day_of_week"),
       admin.from("booking_business_closures").select("*").eq("store_id", store.id).order("closure_date"),
     ]);
+    const freshClosures = closuresRes.data ?? [];
+    const affectedByClosure = await findAffectedBookingsForClosures(
+      admin,
+      store.id,
+      freshClosures.map((c: any) => c.closure_date),
+      updated.timezone
+    );
 
     return NextResponse.json({
       settings: updated,
       business_hours: hoursRes.data ?? [],
-      closures: closuresRes.data ?? [],
+      closures: freshClosures,
+      affectedByClosure,
     });
   } catch (err) {
     return bookingErrorResponse(err);

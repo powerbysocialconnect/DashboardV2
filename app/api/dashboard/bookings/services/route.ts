@@ -32,10 +32,11 @@ const CreateServiceSchema = z.object({
 export async function GET() {
   try {
     const { store, admin } = await requireBookingDashboardStore();
-    const [catsRes, svcsRes, addonsRes] = await Promise.all([
+    const [catsRes, svcsRes, addonsRes, staffMapRes] = await Promise.all([
       admin.from("booking_service_categories").select("*").eq("store_id", store.id).order("sort_order").order("name"),
       admin.from("booking_services").select("*").eq("store_id", store.id).order("sort_order").order("name"),
       admin.from("booking_service_addons").select("*").eq("store_id", store.id).order("sort_order").order("name"),
+      admin.from("booking_staff_services").select("*").eq("store_id", store.id),
     ]);
 
     const addonsBySvc = new Map<string, any[]>();
@@ -45,9 +46,17 @@ export async function GET() {
       addonsBySvc.set(a.service_id, list);
     }
 
+    const staffBySvc = new Map<string, any[]>();
+    for (const m of staffMapRes.data ?? []) {
+      const list = staffBySvc.get(m.service_id) ?? [];
+      list.push(m);
+      staffBySvc.set(m.service_id, list);
+    }
+
     const services = ((svcsRes.data ?? []) as any[]).map((s: any) => ({
       ...s,
       addons: addonsBySvc.get(s.id) ?? [],
+      staff_overrides: staffBySvc.get(s.id) ?? [],
     }));
 
     return NextResponse.json({

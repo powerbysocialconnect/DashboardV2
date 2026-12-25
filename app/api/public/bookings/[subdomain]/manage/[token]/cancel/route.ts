@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { bookingErrorResponse, BookingApiError } from "@/lib/bookings/serverAuth";
 import { evaluateClientCancellation } from "@/lib/bookings/rules";
-import { executeBookingRefund, expireBookingCheckoutSessionBestEffort } from "@/lib/bookings/payments";
+import { executeBookingRefund, expireBookingCheckoutSessionBestEffort, resolveOwnerNotificationEmail } from "@/lib/bookings/payments";
 import { sendBookingEmailOnce } from "@/lib/bookings/emails";
 import { loadBookingByManageToken } from "../route";
 import type { BookingRecord, BookingRefundRecord } from "@/lib/bookings/types";
@@ -59,7 +59,9 @@ export async function POST(
     }
 
     let refundedMinor = 0;
-    if (policy.refundEligible && policy.refundAmountMinor > 0 && store.stripe_account_id) {
+    let refundPending = false;
+    let refundWarning: string | null = null;
+    if (policy.refundEligible && policy.refundAmountMinor > 0) {
       const { data: refRow, error: refErr } = await admin.rpc("create_booking_refund_atomic", {
         p_store_id: store.id,
         p_booking_id: booking.id,
@@ -68,18 +70,34 @@ export async function POST(
         p_reason: reason || "Client cancelled within free cancellation window",
         p_created_by: null,
       });
-      if (!refErr && refRow) {
+      if (refErr || !refRow) {
+        refundPending = true;
+        refundWarning = "Your booking is cancelled, but your deposit refund is still to be processed.";
+      } else if (!store.stripe_account_id) {
+        await admin
+          .from("booking_refunds")
+          .update({ status: "failed", retryable: true, last_error: "Stripe account not connected", updated_at: new Date().toISOString() })
+          .eq("id", (refRow as BookingRefundRecord).id);
+        refundPending = true;
+        refundWarning = "Your booking is cancelled, but your deposit refund is still to be processed.";
+      } else {
         const exec = await executeBookingRefund({
           supabase: admin,
           refundRow: refRow as BookingRefundRecord,
           booking: cancelled,
           stripeAccountId: store.stripe_account_id,
         });
-        if (exec.ok) refundedMinor = policy.refundAmountMinor;
+        if (exec.ok) {
+          refundedMinor = policy.refundAmountMinor;
+        } else {
+          refundPending = true;
+          refundWarning = "Your booking is cancelled, but your deposit refund is still to be processed.";
+        }
       }
     }
 
     const siteOrigin = `${new URL(request.url).origin}/store/${store.subdomain}`;
+    const ownerEmail = await resolveOwnerNotificationEmail(admin, store as any);
     await Promise.all([
       sendBookingEmailOnce({
         supabase: admin,
@@ -97,7 +115,7 @@ export async function POST(
         websiteName: store.name,
         siteOrigin,
         type: "owner_cancelled",
-        recipient: store.contact_email,
+        recipient: ownerEmail,
         dedupKey: `cancelled:${cancelled.id}:${cancelled.ics_sequence}`,
       }),
     ]);
@@ -106,6 +124,8 @@ export async function POST(
       ok: true,
       status: "cancelled",
       refundedMinor,
+      refundPending,
+      refundWarning,
     });
   } catch (err) {
     return bookingErrorResponse(err);

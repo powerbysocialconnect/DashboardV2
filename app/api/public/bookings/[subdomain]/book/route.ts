@@ -16,7 +16,7 @@ import {
   hashClientIp,
   hashManageToken,
 } from "@/lib/bookings/rules";
-import { createBookingDepositCheckoutSession } from "@/lib/bookings/payments";
+import { createBookingDepositCheckoutSession, resolveOwnerNotificationEmail } from "@/lib/bookings/payments";
 import { buildVerifiedManageUrl, sendBookingEmailOnce } from "@/lib/bookings/emails";
 import { getLocalDateParts } from "@/lib/bookings/timezone";
 import type { BookingRecord } from "@/lib/bookings/types";
@@ -301,7 +301,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ subd
     }
 
     // No deposit: send confirmation or request email + owner notification
-    const ownerEmail = (store as any).contact_email as string | null;
+    const ownerEmail = await resolveOwnerNotificationEmail(admin, store as any);
     await Promise.all([
       sendBookingEmailOnce({
         supabase: admin,

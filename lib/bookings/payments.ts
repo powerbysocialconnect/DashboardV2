@@ -273,7 +273,7 @@ async function resolveOwnerContactAndOrigin(
     }
   }
 
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://127.0.0.1:3000";
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://dashboard.pixeocommerce.com";
   const siteOrigin = store?.subdomain
     ? `${baseUrl.replace(/\/+$/, "")}/store/${store.subdomain}`
     : baseUrl;
@@ -284,6 +284,20 @@ async function resolveOwnerContactAndOrigin(
     siteOrigin,
     stripeAccountId: (store?.stripe_account_id as string | null) ?? null,
   };
+}
+
+export async function resolveOwnerNotificationEmail(
+  supabase: SupabaseClient,
+  store: { contact_email?: string | null; owner_id?: string | null }
+): Promise<string | null> {
+  if (store.contact_email) return store.contact_email;
+  if (!store.owner_id) return null;
+  try {
+    const { data } = await supabase.auth.admin.getUserById(store.owner_id);
+    return data?.user?.email ?? null;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -434,6 +448,34 @@ export async function handleBookingCheckoutCompleted(
     for (const r of unresolved) {
       await runRefundAndNotify(r);
     }
+
+    // Also recover deduped confirmation/request emails if a previous attempt crashed before sending
+    if (booking.status === "confirmed" || booking.status === "pending_approval") {
+      const clientType =
+        booking.status === "pending_approval" ? "client_requested" : "client_confirmed";
+      await Promise.all([
+        sendBookingEmailOnce({
+          supabase,
+          booking,
+          websiteName: info.websiteName,
+          siteOrigin: info.siteOrigin,
+          type: clientType,
+          recipient: booking.client_email_snapshot,
+          dedupKey: `booked:${booking.id}`,
+          deps: deps?.emailDeps,
+        }),
+        sendBookingEmailOnce({
+          supabase,
+          booking,
+          websiteName: info.websiteName,
+          siteOrigin: info.siteOrigin,
+          type: "owner_new_booking",
+          recipient: info.ownerEmail,
+          dedupKey: `booked:${booking.id}`,
+          deps: deps?.emailDeps,
+        }),
+      ]);
+    }
     return true;
   }
 
@@ -578,7 +620,11 @@ export async function sweepPendingBookingWork(
     .order("created_at", { ascending: true })
     .limit(25);
 
-  if (error || !pendingRefunds?.length) {
+  if (error) {
+    console.error("[bookings/sweeper] failed to read pending refunds:", error.message);
+    return { refundsRetried: 0, refundsSucceeded: 0 };
+  }
+  if (!pendingRefunds?.length) {
     return { refundsRetried: 0, refundsSucceeded: 0 };
   }
 
@@ -586,12 +632,12 @@ export async function sweepPendingBookingWork(
   let refundsSucceeded = 0;
 
   for (const row of pendingRefunds as BookingRefundRecord[]) {
-    const { data: booking } = await supabase
+    const { data: booking, error: bErr } = await supabase
       .from("bookings")
       .select("id, store_id, paid_amount_minor, stripe_payment_intent_id")
       .eq("id", row.booking_id)
       .maybeSingle();
-    if (!booking) continue;
+    if (bErr || !booking) continue;
 
     const info = await resolveOwnerContactAndOrigin(supabase, row.store_id);
     if (!info.stripeAccountId) continue;

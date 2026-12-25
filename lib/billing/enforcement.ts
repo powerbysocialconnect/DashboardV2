@@ -78,15 +78,26 @@ export async function getStoreEntitlements(
 
   const row = Array.isArray(rpcData) ? rpcData[0] : rpcData;
   if (!rpcError && row) {
-    const resolved = resolveStorePlan({ current_plan_name: row.plan_slug });
+    const hasRpcPlanSlug = typeof row.plan_slug === "string" && row.plan_slug.trim().length > 0;
+    const rpcResolved = resolveStorePlan({ current_plan_name: row.plan_slug });
+    const resolved = rpcResolved.slug
+      ? rpcResolved
+      : resolveStorePlan({ current_plan_name: fallbackPlanName });
     const plan = resolved.plan;
     // The database function already returns no cap for an unlimited stall; this keeps the app
     // correct on a database that does not have that change yet.
     const unlimited = await isUnlimitedItemsStore(supabase, storeId);
-    const maxProducts: number | null =
-      unlimited || row.max_products === null || row.max_products === undefined
-        ? null
-        : Number(row.max_products);
+    const maxProducts: number | null = unlimited
+      ? null
+      : hasRpcPlanSlug
+        ? row.max_products === null || row.max_products === undefined || Number(row.max_products) === -1
+          ? null
+          : Number(row.max_products)
+        : !plan
+          ? 0
+          : plan.maxProducts === null || plan.maxProducts === -1
+            ? null
+            : Number(plan.maxProducts);
     const currentProducts = Number(row.current_products ?? 0);
     const remaining = maxProducts === null ? null : Math.max(0, maxProducts - currentProducts);
     const isAtLimit = maxProducts !== null && currentProducts >= maxProducts;
@@ -101,8 +112,8 @@ export async function getStoreEntitlements(
 
     return {
       storeId,
-      planSlug: resolved.slug ?? "",
-      displayName: plan?.displayName ?? "No plan",
+      planSlug: resolved.slug ?? (hasRpcPlanSlug ? row.plan_slug.trim() : ""),
+      displayName: plan?.displayName ?? (hasRpcPlanSlug ? row.plan_slug.trim() : "No plan"),
       customDomainAllowed: Boolean(row.custom_domain_allowed ?? plan?.features.customDomain ?? false),
       maxProducts,
       currentProducts,

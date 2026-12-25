@@ -123,7 +123,7 @@ test("bundles: 50 GB / 250 GB, blog on for all three, store only on Website + St
     assert.equal(plan.maxStorageMb, 51200);
     assert.equal(plan.maxBandwidthGbMonthly, 250);
     assert.equal(plan.features.blogSupport, true);
-    assert.equal(plan.features.bookings, false);
+    assert.equal(plan.features.bookings, slug === "website-bookings-blog");
     assert.equal(normalizeMessagePlanKey(plan.displayName), "pro");
     assert.equal(normalizeMessagePlanKey(slug), "pro");
   }

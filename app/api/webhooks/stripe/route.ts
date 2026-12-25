@@ -5,6 +5,11 @@ import { normalizeOrderNote } from "@/lib/orders/orderNote";
 import { NextRequest, NextResponse, after } from "next/server";
 import Stripe from "stripe";
 import {
+  handleBookingChargeRefunded,
+  handleBookingCheckoutCompleted,
+  handleBookingCheckoutExpired,
+} from "@/lib/bookings/payments";
+import {
   handleStallChargeDispute,
   handleStallChargeDisputeClosed,
   handleStallChargeDisputeFundsWithdrawn,
@@ -298,6 +303,9 @@ async function handleCheckoutCompleted(
 ) {
   console.log("[stripe-webhook] NEW VERSION RUNNING");
   const session = event.data.object as Stripe.Checkout.Session;
+
+  // Appointment booking deposits (lib/bookings/payments.ts)
+  if (await handleBookingCheckoutCompleted(supabase, event)) return;
 
   // Stall custom domain purchase (lib/stalls/domainPurchase.ts): the order goes to the admin queue
   if (await handleStallDomainCheckout(supabase, session, await realPurchaseDeps(supabase, "stripe-webhook"))) return;
@@ -720,6 +728,9 @@ async function handleCheckoutFailed(
 ) {
   const session = event.data.object as Stripe.Checkout.Session;
 
+  // Appointment booking deposit holds that expired unpaid
+  if (await handleBookingCheckoutExpired(supabase, event)) return;
+
   // Stall custom domain purchase that was never paid
   if (await handleStallDomainCheckoutExpired(supabase, session)) return;
 
@@ -840,6 +851,9 @@ async function handleChargeRefunded(
     if (await revokeStallThemePurchase(supabase, stallIntent)) return;
     if (await revokeStallSetupServiceByPaymentIntent(supabase, stallIntent, "refunded")) return;
   }
+  // Appointment booking deposit refunds
+  if (await handleBookingChargeRefunded(supabase, event)) return;
+
   // Must-Fix 3: Ensure stall orders transition payout_status to 'refunded', and never fall through
   // to the general store sendOrderRefundedEmail path.
   if (await handleStallChargeRefunded(supabase, charge, { stripeAccount: event.account })) return;

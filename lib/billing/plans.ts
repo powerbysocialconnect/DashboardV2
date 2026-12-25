@@ -548,7 +548,7 @@ const planDefinitions = {
     allowedThemes: null,
     customDomain: true,
     includesDomainOnAnnual: true,
-    // Coming soon: quote requests, booking calendar and deposits are not built. Never sold, with the switch on or off.
+    // Coming soon: stays unsellable until founder approves launch.
     sellable: false,
     comingSoon: true,
     features: {
@@ -564,7 +564,7 @@ const planDefinitions = {
       checkoutPage: false,
       contactEmailNotify: true,
       blogSupport: true,
-      bookings: false,
+      bookings: true,
     },
     ...bundlePrice("website-bookings-blog"),
     trialDays: 0,

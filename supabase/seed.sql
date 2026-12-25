@@ -25,6 +25,7 @@ INSERT INTO public.plans (
   ('basic-site', 'site', 'Entry Website', 'price_1RlqQEKHnHOLYEjJdq8ylQMM', 'price_1RlqQWKHnHOLYEjJ6vCPAfKE', NULL, 0, 3, 1024, ARRAY['starter'], true, false, 90),
   ('growth-site', 'site', 'Growth Website', NULL, NULL, NULL, 0, NULL, 2048, ARRAY['starter'], true, false, 90),
   ('custom-site', 'site', 'Custom Site', NULL, NULL, NULL, 0, NULL, 102400, ARRAY['starter'], true, false, 90),
+  ('website-bookings-blog', 'site', 'Website + Bookings + Blog', NULL, NULL, NULL, 0, NULL, 51200, ARRAY['starter'], true, true, 90),
   ('starter-site', 'store', 'Starter Site', NULL, NULL, NULL, NULL, 5, 1024, ARRAY['starter'], false, true, 90),
   ('stall-basic', 'store', 'Stall Basic', NULL, NULL, NULL, 10, NULL, NULL, ARRAY['starter'], false, true, 90),
   ('stall-plus', 'store', 'Stall Plus', NULL, NULL, NULL, 40, NULL, NULL, ARRAY['starter'], true, true, 90),

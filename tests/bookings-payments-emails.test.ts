@@ -685,3 +685,90 @@ test("exact-once and retryable email delivery via claim_booking_notification", a
   assert.equal(r3.skipped, true);
   assert.equal(calls, 2);
 });
+
+test("Sage Step 3 replay test: settle fails once, webhook replayed, stranded refund completes and emails send", async () => {
+  const booking = makeBooking({
+    status: "cancelled",
+    cancelled_by: "client",
+    cancelled_at: new Date().toISOString(),
+    payment_status: "unpaid",
+    paid_amount_minor: 0,
+    paid_at: null,
+  });
+  const db = createMockBookingDb({ booking, stripeAccountId: "acct_test_1" });
+
+  let settleAttempts = 0;
+  const origRpc = db.supabase.rpc.bind(db.supabase);
+  db.supabase.rpc = async (fn: string, params: Record<string, any>) => {
+    if (fn === "settle_booking_refund_atomic") {
+      settleAttempts += 1;
+      if (settleAttempts === 1) {
+        return { data: null, error: { message: "transient DB failure on settle" } };
+      }
+    }
+    return origRpc(fn, params);
+  };
+
+  const sentEmails: Array<{ to: string | string[]; subject: string }> = [];
+  const mockStripe: BookingStripeClient = {
+    checkout: { sessions: { create: (async () => ({})) as any, expire: (async () => ({})) as any } },
+    refunds: {
+      create: (async () => ({ id: "re_replay_1", status: "succeeded" })) as any,
+      list: (async () => ({ data: [] })) as any,
+    },
+  };
+
+  const event = {
+    id: "evt_replay_1",
+    type: "checkout.session.completed",
+    account: "acct_test_1",
+    data: {
+      object: {
+        id: "cs_replay_1",
+        payment_status: "paid",
+        currency: "gbp",
+        amount_total: 2000,
+        payment_intent: "pi_replay_1",
+        metadata: {
+          type: "booking_deposit",
+          store_id: booking.store_id,
+          booking_id: booking.id,
+          booking_reference: booking.reference,
+        },
+      },
+    },
+  } as unknown as Stripe.Event;
+
+  // First delivery: RPC records payment + refund row, Stripe refunds, then settle throws (non-2xx to Stripe)
+  await assert.rejects(
+    () =>
+      handleBookingCheckoutCompleted(db.supabase, event, {
+        stripe: mockStripe,
+        emailDeps: {
+          sendEmail: async (opts) => {
+            sentEmails.push({ to: opts.to, subject: opts.subject });
+            return { ok: true, id: `msg_${sentEmails.length}` };
+          },
+        },
+      }),
+    /settle_booking_refund_atomic failed/
+  );
+  assert.equal(sentEmails.length, 0, "emails must not send before refund settles");
+
+  // Second delivery (Stripe replay): record_booking_payment_atomic returns already_recorded,
+  // handler detects stranded pending refund row, runs it, settles, and sends both emails!
+  await handleBookingCheckoutCompleted(db.supabase, event, {
+    stripe: mockStripe,
+    emailDeps: {
+      sendEmail: async (opts) => {
+        sentEmails.push({ to: opts.to, subject: opts.subject });
+        return { ok: true, id: `msg_${sentEmails.length}` };
+      },
+    },
+  });
+
+  const updated = db.bookings.get(booking.id)!;
+  assert.equal(updated.payment_status, "late_payment_refunded");
+  assert.equal(updated.refunded_amount_minor, 2000);
+  assert.equal(sentEmails.length, 2, "both client and owner emails sent after replay recovery");
+});

@@ -256,11 +256,12 @@ async function resolveOwnerContactAndOrigin(
   supabase: SupabaseClient,
   storeId: string
 ): Promise<{ websiteName: string; ownerEmail: string | null; siteOrigin: string; stripeAccountId: string | null }> {
-  const { data: store } = await supabase
+  const { data: store, error: storeErr } = await supabase
     .from("stores")
     .select("id, name, subdomain, owner_id, stripe_account_id, contact_email")
     .eq("id", storeId)
     .maybeSingle();
+  if (storeErr) throw new Error(`Failed to read website for booking webhook: ${storeErr.message}`);
 
   let ownerEmail: string | null = (store?.contact_email as string | null) ?? null;
   if (!ownerEmail && store?.owner_id) {
@@ -310,13 +311,13 @@ export async function handleBookingCheckoutCompleted(
     throw new Error("Stripe account mismatch for booking deposit webhook");
   }
 
-  const { data: preBooking } = await supabase
+  const { data: preBooking, error: preErr } = await supabase
     .from("bookings")
     .select("id, currency, deposit_amount_minor")
     .eq("store_id", storeId)
     .eq("id", bookingId)
     .maybeSingle();
-
+  if (preErr) throw new Error(`Failed to read booking before payment: ${preErr.message}`);
   if (!preBooking) return true;
 
   const paymentIntentId =
@@ -343,11 +344,12 @@ export async function handleBookingCheckoutCompleted(
     );
   }
 
-  const { data: settings } = await supabase
+  const { data: settings, error: settingsErr } = await supabase
     .from("booking_settings")
     .select("approval_mode, approval_expiry_hours")
     .eq("store_id", storeId)
     .maybeSingle();
+  if (settingsErr) throw new Error(`Failed to read booking settings: ${settingsErr.message}`);
 
   // Atomic RPC records paid_at, paid_amount_minor, and (if late/cancelled/duplicate PI) inserts booking_refunds in ONE transaction
   const { data: rpcRows, error: rpcError } = await supabase.rpc("record_booking_payment_atomic", {
@@ -365,79 +367,86 @@ export async function handleBookingCheckoutCompleted(
   }
 
   const res = Array.isArray(rpcRows) ? rpcRows[0] : rpcRows;
-  if (!res || res.outcome === "already_recorded") {
-    return true;
-  }
+  if (!res) return true;
 
-  const { data: updatedBooking } = await supabase
+  const { data: updatedBooking, error: readBookingErr } = await supabase
     .from("bookings")
     .select("*")
     .eq("id", bookingId)
     .single();
-  if (!updatedBooking) return true;
+  if (readBookingErr || !updatedBooking) {
+    throw new Error(`Failed to read booking after payment: ${readBookingErr?.message ?? "not found"}`);
+  }
   const booking = updatedBooking as BookingRecord;
 
-  if (res.outcome === "duplicate_payment" && res.refund_id) {
-    const { data: refundRow } = await supabase
+  // Helper to execute a refund row and throw on retryable failure so Stripe retries the webhook
+  const runRefundAndNotify = async (refundRow: BookingRefundRecord) => {
+    const refRes = await executeBookingRefund({
+      supabase,
+      refundRow,
+      booking,
+      stripeAccountId: info.stripeAccountId!,
+      deps,
+    });
+    if (!refRes.ok && refRes.retryable) {
+      throw new Error(`Retryable booking refund failure: ${refRes.error ?? "unknown"}`);
+    }
+    if (refRes.ok && refundRow.kind === "late_payment_auto") {
+      await Promise.all([
+        sendBookingEmailOnce({
+          supabase,
+          booking,
+          websiteName: info.websiteName,
+          siteOrigin: info.siteOrigin,
+          type: "client_late_payment_refunded",
+          recipient: booking.client_email_snapshot,
+          dedupKey: `late-refund:${refundRow.id}`,
+          refundAmountMinor: refundRow.amount_minor,
+          deps: deps?.emailDeps,
+        }),
+        sendBookingEmailOnce({
+          supabase,
+          booking,
+          websiteName: info.websiteName,
+          siteOrigin: info.siteOrigin,
+          type: "owner_late_payment_refunded",
+          recipient: info.ownerEmail,
+          dedupKey: `late-refund:${refundRow.id}`,
+          refundAmountMinor: refundRow.amount_minor,
+          deps: deps?.emailDeps,
+        }),
+      ]);
+    }
+  };
+
+  // On replay ('already_recorded'), recover any stranded pending/retryable refund rows & deduped emails
+  if (res.outcome === "already_recorded") {
+    const { data: strandedRefunds, error: refListErr } = await supabase
       .from("booking_refunds")
       .select("*")
-      .eq("id", res.refund_id)
-      .single();
-    if (refundRow) {
-      await executeBookingRefund({
-        supabase,
-        refundRow: refundRow as BookingRefundRecord,
-        booking,
-        stripeAccountId: info.stripeAccountId,
-        deps,
-      });
+      .eq("booking_id", bookingId);
+    if (refListErr) throw new Error(`Failed to check stranded refunds: ${refListErr.message}`);
+
+    const unresolved = ((strandedRefunds ?? []) as BookingRefundRecord[]).filter((r) => {
+      const piMatch = !paymentIntentId || !r.payment_intent_id || r.payment_intent_id === paymentIntentId;
+      return piMatch && (r.status === "pending" || (r.status === "failed" && r.retryable));
+    });
+    for (const r of unresolved) {
+      await runRefundAndNotify(r);
     }
     return true;
   }
 
-  if (res.outcome === "needs_late_refund" && res.refund_id) {
-    const { data: refundRow } = await supabase
+  if ((res.outcome === "duplicate_payment" || res.outcome === "needs_late_refund") && res.refund_id) {
+    const { data: refundRow, error: refReadErr } = await supabase
       .from("booking_refunds")
       .select("*")
       .eq("id", res.refund_id)
       .single();
-
-    if (refundRow) {
-      const refRes = await executeBookingRefund({
-        supabase,
-        refundRow: refundRow as BookingRefundRecord,
-        booking,
-        stripeAccountId: info.stripeAccountId,
-        deps,
-      });
-
-      if (refRes.ok) {
-        await Promise.all([
-          sendBookingEmailOnce({
-            supabase,
-            booking,
-            websiteName: info.websiteName,
-            siteOrigin: info.siteOrigin,
-            type: "client_late_payment_refunded",
-            recipient: booking.client_email_snapshot,
-            dedupKey: `late-refund:${refundRow.id}`,
-            refundAmountMinor: paidAmountMinor,
-            deps: deps?.emailDeps,
-          }),
-          sendBookingEmailOnce({
-            supabase,
-            booking,
-            websiteName: info.websiteName,
-            siteOrigin: info.siteOrigin,
-            type: "owner_late_payment_refunded",
-            recipient: info.ownerEmail,
-            dedupKey: `late-refund:${refundRow.id}`,
-            refundAmountMinor: paidAmountMinor,
-            deps: deps?.emailDeps,
-          }),
-        ]);
-      }
+    if (refReadErr || !refundRow) {
+      throw new Error(`Failed to read refund row ${res.refund_id}: ${refReadErr?.message ?? "not found"}`);
     }
+    await runRefundAndNotify(refundRow as BookingRefundRecord);
     return true;
   }
 
@@ -514,13 +523,22 @@ export async function handleBookingChargeRefunded(
       : charge.payment_intent?.id ?? null;
   if (!pi) return false;
 
-  const { data: booking } = await supabase
+  const { data: booking, error: bErr } = await supabase
     .from("bookings")
     .select("id, store_id, paid_amount_minor, refunded_amount_minor, payment_status")
     .eq("stripe_payment_intent_id", pi)
     .maybeSingle();
+  if (bErr) throw new Error(`Failed to match booking for charge.refunded: ${bErr.message}`);
 
-  if (!booking) return false;
+  if (!booking) {
+    // Also check duplicate-PI refunds so they never fall through to the store-order handler
+    const { data: dupRef } = await supabase
+      .from("booking_refunds")
+      .select("id")
+      .eq("payment_intent_id", pi)
+      .maybeSingle();
+    return Boolean(dupRef);
+  }
 
   const amountRefunded = charge.amount_refunded ?? 0;
   const nextRefunded = Math.max(booking.refunded_amount_minor ?? 0, amountRefunded);
@@ -542,4 +560,52 @@ export async function handleBookingChargeRefunded(
     .eq("id", booking.id);
 
   return true;
+}
+
+/**
+ * Retry sweeper for pending/retryable refunds and expired approval requests.
+ * No Vercel cron is scheduled without founder approval; ready to wire into POST /api/cron/bookings at launch.
+ */
+export async function sweepPendingBookingWork(
+  supabase: SupabaseClient,
+  deps?: BookingPaymentDeps
+): Promise<{ refundsRetried: number; refundsSucceeded: number }> {
+  const { data: pendingRefunds, error } = await supabase
+    .from("booking_refunds")
+    .select("*")
+    .or("status.eq.pending,and(status.eq.failed,retryable.eq.true)")
+    .lt("attempts", 8)
+    .order("created_at", { ascending: true })
+    .limit(25);
+
+  if (error || !pendingRefunds?.length) {
+    return { refundsRetried: 0, refundsSucceeded: 0 };
+  }
+
+  let refundsRetried = 0;
+  let refundsSucceeded = 0;
+
+  for (const row of pendingRefunds as BookingRefundRecord[]) {
+    const { data: booking } = await supabase
+      .from("bookings")
+      .select("id, store_id, paid_amount_minor, stripe_payment_intent_id")
+      .eq("id", row.booking_id)
+      .maybeSingle();
+    if (!booking) continue;
+
+    const info = await resolveOwnerContactAndOrigin(supabase, row.store_id);
+    if (!info.stripeAccountId) continue;
+
+    refundsRetried += 1;
+    const res = await executeBookingRefund({
+      supabase,
+      refundRow: row,
+      booking: booking as Pick<BookingRecord, "id" | "store_id" | "paid_amount_minor" | "stripe_payment_intent_id">,
+      stripeAccountId: info.stripeAccountId,
+      deps,
+    });
+    if (res.ok) refundsSucceeded += 1;
+  }
+
+  return { refundsRetried, refundsSucceeded };
 }

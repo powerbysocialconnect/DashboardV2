@@ -17,7 +17,8 @@ export type NavIconName =
   | "theme"
   | "settings"
   | "message"
-  | "star";
+  | "star"
+  | "calendar";
 
 export interface NavChild {
   label: string;
@@ -35,11 +36,13 @@ export interface NavItem {
   href: string;
   icon: NavIconName;
   commerceOnly?: boolean;
+  bookingsOnly?: boolean;
   children?: NavChild[];
 }
 
 export const DASHBOARD_NAV: NavItem[] = [
   { label: "Home", href: "/dashboard", icon: "home" },
+  { label: "Bookings", href: "/dashboard/bookings", icon: "calendar", bookingsOnly: true },
   { label: "Orders", href: "/dashboard/orders", icon: "orders", commerceOnly: true },
   {
     label: "Products",
@@ -91,8 +94,10 @@ const SITE_MODE_LABELS: Record<string, string> = {
 const siteLabel = (label: string, isSiteMode: boolean) =>
   (isSiteMode && SITE_MODE_LABELS[label]) || label;
 
-export function getNavTree(isSiteMode = false): NavItem[] {
-  return DASHBOARD_NAV.filter((item) => !(isSiteMode && item.commerceOnly)).map((item) => ({
+export function getNavTree(isSiteMode = false, hasBookings = false): NavItem[] {
+  return DASHBOARD_NAV.filter(
+    (item) => !(isSiteMode && item.commerceOnly) && !(!hasBookings && item.bookingsOnly)
+  ).map((item) => ({
     ...item,
     label: siteLabel(item.label, isSiteMode),
     children: item.children

@@ -14,6 +14,7 @@ import { useRouter, usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import DashboardShell, { isSiteModeHiddenDashboardPath } from "@/components/dashboard/dashboard-shell";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
+import { planHasBookings } from "@/lib/bookings/plan";
 import { SiteModeContext } from "@/components/dashboard/SiteModeContext";
 import { isStarterSiteExpired } from "@/lib/stores/storeState";
 import { ProjectChatWidget } from "@/components/dashboard/ProjectChatWidget";
@@ -505,6 +506,7 @@ export default function DashboardLayout({
       storeName={store?.name}
       isAdmin={isAdmin}
       isSiteMode={siteMode}
+      hasBookings={planHasBookings(effectivePlan ?? store?.current_plan_name)}
       unreadMessagesCount={unreadMessages + unreadEnquiries}
       storeUrl={storeUrl}
       onSignOut={handleSignOut}

@@ -1,0 +1,113 @@
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { bookingErrorResponse, BookingApiError } from "@/lib/bookings/serverAuth";
+import { evaluateClientCancellation } from "@/lib/bookings/rules";
+import { executeBookingRefund, expireBookingCheckoutSessionBestEffort } from "@/lib/bookings/payments";
+import { sendBookingEmailOnce } from "@/lib/bookings/emails";
+import { loadBookingByManageToken } from "../route";
+import type { BookingRecord, BookingRefundRecord } from "@/lib/bookings/types";
+
+export const dynamic = "force-dynamic";
+
+const CancelBodySchema = z.object({
+  reason: z.string().trim().max(500).optional().default(""),
+});
+
+export async function POST(
+  request: NextRequest,
+  props: { params: Promise<{ subdomain: string; token: string }> }
+) {
+  try {
+    const { subdomain, token } = await props.params;
+    const body = await request.json().catch(() => ({}));
+    const parsed = CancelBodySchema.safeParse(body);
+    const reason = parsed.success ? parsed.data.reason : "";
+
+    const { admin, store, booking } = await loadBookingByManageToken(subdomain, token);
+    const policy = evaluateClientCancellation({
+      status: booking.status,
+      startsAtMs: Date.parse(booking.starts_at),
+      originalStartsAtMs: Date.parse(booking.original_starts_at),
+      nowMs: Date.now(),
+      cancelCutoffHours: booking.policy_snapshot?.cancel_cutoff_hours ?? 24,
+      paidAmountMinor: booking.paid_amount_minor,
+      refundedAmountMinor: booking.refunded_amount_minor,
+    });
+
+    if (!policy.canClientCancel) {
+      throw new BookingApiError(policy.reason, 409, "CANNOT_CANCEL");
+    }
+
+    const { data: updated, error } = await admin.rpc("transition_booking_status_atomic", {
+      p_store_id: store.id,
+      p_booking_id: booking.id,
+      p_allowed_from: ["held", "pending_approval", "confirmed"],
+      p_to_status: "cancelled",
+      p_actor_type: "visitor",
+      p_actor_id: null,
+      p_cancelled_by: "client",
+      p_cancellation_reason: reason,
+    });
+    if (error) throw new BookingApiError("This booking could not be cancelled.", 409);
+    const cancelled = updated as BookingRecord;
+
+    if (booking.status === "held" && booking.stripe_checkout_session_id) {
+      await expireBookingCheckoutSessionBestEffort({
+        sessionId: booking.stripe_checkout_session_id,
+        stripeAccountId: store.stripe_account_id,
+      });
+    }
+
+    let refundedMinor = 0;
+    if (policy.refundEligible && policy.refundAmountMinor > 0 && store.stripe_account_id) {
+      const { data: refRow, error: refErr } = await admin.rpc("create_booking_refund_atomic", {
+        p_store_id: store.id,
+        p_booking_id: booking.id,
+        p_amount_minor: policy.refundAmountMinor,
+        p_kind: "client_cancel",
+        p_reason: reason || "Client cancelled within free cancellation window",
+        p_created_by: null,
+      });
+      if (!refErr && refRow) {
+        const exec = await executeBookingRefund({
+          supabase: admin,
+          refundRow: refRow as BookingRefundRecord,
+          booking: cancelled,
+          stripeAccountId: store.stripe_account_id,
+        });
+        if (exec.ok) refundedMinor = policy.refundAmountMinor;
+      }
+    }
+
+    const siteOrigin = `${new URL(request.url).origin}/store/${store.subdomain}`;
+    await Promise.all([
+      sendBookingEmailOnce({
+        supabase: admin,
+        booking: cancelled,
+        websiteName: store.name,
+        siteOrigin,
+        type: "client_cancelled",
+        recipient: cancelled.client_email_snapshot,
+        dedupKey: `cancelled:${cancelled.id}:${cancelled.ics_sequence}`,
+        refundAmountMinor: refundedMinor,
+      }),
+      sendBookingEmailOnce({
+        supabase: admin,
+        booking: cancelled,
+        websiteName: store.name,
+        siteOrigin,
+        type: "owner_cancelled",
+        recipient: store.contact_email,
+        dedupKey: `cancelled:${cancelled.id}:${cancelled.ics_sequence}`,
+      }),
+    ]);
+
+    return NextResponse.json({
+      ok: true,
+      status: "cancelled",
+      refundedMinor,
+    });
+  } catch (err) {
+    return bookingErrorResponse(err);
+  }
+}

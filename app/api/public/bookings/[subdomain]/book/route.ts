@@ -16,7 +16,11 @@ import {
   hashClientIp,
   hashManageToken,
 } from "@/lib/bookings/rules";
-import { createBookingDepositCheckoutSession, resolveOwnerNotificationEmail } from "@/lib/bookings/payments";
+import {
+  createBookingDepositCheckoutSession,
+  releaseHeldBookingOnCheckoutFailure,
+  resolveOwnerNotificationEmail,
+} from "@/lib/bookings/payments";
 import { buildVerifiedManageUrl, sendBookingEmailOnce } from "@/lib/bookings/emails";
 import { getLocalDateParts } from "@/lib/bookings/timezone";
 import type { BookingRecord } from "@/lib/bookings/types";
@@ -283,25 +287,14 @@ export async function POST(request: NextRequest, props: { params: Promise<{ subd
           cancelUrl: `${siteOrigin}/book?cancelled=1`,
         });
       } catch (checkoutErr) {
-        await admin
-          .from("bookings")
-          .update({ status: "expired" })
-          .eq("store_id", store.id)
-          .eq("id", createdBooking.id)
-          .eq("status", "held");
-        await admin.from("booking_events").insert({
-          store_id: store.id,
-          booking_id: createdBooking.id,
-          event_type: "checkout_creation_failed",
-          actor_type: "system",
-          from_status: "held",
-          to_status: "expired",
-          metadata: {
-            error: checkoutErr instanceof Error ? checkoutErr.message : String(checkoutErr),
-          },
+        const releaseRes = await releaseHeldBookingOnCheckoutFailure({
+          supabase: admin,
+          storeId: store.id,
+          bookingId: createdBooking.id,
+          errorMessage: checkoutErr instanceof Error ? checkoutErr.message : String(checkoutErr),
         });
         throw new BookingApiError(
-          "Could not start payment right now. Your time slot was released, so please try again.",
+          releaseRes.message,
           502,
           "CHECKOUT_CREATE_FAILED"
         );

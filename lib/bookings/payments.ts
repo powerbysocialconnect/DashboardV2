@@ -177,7 +177,8 @@ export async function executeBookingRefund(opts: {
         last_error: "Missing payment_intent_id",
         updated_at: new Date(nowMs).toISOString(),
       })
-      .eq("id", refundRow.id);
+      .eq("id", refundRow.id)
+      .neq("status", "succeeded");
     return { ok: false, retryable: false, error: "Missing payment_intent_id" };
   }
 
@@ -226,7 +227,8 @@ export async function executeBookingRefund(opts: {
         last_error: message,
         updated_at: new Date(nowMs).toISOString(),
       })
-      .eq("id", refundRow.id);
+      .eq("id", refundRow.id)
+      .neq("status", "succeeded");
 
     await supabase.from("booking_events").insert({
       store_id: booking.store_id,
@@ -619,14 +621,24 @@ export async function handleBookingChargeRefunded(
 }
 
 /**
- * Retry sweeper for expired approval requests and pending/retryable refunds.
+ * Retry sweeper for expired approval requests, pending/retryable refunds, and
+ * client expiry notices (including crash recovery / retryable email failures).
  * No Vercel cron is scheduled without founder approval; ready to wire into GET /api/cron/bookings at launch.
  */
 export async function sweepPendingBookingWork(
   supabase: SupabaseClient,
   deps?: BookingPaymentDeps
-): Promise<{ approvalsExpired: number; refundsRetried: number; refundsSucceeded: number }> {
+): Promise<{
+  approvalsExpired: number;
+  refundsRetried: number;
+  refundsSucceeded: number;
+  expiryEmailsSent: number;
+}> {
   let approvalsExpired = 0;
+  let refundsRetried = 0;
+  let refundsSucceeded = 0;
+  let expiryEmailsSent = 0;
+  const justExpiredIds = new Set<string>();
 
   // 1. Atomically expire overdue pending_approval requests (frees slot + queues full deposit refund once)
   const { data: overdueApprovals, error: expErr } = await supabase
@@ -653,6 +665,7 @@ export async function sweepPendingBookingWork(
       const res = Array.isArray(rpcRows) ? rpcRows[0] : rpcRows;
       if (res?.outcome === "expired_with_refund" || res?.outcome === "expired_no_refund") {
         approvalsExpired += 1;
+        justExpiredIds.add(row.id);
       }
     }
   }
@@ -669,36 +682,206 @@ export async function sweepPendingBookingWork(
 
   if (error) {
     console.error("[bookings/sweeper] failed to read pending refunds:", error.message);
-    return { approvalsExpired, refundsRetried: 0, refundsSucceeded: 0 };
+  } else if (pendingRefunds?.length) {
+    for (const row of pendingRefunds as BookingRefundRecord[]) {
+      try {
+        const { data: booking, error: bErr } = await supabase
+          .from("bookings")
+          .select("id, store_id, paid_amount_minor, stripe_payment_intent_id")
+          .eq("id", row.booking_id)
+          .maybeSingle();
+        if (bErr || !booking) continue;
+
+        const info = await resolveOwnerContactAndOrigin(supabase, row.store_id);
+        if (!info.stripeAccountId) continue;
+
+        refundsRetried += 1;
+        const res = await executeBookingRefund({
+          supabase,
+          refundRow: row,
+          booking: booking as Pick<BookingRecord, "id" | "store_id" | "paid_amount_minor" | "stripe_payment_intent_id">,
+          stripeAccountId: info.stripeAccountId,
+          deps,
+        });
+        if (res.ok) refundsSucceeded += 1;
+      } catch (rowErr) {
+        console.error(
+          `[bookings/sweeper] refund ${row.id} failed unexpectedly:`,
+          rowErr instanceof Error ? rowErr.message : String(rowErr)
+        );
+      }
+    }
   }
-  if (!pendingRefunds?.length) {
-    return { approvalsExpired, refundsRetried: 0, refundsSucceeded: 0 };
+
+  // 3. Send (or recover after a crash / retryable send error) client_request_expired emails
+  const cutoffIso = new Date(Date.now() - 7 * 24 * 3600_000).toISOString();
+  const { data: recentExpiredRows, error: recentExpErr } = await supabase
+    .from("bookings")
+    .select("*")
+    .eq("status", "expired")
+    .not("approval_expires_at", "is", null)
+    .gte("updated_at", cutoffIso)
+    .order("updated_at", { ascending: true })
+    .limit(25);
+
+  if (recentExpErr) {
+    console.error("[bookings/sweeper] failed to read expired approval bookings for notices:", recentExpErr.message);
   }
 
-  let refundsRetried = 0;
-  let refundsSucceeded = 0;
-
-  for (const row of pendingRefunds as BookingRefundRecord[]) {
-    const { data: booking, error: bErr } = await supabase
-      .from("bookings")
-      .select("id, store_id, paid_amount_minor, stripe_payment_intent_id")
-      .eq("id", row.booking_id)
-      .maybeSingle();
-    if (bErr || !booking) continue;
-
-    const info = await resolveOwnerContactAndOrigin(supabase, row.store_id);
-    if (!info.stripeAccountId) continue;
-
-    refundsRetried += 1;
-    const res = await executeBookingRefund({
-      supabase,
-      refundRow: row,
-      booking: booking as Pick<BookingRecord, "id" | "store_id" | "paid_amount_minor" | "stripe_payment_intent_id">,
-      stripeAccountId: info.stripeAccountId,
-      deps,
-    });
-    if (res.ok) refundsSucceeded += 1;
+  const candidateMap = new Map<string, BookingRecord>();
+  for (const b of (recentExpiredRows ?? []) as BookingRecord[]) {
+    candidateMap.set(b.id, b);
+  }
+  for (const id of justExpiredIds) {
+    if (!candidateMap.has(id)) {
+      const { data: b } = await supabase.from("bookings").select("*").eq("id", id).maybeSingle();
+      if (b) candidateMap.set(id, b as BookingRecord);
+    }
   }
 
-  return { approvalsExpired, refundsRetried, refundsSucceeded };
+  const candidates = Array.from(candidateMap.values()).filter(
+    (b) => b.client_email_snapshot && b.client_email_snapshot.trim() !== "" && b.client_email_snapshot !== "[redacted]"
+  );
+
+  if (candidates.length > 0) {
+    const candidateIds = candidates.map((b) => b.id);
+    const { data: existingNotifs, error: notifErr } = await supabase
+      .from("booking_notifications")
+      .select("booking_id, status, retryable, attempts, next_retry_at, lease_until")
+      .in("booking_id", candidateIds)
+      .eq("channel", "email")
+      .eq("notification_type", "client_request_expired");
+
+    if (notifErr) {
+      console.error("[bookings/sweeper] failed to read expiry notifications:", notifErr.message);
+    } else {
+      const nowMs = Date.now();
+      const notifByBooking = new Map<
+        string,
+        {
+          booking_id: string;
+          status: string;
+          retryable: boolean;
+          attempts: number;
+          next_retry_at: string | null;
+          lease_until: string | null;
+        }
+      >();
+      for (const n of (existingNotifs ?? []) as Array<{
+        booking_id: string;
+        status: string;
+        retryable: boolean;
+        attempts: number;
+        next_retry_at: string | null;
+        lease_until: string | null;
+      }>) {
+        notifByBooking.set(n.booking_id, n);
+      }
+
+      for (const booking of candidates) {
+        const existing = notifByBooking.get(booking.id);
+        if (existing) {
+          if (existing.status === "sent") continue;
+          if (existing.status === "failed" && (!existing.retryable || existing.attempts >= 5)) continue;
+          if (
+            existing.status === "failed" &&
+            existing.retryable &&
+            existing.next_retry_at &&
+            Date.parse(existing.next_retry_at) > nowMs
+          ) {
+            continue;
+          }
+          if (
+            existing.status === "pending" &&
+            existing.lease_until &&
+            Date.parse(existing.lease_until) > nowMs
+          ) {
+            continue;
+          }
+        }
+
+        try {
+          const info = await resolveOwnerContactAndOrigin(supabase, booking.store_id);
+          const paidMinor = booking.paid_amount_minor ?? 0;
+          const refundSucceeded =
+            paidMinor > 0 &&
+            (booking.payment_status === "refunded" ||
+              (booking.refunded_amount_minor ?? 0) >= paidMinor);
+
+          const emailRes = await sendBookingEmailOnce({
+            supabase,
+            booking,
+            websiteName: info.websiteName,
+            siteOrigin: info.siteOrigin,
+            type: "client_request_expired",
+            recipient: booking.client_email_snapshot,
+            dedupKey: `approval-expired:${booking.id}`,
+            refundAmountMinor: paidMinor > 0 ? paidMinor : undefined,
+            refundSucceeded,
+            deps: deps?.emailDeps,
+          });
+          if (emailRes.sent) {
+            expiryEmailsSent += 1;
+          }
+        } catch (emailErr) {
+          console.error(
+            `[bookings/sweeper] expiry email for booking ${booking.id} failed unexpectedly:`,
+            emailErr instanceof Error ? emailErr.message : String(emailErr)
+          );
+        }
+      }
+    }
+  }
+
+  return { approvalsExpired, refundsRetried, refundsSucceeded, expiryEmailsSent };
+}
+
+/**
+ * Releases a newly held booking slot if Stripe Checkout session creation fails.
+ * Only reports the slot as released when the DB update actually succeeded.
+ */
+export async function releaseHeldBookingOnCheckoutFailure(opts: {
+  supabase: SupabaseClient;
+  storeId: string;
+  bookingId: string;
+  errorMessage: string;
+}): Promise<{ released: boolean; message: string }> {
+  const { supabase, storeId, bookingId, errorMessage } = opts;
+  const { data: releasedRow, error: releaseErr } = await supabase
+    .from("bookings")
+    .update({ status: "expired" })
+    .eq("store_id", storeId)
+    .eq("id", bookingId)
+    .eq("status", "held")
+    .select("id")
+    .maybeSingle();
+
+  const released = !releaseErr && Boolean(releasedRow);
+  if (releaseErr) {
+    console.error(`[bookings/book] failed to release held booking ${bookingId}:`, releaseErr.message);
+  }
+
+  const { error: evErr } = await supabase.from("booking_events").insert({
+    store_id: storeId,
+    booking_id: bookingId,
+    event_type: "checkout_creation_failed",
+    actor_type: "system",
+    from_status: "held",
+    to_status: released ? "expired" : "held",
+    metadata: {
+      error: errorMessage,
+      hold_released: released,
+      ...(releaseErr ? { release_error: releaseErr.message } : {}),
+    },
+  });
+  if (evErr) {
+    console.error(`[bookings/book] failed to log checkout_creation_failed for ${bookingId}:`, evErr.message);
+  }
+
+  return {
+    released,
+    message: released
+      ? "Could not start payment right now. Your time slot was released, so please try again."
+      : "Could not start payment right now. Please wait a few minutes and try again if the time still shows as held.",
+  };
 }

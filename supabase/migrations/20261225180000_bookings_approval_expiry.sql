@@ -1,3 +1,5 @@
+-- Needs: 20261225120000_bookings_core.sql
+-- Needs: 20261225120500_bookings_hardening.sql
 -- =============================================================================
 -- Bookings Approval Expiry RPC & Partial Index
 -- Atomically expires overdue pending_approval requests, frees the slot, and

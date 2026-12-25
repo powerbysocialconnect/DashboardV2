@@ -10,6 +10,7 @@ export type BookingEmailType =
   | "client_confirmed"
   | "client_moved"
   | "client_cancelled"
+  | "client_request_expired"
   | "client_late_payment_refunded"
   | "owner_new_booking"
   | "owner_moved"
@@ -60,8 +61,9 @@ function buildEmailContent(opts: {
   websiteName: string;
   manageUrl: string | null;
   refundAmountMinor?: number;
+  refundSucceeded?: boolean;
 }): { subject: string; text: string; html: string; icsMethod?: "REQUEST" | "CANCEL" } {
-  const { type, booking, websiteName, manageUrl, refundAmountMinor } = opts;
+  const { type, booking, websiteName, manageUrl, refundAmountMinor, refundSucceeded } = opts;
   const when = formatBookingDateTimeLocal(booking.starts_at, booking.timezone_snapshot);
   const priceText =
     booking.service_price_type_snapshot === "free"
@@ -110,6 +112,20 @@ function buildEmailContent(opts: {
           : `Your booking with ${websiteName} has been cancelled.`;
       icsMethod = "CANCEL";
       break;
+    case "client_request_expired": {
+      subject = `Booking request expired — ${websiteName} (${booking.reference})`;
+      headline = "Your booking request has expired";
+      const paidMinor = refundAmountMinor ?? booking.paid_amount_minor;
+      if (booking.paid_amount_minor > 0 && paidMinor > 0) {
+        const formatted = formatMoneyMinor(paidMinor, booking.currency);
+        intro = refundSucceeded
+          ? `${websiteName} did not answer your booking request in time, so the time is no longer held. Your deposit of ${formatted} has been refunded to your card.`
+          : `${websiteName} did not answer your booking request in time, so the time is no longer held. Your deposit of ${formatted} is being refunded to your card.`;
+      } else {
+        intro = `${websiteName} did not answer your booking request in time, so the time is no longer held.`;
+      }
+      break;
+    }
     case "client_late_payment_refunded":
       subject = `Deposit refunded — ${websiteName} (${booking.reference})`;
       headline = "Your slot was no longer free — deposit refunded";
@@ -197,6 +213,7 @@ export async function sendBookingEmailOnce(opts: {
   recipient: string | null | undefined;
   dedupKey: string;
   refundAmountMinor?: number;
+  refundSucceeded?: boolean;
   deps?: BookingEmailDeps;
 }): Promise<{ sent: boolean; skipped?: boolean; retryable?: boolean; error?: string }> {
   const recipient = opts.recipient?.trim();
@@ -234,6 +251,7 @@ export async function sendBookingEmailOnce(opts: {
     websiteName: opts.websiteName,
     manageUrl,
     refundAmountMinor: opts.refundAmountMinor,
+    refundSucceeded: opts.refundSucceeded,
   });
 
   const attachments = content.icsMethod

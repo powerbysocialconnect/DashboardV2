@@ -158,6 +158,8 @@ const EVENT_TITLES: Record<string, string> = {
   payment_confirmed: "Deposit received",
   hold_expired: "Payment not finished in time",
   checkout_expired: "Payment page expired",
+  approval_expired: "Request expired without an answer",
+  checkout_creation_failed: "Payment page could not open",
   refund_not_started: "Refund not started",
   refund_succeeded: "Refund completed",
   refund_retryable_failure: "Refund did not go through",

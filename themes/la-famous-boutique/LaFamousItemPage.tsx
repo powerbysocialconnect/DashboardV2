@@ -23,6 +23,7 @@ import {
 import { LaFamousFooter, LaFamousHeader } from "./LaFamousChrome";
 import { LaFamousItemReviews } from "./LaFamousItemReviews";
 import { LfbIcon } from "./icons";
+import { lfbSectionAttrs } from "./sectionColours";
 import { useLfbWishlist } from "./useLfbWishlist";
 import { stallPhotoSrcSet } from "@/lib/stalls/photoVariants";
 
@@ -64,7 +65,7 @@ export function LaFamousItemPage({
   acceptedOffer = null,
   reviews,
 }: LaFamousItemPageProps) {
-  const { stall, name, cart, postage, homeHref, isPreview, isDemo, isSample } = useStall();
+  const { stall, name, cart, postage, homeHref, isPreview, isDemo, isSample, sectionStyle } = useStall();
   const currency = normalizeStallCurrency(stall?.currency);
   const bpEnabled = stall?.buyerProtection !== false;
 
@@ -236,6 +237,7 @@ export function LaFamousItemPage({
           className="lfb-pd"
           data-pc-section="catalog"
           data-editor-section={isPreview ? "catalog" : undefined}
+          {...lfbSectionAttrs(sectionStyle("catalog"))}
         >
           <div className="lfb-gal">
             {photos.length > 1 ? (
@@ -489,6 +491,7 @@ export function LaFamousItemPage({
               className="lfb-accs"
               data-pc-section="item_page"
               data-editor-section={isPreview ? "item_page" : undefined}
+              {...lfbSectionAttrs(sectionStyle("item_page"))}
             >
               {showDetails ? (
                 <div className="lfb-acc">
@@ -549,6 +552,7 @@ export function LaFamousItemPage({
             className="lfb-sec lfb-sim"
             data-pc-section="catalog"
             data-editor-section={isPreview ? "catalog" : undefined}
+            {...lfbSectionAttrs(sectionStyle("catalog"))}
           >
             <div className="lfb-sec-h">
               <h2>Shop Similar</h2>

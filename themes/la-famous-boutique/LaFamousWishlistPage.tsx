@@ -17,6 +17,7 @@ import { LaFamousCard, lfbCardFromItem, type LfbCardView } from "./LaFamousCard"
 import { LaFamousFooter, LaFamousHeader } from "./LaFamousChrome";
 import { LaFamousQuickShop, type LfbQuickShopItem } from "./LaFamousQuickShop";
 import { LfbIcon } from "./icons";
+import { lfbSectionAttrs } from "./sectionColours";
 import { LFB_WISH_SAVED_EVENT, useLfbWishlist } from "./useLfbWishlist";
 
 const BASE = "/themes/la-famous-boutique";
@@ -181,7 +182,7 @@ export function LaFamousWishlistPage({
   cartHref,
   children,
 }: LaFamousWishlistPageProps) {
-  const { stall, name, homeHref, isPreview, isSample, isDemo } = useStall();
+  const { stall, name, homeHref, isPreview, isSample, isDemo, sectionStyle } = useStall();
   const { ids } = useLfbWishlist();
   const inBrowser = useInBrowser();
   const currency = normalizeStallCurrency(stall?.currency);
@@ -264,6 +265,7 @@ export function LaFamousWishlistPage({
         className="lfb-main lfb-cart-page"
         data-pc-section="wishlist_page"
         data-editor-section={isPreview ? "wishlist_page" : undefined}
+        {...lfbSectionAttrs(sectionStyle("wishlist_page"))}
       >
         {demoNotice ? <p className="lfb-item-note" role="status">{demoNotice}</p> : null}
         {local ? (

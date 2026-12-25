@@ -815,6 +815,7 @@
   border: 1px solid var(--lfb-btn-line);
   border-radius: 0;
   background: #ffffff;
+  color: var(--lfb-btn-ink);
 }
 
 .lfb-card-w .lfb-i {
@@ -3283,4 +3284,33 @@
     animation: none !important;
     transition: none !important;
   }
+}
+
+/* ---------- per-section custom colour overrides ----------
+   Applied only when the owner saves a background or text colour in the editor.
+   Prices (.lfb-card-p) intentionally keep their signature red (--lfb-red). */
+.lfb-root [data-own-ink] h1,
+.lfb-root [data-own-ink] h2,
+.lfb-root [data-own-ink] h3,
+.lfb-root [data-own-ink] .lfb-card-t,
+.lfb-root [data-own-ink] .lfb-lk,
+.lfb-root [data-own-ink] .lfb-sec-h .lfb-lk,
+.lfb-root [data-own-ink] .lfb-ban-k,
+.lfb-root [data-own-ink] .lfb-cat-b,
+.lfb-root [data-own-ink] .lfb-ft-share-h,
+.lfb-root [data-own-ink] .lfb-ft-link,
+.lfb-root [data-own-ink] .lfb-ft-link:hover,
+.lfb-root [data-own-ink] .lfb-ft-legal,
+.lfb-root [data-own-ink] .lfb-ft-socials .lfb-social-link,
+.lfb-root [data-own-ink] .lfb-ft-socials .lfb-social-link:hover,
+.lfb-root [data-own-ink] .lfb-free-post {
+  color: var(--lfb-section-ink);
+}
+
+.lfb-root [data-own-ink] .lfb-size-meta {
+  color: var(--stall-mute, var(--lfb-section-ink));
+}
+
+.lfb-root .lfb-card-p {
+  color: var(--lfb-red);
 }

@@ -407,3 +407,19 @@ export function buildStallCategoryHref(
   if (!trimmed) return shopHref;
   return `${shopHref}${shopHref.includes("?") ? "&" : "?"}cat=${encodeURIComponent(trimmed)}`;
 }
+
+/**
+ * IDs from rows 1 and 2 that row 3 should skip on automatic fill.
+ * Disabled rows are ignored so their items remain eligible for row 3.
+ */
+export function buildHype3ExcludeIds(
+  hype1Enabled: boolean,
+  hype1Cards: ReadonlyArray<{ id: string }>,
+  hype2Enabled: boolean,
+  hype2Cards: ReadonlyArray<{ id: string }>
+): string[] {
+  return [
+    ...(hype1Enabled ? hype1Cards.map((c) => c.id) : []),
+    ...(hype2Enabled ? hype2Cards.map((c) => c.id) : []),
+  ];
+}

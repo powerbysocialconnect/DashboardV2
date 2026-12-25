@@ -13,6 +13,7 @@
 
 .lfb-root {
   --lfb-page: var(--pc-bg, #ffffff);
+  --lfb-base-ink: var(--pc-text, #0e0e0e);
   --lfb-ink: var(--pc-text, #0e0e0e);
   --lfb-red: var(--pc-accent, #dc2626);
   --lfb-campaign: var(--lfb-campaign-token, #e11d2e);
@@ -1343,7 +1344,7 @@
   align-items: center;
   gap: 14px;
   padding: 12px 16px;
-  background: var(--lfb-ink);
+  background: var(--lfb-base-ink);
   color: #ffffff;
   border-radius: 0;
   font: 600 12px/16px var(--lfb-sans);
@@ -1500,7 +1501,7 @@
 }
 
 .lfb-item-badge.is-one {
-  background: var(--lfb-ink);
+  background: var(--lfb-base-ink);
   color: #ffffff;
 }
 
@@ -1525,8 +1526,8 @@
 
 @media (hover: hover) {
   .lfb-root .lfb-offer-btn:hover {
-    background: var(--lfb-ink);
-    border-color: var(--lfb-ink);
+    background: var(--lfb-base-ink);
+    border-color: var(--lfb-base-ink);
     color: #ffffff;
   }
 }
@@ -1542,7 +1543,7 @@
   left: 10px;
   z-index: 2;
   padding: 3px 8px;
-  background: var(--lfb-ink);
+  background: var(--lfb-base-ink);
   color: #ffffff;
   font: 700 10px/14px var(--lfb-sans);
   letter-spacing: 0.6px;
@@ -1599,9 +1600,13 @@
 }
 
 .lfb-shop-main .pc-stall-shop-chip.is-active {
-  background: var(--lfb-ink);
-  border-color: var(--lfb-ink);
+  background: var(--lfb-base-ink);
+  border-color: var(--lfb-base-ink);
   color: #ffffff;
+}
+
+.lfb-shop-main .pc-stall-shop-sort select {
+  color: var(--lfb-base-ink);
 }
 
 .lfb-shop-main .pc-stall-shop-sort select:focus-visible,
@@ -2073,7 +2078,7 @@
   border: 1px solid var(--lfb-line);
   border-radius: 0;
   background: #ffffff;
-  color: var(--lfb-ink);
+  color: var(--lfb-base-ink);
   font: 700 12px/1.2 var(--lfb-sans);
   box-shadow: none;
   outline: none;
@@ -3313,4 +3318,8 @@
 
 .lfb-root .lfb-card-p {
   color: var(--lfb-red);
+}
+
+.lfb-root .lfb-sec[data-own-bg] {
+  padding-bottom: 24px;
 }

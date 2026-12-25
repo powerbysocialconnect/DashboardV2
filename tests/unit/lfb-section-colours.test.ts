@@ -126,3 +126,30 @@ describe("La Famous section colour wiring", () => {
     });
   }
 });
+
+describe("La Famous dark-section contrast and band padding guards", () => {
+  const cssPath = path.join(process.cwd(), "themes", "la-famous-boutique", "la-famous.css");
+  const css = fs.readFileSync(cssPath, "utf8");
+
+  it("keeps fixed dark-fill and white-fill controls on unoverridden --lfb-base-ink", () => {
+    assert.ok(css.includes("--lfb-base-ink: var(--pc-text, #0e0e0e);"));
+    for (const pattern of [
+      /\.lfb-added-toast\s*\{[\s\S]*?background:\s*var\(--lfb-base-ink\);/,
+      /\.lfb-item-badge\.is-one\s*\{[\s\S]*?background:\s*var\(--lfb-base-ink\);/,
+      /\.lfb-root\s+\.lfb-offer-btn:hover\s*\{[\s\S]*?background:\s*var\(--lfb-base-ink\);/,
+      /\.lfb-card-tag\s*\{[\s\S]*?background:\s*var\(--lfb-base-ink\);/,
+      /\.lfb-shop-main\s+\.pc-stall-shop-chip\.is-active\s*\{[\s\S]*?background:\s*var\(--lfb-base-ink\);/,
+      /\.lfb-shop-main\s+\.pc-stall-shop-sort\s+select\s*\{[\s\S]*?color:\s*var\(--lfb-base-ink\);/,
+      /\.lfb-root\s+\.pc-stall-option\s*\{[\s\S]*?color:\s*var\(--lfb-base-ink\);/,
+      /\.lfb-card-w\s*\{[\s\S]*?color:\s*var\(--lfb-btn-ink\);/,
+    ]) {
+      assert.match(css, pattern);
+    }
+    const helperRes = lfbSectionAttrs({ backgroundColor: "#1F1916", color: "#FAF7F2" });
+    assert.equal((helperRes.style as Record<string, string>)["--lfb-base-ink"], undefined);
+  });
+
+  it("adds bottom padding under sections with a saved background only", () => {
+    assert.match(css, /\.lfb-root\s+\.lfb-sec\[data-own-bg\]\s*\{[\s\S]*?padding-bottom:\s*24px;/);
+  });
+});

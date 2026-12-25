@@ -8,6 +8,7 @@ import {
   OwnerConfirmDialog,
   OwnerDatePicker,
   OwnerMenuSelect,
+  OwnerPhotoUpload,
   type MenuOption,
 } from "./OwnerControls";
 import type {
@@ -1139,15 +1140,16 @@ export function OwnerBookingsWorkspace() {
                         placeholder="What is included in this appointment"
                       />
                     </label>
-                    <label className="ob-field ob-full">
-                      <span>Photo URL (optional)</span>
-                      <input
-                        className="ob-input"
+                    <div className="ob-field ob-full">
+                      <span>Photo (optional)</span>
+                      <OwnerPhotoUpload
                         value={serviceDraft.image_url}
-                        onChange={(e) => setServiceDraft({ ...serviceDraft, image_url: e.target.value })}
-                        placeholder="https://…"
+                        onChange={(url) => setServiceDraft({ ...serviceDraft, image_url: url })}
+                        recommendedSize="Recommended: 1200 × 900 px (4:3). PNG, JPG, or WEBP up to 5 MB."
+                        alt={serviceDraft.name || "Service photo"}
+                        aspect="landscape"
                       />
-                    </label>
+                    </div>
                   </div>
                 </section>
 
@@ -1690,15 +1692,16 @@ export function OwnerBookingsWorkspace() {
                         onChange={(e) => setStaffDraft({ ...staffDraft, email: e.target.value })}
                       />
                     </label>
-                    <label className="ob-field">
-                      <span>Photo URL (optional)</span>
-                      <input
-                        className="ob-input"
+                    <div className="ob-field ob-full">
+                      <span>Photo (optional)</span>
+                      <OwnerPhotoUpload
                         value={staffDraft.avatar_url}
-                        onChange={(e) => setStaffDraft({ ...staffDraft, avatar_url: e.target.value })}
-                        placeholder="https://…"
+                        onChange={(url) => setStaffDraft({ ...staffDraft, avatar_url: url })}
+                        recommendedSize="Recommended: 600 × 600 px (1:1 square). PNG, JPG, or WEBP up to 5 MB."
+                        alt={staffDraft.name || "Team member photo"}
+                        aspect="square"
                       />
-                    </label>
+                    </div>
                     <label className="ob-field ob-full">
                       <span>Short bio</span>
                       <textarea
@@ -2484,6 +2487,19 @@ export function OwnerBookingsWorkspace() {
                     onChange={(e) => setSettings({ ...settings, policy_text: e.target.value })}
                     placeholder="Please give at least 24 hours notice to move or cancel without losing your deposit."
                   />
+                  {settings.deposit_type === "none" &&
+                    /\bdeposit\b/i.test(settings.policy_text || "") &&
+                    !/\bno\s+deposit\b/i.test(settings.policy_text || "") && (
+                      <span className="ob-field-error">
+                        Your deposit setting is &ldquo;No deposit&rdquo;, but this policy text still mentions a deposit. Update the wording so clients see the right terms.
+                      </span>
+                    )}
+                  {settings.deposit_type !== "none" &&
+                    /\bno\s+deposit\b/i.test(settings.policy_text || "") && (
+                      <span className="ob-field-error">
+                        A deposit is turned on above, but this policy text says &ldquo;no deposit&rdquo;. Update the wording so clients see the right terms.
+                      </span>
+                    )}
                 </label>
               </div>
 
@@ -2771,7 +2787,9 @@ export function OwnerBookingsWorkspace() {
                       })
                     }
                   >
-                    Decline &amp; refund
+                    {selectedBooking.paid_amount_minor > selectedBooking.refunded_amount_minor
+                      ? "Decline & refund"
+                      : "Decline"}
                   </button>
                 </>
               )}

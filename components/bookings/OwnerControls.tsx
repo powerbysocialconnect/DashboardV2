@@ -330,3 +330,120 @@ export const HALF_HOUR_OPTIONS: MenuOption[] = Array.from({ length: 49 }, (_, i)
   const m = mins % 60;
   return { value: String(mins), label: `${pad2(h)}:${pad2(m)}` };
 });
+
+export function OwnerPhotoUpload({
+  value,
+  onChange,
+  recommendedSize,
+  alt,
+  aspect = "square",
+}: {
+  value: string;
+  onChange: (url: string) => void;
+  recommendedSize: string;
+  alt: string;
+  aspect?: "square" | "landscape";
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+
+  async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setUploadError(null);
+    if (!file.type.startsWith("image/")) {
+      setUploadError("Please choose a PNG, JPG, or WEBP image.");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setUploadError("Image must be 5 MB or smaller.");
+      return;
+    }
+    setUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await fetch("/api/upload", { method: "POST", body: formData });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok || !body.url) {
+        throw new Error(body.error || "Could not upload image.");
+      }
+      onChange(String(body.url));
+    } catch (err: any) {
+      setUploadError(err?.message || "Could not upload image.");
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  const thumbW = aspect === "landscape" ? 96 : 64;
+  const thumbH = aspect === "landscape" ? 72 : 64;
+
+  return (
+    <div style={{ display: "grid", gap: 8 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+        <div
+          style={{
+            width: thumbW,
+            height: thumbH,
+            borderRadius: 8,
+            border: "1px solid var(--ob-rule)",
+            background: "var(--ob-soft)",
+            overflow: "hidden",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            flexShrink: 0,
+            color: "var(--ob-muted)",
+            fontSize: 11,
+          }}
+        >
+          {value ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={value} alt={alt} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+          ) : (
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="14" rx="2" />
+              <circle cx="9" cy="10" r="1.5" />
+              <path d="m21 16-5-5-6 6" />
+            </svg>
+          )}
+        </div>
+        <div style={{ display: "grid", gap: 6 }}>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <input
+              ref={inputRef}
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              onChange={handleFile}
+              style={{ display: "none" }}
+              disabled={uploading}
+            />
+            <button
+              type="button"
+              className="ob-btn-secondary"
+              disabled={uploading}
+              onClick={() => inputRef.current?.click()}
+            >
+              {uploading ? "Uploading…" : value ? "Replace photo" : "Upload photo"}
+            </button>
+            {value && (
+              <button
+                type="button"
+                className="ob-btn-secondary ob-btn-danger"
+                disabled={uploading}
+                onClick={() => onChange("")}
+              >
+                Remove
+              </button>
+            )}
+          </div>
+          <span style={{ fontSize: 12, color: "var(--ob-muted)" }}>{recommendedSize}</span>
+        </div>
+      </div>
+      {uploadError && <span className="ob-field-error">{uploadError}</span>}
+    </div>
+  );
+}

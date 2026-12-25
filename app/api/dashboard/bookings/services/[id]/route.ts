@@ -63,49 +63,36 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
     if (!svc) throw new BookingApiError("Service not found.", 404, "NOT_FOUND");
 
     if (addons) {
-      const { error: delErr } = await admin
-        .from("booking_service_addons")
-        .delete()
-        .eq("store_id", store.id)
-        .eq("service_id", id);
-      if (delErr) throw new BookingApiError(`Failed to update extras: ${delErr.message}`, 400);
-
-      if (addons.length > 0) {
-        const { error: insErr } = await admin.from("booking_service_addons").insert(
-          addons.map((a, idx) => ({
-            store_id: store.id,
-            service_id: id,
-            name: a.name,
-            extra_duration_mins: a.extra_duration_mins,
-            extra_price_minor: a.extra_price_minor,
-            is_active: a.is_active,
-            sort_order: idx,
-          }))
-        );
-        if (insErr) throw new BookingApiError(`Failed to save extras: ${insErr.message}`, 400);
-      }
+      const { error: addonsErr } = await admin.rpc("replace_booking_service_addons_atomic", {
+        p_store_id: store.id,
+        p_service_id: id,
+        p_addons: addons.map((a, idx) => ({
+          name: a.name,
+          extra_duration_mins: a.extra_duration_mins,
+          extra_price_minor: a.extra_price_minor,
+          is_active: a.is_active,
+          sort_order: idx,
+        })),
+      });
+      if (addonsErr) throw new BookingApiError(`Failed to save extras: ${addonsErr.message}`, 400);
     }
 
     if (staff_overrides) {
-      const { error: delMapErr } = await admin
-        .from("booking_staff_services")
-        .delete()
-        .eq("store_id", store.id)
-        .eq("service_id", id);
-      if (delMapErr) throw new BookingApiError(`Failed to update team overrides: ${delMapErr.message}`, 400);
-
-      const enabled = staff_overrides.filter((o) => o.enabled);
-      if (enabled.length > 0) {
-        const { error: insMapErr } = await admin.from("booking_staff_services").insert(
-          enabled.map((o) => ({
-            store_id: store.id,
-            staff_id: o.staff_id,
-            service_id: id,
-            price_minor_override: o.price_minor_override ?? null,
-            duration_mins_override: o.duration_mins_override ?? null,
-          }))
-        );
-        if (insMapErr) throw new BookingApiError(`Failed to save team overrides: ${insMapErr.message}`, 400);
+      const { error: mapErr } = await admin.rpc("replace_booking_service_staff_overrides_atomic", {
+        p_store_id: store.id,
+        p_service_id: id,
+        p_overrides: staff_overrides.map((o) => ({
+          staff_id: o.staff_id,
+          enabled: o.enabled,
+          price_minor_override: o.price_minor_override ?? null,
+          duration_mins_override: o.duration_mins_override ?? null,
+        })),
+      });
+      if (mapErr) {
+        const msg = mapErr.message?.includes("INVALID_STAFF_ID")
+          ? "One or more selected team members do not belong to this website."
+          : `Failed to save team overrides: ${mapErr.message}`;
+        throw new BookingApiError(msg, 400);
       }
     }
 

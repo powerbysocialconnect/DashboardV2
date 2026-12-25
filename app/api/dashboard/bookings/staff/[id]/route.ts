@@ -95,47 +95,38 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
     }
 
     if (hours) {
-      const { error: delHErr } = await admin
-        .from("booking_staff_hours")
-        .delete()
-        .eq("store_id", store.id)
-        .eq("staff_id", id);
-      if (delHErr) throw new BookingApiError(delHErr.message, 400);
-      if (hours.length > 0) {
-        const { error: hErr } = await admin.from("booking_staff_hours").insert(
-          hours.map((h) => ({
-            store_id: store.id,
-            staff_id: id,
-            day_of_week: h.day_of_week,
-            start_minute: h.start_minute,
-            end_minute: h.end_minute,
-          }))
+      const { error: hErr } = await admin.rpc("replace_booking_staff_hours_atomic", {
+        p_store_id: store.id,
+        p_staff_id: id,
+        p_hours: hours.map((h) => ({
+          day_of_week: h.day_of_week,
+          start_minute: h.start_minute,
+          end_minute: h.end_minute,
+        })),
+      });
+      if (hErr) {
+        const isOverlap =
+          hErr.code === "23P01" || hErr.message?.includes("booking_staff_hours_no_overlap");
+        throw new BookingApiError(
+          isOverlap ? "Two shifts on the same day cannot overlap." : hErr.message,
+          400
         );
-        if (hErr) throw new BookingApiError(hErr.message, 400);
       }
     }
 
     if (overrides) {
-      const { error: delOErr } = await admin
-        .from("booking_staff_overrides")
-        .delete()
-        .eq("store_id", store.id)
-        .eq("staff_id", id);
-      if (delOErr) throw new BookingApiError(delOErr.message, 400);
-      if (overrides.length > 0) {
-        const { error: oErr } = await admin.from("booking_staff_overrides").insert(
-          overrides.map((o) => ({
-            store_id: store.id,
-            staff_id: id,
-            override_date: o.override_date,
-            kind: o.kind,
-            start_minute: o.kind === "day_off" ? null : o.start_minute ?? null,
-            end_minute: o.kind === "day_off" ? null : o.end_minute ?? null,
-            note: o.note ?? "",
-          }))
-        );
-        if (oErr) throw new BookingApiError(oErr.message, 400);
-      }
+      const { error: oErr } = await admin.rpc("replace_booking_staff_overrides_atomic", {
+        p_store_id: store.id,
+        p_staff_id: id,
+        p_overrides: overrides.map((o) => ({
+          override_date: o.override_date,
+          kind: o.kind,
+          start_minute: o.kind === "day_off" ? null : o.start_minute ?? null,
+          end_minute: o.kind === "day_off" ? null : o.end_minute ?? null,
+          note: o.note ?? "",
+        })),
+      });
+      if (oErr) throw new BookingApiError(oErr.message, 400);
     }
 
     // Count upcoming active bookings so owner is warned if deactivating or changing hours

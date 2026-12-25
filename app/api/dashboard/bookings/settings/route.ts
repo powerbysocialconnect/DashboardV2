@@ -195,22 +195,14 @@ export async function PUT(request: NextRequest) {
       const uniqueClosures = Array.from(
         new Map(data.closures.map((c) => [c.closure_date, c])).values()
       );
-      const { error: delClErr } = await admin
-        .from("booking_business_closures")
-        .delete()
-        .eq("store_id", store.id);
-      if (delClErr) throw new BookingApiError(delClErr.message, 400);
-
-      if (uniqueClosures.length > 0) {
-        const { error: clErr } = await admin.from("booking_business_closures").insert(
-          uniqueClosures.map((c) => ({
-            store_id: store.id,
-            closure_date: c.closure_date,
-            reason: c.reason ?? "",
-          }))
-        );
-        if (clErr) throw new BookingApiError(clErr.message, 400);
-      }
+      const { error: clErr } = await admin.rpc("replace_booking_business_closures_atomic", {
+        p_store_id: store.id,
+        p_closures: uniqueClosures.map((c) => ({
+          closure_date: c.closure_date,
+          reason: c.reason ?? "",
+        })),
+      });
+      if (clErr) throw new BookingApiError(clErr.message, 400);
     }
 
     const [hoursRes, closuresRes] = await Promise.all([

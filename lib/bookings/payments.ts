@@ -218,7 +218,7 @@ export async function executeBookingRefund(opts: {
     }
   } catch (err) {
     const { retryable, message } = classifyStripeRefundError(err);
-    await supabase
+    const { data: updatedRefund, error: failUpdErr } = await supabase
       .from("booking_refunds")
       .update({
         status: "failed",
@@ -228,7 +228,23 @@ export async function executeBookingRefund(opts: {
         updated_at: new Date(nowMs).toISOString(),
       })
       .eq("id", refundRow.id)
-      .neq("status", "succeeded");
+      .neq("status", "succeeded")
+      .select("id")
+      .maybeSingle();
+
+    if (!failUpdErr && !updatedRefund) {
+      const { data: currentRefund } = await supabase
+        .from("booking_refunds")
+        .select("status, stripe_refund_id")
+        .eq("id", refundRow.id)
+        .maybeSingle();
+      if (currentRefund?.status === "succeeded") {
+        return {
+          ok: true,
+          stripeRefundId: (currentRefund.stripe_refund_id as string | null) ?? undefined,
+        };
+      }
+    }
 
     await supabase.from("booking_events").insert({
       store_id: booking.store_id,
@@ -713,123 +729,160 @@ export async function sweepPendingBookingWork(
     }
   }
 
-  // 3. Send (or recover after a crash / retryable send error) client_request_expired emails
+  // 3. Send (or recover after a crash / retryable send error) client_request_expired emails.
+  // Page through recent expired approval bookings until we collect up to 25 that actually need
+  // an expiry notice, so older already-sent rows never starve newer crash/retryable notices.
+  const MAX_DUE_NOTICES = 25;
+  const PAGE_SIZE = 25;
+  const MAX_SCAN_PAGES = 40;
   const cutoffIso = new Date(Date.now() - 7 * 24 * 3600_000).toISOString();
-  const { data: recentExpiredRows, error: recentExpErr } = await supabase
-    .from("bookings")
-    .select("*")
-    .eq("status", "expired")
-    .not("approval_expires_at", "is", null)
-    .gte("updated_at", cutoffIso)
-    .order("updated_at", { ascending: true })
-    .limit(25);
+  const nowMs = Date.now();
+  const dueMap = new Map<string, BookingRecord>();
 
-  if (recentExpErr) {
-    console.error("[bookings/sweeper] failed to read expired approval bookings for notices:", recentExpErr.message);
-  }
-
-  const candidateMap = new Map<string, BookingRecord>();
-  for (const b of (recentExpiredRows ?? []) as BookingRecord[]) {
-    candidateMap.set(b.id, b);
-  }
-  for (const id of justExpiredIds) {
-    if (!candidateMap.has(id)) {
-      const { data: b } = await supabase.from("bookings").select("*").eq("id", id).maybeSingle();
-      if (b) candidateMap.set(id, b as BookingRecord);
-    }
-  }
-
-  const candidates = Array.from(candidateMap.values()).filter(
-    (b) => b.client_email_snapshot && b.client_email_snapshot.trim() !== "" && b.client_email_snapshot !== "[redacted]"
-  );
-
-  if (candidates.length > 0) {
-    const candidateIds = candidates.map((b) => b.id);
-    const { data: existingNotifs, error: notifErr } = await supabase
-      .from("booking_notifications")
-      .select("booking_id, status, retryable, attempts, next_retry_at, lease_until")
-      .in("booking_id", candidateIds)
-      .eq("channel", "email")
-      .eq("notification_type", "client_request_expired");
-
-    if (notifErr) {
-      console.error("[bookings/sweeper] failed to read expiry notifications:", notifErr.message);
-    } else {
-      const nowMs = Date.now();
-      const notifByBooking = new Map<
-        string,
-        {
-          booking_id: string;
+  const isNotificationDue = (
+    existing:
+      | {
           status: string;
           retryable: boolean;
           attempts: number;
           next_retry_at: string | null;
           lease_until: string | null;
         }
-      >();
-      for (const n of (existingNotifs ?? []) as Array<{
+      | undefined
+  ): boolean => {
+    if (!existing) return true;
+    if (existing.status === "sent") return false;
+    if (existing.status === "failed") {
+      if (!existing.retryable || existing.attempts >= 5) return false;
+      if (existing.next_retry_at && Date.parse(existing.next_retry_at) > nowMs) return false;
+      return true;
+    }
+    if (existing.status === "pending") {
+      if (existing.attempts >= 5) return false;
+      if (existing.lease_until && Date.parse(existing.lease_until) > nowMs) return false;
+      return true;
+    }
+    return false;
+  };
+
+  const filterDueBatch = async (rows: BookingRecord[]): Promise<BookingRecord[]> => {
+    const withEmail = rows.filter(
+      (b) =>
+        b.client_email_snapshot &&
+        b.client_email_snapshot.trim() !== "" &&
+        b.client_email_snapshot !== "[redacted]"
+    );
+    if (withEmail.length === 0) return [];
+
+    const ids = withEmail.map((b) => b.id);
+    const { data: existingNotifs, error: notifErr } = await supabase
+      .from("booking_notifications")
+      .select("booking_id, status, retryable, attempts, next_retry_at, lease_until")
+      .in("booking_id", ids)
+      .eq("channel", "email")
+      .eq("notification_type", "client_request_expired");
+
+    if (notifErr) {
+      console.error("[bookings/sweeper] failed to read expiry notifications:", notifErr.message);
+      return [];
+    }
+
+    const notifByBooking = new Map<
+      string,
+      {
         booking_id: string;
         status: string;
         retryable: boolean;
         attempts: number;
         next_retry_at: string | null;
         lease_until: string | null;
-      }>) {
-        notifByBooking.set(n.booking_id, n);
       }
+    >();
+    for (const n of (existingNotifs ?? []) as Array<{
+      booking_id: string;
+      status: string;
+      retryable: boolean;
+      attempts: number;
+      next_retry_at: string | null;
+      lease_until: string | null;
+    }>) {
+      notifByBooking.set(n.booking_id, n);
+    }
 
-      for (const booking of candidates) {
-        const existing = notifByBooking.get(booking.id);
-        if (existing) {
-          if (existing.status === "sent") continue;
-          if (existing.status === "failed" && (!existing.retryable || existing.attempts >= 5)) continue;
-          if (
-            existing.status === "failed" &&
-            existing.retryable &&
-            existing.next_retry_at &&
-            Date.parse(existing.next_retry_at) > nowMs
-          ) {
-            continue;
-          }
-          if (
-            existing.status === "pending" &&
-            existing.lease_until &&
-            Date.parse(existing.lease_until) > nowMs
-          ) {
-            continue;
-          }
-        }
+    return withEmail.filter((b) => isNotificationDue(notifByBooking.get(b.id)));
+  };
 
-        try {
-          const info = await resolveOwnerContactAndOrigin(supabase, booking.store_id);
-          const paidMinor = booking.paid_amount_minor ?? 0;
-          const refundSucceeded =
-            paidMinor > 0 &&
-            (booking.payment_status === "refunded" ||
-              (booking.refunded_amount_minor ?? 0) >= paidMinor);
+  // First ensure any bookings expired in step 1 of this sweep are included
+  if (justExpiredIds.size > 0) {
+    const justExpiredRows: BookingRecord[] = [];
+    for (const id of justExpiredIds) {
+      const { data: b } = await supabase.from("bookings").select("*").eq("id", id).maybeSingle();
+      if (b) justExpiredRows.push(b as BookingRecord);
+    }
+    for (const b of await filterDueBatch(justExpiredRows)) {
+      dueMap.set(b.id, b);
+    }
+  }
 
-          const emailRes = await sendBookingEmailOnce({
-            supabase,
-            booking,
-            websiteName: info.websiteName,
-            siteOrigin: info.siteOrigin,
-            type: "client_request_expired",
-            recipient: booking.client_email_snapshot,
-            dedupKey: `approval-expired:${booking.id}`,
-            refundAmountMinor: paidMinor > 0 ? paidMinor : undefined,
-            refundSucceeded,
-            deps: deps?.emailDeps,
-          });
-          if (emailRes.sent) {
-            expiryEmailsSent += 1;
-          }
-        } catch (emailErr) {
-          console.error(
-            `[bookings/sweeper] expiry email for booking ${booking.id} failed unexpectedly:`,
-            emailErr instanceof Error ? emailErr.message : String(emailErr)
-          );
-        }
+  for (let page = 0; page < MAX_SCAN_PAGES && dueMap.size < MAX_DUE_NOTICES; page += 1) {
+    const from = page * PAGE_SIZE;
+    const to = from + PAGE_SIZE - 1;
+    const { data: pageRows, error: recentExpErr } = await supabase
+      .from("bookings")
+      .select("*")
+      .eq("status", "expired")
+      .not("approval_expires_at", "is", null)
+      .gte("updated_at", cutoffIso)
+      .order("updated_at", { ascending: true })
+      .order("id", { ascending: true })
+      .range(from, to);
+
+    if (recentExpErr) {
+      console.error("[bookings/sweeper] failed to read expired approval bookings for notices:", recentExpErr.message);
+      break;
+    }
+
+    const rows = (pageRows ?? []) as BookingRecord[];
+    if (rows.length === 0) break;
+
+    const unseen = rows.filter((b) => !dueMap.has(b.id));
+    for (const b of await filterDueBatch(unseen)) {
+      dueMap.set(b.id, b);
+      if (dueMap.size >= MAX_DUE_NOTICES) break;
+    }
+
+    if (rows.length < PAGE_SIZE) break;
+  }
+
+  for (const booking of dueMap.values()) {
+    try {
+      const info = await resolveOwnerContactAndOrigin(supabase, booking.store_id);
+      const paidMinor = booking.paid_amount_minor ?? 0;
+      const refundSucceeded =
+        paidMinor > 0 &&
+        (booking.payment_status === "refunded" ||
+          (booking.refunded_amount_minor ?? 0) >= paidMinor);
+
+      const emailRes = await sendBookingEmailOnce({
+        supabase,
+        booking,
+        websiteName: info.websiteName,
+        siteOrigin: info.siteOrigin,
+        type: "client_request_expired",
+        recipient: booking.client_email_snapshot,
+        dedupKey: `approval-expired:${booking.id}`,
+        refundAmountMinor: paidMinor > 0 ? paidMinor : undefined,
+        refundSucceeded,
+        deps: deps?.emailDeps,
+      });
+      if (emailRes.sent) {
+        expiryEmailsSent += 1;
       }
+    } catch (emailErr) {
+      console.error(
+        `[bookings/sweeper] expiry email for booking ${booking.id} failed unexpectedly:`,
+        emailErr instanceof Error ? emailErr.message : String(emailErr)
+      );
     }
   }
 

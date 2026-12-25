@@ -94,15 +94,31 @@ export async function resolvePublicBookingStore(subdomain: string) {
     throw new BookingApiError("Bookings are not enabled on this website.", 404, "PLAN_REQUIRED");
   }
   const admin = createAdminClient();
-  const { data: settings } = await admin
-    .from("booking_settings")
-    .select("*")
-    .eq("store_id", access.store.id)
-    .maybeSingle();
+  const [{ data: settings }, { data: storeRow }] = await Promise.all([
+    admin
+      .from("booking_settings")
+      .select("*")
+      .eq("store_id", access.store.id)
+      .maybeSingle(),
+    admin
+      .from("stores")
+      .select("stripe_account_id, contact_email")
+      .eq("id", access.store.id)
+      .maybeSingle(),
+  ]);
 
   if (!settings?.enabled) {
     throw new BookingApiError("Online bookings are currently paused.", 404, "BOOKINGS_DISABLED");
   }
 
-  return { access, store: access.store, settings, admin };
+  return {
+    access,
+    store: {
+      ...access.store,
+      stripe_account_id: storeRow?.stripe_account_id ?? (access.store as any).stripe_account_id ?? null,
+      contact_email: storeRow?.contact_email ?? (access.store as any).contact_email ?? null,
+    },
+    settings,
+    admin,
+  };
 }

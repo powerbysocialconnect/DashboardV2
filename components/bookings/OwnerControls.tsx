@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { formatDateKey, pad2 } from "@/lib/bookings/timezone";
+import { formatDateKey } from "@/lib/bookings/timezone";
 
 export interface MenuOption {
   value: string;
@@ -132,6 +132,14 @@ export function OwnerDatePicker({
 
   const [viewYear, setViewYear] = useState(initial[0]);
   const [viewMonth, setViewMonth] = useState(initial[1]); // 1..12
+
+  // Always open on the month of the chosen date
+  useEffect(() => {
+    if (!open) return;
+    setViewYear(initial[0]);
+    setViewMonth(initial[1]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, value]);
 
   useEffect(() => {
     if (!open) return;
@@ -324,23 +332,18 @@ export function OwnerConfirmDialog({
   );
 }
 
-export const HALF_HOUR_OPTIONS: MenuOption[] = Array.from({ length: 49 }, (_, i) => {
-  const mins = i * 30;
-  const h = Math.floor(mins / 60);
-  const m = mins % 60;
-  return { value: String(mins), label: `${pad2(h)}:${pad2(m)}` };
-});
-
 export function OwnerPhotoUpload({
   value,
   onChange,
   recommendedSize,
+  safeZone,
   alt,
   aspect = "square",
 }: {
   value: string;
   onChange: (url: string) => void;
   recommendedSize: string;
+  safeZone: string;
   alt: string;
   aspect?: "square" | "landscape";
 }) {
@@ -378,41 +381,28 @@ export function OwnerPhotoUpload({
     }
   }
 
-  const thumbW = aspect === "landscape" ? 96 : 64;
-  const thumbH = aspect === "landscape" ? 72 : 64;
-
   return (
-    <div style={{ display: "grid", gap: 8 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-        <div
-          style={{
-            width: thumbW,
-            height: thumbH,
-            borderRadius: 8,
-            border: "1px solid var(--ob-rule)",
-            background: "var(--ob-soft)",
-            overflow: "hidden",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            flexShrink: 0,
-            color: "var(--ob-muted)",
-            fontSize: 11,
-          }}
-        >
+    <div>
+      <div className={`ob-photo${value ? " is-filled" : ""}`}>
+        <div className={`ob-photo-frame${aspect === "landscape" ? " is-landscape" : ""}`}>
           {value ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={value} alt={alt} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+            <>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={value} alt={alt} />
+              <i aria-hidden="true" />
+            </>
           ) : (
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
               <rect x="3" y="5" width="18" height="14" rx="2" />
               <circle cx="9" cy="10" r="1.5" />
               <path d="m21 16-5-5-6 6" />
             </svg>
           )}
         </div>
-        <div style={{ display: "grid", gap: 6 }}>
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <div className="ob-photo-copy">
+          <strong>{recommendedSize}</strong>
+          <p>{safeZone}</p>
+          <div className="ob-actions">
             <input
               ref={inputRef}
               type="file"
@@ -423,16 +413,16 @@ export function OwnerPhotoUpload({
             />
             <button
               type="button"
-              className="ob-btn-secondary"
+              className="ob-btn-secondary ob-btn-small"
               disabled={uploading}
               onClick={() => inputRef.current?.click()}
             >
-              {uploading ? "Uploading…" : value ? "Replace photo" : "Upload photo"}
+              {uploading ? "Uploading…" : value ? "Replace" : "Upload photo"}
             </button>
             {value && (
               <button
                 type="button"
-                className="ob-btn-secondary ob-btn-danger"
+                className="ob-btn-secondary ob-btn-small"
                 disabled={uploading}
                 onClick={() => onChange("")}
               >
@@ -440,10 +430,73 @@ export function OwnerPhotoUpload({
               </button>
             )}
           </div>
-          <span style={{ fontSize: 12, color: "var(--ob-muted)" }}>{recommendedSize}</span>
         </div>
       </div>
       {uploadError && <span className="ob-field-error">{uploadError}</span>}
+    </div>
+  );
+}
+
+export interface RowMenuItem {
+  label: string;
+  onSelect: () => void;
+  danger?: boolean;
+}
+
+export function OwnerRowMenu({ label, items }: { label: string; items: RowMenuItem[] }) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDocClick = (e: MouseEvent) => {
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", onDocClick);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDocClick);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  return (
+    <div ref={rootRef} className="ob-row-menu">
+      <button
+        type="button"
+        className={`ob-btn-secondary ob-btn-square${open ? " is-active" : ""}`}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={label}
+        onClick={() => setOpen((v) => !v)}
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+          <circle cx="5" cy="12" r="1" />
+          <circle cx="12" cy="12" r="1" />
+          <circle cx="19" cy="12" r="1" />
+        </svg>
+      </button>
+      {open && (
+        <div className="ob-menu-options" role="menu">
+          {items.map((item) => (
+            <button
+              key={item.label}
+              type="button"
+              role="menuitem"
+              className={item.danger ? "is-danger" : undefined}
+              onClick={() => {
+                setOpen(false);
+                item.onSelect();
+              }}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { bookingErrorResponse, BookingApiError, requireBookingDashboardStore } from "@/lib/bookings/serverAuth";
+import { syncStaffServices } from "@/lib/bookings/staffServices";
 
 export const dynamic = "force-dynamic";
 
@@ -89,24 +90,8 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ id:
     if (!updated) throw new BookingApiError("Team member not found.", 404, "NOT_FOUND");
 
     if (services) {
-      const { error: delSsErr } = await admin
-        .from("booking_staff_services")
-        .delete()
-        .eq("store_id", store.id)
-        .eq("staff_id", id);
-      if (delSsErr) throw new BookingApiError(delSsErr.message, 400);
-      if (services.length > 0) {
-        const { error: ssErr } = await admin.from("booking_staff_services").insert(
-          services.map((s) => ({
-            store_id: store.id,
-            staff_id: id,
-            service_id: s.service_id,
-            price_minor_override: s.price_minor_override ?? null,
-            duration_mins_override: s.duration_mins_override ?? null,
-          }))
-        );
-        if (ssErr) throw new BookingApiError(ssErr.message, 400);
-      }
+      const { error: ssErr } = await syncStaffServices(admin, store.id, id, services);
+      if (ssErr) throw new BookingApiError(ssErr, 400);
     }
 
     if (hours) {

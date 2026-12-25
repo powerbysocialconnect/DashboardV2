@@ -86,11 +86,17 @@ export async function getStoreEntitlements(
     // The database function already returns no cap for an unlimited stall; this keeps the app
     // correct on a database that does not have that change yet.
     const unlimited = await isUnlimitedItemsStore(supabase, storeId);
-    const rawMaxProducts = rpcResolved.slug ? row.max_products : plan?.maxProducts;
-    const maxProducts: number | null =
-      unlimited || rawMaxProducts === null || rawMaxProducts === undefined
-        ? null
-        : Number(rawMaxProducts);
+    const maxProducts: number | null = unlimited
+      ? null
+      : rpcResolved.slug
+        ? row.max_products === null || row.max_products === undefined || Number(row.max_products) === -1
+          ? null
+          : Number(row.max_products)
+        : !plan
+          ? 0
+          : plan.maxProducts === null || plan.maxProducts === -1
+            ? null
+            : Number(plan.maxProducts);
     const currentProducts = Number(row.current_products ?? 0);
     const remaining = maxProducts === null ? null : Math.max(0, maxProducts - currentProducts);
     const isAtLimit = maxProducts !== null && currentProducts >= maxProducts;

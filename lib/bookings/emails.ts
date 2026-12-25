@@ -62,8 +62,17 @@ function buildEmailContent(opts: {
   manageUrl: string | null;
   refundAmountMinor?: number;
   refundSucceeded?: boolean;
+  refundPermanentlyFailed?: boolean;
 }): { subject: string; text: string; html: string; icsMethod?: "REQUEST" | "CANCEL" } {
-  const { type, booking, websiteName, manageUrl, refundAmountMinor, refundSucceeded } = opts;
+  const {
+    type,
+    booking,
+    websiteName,
+    manageUrl,
+    refundAmountMinor,
+    refundSucceeded,
+    refundPermanentlyFailed,
+  } = opts;
   const when = formatBookingDateTimeLocal(booking.starts_at, booking.timezone_snapshot);
   const priceText =
     booking.service_price_type_snapshot === "free"
@@ -118,9 +127,13 @@ function buildEmailContent(opts: {
       const paidMinor = refundAmountMinor ?? booking.paid_amount_minor;
       if (booking.paid_amount_minor > 0 && paidMinor > 0) {
         const formatted = formatMoneyMinor(paidMinor, booking.currency);
-        intro = refundSucceeded
-          ? `${websiteName} did not answer your booking request in time, so the time is no longer held. Your deposit of ${formatted} has been refunded to your card.`
-          : `${websiteName} did not answer your booking request in time, so the time is no longer held. Your deposit of ${formatted} is being refunded to your card.`;
+        if (refundSucceeded) {
+          intro = `${websiteName} did not answer your booking request in time, so the time is no longer held. Your deposit of ${formatted} has been refunded to your card.`;
+        } else if (refundPermanentlyFailed) {
+          intro = `${websiteName} did not answer your booking request in time, so the time is no longer held. The refund of your ${formatted} deposit could not be completed yet. Please contact ${websiteName} so they can arrange it.`;
+        } else {
+          intro = `${websiteName} did not answer your booking request in time, so the time is no longer held. Your deposit of ${formatted} is being refunded to your card.`;
+        }
       } else {
         intro = `${websiteName} did not answer your booking request in time, so the time is no longer held.`;
       }
@@ -214,6 +227,7 @@ export async function sendBookingEmailOnce(opts: {
   dedupKey: string;
   refundAmountMinor?: number;
   refundSucceeded?: boolean;
+  refundPermanentlyFailed?: boolean;
   deps?: BookingEmailDeps;
 }): Promise<{ sent: boolean; skipped?: boolean; retryable?: boolean; error?: string }> {
   const recipient = opts.recipient?.trim();
@@ -252,6 +266,7 @@ export async function sendBookingEmailOnce(opts: {
     manageUrl,
     refundAmountMinor: opts.refundAmountMinor,
     refundSucceeded: opts.refundSucceeded,
+    refundPermanentlyFailed: opts.refundPermanentlyFailed,
   });
 
   const attachments = content.icsMethod

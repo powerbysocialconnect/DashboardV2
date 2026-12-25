@@ -9,7 +9,7 @@ import { buildTrackingUrl } from "@/lib/commerce/carriers";
 import { isUuid } from "@/lib/products/handle";
 import { requireBuyer } from "@/lib/stalls/buyer";
 import { buildStorefrontUrl } from "@/lib/stores/routing";
-import { stallNames } from "../../stallNames";
+import { stallNames } from "../../../stallNames";
 
 export const dynamic = "force-dynamic";
 

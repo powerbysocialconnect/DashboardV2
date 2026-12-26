@@ -4,7 +4,7 @@ import { bookingErrorResponse, BookingApiError, resolvePublicBookingStore } from
 import { evaluateClientReschedule } from "@/lib/bookings/rules";
 import { findNearestFreeSlots, loadStoreAvailabilityData } from "@/lib/bookings/db";
 import { sendBookingEmailOnce } from "@/lib/bookings/emails";
-import { resolveOwnerNotificationEmail } from "@/lib/bookings/payments";
+import { freeExpiredSlotsForWebsite, resolveOwnerNotificationEmail } from "@/lib/bookings/payments";
 import { getLocalDateParts } from "@/lib/bookings/timezone";
 import { loadBookingByManageToken } from "../route";
 import type { BookingRecord } from "@/lib/bookings/types";
@@ -47,6 +47,8 @@ export async function POST(
     const newStartsAtMs = Date.parse(parsed.data.startsAtIso);
     const localDateKey = getLocalDateParts(newStartsAtMs, settings.timezone).dateKey;
     const addonIds = (booking.addons_snapshot ?? []).map((a) => a.id);
+
+    await freeExpiredSlotsForWebsite(admin, store.id);
 
     const { eligibleStaff, availability } = await loadStoreAvailabilityData({
       storeId: store.id,

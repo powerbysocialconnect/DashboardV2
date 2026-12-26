@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { bookingErrorResponse, BookingApiError, resolvePublicBookingStore } from "@/lib/bookings/serverAuth";
 import { checkBookingRateLimit, loadStoreAvailabilityData } from "@/lib/bookings/db";
+import { freeExpiredSlotsForWebsite } from "@/lib/bookings/payments";
 import { addDaysToDateKey, getLocalDateParts } from "@/lib/bookings/timezone";
 
 export const dynamic = "force-dynamic";
@@ -32,6 +33,8 @@ export async function GET(request: NextRequest, props: { params: Promise<{ subdo
     if (!/^\d{4}-\d{2}-\d{2}$/.test(fromDate) || !/^\d{4}-\d{2}-\d{2}$/.test(toDate)) {
       throw new BookingApiError("Invalid date range.", 400);
     }
+
+    await freeExpiredSlotsForWebsite(admin, store.id);
 
     const { availability } = await loadStoreAvailabilityData({
       storeId: store.id,

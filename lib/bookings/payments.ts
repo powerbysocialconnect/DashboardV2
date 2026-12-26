@@ -1106,3 +1106,267 @@ export async function releaseHeldBookingOnCheckoutFailure(opts: {
       : "Could not start payment right now. Please wait a few minutes and try again if the time still shows as held.",
   };
 }
+
+export const DEFAULT_ON_DEMAND_EXPIRE_LIMIT = 10;
+
+export interface OnDemandExpiryResult {
+  expiredBookingIds: string[];
+  refundIds: string[];
+}
+
+/**
+ * Fast DB-only expiry of overdue `pending_approval` requests for ONE website.
+ * Uses `expire_booking_approval_atomic` (which re-checks `status = 'pending_approval'`
+ * and `approval_expires_at <= now()` inside a row lock) so slots free immediately without
+ * waiting on Stripe or Resend. Never throws so the booking page / availability still loads
+ * even if clearing fails.
+ */
+export async function expireOverdueApprovalsForWebsite(
+  supabase: SupabaseClient,
+  storeId: string,
+  opts?: { limit?: number; nowIso?: string }
+): Promise<OnDemandExpiryResult> {
+  const limit = Math.max(1, opts?.limit ?? DEFAULT_ON_DEMAND_EXPIRE_LIMIT);
+  const nowIso = opts?.nowIso ?? new Date().toISOString();
+  const expiredBookingIds: string[] = [];
+  const refundIds: string[] = [];
+
+  try {
+    const { data: overdueRows, error } = await supabase
+      .from("bookings")
+      .select("id")
+      .eq("store_id", storeId)
+      .eq("status", "pending_approval")
+      .not("approval_expires_at", "is", null)
+      .lte("approval_expires_at", nowIso)
+      .order("approval_expires_at", { ascending: true })
+      .limit(limit);
+
+    if (error) {
+      console.error(`[bookings/on-demand-expiry] failed to list overdue approvals for ${storeId}:`, error.message);
+      return { expiredBookingIds, refundIds };
+    }
+
+    for (const row of (overdueRows ?? []) as Array<{ id: string }>) {
+      try {
+        const { data: rpcRows, error: rpcErr } = await supabase.rpc("expire_booking_approval_atomic", {
+          p_store_id: storeId,
+          p_booking_id: row.id,
+        });
+        if (rpcErr) {
+          console.error(
+            `[bookings/on-demand-expiry] expire_booking_approval_atomic failed for ${row.id}:`,
+            rpcErr.message
+          );
+          continue;
+        }
+        const res = Array.isArray(rpcRows) ? rpcRows[0] : rpcRows;
+        if (res?.outcome === "expired_with_refund" || res?.outcome === "expired_no_refund") {
+          expiredBookingIds.push(row.id);
+          if (res.refund_id) {
+            refundIds.push(String(res.refund_id));
+          }
+        }
+      } catch (rowErr) {
+        console.error(
+          `[bookings/on-demand-expiry] unexpected error expiring ${row.id}:`,
+          rowErr instanceof Error ? rowErr.message : String(rowErr)
+        );
+      }
+    }
+  } catch (err) {
+    console.error(
+      `[bookings/on-demand-expiry] failed for website ${storeId}:`,
+      err instanceof Error ? err.message : String(err)
+    );
+  }
+
+  return { expiredBookingIds, refundIds };
+}
+
+/**
+ * Post-response settlement for approvals that were just expired on demand:
+ * runs queued Stripe refunds and sends `client_request_expired` emails.
+ * Never throws; any unfinished refund or email stays durably queued for the daily cron job.
+ */
+export async function settleExpiredApprovalsInBackground(
+  supabase: SupabaseClient,
+  storeId: string,
+  expired: OnDemandExpiryResult,
+  deps?: BookingPaymentDeps
+): Promise<{ refundsSucceeded: number; expiryEmailsSent: number }> {
+  let refundsSucceeded = 0;
+  let expiryEmailsSent = 0;
+
+  if (expired.expiredBookingIds.length === 0 && expired.refundIds.length === 0) {
+    return { refundsSucceeded, expiryEmailsSent };
+  }
+
+  let info: { websiteName: string; ownerEmail: string | null; siteOrigin: string; stripeAccountId: string | null };
+  try {
+    info = await resolveOwnerContactAndOrigin(supabase, storeId);
+  } catch (err) {
+    console.error(
+      `[bookings/on-demand-expiry] failed to resolve website ${storeId} for background settlement:`,
+      err instanceof Error ? err.message : String(err)
+    );
+    return { refundsSucceeded, expiryEmailsSent };
+  }
+
+  // 1. Execute queued refunds for this website's just-expired bookings
+  if (info.stripeAccountId && expired.refundIds.length > 0) {
+    for (const refundId of expired.refundIds) {
+      try {
+        const { data: refundRow, error: refErr } = await supabase
+          .from("booking_refunds")
+          .select("*")
+          .eq("id", refundId)
+          .eq("store_id", storeId)
+          .maybeSingle();
+        if (refErr || !refundRow) continue;
+        const r = refundRow as BookingRefundRecord;
+        if (r.status === "succeeded" || (r.status === "failed" && !r.retryable)) continue;
+
+        const { data: booking, error: bErr } = await supabase
+          .from("bookings")
+          .select("id, store_id, paid_amount_minor, stripe_payment_intent_id")
+          .eq("id", r.booking_id)
+          .eq("store_id", storeId)
+          .maybeSingle();
+        if (bErr || !booking) continue;
+
+        const res = await executeBookingRefund({
+          supabase,
+          refundRow: r,
+          booking: booking as Pick<
+            BookingRecord,
+            "id" | "store_id" | "paid_amount_minor" | "stripe_payment_intent_id"
+          >,
+          stripeAccountId: info.stripeAccountId,
+          deps,
+        });
+        if (res.ok) refundsSucceeded += 1;
+      } catch (err) {
+        console.error(
+          `[bookings/on-demand-expiry] background refund ${refundId} failed:`,
+          err instanceof Error ? err.message : String(err)
+        );
+      }
+    }
+  }
+
+  // 2. Send deduped client_request_expired emails for each just-expired booking
+  for (const bookingId of expired.expiredBookingIds) {
+    try {
+      const { data: bookingRow, error: bErr } = await supabase
+        .from("bookings")
+        .select("*")
+        .eq("id", bookingId)
+        .eq("store_id", storeId)
+        .maybeSingle();
+      if (bErr || !bookingRow) continue;
+      const booking = bookingRow as BookingRecord;
+      if (
+        !booking.client_email_snapshot ||
+        booking.client_email_snapshot.trim() === "" ||
+        booking.client_email_snapshot === "[redacted]"
+      ) {
+        continue;
+      }
+
+      const paidMinor = booking.paid_amount_minor ?? 0;
+      const refundSucceeded =
+        paidMinor > 0 &&
+        (booking.payment_status === "refunded" ||
+          (booking.refunded_amount_minor ?? 0) >= paidMinor);
+
+      let refundPermanentlyFailed = false;
+      if (paidMinor > 0 && !refundSucceeded) {
+        const { data: refRows } = await supabase
+          .from("booking_refunds")
+          .select("status, retryable")
+          .eq("booking_id", booking.id);
+        const list = (refRows ?? []) as Array<{ status: string; retryable: boolean }>;
+        if (
+          list.length > 0 &&
+          list.some((r) => r.status === "failed" && !r.retryable) &&
+          !list.some(
+            (r) =>
+              r.status === "succeeded" ||
+              r.status === "pending" ||
+              (r.status === "failed" && r.retryable)
+          )
+        ) {
+          refundPermanentlyFailed = true;
+        }
+      }
+
+      const emailRes = await sendBookingEmailOnce({
+        supabase,
+        booking,
+        websiteName: info.websiteName,
+        siteOrigin: info.siteOrigin,
+        type: "client_request_expired",
+        recipient: booking.client_email_snapshot,
+        dedupKey: `approval-expired:${booking.id}`,
+        refundAmountMinor: paidMinor > 0 ? paidMinor : undefined,
+        refundSucceeded,
+        refundPermanentlyFailed,
+        deps: deps?.emailDeps,
+      });
+      if (emailRes.sent) expiryEmailsSent += 1;
+    } catch (err) {
+      console.error(
+        `[bookings/on-demand-expiry] background expiry email for ${bookingId} failed:`,
+        err instanceof Error ? err.message : String(err)
+      );
+    }
+  }
+
+  return { refundsSucceeded, expiryEmailsSent };
+}
+
+/**
+ * Clears overdue approval requests for ONE website immediately in the DB (fast, bounded,
+ * error-safe) and schedules Stripe refund + client expiry email work to run after the
+ * response is sent.
+ */
+export async function freeExpiredSlotsForWebsite(
+  supabase: SupabaseClient,
+  storeId: string,
+  opts?: {
+    limit?: number;
+    nowIso?: string;
+    deps?: BookingPaymentDeps;
+    schedule?: (work: () => Promise<unknown>) => void;
+  }
+): Promise<OnDemandExpiryResult> {
+  const expired = await expireOverdueApprovalsForWebsite(supabase, storeId, {
+    limit: opts?.limit,
+    nowIso: opts?.nowIso,
+  });
+
+  if (expired.expiredBookingIds.length > 0 || expired.refundIds.length > 0) {
+    const work = () => settleExpiredApprovalsInBackground(supabase, storeId, expired, opts?.deps);
+    if (opts?.schedule) {
+      opts.schedule(work);
+    } else {
+      try {
+        const { after } = await import("next/server");
+        after(async () => {
+          await work();
+        });
+      } catch {
+        // Outside Next.js request scope (e.g. unit tests / scripts): run unawaited
+        void work().catch((err) => {
+          console.error(
+            "[bookings/on-demand-expiry] detached settlement failed:",
+            err instanceof Error ? err.message : String(err)
+          );
+        });
+      }
+    }
+  }
+
+  return expired;
+}

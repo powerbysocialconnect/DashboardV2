@@ -18,6 +18,7 @@ import {
 } from "@/lib/bookings/rules";
 import {
   createBookingDepositCheckoutSession,
+  freeExpiredSlotsForWebsite,
   releaseHeldBookingOnCheckoutFailure,
   resolveOwnerNotificationEmail,
 } from "@/lib/bookings/payments";
@@ -62,6 +63,9 @@ export async function POST(request: NextRequest, props: { params: Promise<{ subd
 
     const startsAtMs = Date.parse(data.startsAtIso);
     const localDateKey = getLocalDateParts(startsAtMs, settings.timezone).dateKey;
+
+    // Clear overdue pending_approval requests for this website before checking/saving the slot
+    await freeExpiredSlotsForWebsite(admin, store.id);
 
     // Revalidate availability server-side (covers opening hours, closures, staff hours, breaks, notice, holds, blocks)
     const { service, addons, eligibleStaff, availability } = await loadStoreAvailabilityData({

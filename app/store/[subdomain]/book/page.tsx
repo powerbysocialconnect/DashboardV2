@@ -2,6 +2,7 @@ import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getStorefrontRequest, storefrontNoIndex } from "@/lib/storefront/storefrontRequest";
 import { isBookingsLive } from "@/lib/bookings/live";
+import { freeExpiredSlotsForWebsite } from "@/lib/bookings/payments";
 import { createAdminClient } from "@/lib/supabase/server";
 import { VisitorBookingFlow } from "@/components/bookings/VisitorBookingFlow";
 
@@ -26,6 +27,8 @@ export default async function StoreBookPage(props: PageProps) {
   const admin = createAdminClient();
   const live = await isBookingsLive(admin, access.store);
   if (!live) notFound();
+
+  await freeExpiredSlotsForWebsite(admin, access.store.id);
 
   return <VisitorBookingFlow subdomain={subdomain} />;
 }

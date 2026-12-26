@@ -262,14 +262,26 @@ export function parseMaxDeliveryDays(
     /\b(?:deliver(?:y|ed|s|ing)?|arriv(?:e|es|ed|al|ing)?|with\s+you)\b/g;
   const nextDayDeliveryRe =
     /\b(?:next\s+(?:(?:working|business)\s+)?day\s+delivery|delivery\s+next\s+(?:(?:working|business)\s+)?day)\b/;
+  const forNextDayDeliveryRe =
+    /\bfor\s+(?:next\s+(?:(?:working|business)\s+)?day\s+delivery|delivery\s+next\s+(?:(?:working|business)\s+)?day)\b/;
   const dispatchSuffixInDeliveryRe =
     /\b(?:of|after|from)\s+(?:dispatch(?:ed)?|despatch(?:ed)?|post(?:ing|ed)?)\b/g;
   const nextOrSameDayIdiomRe =
     /\b(?:next\s+(?:(?:working|business)\s+)?day|same\s+day)\b/g;
   const fewWeeksIdiomRe =
     /\b(?:few|several)\s+(?:(?:working|business|full|calendar|consecutive)\s+)?(?:weeks?|wks?)\b/g;
+  const neutralPhraseRe =
+    /\b(?:special\s+delivery|delivery\s+time|for\s+delivery|signed\s+for|on\s+all\s+orders|mon\s*[-–—]\s*fri|(?:(?:1st|2nd|first|second)\s+)?class(?:\s+post)?)\b/g;
   const neutralClauseWordRe =
-    /\b(?:royal\s+mail|parcelforce|dpd|evri|hermes|yodel|ups|fedex|dhl|apc|dx|tnt|tracked|signed(?:\s+for)?|express|standard|free|uk|within|in|about|approx(?:imately)?|around|up\s+to|or|maybe|usually|typically|only|working|business|full|calendar|consecutive|service|allow|estimated|est|expected|via|by|the|a|takes?|1st|2nd|class)\b/g;
+    /\b(?:royal\s+mail|parcelforce|dpd|evri|hermes|yodel|ups|fedex|dhl|apc|dx|tnt|tracked|signed|express|standard|economy|courier|guaranteed|mainland|please|free|uk|within|in|about|approx(?:imately)?|around|up\s+to|or|maybe|usually|typically|only|working|business|full|calendar|consecutive|service|allow|estimated|est|expected|via|by|the|a|takes?|1st|2nd|class)\b/g;
+  const durationStart = `(?:${qty}\\b|next\\s+(?:(?:working|business)\\s+)?day\\b|same\\s+day\\b|(?:few|several)\\s+)`;
+  const neutralBeforeShippingRe = new RegExp(
+    `(\\b(?:royal\\s+mail|parcelforce|dpd|evri|hermes|yodel|ups|fedex|dhl|apc|dx|tnt|tracked|signed(?:\\s+for)?|express|standard|economy|courier|guaranteed|mainland|free|uk|working|business|full|calendar|consecutive|service|(?:(?:1st|2nd|first|second)\\s+)?class)\\s+)(?:shipping|postage)\\b(?=\\s+(?!in\\b|within\\b)${durationStart})`,
+    "g"
+  );
+  const leadingShippingColonRe = new RegExp(
+    `^(?:shipping|postage)\\s*:(?=\\s*(?!in\\b|within\\b)${durationStart})`
+  );
 
   const clauseHasTime = (clause: string): boolean => {
     withUnitRe.lastIndex = 0;
@@ -291,6 +303,8 @@ export function parseMaxDeliveryDays(
     deliveryWordRe.lastIndex = 0;
     const hasDeliveryWord = deliveryWordRe.test(clause);
     let cleaned = clause
+      .replace(neutralBeforeShippingRe, "$1 ")
+      .replace(leadingShippingColonRe, " ")
       .replace(dayMaybeRe, " ")
       .replace(weekMaybeRe, " ")
       .replace(withUnitRe, " ")
@@ -301,6 +315,7 @@ export function parseMaxDeliveryDays(
       cleaned = cleaned.replace(dispatchSuffixInDeliveryRe, " ");
     }
     cleaned = cleaned
+      .replace(neutralPhraseRe, " ")
       .replace(deliveryWordRe, " ")
       .replace(/\bby\s+\d{1,2}(?::\d{2})?\s*(?:am|pm)\b/g, " ")
       .replace(neutralClauseWordRe, " ")
@@ -314,7 +329,10 @@ export function parseMaxDeliveryDays(
     const hasDeliveryWord = deliveryWordRe.test(clause);
     const hasTime = clauseHasTime(clause);
     const isClean = clauseRemainder(clause) === "";
-    const isNextDayDelivery = nextDayDeliveryRe.test(clause) && !/\bnot\b/.test(clause);
+    const hasNoOrNot = /\b(?:no|not)\b/.test(clause);
+    const isNextDayDelivery =
+      !hasNoOrNot &&
+      (forNextDayDeliveryRe.test(clause) || (nextDayDeliveryRe.test(clause) && isClean));
     return { hasDeliveryWord, hasTime, isClean, isNextDayDelivery };
   });
 

@@ -811,6 +811,40 @@ test("parseMaxDeliveryDays handles weeks, months, mixed ranges, uppercase, no-sp
   assert.equal(parseMaxDeliveryDays("Delivery – 3-5 days"), 5);
   assert.equal(parseMaxDeliveryDays("Posted within 1 day, delivery 3-5 days"), 5);
   assert.equal(parseMaxDeliveryDays("2-3 working days via Royal Mail"), 3);
+  // Common honest postage/delivery labels
+  assert.equal(parseMaxDeliveryDays("Special Delivery, next day"), 1);
+  assert.equal(parseMaxDeliveryDays("Next day delivery"), 1);
+  assert.equal(parseMaxDeliveryDays("Royal Mail First Class 1-2 days"), 2);
+  assert.equal(parseMaxDeliveryDays("Courier, 1-2 days"), 2);
+  assert.equal(parseMaxDeliveryDays("Royal Mail 2nd Class 2-3 days"), 3);
+  assert.equal(parseMaxDeliveryDays("Second class 2-3 days"), 3);
+  assert.equal(parseMaxDeliveryDays("2nd class post, 2-3 days"), 3);
+  assert.equal(parseMaxDeliveryDays("UK shipping 2-3 days"), 3);
+  assert.equal(parseMaxDeliveryDays("Standard shipping 3-5 days"), 5);
+  assert.equal(parseMaxDeliveryDays("Standard postage 3-5 working days"), 5);
+  assert.equal(parseMaxDeliveryDays("Shipping: 3-5 days"), 5);
+  assert.equal(parseMaxDeliveryDays("Delivery time: 3-5 working days"), 5);
+  assert.equal(parseMaxDeliveryDays("Please allow 3-5 working days for delivery"), 5);
+  assert.equal(parseMaxDeliveryDays("Allow up to 5 days for delivery"), 5);
+  assert.equal(parseMaxDeliveryDays("Free delivery on all orders, 3-5 days"), 5);
+  assert.equal(parseMaxDeliveryDays("UK Mainland 3-5 days"), 5);
+  assert.equal(parseMaxDeliveryDays("3-5 working days Mon-Fri"), 5);
+  // Caution cases that must still default to 10
+  assert.equal(parseMaxDeliveryDays("Shipping in 2 days"), 10);
+  assert.equal(parseMaxDeliveryDays("Shipped in 1 day"), 10);
+  assert.equal(parseMaxDeliveryDays("Standard shipping within 1 day"), 10);
+  assert.equal(parseMaxDeliveryDays("Postage within 1 day"), 10);
+  assert.equal(parseMaxDeliveryDays("Standard dispatch 1-2 days"), 10);
+  assert.equal(parseMaxDeliveryDays("Posted first class within 1 day"), 10);
+  assert.equal(parseMaxDeliveryDays("First class post out in 1 day"), 10);
+  assert.equal(parseMaxDeliveryDays("Courier collects in 1 day"), 10);
+  assert.equal(parseMaxDeliveryDays("Processing time 1-2 days"), 10);
+  assert.equal(parseMaxDeliveryDays("Ready for delivery in 1 day"), 10);
+  assert.equal(parseMaxDeliveryDays("No next day delivery"), 10);
+  assert.equal(parseMaxDeliveryDays("Sorry no next day delivery"), 10);
+  assert.equal(parseMaxDeliveryDays("Next day delivery extra"), 10);
+  assert.equal(parseMaxDeliveryDays("Next day delivery unavailable, posted second class"), 10);
+  assert.equal(parseMaxDeliveryDays("Posted next day delivery"), 10);
   // Real delivery part is still read alongside posting hours
   assert.equal(parseMaxDeliveryDays("Posted within 24 hours, delivery 3-5 days"), 5);
   assert.equal(parseMaxDeliveryDays("Dispatched in 48h, arrives in 2 weeks"), 10);

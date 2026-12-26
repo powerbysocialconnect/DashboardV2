@@ -27,8 +27,8 @@ import { handleRefundEvent } from "@/lib/commerce/refund";
 import { isIssueRefund } from "@/lib/issues/refund";
 import { sendNewOrderEmails, sendOrderRefundedEmail } from "@/lib/email/send";
 import {
-  resolveReviewsAddonSubscriptionUpdate,
-  setStorefrontReviewsEnabled,
+  handleReviewsAddonCheckoutWebhook,
+  handleReviewsAddonSubscriptionWebhook,
 } from "@/lib/billing/reviewsAddon";
 import {
   handleBookingsAddonCheckout,
@@ -330,47 +330,8 @@ async function handleCheckoutCompleted(
   // Paid Stall Setup Service one-off checkout (lib/stalls/setupServiceServer.ts)
   if ((await handleStallSetupServiceCheckout(supabase, session)).handled) return;
 
-  // Platform add-on checkout: £10/month Reviews add-on
-  if (session.metadata?.addons === "reviews-monthly" && session.metadata?.storeId) {
-    const addonStoreId = session.metadata.storeId;
-    const subId =
-      typeof session.subscription === "string"
-        ? session.subscription
-        : session.subscription?.id ?? null;
-
-    await supabase
-      .from("stores")
-      .update({
-        reviews_addon_active: true,
-        ...(subId ? { reviews_addon_subscription_id: subId } : {}),
-      })
-      .eq("id", addonStoreId);
-
-    await setStorefrontReviewsEnabled(supabase, addonStoreId, true, true);
-
-    if (session.metadata.userId) {
-      const { data: existingAddon } = await supabase
-        .from("addon_purchases")
-        .select("id")
-        .eq("stripe_session_id", session.id)
-        .maybeSingle();
-
-      if (!existingAddon) {
-        await supabase.from("addon_purchases").insert({
-          user_id: session.metadata.userId,
-          store_id: addonStoreId,
-          addon_slug: "reviews-monthly",
-          stripe_session_id: session.id,
-          stripe_price_id: process.env.STRIPE_ADDON_REVIEWS_MONTHLY ?? null,
-          amount_pence: session.amount_total ?? 1000,
-          source: "buy_extras",
-          status: "paid",
-          details: subId ? { subscription_id: subId } : {},
-        });
-      }
-    }
-    return;
-  }
+  // Platform add-on checkout: £10/month Reviews add-on (verified against live Stripe subscription)
+  if (await handleReviewsAddonCheckoutWebhook(supabase, session)) return;
 
   const resolved = await resolveStoreFromStripeEvent(supabase, event);
 
@@ -934,35 +895,9 @@ async function handleReviewsAddonSubscriptionChange(
   supabase: ReturnType<typeof createAdminClient>,
   event: Stripe.Event
 ) {
-  const subscription = event.data.object as Stripe.Subscription;
-  const reviewPriceIds = new Set(
-    [
-      process.env.STRIPE_ADDON_REVIEWS_MONTHLY,
-      process.env.STRIPE_ADDON_REVIEWS_YEARLY,
-    ].filter((v): v is string => Boolean(v))
+  await handleReviewsAddonSubscriptionWebhook(
+    supabase,
+    event.type,
+    event.data.object as Stripe.Subscription
   );
-
-  // Fallback / bundled lookup by subscription ID first so bundled item IDs are preserved accurately
-  const { data: matchingStore } = await supabase
-    .from("stores")
-    .select("id, reviews_addon_subscription_item_id")
-    .eq("reviews_addon_subscription_id", subscription.id)
-    .maybeSingle();
-
-  const resolved = resolveReviewsAddonSubscriptionUpdate({
-    eventType: event.type,
-    subscription,
-    matchingStore: matchingStore
-      ? {
-          id: matchingStore.id as string,
-          reviews_addon_subscription_item_id:
-            (matchingStore.reviews_addon_subscription_item_id as string | null) ?? null,
-        }
-      : null,
-    reviewPriceIds,
-  });
-
-  if (!resolved) return;
-
-  await supabase.from("stores").update(resolved.update).eq("id", resolved.storeId);
 }

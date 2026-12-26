@@ -329,7 +329,15 @@ function makeFakeClients(storeRow: Record<string, unknown> | null, userId = "own
         }),
         update: (patch: Record<string, unknown>) => {
           updates.push({ table, patch });
-          return { eq: async () => ({ error: null }) };
+          const chain: any = {
+            eq: () => chain,
+            is: () => chain,
+            select: () => ({
+              maybeSingle: async () => ({ data: storeRow ? { id: storeRow.id } : null, error: null }),
+            }),
+            then: (resolve: (v: unknown) => void) => resolve({ data: null, error: null }),
+          };
+          return chain;
         },
         insert: async (row: Record<string, unknown>) => {
           updates.push({ table, patch: row });
@@ -437,6 +445,18 @@ test("handleReviewsAddonConfirmGet activates add-on and switches storefront revi
           payment_status: "paid",
           subscription: "sub_test_999",
           metadata: { storeId: "s1", addons: REVIEWS_ADDON_SLUG },
+        }) as any,
+      retrieveSubscription: async () =>
+        ({
+          id: "sub_test_999",
+          status: "active",
+          metadata: { storeId: "s1", addons: REVIEWS_ADDON_SLUG },
+          items: { data: [{ id: "si_test_999", price: { id: "price_reviews_monthly" } }] },
+          latest_invoice: {
+            id: "in_test_999",
+            status: "paid",
+            charge: { id: "ch_test_999", refunded: false, amount: 1000, amount_refunded: 0 },
+          },
         }) as any,
     });
     assert.equal(res.status, 200);

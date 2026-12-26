@@ -78,3 +78,46 @@ export function isReviewsAddonSubscriptionActive(
   if (eventType === "customer.subscription.deleted") return false;
   return status === "active" || status === "trialing" || status === "past_due";
 }
+
+export interface ReviewsAddonConfirmBanner {
+  tone: "ok" | "info" | "err";
+  text: string;
+}
+
+/**
+ * Picks the honest dashboard banner after GET /api/dashboard/stores/[id]/reviews-addon?session_id=...
+ * Never claims a payment was received when refused, never tells an owner Reviews is off when a
+ * different active subscription is already on (409), and never promises activation on retryable errors.
+ */
+export function resolveReviewsAddonConfirmBanner(input: {
+  ok: boolean;
+  status: number | null;
+  code?: string | null;
+}): ReviewsAddonConfirmBanner {
+  if (input.ok) {
+    return {
+      tone: "ok",
+      text: "Reviews add-on is now active. Customer reviews are switched on for your store.",
+    };
+  }
+  if (input.status === 409 && input.code === "different_active_subscription") {
+    return {
+      tone: "info",
+      text: "Reviews is already active on this store. This older checkout link did not change your current subscription.",
+    };
+  }
+  if (
+    input.status === null ||
+    input.status >= 500 ||
+    (input.status === 409 && input.code === "concurrent_update")
+  ) {
+    return {
+      tone: "info",
+      text: "We couldn't confirm your Reviews add-on yet. Please refresh in a minute to check.",
+    };
+  }
+  return {
+    tone: "err",
+    text: "This checkout link can't switch Reviews on. It may be cancelled, refunded, expired, or for another store.",
+  };
+}

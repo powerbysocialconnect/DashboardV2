@@ -766,11 +766,15 @@ export async function handleReviewsAddonSubscriptionWebhook(
     ].filter((v): v is string => Boolean(v))
   );
 
-  const { data: matchingStore } = await admin
+  const { data: matchingStore, error: lookupError } = await admin
     .from("stores")
     .select("id, reviews_addon_subscription_item_id")
     .eq("reviews_addon_subscription_id", subscription.id)
     .maybeSingle();
+
+  if (lookupError) {
+    throw new Error(`Could not look up Reviews add-on subscription store: ${lookupError.message}`);
+  }
 
   if (matchingStore) {
     const resolved = resolveReviewsAddonSubscriptionUpdate({
@@ -785,11 +789,15 @@ export async function handleReviewsAddonSubscriptionWebhook(
     });
     if (!resolved) return;
 
-    await admin
+    const { error: updateError } = await admin
       .from("stores")
       .update({ ...resolved.update, updated_at: new Date().toISOString() })
       .eq("id", resolved.storeId)
       .eq("reviews_addon_subscription_id", subscription.id);
+
+    if (updateError) {
+      throw new Error(`Could not update Reviews add-on subscription state: ${updateError.message}`);
+    }
     return;
   }
 

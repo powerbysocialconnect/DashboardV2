@@ -8,7 +8,11 @@ import {
   handleReviewsAddonSubscriptionWebhook,
   REVIEWS_ADDON_ENV,
 } from "../lib/billing/reviewsAddon";
-import { REVIEWS_ADDON_SLUG, storeHasReviews } from "../lib/reviews/plan";
+import {
+  resolveReviewsAddonConfirmBanner,
+  REVIEWS_ADDON_SLUG,
+  storeHasReviews,
+} from "../lib/reviews/plan";
 
 interface StoreRow {
   id: string;
@@ -768,5 +772,103 @@ test("subscription webhook: unmatched active event activates when live Stripe co
       assert.equal(store.reviews_addon_active, false);
       assert.equal(updates.length, 0);
     }
+  });
+});
+
+
+test("dashboard confirm banner: honest wording for ok, refused 4xx, already-active 409, and retryable 503/network", () => {
+  const okBanner = resolveReviewsAddonConfirmBanner({ ok: true, status: 200 });
+  assert.equal(okBanner.tone, "ok");
+  assert.match(okBanner.text, /now active/i);
+
+  const refused400 = resolveReviewsAddonConfirmBanner({
+    ok: false,
+    status: 400,
+    code: "subscription_inactive",
+  });
+  assert.equal(refused400.tone, "err");
+  assert.match(refused400.text, /can't switch Reviews on/i);
+  assert.ok(!/payment received/i.test(refused400.text), "refused link must never claim payment received");
+
+  const alreadyActive409 = resolveReviewsAddonConfirmBanner({
+    ok: false,
+    status: 409,
+    code: "different_active_subscription",
+  });
+  assert.equal(alreadyActive409.tone, "info");
+  assert.match(alreadyActive409.text, /already active/i);
+  assert.ok(!/payment received/i.test(alreadyActive409.text));
+  assert.ok(!/can't switch Reviews on/i.test(alreadyActive409.text));
+
+  for (const retryCase of [
+    { ok: false, status: 503, code: "stripe_read_failed" },
+    { ok: false, status: 500, code: null },
+    { ok: false, status: null, code: null },
+    { ok: false, status: 409, code: "concurrent_update" },
+  ]) {
+    const b = resolveReviewsAddonConfirmBanner(retryCase);
+    assert.equal(b.tone, "info");
+    assert.match(b.text, /couldn't confirm/i);
+    assert.match(b.text, /refresh/i);
+    assert.ok(!/payment received/i.test(b.text));
+    assert.ok(!/will finish activating/i.test(b.text));
+  }
+});
+
+
+test("subscription webhook: throws on DB lookup or update error so Stripe retries", async () => {
+  await withStripeEnv(async () => {
+    const sub = makeSub({ id: "sub_db_err", status: "canceled" });
+
+    // 1. Lookup error on deleted event must throw (never silently ignore)
+    const failingLookupAdmin = {
+      from: () => ({
+        select: () => ({
+          eq: () => ({
+            maybeSingle: async () => ({ data: null, error: { message: "connection reset" } }),
+          }),
+        }),
+      }),
+    } as any;
+
+    await assert.rejects(
+      handleReviewsAddonSubscriptionWebhook(
+        failingLookupAdmin,
+        "customer.subscription.deleted",
+        sub
+      ),
+      /Could not look up Reviews add-on subscription store/
+    );
+
+    // 2. Update error on matched store must throw so Stripe retries
+    const failingUpdateAdmin = {
+      from: () => ({
+        select: () => ({
+          eq: () => ({
+            maybeSingle: async () => ({
+              data: { id: "s1", reviews_addon_subscription_item_id: null },
+              error: null,
+            }),
+          }),
+        }),
+        update: () => {
+          const chain: any = {
+            eq: () => chain,
+            then: (resolve: (v: unknown) => void) =>
+              resolve({ data: null, error: { message: "deadlock detected" } }),
+          };
+          return chain;
+        },
+      }),
+    } as any;
+
+    await assert.rejects(
+      handleReviewsAddonSubscriptionWebhook(
+        failingUpdateAdmin,
+        "customer.subscription.deleted",
+        sub
+      ),
+      /Could not update Reviews add-on subscription state/
+    );
   });
 });

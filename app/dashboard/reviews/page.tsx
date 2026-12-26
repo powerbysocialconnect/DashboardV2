@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { activeStoreFilter } from "@/lib/dashboard/activeStore";
+import { resolveReviewsAddonConfirmBanner } from "@/lib/reviews/plan";
 import { ui } from "@/components/dashboard/dashboard-shell";
 import { cn } from "@/lib/utils";
 import { Switch } from "@/components/ui/switch";
@@ -170,22 +171,31 @@ export default function DashboardReviewsPage() {
           const addonCanceled = params.get("reviews_addon_canceled") === "true";
 
           if (addonSuccess && sessionId) {
-            const confirmRes = await fetch(
-              `/api/dashboard/stores/${store.id}/reviews-addon?session_id=${encodeURIComponent(
-                sessionId
-              )}`,
-              { cache: "no-store" }
-            );
-            if (confirmRes.ok) {
-              setBanner({
-                tone: "ok",
-                text: "Reviews add-on is now active. Customer reviews are switched on for your store.",
-              });
-            } else {
-              setBanner({
-                tone: "info",
-                text: "Payment received. Your Reviews add-on will finish activating shortly.",
-              });
+            try {
+              const confirmRes = await fetch(
+                `/api/dashboard/stores/${store.id}/reviews-addon?session_id=${encodeURIComponent(
+                  sessionId
+                )}`,
+                { cache: "no-store" }
+              );
+              const confirmJson = (await confirmRes.json().catch(() => ({}))) as {
+                code?: string;
+              };
+              setBanner(
+                resolveReviewsAddonConfirmBanner({
+                  ok: confirmRes.ok,
+                  status: confirmRes.status,
+                  code: confirmJson?.code ?? null,
+                })
+              );
+            } catch {
+              setBanner(
+                resolveReviewsAddonConfirmBanner({
+                  ok: false,
+                  status: null,
+                  code: null,
+                })
+              );
             }
             window.history.replaceState({}, "", "/dashboard/reviews");
           } else if (addonCanceled) {

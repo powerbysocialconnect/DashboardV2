@@ -1997,3 +1997,463 @@ test("Sage note #2: client_request_expired wording covers succeeded, still-pendi
   assert.match(permFailedMail.text, /contact House of Alder/i);
   assert.doesNotMatch(permFailedMail.text, /is being refunded|has been refunded/i);
 });
+
+function createBatchSweepHarness(opts: {
+  count: number;
+  failingApprovalIds?: Set<string>;
+  failingRefundBookingIds?: Set<string>;
+}) {
+  const storeId = "store-backlog-1";
+  const baseMs = Date.now() - 3 * 3600_000;
+  const bookings = new Map<string, BookingRecord>();
+  const refunds = new Map<string, any>();
+  const notifications = new Map<string, any>();
+  const stripeRefundsByKey = new Map<string, { id: string; payment_intent: string; amount: number }>();
+  const approvalRpcCalls = new Map<string, number>();
+  const refundStripeCalls = new Map<string, number>();
+
+  for (let i = 0; i < opts.count; i += 1) {
+    const id = `bk-bl-${String(i).padStart(3, "0")}`;
+    const expIso = new Date(baseMs + i * 1000).toISOString();
+    bookings.set(
+      id,
+      makeBooking({
+        id,
+        store_id: storeId,
+        reference: `BK-BL${String(i).padStart(3, "0")}`,
+        client_email_snapshot: `client${i}@example.com`,
+        status: "pending_approval",
+        payment_status: "paid",
+        paid_amount_minor: 2000,
+        refunded_amount_minor: 0,
+        stripe_payment_intent_id: `pi_bl_${i}`,
+        approval_expires_at: expIso,
+        updated_at: expIso,
+      })
+    );
+  }
+
+  const parseInFilter = (val: string): Set<string> => {
+    const trimmed = val.trim();
+    if (!trimmed.startsWith("(") || !trimmed.endsWith(")")) return new Set();
+    return new Set(
+      trimmed
+        .slice(1, -1)
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean)
+    );
+  };
+
+  const supabase: any = {
+    auth: {
+      admin: {
+        async getUserById() {
+          return { data: { user: { email: "owner@test.local" } } };
+        },
+      },
+    },
+    async rpc(fn: string, params: Record<string, any>) {
+      if (fn === "expire_booking_approval_atomic") {
+        const id = String(params.p_booking_id);
+        approvalRpcCalls.set(id, (approvalRpcCalls.get(id) ?? 0) + 1);
+        if (opts.failingApprovalIds?.has(id)) {
+          return { data: null, error: { message: `simulated rpc error on ${id}` } };
+        }
+        const b = bookings.get(id);
+        if (!b || b.status !== "pending_approval") {
+          return { data: [{ outcome: "noop" }], error: null };
+        }
+        b.status = "expired";
+        b.updated_at = new Date().toISOString();
+        const refId = `ref-${id}`;
+        if (!refunds.has(refId)) {
+          refunds.set(refId, {
+            id: refId,
+            store_id: storeId,
+            booking_id: id,
+            payment_intent_id: b.stripe_payment_intent_id,
+            amount_minor: b.paid_amount_minor,
+            kind: "approval_expired",
+            status: "pending",
+            retryable: false,
+            attempts: 0,
+            created_at: new Date().toISOString(),
+          });
+        }
+        return { data: [{ outcome: "expired_with_refund", refund_id: refId }], error: null };
+      }
+
+      if (fn === "settle_booking_refund_atomic") {
+        const ref = refunds.get(params.p_refund_id);
+        if (ref) {
+          ref.status = "succeeded";
+          ref.stripe_refund_id = params.p_stripe_refund_id;
+          const b = bookings.get(ref.booking_id);
+          if (b) {
+            b.refunded_amount_minor = Math.max(b.refunded_amount_minor, ref.amount_minor);
+            b.payment_status = "refunded";
+          }
+        }
+        return { data: null, error: null };
+      }
+
+      if (fn === "claim_booking_notification") {
+        const key = `${params.p_booking_id}:${params.p_notification_type}:${params.p_dedup_key}`;
+        let row = notifications.get(key);
+        if (!row) {
+          row = {
+            id: `notif-${params.p_booking_id}`,
+            booking_id: params.p_booking_id,
+            channel: params.p_channel,
+            notification_type: params.p_notification_type,
+            dedup_key: params.p_dedup_key,
+            status: "pending",
+            retryable: false,
+            attempts: 1,
+            next_retry_at: null,
+            lease_until: new Date(Date.now() + 120_000).toISOString(),
+            created_at: new Date().toISOString(),
+          };
+          notifications.set(key, row);
+          return { data: [{ claimed: true, notification_id: row.id, attempts: 1 }], error: null };
+        }
+        return { data: [{ claimed: false, notification_id: row.id, attempts: row.attempts }], error: null };
+      }
+
+      return { data: null, error: { message: `unexpected rpc ${fn}` } };
+    },
+    from(table: string) {
+      if (table === "bookings") {
+        return {
+          select() {
+            let eqStatus: string | null = null;
+            let eqId: string | null = null;
+            const excludedIds = new Set<string>();
+            const chain: any = {
+              eq(col: string, val: string) {
+                if (col === "status") eqStatus = val;
+                if (col === "id") eqId = val;
+                return chain;
+              },
+              not(col: string, op: string, val: string) {
+                if (col === "id" && op === "in") {
+                  for (const id of parseInFilter(val)) excludedIds.add(id);
+                }
+                return chain;
+              },
+              lte() { return chain; },
+              gte() { return chain; },
+              order() { return chain; },
+              limit(n: number) {
+                const list = [...bookings.values()]
+                  .filter((b) => (!eqStatus || b.status === eqStatus) && !excludedIds.has(b.id))
+                  .slice(0, n)
+                  .map((b) => ({ ...b }));
+                return Promise.resolve({ data: list, error: null });
+              },
+              range(from: number, to: number) {
+                const list = [...bookings.values()]
+                  .filter((b) => (!eqStatus || b.status === eqStatus) && !excludedIds.has(b.id))
+                  .slice(from, to + 1)
+                  .map((b) => ({ ...b }));
+                return Promise.resolve({ data: list, error: null });
+              },
+              async maybeSingle() {
+                const b = eqId ? bookings.get(eqId) ?? null : null;
+                return { data: b ? { ...b } : null, error: null };
+              },
+            };
+            return chain;
+          },
+        };
+      }
+
+      if (table === "booking_refunds") {
+        return {
+          select() {
+            let eqBookingId: string | null = null;
+            const excludedIds = new Set<string>();
+            const chain: any = {
+              eq(col: string, val: string) {
+                if (col === "booking_id") eqBookingId = val;
+                return Promise.resolve({
+                  data: [...refunds.values()].filter((r) => !eqBookingId || r.booking_id === eqBookingId),
+                  error: null,
+                });
+              },
+              not(col: string, op: string, val: string) {
+                if (col === "id" && op === "in") {
+                  for (const id of parseInFilter(val)) excludedIds.add(id);
+                }
+                return chain;
+              },
+              or() { return chain; },
+              lt() { return chain; },
+              order() { return chain; },
+              limit(n: number) {
+                const list = [...refunds.values()]
+                  .filter(
+                    (r) =>
+                      !excludedIds.has(r.id) &&
+                      r.attempts < 8 &&
+                      (r.status === "pending" || (r.status === "failed" && r.retryable))
+                  )
+                  .slice(0, n)
+                  .map((r) => ({ ...r }));
+                return Promise.resolve({ data: list, error: null });
+              },
+            };
+            return chain;
+          },
+          update(patch: Record<string, unknown>) {
+            const chain: any = {
+              eq(col: string, val: string) {
+                if (col === "id") {
+                  const r = refunds.get(val);
+                  if (r && r.status !== "succeeded") Object.assign(r, patch);
+                }
+                return chain;
+              },
+              neq() { return chain; },
+              select() { return chain; },
+              async maybeSingle() { return { data: { id: "ok" }, error: null }; },
+            };
+            return chain;
+          },
+        };
+      }
+
+      if (table === "booking_events") {
+        return { async insert() { return { error: null }; } };
+      }
+
+      if (table === "booking_notifications") {
+        return {
+          select() {
+            let filterIds: string[] = [];
+            const chain: any = {
+              in(_col: string, ids: string[]) { filterIds = ids; return chain; },
+              eq() { return chain; },
+              then(resolve: any) {
+                const list = [...notifications.values()].filter((n) => filterIds.includes(n.booking_id));
+                return resolve({ data: list, error: null });
+              },
+            };
+            return chain;
+          },
+          update(patch: Record<string, unknown>) {
+            return {
+              async eq(_col: string, id: string) {
+                for (const n of notifications.values()) {
+                  if (n.id === id) Object.assign(n, patch);
+                }
+                return { error: null };
+              },
+            };
+          },
+        };
+      }
+
+      if (table === "stores") {
+        const res = {
+          data: {
+            id: storeId,
+            name: "Backlog Salon",
+            subdomain: "backlog-salon",
+            owner_id: "o1",
+            contact_email: "o@test.local",
+            stripe_account_id: "acct_backlog",
+          },
+          error: null,
+        };
+        return {
+          select() {
+            return {
+              eq() {
+                return {
+                  async maybeSingle() { return res; },
+                  async single() { return res; },
+                };
+              },
+            };
+          },
+        };
+      }
+
+      throw new Error(`Unexpected table ${table}`);
+    },
+  };
+
+  const stripe: BookingStripeClient = {
+    checkout: {
+      sessions: {
+        create: (async () => ({})) as any,
+        expire: (async () => ({})) as any,
+      },
+    },
+    refunds: {
+      create: (async (params: any, reqOpts: any) => {
+        const key = String(reqOpts?.idempotencyKey ?? params.payment_intent);
+        refundStripeCalls.set(key, (refundStripeCalls.get(key) ?? 0) + 1);
+        const bkId = String(params.metadata?.booking_id ?? "");
+        if (opts.failingRefundBookingIds?.has(bkId)) {
+          const err: any = new Error("Stripe 503 temporary outage");
+          err.statusCode = 503;
+          throw err;
+        }
+        if (!stripeRefundsByKey.has(key)) {
+          stripeRefundsByKey.set(key, {
+            id: `re_${stripeRefundsByKey.size + 1}`,
+            payment_intent: params.payment_intent,
+            amount: params.amount,
+          });
+        }
+        return stripeRefundsByKey.get(key);
+      }) as any,
+      list: (async () => ({ data: [] })) as any,
+    },
+  };
+
+  return {
+    supabase,
+    stripe,
+    bookings,
+    refunds,
+    notifications,
+    stripeRefundsByKey,
+    approvalRpcCalls,
+    refundStripeCalls,
+  };
+}
+
+test("daily cron backlog: sweepPendingBookingWork processes >25 overdue rows across batches and isolates failing rows without looping", async () => {
+  const failingApprovalIds = new Set(["bk-bl-002"]);
+  const failingRefundBookingIds = new Set(["bk-bl-005"]);
+  const h = createBatchSweepHarness({
+    count: 32,
+    failingApprovalIds,
+    failingRefundBookingIds,
+  });
+
+  const sentRecipients: string[] = [];
+  const res = await sweepPendingBookingWork(h.supabase, {
+    stripe: h.stripe,
+    sleep: async () => {},
+    emailDeps: {
+      sendEmail: async (mail) => {
+        sentRecipients.push(String(mail.to));
+        return { ok: true, id: `em_${sentRecipients.length}` };
+      },
+    },
+  });
+
+  // 32 total: 1 approval fails -> 31 expire; 1 refund fails -> 30 succeed; all 31 expired get emailed
+  assert.equal(res.approvalsExpired, 31);
+  assert.equal(res.refundsRetried, 31);
+  assert.equal(res.refundsSucceeded, 30);
+  assert.equal(res.expiryEmailsSent, 31);
+
+  // Failing rows were attempted exactly once (never retried in a loop within the same run)
+  assert.equal(h.approvalRpcCalls.get("bk-bl-002"), 1);
+  assert.equal(h.refundStripeCalls.get("booking-refund:ref-bk-bl-005"), 1);
+  // Row 31 (past the 25-row boundary) succeeded end-to-end
+  assert.equal(h.bookings.get("bk-bl-031")!.status, "expired");
+  assert.equal(h.bookings.get("bk-bl-031")!.payment_status, "refunded");
+});
+
+test("daily cron overlapping runs: two concurrent sweepPendingBookingWork runs create strictly one Stripe refund per booking", async () => {
+  const h = createBatchSweepHarness({ count: 30 });
+  const sentKeys = new Set<string>();
+
+  const [r1, r2] = await Promise.all([
+    sweepPendingBookingWork(h.supabase, {
+      stripe: h.stripe,
+      sleep: async () => {},
+      emailDeps: {
+        sendEmail: async (mail) => {
+          sentKeys.add(String(mail.idempotencyKey));
+          return { ok: true, id: `em_${sentKeys.size}` };
+        },
+      },
+    }),
+    sweepPendingBookingWork(h.supabase, {
+      stripe: h.stripe,
+      sleep: async () => {},
+      emailDeps: {
+        sendEmail: async (mail) => {
+          sentKeys.add(String(mail.idempotencyKey));
+          return { ok: true, id: `em_${sentKeys.size}` };
+        },
+      },
+    }),
+  ]);
+
+  assert.equal(r1.approvalsExpired + r2.approvalsExpired, 30);
+  assert.equal(h.stripeRefundsByKey.size, 30);
+  assert.equal(sentKeys.size, 30);
+});
+
+test("daily cron time budget: sweepPendingBookingWork stops safely before the 60s route limit", async () => {
+  const h = createBatchSweepHarness({ count: 35 });
+  let fakeNow = 1_700_000_000_000;
+
+  const res = await sweepPendingBookingWork(h.supabase, {
+    stripe: h.stripe,
+    now: () => {
+      fakeNow += 500;
+      return fakeNow;
+    },
+    sweepBudgetMs: 5_000,
+    sleep: async () => {},
+    emailDeps: {
+      sendEmail: async () => ({ ok: true, id: "em_ok" }),
+    },
+  });
+
+  // Stopped early before processing all 35 rows
+  assert.ok(res.approvalsExpired > 0 && res.approvalsExpired < 35, `expected partial progress, got ${res.approvalsExpired}`);
+});
+
+test("daily cron expiry email retry: temporary errors retry inside the same run with the same idempotency key; permanent errors do not retry", async () => {
+  const h = createBatchSweepHarness({ count: 2 });
+  const attemptsByRecipient = new Map<string, string[]>();
+  const sleeps: number[] = [];
+
+  const res = await sweepPendingBookingWork(h.supabase, {
+    stripe: h.stripe,
+    emailRetryDelaysMs: [250, 500],
+    sleep: async (ms) => {
+      sleeps.push(ms);
+    },
+    emailDeps: {
+      sendEmail: async (mail) => {
+        const to = String(mail.to);
+        const list = attemptsByRecipient.get(to) ?? [];
+        list.push(String(mail.idempotencyKey));
+        attemptsByRecipient.set(to, list);
+
+        if (to === "client0@example.com") {
+          // Two temporary 503 failures then success on attempt 3
+          if (list.length < 3) {
+            return { ok: false, retryable: true, error: "Resend 503" };
+          }
+          return { ok: true, id: "em_recovered_0" };
+        }
+        // Permanent 422 failure -> must NOT retry
+        return { ok: false, retryable: false, error: "Invalid email address" };
+      },
+    },
+  });
+
+  assert.equal(res.approvalsExpired, 2);
+  assert.equal(res.expiryEmailsSent, 1);
+  assert.deepEqual(sleeps, [250, 500]);
+
+  const transientKeys = attemptsByRecipient.get("client0@example.com") ?? [];
+  assert.equal(transientKeys.length, 3);
+  assert.equal(new Set(transientKeys).size, 1, "all in-run retries must reuse the exact same idempotencyKey");
+
+  const permKeys = attemptsByRecipient.get("client1@example.com") ?? [];
+  assert.equal(permKeys.length, 1, "permanent errors must not be retried");
+});

@@ -29,6 +29,10 @@ export interface BookingStripeClient {
 export interface BookingPaymentDeps {
   stripe?: BookingStripeClient;
   emailDeps?: BookingEmailDeps;
+  now?: () => number;
+  sleep?: (ms: number) => Promise<void>;
+  sweepBudgetMs?: number;
+  emailRetryDelaysMs?: number[];
 }
 
 /**
@@ -640,6 +644,9 @@ export async function handleBookingChargeRefunded(
  * Retry sweeper for expired approval requests, pending/retryable refunds, and
  * client expiry notices (including crash recovery / retryable email failures).
  * Runs once a day through GET /api/cron/bookings (approved by the founder).
+ * Works through backlogs in batches of 25 within the route's 60s maxDuration,
+ * isolating failing rows so they never loop or block later rows, while keeping
+ * one-refund protection intact across overlapping runs.
  */
 export async function sweepPendingBookingWork(
   supabase: SupabaseClient,
@@ -650,95 +657,41 @@ export async function sweepPendingBookingWork(
   refundsSucceeded: number;
   expiryEmailsSent: number;
 }> {
+  const BATCH_SIZE = 25;
+  const MAX_WAVES = 40;
+  const MAX_SCAN_PAGES = 40;
+  const MAX_FAILED_EXCLUSIONS = 100;
+  const NOTIFICATION_CLAIM_WINDOW_MS = 23 * 3600_000;
+  const DEFAULT_SWEEP_BUDGET_MS = 45_000;
+  const DEFAULT_EMAIL_RETRY_DELAYS_MS = [400, 1200];
+
+  const nowFn = deps?.now ?? Date.now;
+  const startedAtMs = nowFn();
+  const budgetMs = deps?.sweepBudgetMs ?? DEFAULT_SWEEP_BUDGET_MS;
+  const emailRetryDelaysMs = deps?.emailRetryDelaysMs ?? DEFAULT_EMAIL_RETRY_DELAYS_MS;
+  const hasBudget = (reserveMs = 0) => nowFn() + reserveMs - startedAtMs < budgetMs;
+
+  const emailDeps: BookingEmailDeps | undefined =
+    deps?.emailDeps || deps?.sleep
+      ? { ...deps?.emailDeps, ...(deps?.sleep ? { sleep: deps.sleep } : {}) }
+      : undefined;
+
   let approvalsExpired = 0;
   let refundsRetried = 0;
   let refundsSucceeded = 0;
   let expiryEmailsSent = 0;
-  const justExpiredIds = new Set<string>();
 
-  // 1. Atomically expire overdue pending_approval requests (frees slot + queues full deposit refund once)
-  const { data: overdueApprovals, error: expErr } = await supabase
-    .from("bookings")
-    .select("id, store_id")
-    .eq("status", "pending_approval")
-    .not("approval_expires_at", "is", null)
-    .lte("approval_expires_at", new Date().toISOString())
-    .order("approval_expires_at", { ascending: true })
-    .limit(25);
+  const attemptedApprovalIds = new Set<string>();
+  const failedApprovalIds = new Set<string>();
+  const attemptedRefundIds = new Set<string>();
+  const failedRefundIds = new Set<string>();
+  const attemptedEmailBookingIds = new Set<string>();
 
-  if (expErr) {
-    console.error("[bookings/sweeper] failed to read overdue approvals:", expErr.message);
-  } else if (overdueApprovals?.length) {
-    for (const row of overdueApprovals as Array<{ id: string; store_id: string }>) {
-      const { data: rpcRows, error: rpcErr } = await supabase.rpc("expire_booking_approval_atomic", {
-        p_store_id: row.store_id,
-        p_booking_id: row.id,
-      });
-      if (rpcErr) {
-        console.error(`[bookings/sweeper] expire_booking_approval_atomic failed for ${row.id}:`, rpcErr.message);
-        continue;
-      }
-      const res = Array.isArray(rpcRows) ? rpcRows[0] : rpcRows;
-      if (res?.outcome === "expired_with_refund" || res?.outcome === "expired_no_refund") {
-        approvalsExpired += 1;
-        justExpiredIds.add(row.id);
-      }
-    }
-  }
-
-  // 2. Execute pending/retryable refunds (including any newly queued approval_expired refunds from step 1)
-  const { data: pendingRefunds, error } = await supabase
-    .from("booking_refunds")
-    .select("*, stores!inner(stripe_account_id)")
-    .not("stores.stripe_account_id", "is", null)
-    .or("status.eq.pending,and(status.eq.failed,retryable.eq.true)")
-    .lt("attempts", 8)
-    .order("created_at", { ascending: true })
-    .limit(25);
-
-  if (error) {
-    console.error("[bookings/sweeper] failed to read pending refunds:", error.message);
-  } else if (pendingRefunds?.length) {
-    for (const row of pendingRefunds as BookingRefundRecord[]) {
-      try {
-        const { data: booking, error: bErr } = await supabase
-          .from("bookings")
-          .select("id, store_id, paid_amount_minor, stripe_payment_intent_id")
-          .eq("id", row.booking_id)
-          .maybeSingle();
-        if (bErr || !booking) continue;
-
-        const info = await resolveOwnerContactAndOrigin(supabase, row.store_id);
-        if (!info.stripeAccountId) continue;
-
-        refundsRetried += 1;
-        const res = await executeBookingRefund({
-          supabase,
-          refundRow: row,
-          booking: booking as Pick<BookingRecord, "id" | "store_id" | "paid_amount_minor" | "stripe_payment_intent_id">,
-          stripeAccountId: info.stripeAccountId,
-          deps,
-        });
-        if (res.ok) refundsSucceeded += 1;
-      } catch (rowErr) {
-        console.error(
-          `[bookings/sweeper] refund ${row.id} failed unexpectedly:`,
-          rowErr instanceof Error ? rowErr.message : String(rowErr)
-        );
-      }
-    }
-  }
-
-  // 3. Send (or recover after a crash / retryable send error) client_request_expired emails.
-  // Page through recent expired approval bookings until we collect up to 25 that actually need
-  // an expiry notice, so older already-sent rows never starve newer crash/retryable notices.
-  const MAX_DUE_NOTICES = 25;
-  const PAGE_SIZE = 25;
-  const MAX_SCAN_PAGES = 40;
-  const NOTIFICATION_CLAIM_WINDOW_MS = 23 * 3600_000;
-  const cutoffIso = new Date(Date.now() - 7 * 24 * 3600_000).toISOString();
-  const nowMs = Date.now();
-  const dueMap = new Map<string, BookingRecord>();
+  let approvalsDone = false;
+  let refundsDone = false;
+  let emailsScanDone = false;
+  let emailScanPage = 0;
+  const cutoffIso = new Date(startedAtMs - 7 * 24 * 3600_000).toISOString();
 
   const isNotificationDue = (
     existing:
@@ -750,7 +703,8 @@ export async function sweepPendingBookingWork(
           lease_until: string | null;
           created_at?: string | null;
         }
-      | undefined
+      | undefined,
+    nowMs: number
   ): boolean => {
     if (!existing) return true;
     if (existing.status === "sent") return false;
@@ -775,6 +729,7 @@ export async function sweepPendingBookingWork(
   const filterDueBatch = async (rows: BookingRecord[]): Promise<BookingRecord[]> => {
     const withEmail = rows.filter(
       (b) =>
+        !attemptedEmailBookingIds.has(b.id) &&
         b.client_email_snapshot &&
         b.client_email_snapshot.trim() !== "" &&
         b.client_email_snapshot !== "[redacted]"
@@ -818,102 +773,284 @@ export async function sweepPendingBookingWork(
       notifByBooking.set(n.booking_id, n);
     }
 
-    return withEmail.filter((b) => isNotificationDue(notifByBooking.get(b.id)));
+    const nowMs = nowFn();
+    return withEmail.filter((b) => isNotificationDue(notifByBooking.get(b.id), nowMs));
   };
 
-  // First ensure any bookings expired in step 1 of this sweep are included
-  if (justExpiredIds.size > 0) {
-    const justExpiredRows: BookingRecord[] = [];
-    for (const id of justExpiredIds) {
-      const { data: b } = await supabase.from("bookings").select("*").eq("id", id).maybeSingle();
-      if (b) justExpiredRows.push(b as BookingRecord);
-    }
-    for (const b of await filterDueBatch(justExpiredRows)) {
-      dueMap.set(b.id, b);
-    }
-  }
+  for (let wave = 0; wave < MAX_WAVES && hasBudget(); wave += 1) {
+    const waveJustExpiredIds = new Set<string>();
 
-  for (let page = 0; page < MAX_SCAN_PAGES && dueMap.size < MAX_DUE_NOTICES; page += 1) {
-    const from = page * PAGE_SIZE;
-    const to = from + PAGE_SIZE - 1;
-    const { data: pageRows, error: recentExpErr } = await supabase
-      .from("bookings")
-      .select("*")
-      .eq("status", "expired")
-      .not("approval_expires_at", "is", null)
-      .gte("updated_at", cutoffIso)
-      .order("updated_at", { ascending: true })
-      .order("id", { ascending: true })
-      .range(from, to);
+    // 1. Atomically expire overdue pending_approval requests (frees slot + queues full deposit refund once)
+    if (!approvalsDone && hasBudget()) {
+      const baseApprovalQuery = supabase
+        .from("bookings")
+        .select("id, store_id")
+        .eq("status", "pending_approval")
+        .not("approval_expires_at", "is", null)
+        .lte("approval_expires_at", new Date(nowFn()).toISOString());
 
-    if (recentExpErr) {
-      console.error("[bookings/sweeper] failed to read expired approval bookings for notices:", recentExpErr.message);
-      break;
-    }
+      const filteredApprovalQuery =
+        failedApprovalIds.size > 0
+          ? baseApprovalQuery.not("id", "in", `(${[...failedApprovalIds].join(",")})`)
+          : baseApprovalQuery;
 
-    const rows = (pageRows ?? []) as BookingRecord[];
-    if (rows.length === 0) break;
+      const { data: overdueApprovals, error: expErr } = await filteredApprovalQuery
+        .order("approval_expires_at", { ascending: true })
+        .limit(BATCH_SIZE);
 
-    const unseen = rows.filter((b) => !dueMap.has(b.id));
-    for (const b of await filterDueBatch(unseen)) {
-      dueMap.set(b.id, b);
-      if (dueMap.size >= MAX_DUE_NOTICES) break;
-    }
-
-    if (rows.length < PAGE_SIZE) break;
-  }
-
-  for (const booking of dueMap.values()) {
-    try {
-      const info = await resolveOwnerContactAndOrigin(supabase, booking.store_id);
-      const paidMinor = booking.paid_amount_minor ?? 0;
-      const refundSucceeded =
-        paidMinor > 0 &&
-        (booking.payment_status === "refunded" ||
-          (booking.refunded_amount_minor ?? 0) >= paidMinor);
-
-      let refundPermanentlyFailed = false;
-      if (paidMinor > 0 && !refundSucceeded) {
-        const refQuery = supabase.from("booking_refunds").select("status, retryable");
-        if (typeof refQuery.eq === "function") {
-          const { data: refRows } = await refQuery.eq("booking_id", booking.id);
-          const list = (refRows ?? []) as Array<{ status: string; retryable: boolean }>;
-          if (
-            list.length > 0 &&
-            list.some((r) => r.status === "failed" && !r.retryable) &&
-            !list.some(
-              (r) =>
-                r.status === "succeeded" ||
-                r.status === "pending" ||
-                (r.status === "failed" && r.retryable)
-            )
-          ) {
-            refundPermanentlyFailed = true;
+      if (expErr) {
+        console.error("[bookings/sweeper] failed to read overdue approvals:", expErr.message);
+        approvalsDone = true;
+      } else {
+        const rows = (overdueApprovals ?? []) as Array<{ id: string; store_id: string }>;
+        const unseen = rows.filter((r) => !attemptedApprovalIds.has(r.id));
+        if (unseen.length === 0) {
+          approvalsDone = true;
+        } else {
+          for (const row of unseen) {
+            if (!hasBudget()) break;
+            attemptedApprovalIds.add(row.id);
+            try {
+              const { data: rpcRows, error: rpcErr } = await supabase.rpc(
+                "expire_booking_approval_atomic",
+                {
+                  p_store_id: row.store_id,
+                  p_booking_id: row.id,
+                }
+              );
+              if (rpcErr) {
+                console.error(
+                  `[bookings/sweeper] expire_booking_approval_atomic failed for ${row.id}:`,
+                  rpcErr.message
+                );
+                failedApprovalIds.add(row.id);
+                continue;
+              }
+              const res = Array.isArray(rpcRows) ? rpcRows[0] : rpcRows;
+              if (res?.outcome === "expired_with_refund" || res?.outcome === "expired_no_refund") {
+                approvalsExpired += 1;
+                waveJustExpiredIds.add(row.id);
+              } else {
+                failedApprovalIds.add(row.id);
+              }
+            } catch (rowErr) {
+              console.error(
+                `[bookings/sweeper] expire_booking_approval_atomic threw for ${row.id}:`,
+                rowErr instanceof Error ? rowErr.message : String(rowErr)
+              );
+              failedApprovalIds.add(row.id);
+            }
+          }
+          if (rows.length < BATCH_SIZE || failedApprovalIds.size >= MAX_FAILED_EXCLUSIONS) {
+            approvalsDone = true;
           }
         }
       }
+    }
 
-      const emailRes = await sendBookingEmailOnce({
-        supabase,
-        booking,
-        websiteName: info.websiteName,
-        siteOrigin: info.siteOrigin,
-        type: "client_request_expired",
-        recipient: booking.client_email_snapshot,
-        dedupKey: `approval-expired:${booking.id}`,
-        refundAmountMinor: paidMinor > 0 ? paidMinor : undefined,
-        refundSucceeded,
-        refundPermanentlyFailed,
-        deps: deps?.emailDeps,
-      });
-      if (emailRes.sent) {
-        expiryEmailsSent += 1;
+    // 2. Execute pending/retryable refunds (including any newly queued approval_expired refunds from step 1)
+    if ((!refundsDone || waveJustExpiredIds.size > 0) && hasBudget()) {
+      const baseRefundQuery = supabase
+        .from("booking_refunds")
+        .select("*, stores!inner(stripe_account_id)")
+        .not("stores.stripe_account_id", "is", null)
+        .or("status.eq.pending,and(status.eq.failed,retryable.eq.true)")
+        .lt("attempts", 8);
+
+      const filteredRefundQuery =
+        failedRefundIds.size > 0
+          ? baseRefundQuery.not("id", "in", `(${[...failedRefundIds].join(",")})`)
+          : baseRefundQuery;
+
+      const { data: pendingRefunds, error } = await filteredRefundQuery
+        .order("created_at", { ascending: true })
+        .limit(BATCH_SIZE);
+
+      if (error) {
+        console.error("[bookings/sweeper] failed to read pending refunds:", error.message);
+        refundsDone = true;
+      } else {
+        const rows = (pendingRefunds ?? []) as BookingRefundRecord[];
+        const unseen = rows.filter((r) => !attemptedRefundIds.has(r.id));
+        if (unseen.length === 0) {
+          refundsDone = true;
+        } else {
+          for (const row of unseen) {
+            if (!hasBudget()) break;
+            attemptedRefundIds.add(row.id);
+            try {
+              const { data: booking, error: bErr } = await supabase
+                .from("bookings")
+                .select("id, store_id, paid_amount_minor, stripe_payment_intent_id")
+                .eq("id", row.booking_id)
+                .maybeSingle();
+              if (bErr || !booking) {
+                failedRefundIds.add(row.id);
+                continue;
+              }
+
+              const info = await resolveOwnerContactAndOrigin(supabase, row.store_id);
+              if (!info.stripeAccountId) {
+                failedRefundIds.add(row.id);
+                continue;
+              }
+
+              refundsRetried += 1;
+              const res = await executeBookingRefund({
+                supabase,
+                refundRow: row,
+                booking: booking as Pick<
+                  BookingRecord,
+                  "id" | "store_id" | "paid_amount_minor" | "stripe_payment_intent_id"
+                >,
+                stripeAccountId: info.stripeAccountId,
+                nowMs: nowFn(),
+                deps,
+              });
+              if (res.ok) {
+                refundsSucceeded += 1;
+              } else {
+                failedRefundIds.add(row.id);
+              }
+            } catch (rowErr) {
+              console.error(
+                `[bookings/sweeper] refund ${row.id} failed unexpectedly:`,
+                rowErr instanceof Error ? rowErr.message : String(rowErr)
+              );
+              failedRefundIds.add(row.id);
+            }
+          }
+          if (rows.length < BATCH_SIZE || failedRefundIds.size >= MAX_FAILED_EXCLUSIONS) {
+            refundsDone = true;
+          }
+        }
       }
-    } catch (emailErr) {
-      console.error(
-        `[bookings/sweeper] expiry email for booking ${booking.id} failed unexpectedly:`,
-        emailErr instanceof Error ? emailErr.message : String(emailErr)
-      );
+    }
+
+    // 3. Send (or recover after a crash / retryable send error) client_request_expired emails.
+    // Page through recent expired approval bookings until we collect up to 25 per wave that
+    // actually need an expiry notice, so older already-sent rows never starve newer notices.
+    if ((!emailsScanDone || waveJustExpiredIds.size > 0) && hasBudget()) {
+      const dueMap = new Map<string, BookingRecord>();
+
+      if (waveJustExpiredIds.size > 0) {
+        const justExpiredRows: BookingRecord[] = [];
+        for (const id of waveJustExpiredIds) {
+          if (!hasBudget()) break;
+          const { data: b } = await supabase.from("bookings").select("*").eq("id", id).maybeSingle();
+          if (b) justExpiredRows.push(b as BookingRecord);
+        }
+        for (const b of await filterDueBatch(justExpiredRows)) {
+          dueMap.set(b.id, b);
+        }
+      }
+
+      while (!emailsScanDone && emailScanPage < MAX_SCAN_PAGES && dueMap.size < BATCH_SIZE && hasBudget()) {
+        const from = emailScanPage * BATCH_SIZE;
+        const to = from + BATCH_SIZE - 1;
+        emailScanPage += 1;
+        const { data: pageRows, error: recentExpErr } = await supabase
+          .from("bookings")
+          .select("*")
+          .eq("status", "expired")
+          .not("approval_expires_at", "is", null)
+          .gte("updated_at", cutoffIso)
+          .order("updated_at", { ascending: true })
+          .order("id", { ascending: true })
+          .range(from, to);
+
+        if (recentExpErr) {
+          console.error(
+            "[bookings/sweeper] failed to read expired approval bookings for notices:",
+            recentExpErr.message
+          );
+          emailsScanDone = true;
+          break;
+        }
+
+        const rows = (pageRows ?? []) as BookingRecord[];
+        if (rows.length === 0) {
+          emailsScanDone = true;
+          break;
+        }
+
+        const unseen = rows.filter((b) => !dueMap.has(b.id) && !attemptedEmailBookingIds.has(b.id));
+        for (const b of await filterDueBatch(unseen)) {
+          dueMap.set(b.id, b);
+          if (dueMap.size >= BATCH_SIZE) break;
+        }
+
+        if (rows.length < BATCH_SIZE) {
+          emailsScanDone = true;
+          break;
+        }
+      }
+
+      if (emailScanPage >= MAX_SCAN_PAGES) {
+        emailsScanDone = true;
+      }
+
+      for (const booking of dueMap.values()) {
+        if (!hasBudget()) break;
+        attemptedEmailBookingIds.add(booking.id);
+        try {
+          const info = await resolveOwnerContactAndOrigin(supabase, booking.store_id);
+          const paidMinor = booking.paid_amount_minor ?? 0;
+          const refundSucceeded =
+            paidMinor > 0 &&
+            (booking.payment_status === "refunded" ||
+              (booking.refunded_amount_minor ?? 0) >= paidMinor);
+
+          let refundPermanentlyFailed = false;
+          if (paidMinor > 0 && !refundSucceeded) {
+            const refQuery = supabase.from("booking_refunds").select("status, retryable");
+            if (typeof refQuery.eq === "function") {
+              const { data: refRows } = await refQuery.eq("booking_id", booking.id);
+              const list = (refRows ?? []) as Array<{ status: string; retryable: boolean }>;
+              if (
+                list.length > 0 &&
+                list.some((r) => r.status === "failed" && !r.retryable) &&
+                !list.some(
+                  (r) =>
+                    r.status === "succeeded" ||
+                    r.status === "pending" ||
+                    (r.status === "failed" && r.retryable)
+                )
+              ) {
+                refundPermanentlyFailed = true;
+              }
+            }
+          }
+
+          const emailRes = await sendBookingEmailOnce({
+            supabase,
+            booking,
+            websiteName: info.websiteName,
+            siteOrigin: info.siteOrigin,
+            type: "client_request_expired",
+            recipient: booking.client_email_snapshot,
+            dedupKey: `approval-expired:${booking.id}`,
+            refundAmountMinor: paidMinor > 0 ? paidMinor : undefined,
+            refundSucceeded,
+            refundPermanentlyFailed,
+            inRunRetryDelaysMs: emailRetryDelaysMs,
+            canRetry: (delayMs) => hasBudget(delayMs + 500),
+            deps: emailDeps,
+          });
+          if (emailRes.sent) {
+            expiryEmailsSent += 1;
+          }
+        } catch (emailErr) {
+          console.error(
+            `[bookings/sweeper] expiry email for booking ${booking.id} failed unexpectedly:`,
+            emailErr instanceof Error ? emailErr.message : String(emailErr)
+          );
+        }
+      }
+    }
+
+    if (approvalsDone && refundsDone && emailsScanDone) {
+      break;
     }
   }
 

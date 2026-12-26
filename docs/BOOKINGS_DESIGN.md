@@ -18,7 +18,7 @@
 - **When it ends (cancelled, ended or failed payment):** No new bookings, and the Book link hides. Client manage links (`/book/manage/[token]` and its API) always allow viewing and cancelling, with the deposit refund that is due. Owners keep the calendar and clients to manage what exists. Pending refunds, the clean-up job and deposits already being paid still finish. Nothing is deleted, and turning it back on restores everything.
 - **When the website plan ends:** The add-on stops renewing, so nobody keeps paying for a closed website. It renews again if the website comes back before the paid time is over.
 - **Not in this version:** SMS sending, Google/Outlook two-way sync, memberships/packages, gift cards, waitlists, classes/events, multi-branch, tips. Data model leaves clean seams (`channel` on notifications, nullable future `location_id`) without exposing UI or buttons.
-- **Vercel / infra:** No `vercel.json` cron changes in this branch, no live DB changes, no live Stripe keys, no new PixeoCommerce fees. The clean-up job (`GET /api/cron/bookings`) is approved by the founder and runs once a day.
+- **Vercel / infra:** `vercel.json` schedules the approved clean-up job (`GET /api/cron/bookings`) once a day at 06:00 UTC, authenticated with `CRON_SECRET`. No live DB changes, no live Stripe keys, no new PixeoCommerce fees.
 
 ---
 
@@ -52,7 +52,7 @@ Every tenant-scoped parent table (`booking_service_categories`, `booking_service
    - `deposit_value integer NOT NULL DEFAULT 0 CHECK (deposit_value >= 0)` — minor units when `'fixed'`, whole percent `1..100` when `'percent'`, `0` when `'none'`/`'full'`. Enforced via CHECK:
      - `(deposit_type = 'percent' AND deposit_value BETWEEN 1 AND 100) OR (deposit_type = 'fixed' AND deposit_value >= 50) OR (deposit_type IN ('none', 'full') AND deposit_value = 0)`
    - `hold_duration_mins integer NOT NULL DEFAULT 35 CHECK (hold_duration_mins BETWEEN 35 AND 60)` — minimum `35` guarantees Stripe Checkout's `expires_at >= now() + 30m` requirement still passes after DB round-trips, while keeping DB hold expiry and Stripe Checkout `expires_at` identical.
-   - `reminder_hours_before integer DEFAULT 24 CHECK (reminder_hours_before IS NULL OR reminder_hours_before BETWEEN 1 AND 168)` — `NULL` disables reminders. Not offered in the owner UI: the approved job runs once a day, which is too rare for reminders.
+   - `reminder_hours_before integer DEFAULT 24 CHECK (reminder_hours_before IS NULL OR reminder_hours_before BETWEEN 1 AND 168)` — `NULL` disables reminders. Appointment reminders are not built and not offered in the owner UI (the approved daily clean-up job runs once a day, which is too rare for reminders).
    - `policy_text text NOT NULL DEFAULT ''`
    - `booking_page_intro text NOT NULL DEFAULT ''`
    - `created_at`, `updated_at timestamptz NOT NULL DEFAULT now()`
@@ -391,14 +391,14 @@ Single pure module `lib/bookings/availability.ts` shared by public `/book`, owne
   - Confirmed: `METHOD:REQUEST`, `SEQUENCE:0`.
   - Moved: `METHOD:REQUEST`, `SEQUENCE:<booking.ics_sequence>` (incremented on each move).
   - Cancelled: `METHOD:CANCEL`, `STATUS:CANCELLED`, `SEQUENCE:<booking.ics_sequence>` (incremented on cancel).
-- **Reminders & scheduler:** Automated reminders, email retries, refund retries, and `approval_expires_at` sweeps run from the clean-up job (`GET /api/cron/bookings`), approved by the founder, once a day. Once a day is too rare for reminders, so reminders are **not** offered in the owner settings UI.
+- **Clean-up job & reminders:** Approval expiry sweeps (`approval_expires_at`), pending/retryable refund retries, and expiry email retries run from the approved daily clean-up job (`GET /api/cron/bookings`, 06:00 UTC, authenticated with `CRON_SECRET`). Each run processes backlogs in batches of 25 within the 60s route budget and runs a short in-run retry for temporary expiry-email errors while keeping the 23h claim window. Automated appointment reminders are **not** built, **not** sent by this job, and **not** offered in the owner UI.
 
 ---
 
 ## 8. Security, Anti-Abuse & UK GDPR
 
 - **RLS on every `booking_*` table:** `ENABLE ROW LEVEL SECURITY` with **zero `anon`/`authenticated` policies** (deny all direct browser access). All reads/writes go through server routes using `createAdminClient()` after auth/token checks.
-- **Derived manage links:** `HMAC-SHA256(BOOKING_MANAGE_TOKEN_SECRET, "booking-manage-token:" + bookingId + ":" + version)` (base64url, matching `lib/stalls/moneyRules.ts`). Only `manage_token_hash` (SHA-256 hex) is stored in DB. Transactional emails (confirmed, moved, reminder, cancelled) re-derive and verify against `manage_token_hash` before including the link. Moving a booking advances `manage_token_expires_at` to `new_ends_at + 30 days`.
+- **Derived manage links:** `HMAC-SHA256(BOOKING_MANAGE_TOKEN_SECRET, "booking-manage-token:" + bookingId + ":" + version)` (base64url, matching `lib/stalls/moneyRules.ts`). Only `manage_token_hash` (SHA-256 hex) is stored in DB. Transactional emails (confirmed, moved, cancelled) re-derive and verify against `manage_token_hash` before including the link. Moving a booking advances `manage_token_expires_at` to `new_ends_at + 30 days`.
 - **Anti-abuse & client privacy:**
   - Per-IP and per-website sliding-window rate limits on public availability/booking/manage routes.
   - Cap live `'held'` bookings: max 2 per IP and max 2 per normalized email per website.
@@ -425,6 +425,6 @@ Decided: bookings is a paid add-on on every website plan, and the clean-up job r
 
 ## 10. Launch Checklist (Final Push Only — Do Not Run Now)
 
-1. **Clean-up job (`GET /api/cron/bookings`):** Approved, once a day, authenticated with `CRON_SECRET`. It retries emails and refunds and expires unanswered requests.
+1. **Clean-up job (`GET /api/cron/bookings`):** Approved and scheduled in `vercel.json` once a day at 06:00 UTC, authenticated with `CRON_SECRET`. It expires unanswered requests, retries pending/retryable refunds, and sends/retries expiry notices; it does **not** send appointment reminders.
 2. **Database migrations:** Apply the bookings migrations, including `20261225200000_bookings_addon.sql`, to live **before** the code goes out, and only when the founder approves the launch batch. The website pages read the new columns.
 3. **Prices:** Create the two live Stripe prices once the founder sets them, and fill in `STRIPE_ADDON_BOOKINGS_MONTHLY` and `STRIPE_ADDON_BOOKINGS_YEARLY`. Until then the add-on page says it is not on sale yet.

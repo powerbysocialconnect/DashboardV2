@@ -678,7 +678,27 @@ test("parseMaxDeliveryDays handles weeks, months, mixed ranges, uppercase, no-sp
   assert.equal(parseMaxDeliveryDays("a week"), 5);
   assert.equal(parseMaxDeliveryDays("one to two weeks"), 10);
   assert.equal(parseMaxDeliveryDays("a week or two"), 10);
+  assert.equal(parseMaxDeliveryDays("a week, maybe two"), 10);
+  assert.equal(parseMaxDeliveryDays("a week or maybe two"), 10);
+  assert.equal(parseMaxDeliveryDays("a week, maybe 2"), 10);
   assert.equal(parseMaxDeliveryDays("a day or two"), 2);
+  assert.equal(parseMaxDeliveryDays("a day, maybe two"), 2);
+  // Hours as days and Tracked 24/48 service names
+  assert.equal(parseMaxDeliveryDays("24 hours"), 1);
+  assert.equal(parseMaxDeliveryDays("24h"), 1);
+  assert.equal(parseMaxDeliveryDays("48 hours"), 2);
+  assert.equal(parseMaxDeliveryDays("24-48 hours"), 2);
+  assert.equal(parseMaxDeliveryDays("24–48 hrs"), 2);
+  assert.equal(parseMaxDeliveryDays("72 hours"), 3);
+  assert.equal(parseMaxDeliveryDays("12 hours"), 1);
+  assert.equal(parseMaxDeliveryDays("36 hours"), 2);
+  assert.equal(parseMaxDeliveryDays("Tracked 24"), 10);
+  assert.equal(parseMaxDeliveryDays("Tracked 48"), 10);
+  assert.equal(parseMaxDeliveryDays("Tracked 48, 2-3 days"), 3);
+  assert.equal(parseMaxDeliveryDays("Royal Mail Tracked 48 (2-3 working days)"), 3);
+  assert.equal(parseMaxDeliveryDays("Tracked 24, 1-2 days"), 2);
+  assert.equal(parseMaxDeliveryDays("Express 24 hours"), 1);
+  assert.equal(parseMaxDeliveryDays("Express 48"), 10);
   assert.equal(parseMaxDeliveryDays("couple of weeks"), 10);
   assert.equal(parseMaxDeliveryDays("a couple weeks"), 10);
   assert.ok(parseMaxDeliveryDays("a few weeks") >= 10);

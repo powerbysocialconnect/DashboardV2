@@ -149,8 +149,13 @@ export function parseMaxDeliveryDays(
     return speed === "Express" ? 2 : DEFAULT_TRACKED_MAX_DELIVERY_DAYS;
   }
 
-  // Strip ordinals like "1st", "2nd" so service names ("1st class", "2nd class") are not read as days.
-  let text = daysLabel.trim().toLowerCase().replace(/\b\d+(?:st|nd|rd|th)\b/g, " ");
+  // Strip ordinals like "1st", "2nd" and carrier service names like "Tracked 24", "Tracked 48",
+  // "Express 24/48", "Parcelforce 24/48" (unless followed by an explicit hours unit).
+  let text = daysLabel
+    .trim()
+    .toLowerCase()
+    .replace(/\b\d+(?:st|nd|rd|th)\b/g, " ")
+    .replace(/\b(?:tracked|express|parcelforce)\s*(?:24|48)\b(?!\s*(?:hours?|hrs?|h)\b)/g, " ");
   // Convert compound tens ("twenty-one", "twenty one", "thirty") before scanning single words.
   text = text.replace(
     /\b(twenty|thirty|forty|fifty)(?:[\s-]+(one|two|three|four|five|six|seven|eight|nine))?\b/g,
@@ -163,21 +168,27 @@ export function parseMaxDeliveryDays(
   if (/\b(?:next\s+(?:(?:working|business)\s+)?day|same\s+day)\b(?!\s*(?:dispatch(?:ed)?|post(?:ing|ed)?|ship(?:ping|ped)?))/.test(text)) {
     best = Math.max(best, 1);
   }
-  if (/\b(?:(?:working|business|full)\s+)?day\s+or\s+(?:two|2)\b/.test(text)) {
-    best = Math.max(best, 2);
+  const dayMaybeRe =
+    /\b(?:(?:working|business|full)\s+)?day(?:[\s,]+(?:or(?:\s+maybe)?|maybe|perhaps|possibly|up\s+to))\s+(\d+|two|three|four|five|six|seven|eight|nine|ten)\b/g;
+  for (const match of text.matchAll(dayMaybeRe)) {
+    const n = parseQtyToken(match[1]);
+    if (n > best) best = n;
   }
-  if (/\b(?:(?:working|business|full)\s+)?week\s+or\s+(?:two|2)\b/.test(text)) {
-    best = Math.max(best, 10);
+  const weekMaybeRe =
+    /\b(?:(?:working|business|full)\s+)?week(?:[\s,]+(?:or(?:\s+maybe)?|maybe|perhaps|possibly|up\s+to))\s+(\d+|two|three|four|five|six)\b/g;
+  for (const match of text.matchAll(weekMaybeRe)) {
+    const n = parseQtyToken(match[1]);
+    if (n > 0) best = Math.max(best, n * 5);
   }
   if (/\b(?:few|several)\s+(?:(?:working|business|full)\s+)?(?:weeks?|wks?)\b/.test(text)) {
     best = Math.max(best, 15);
   }
 
-  // Pass 1: numeric or word quantity (optional range) + explicit unit.
+  // Pass 1: numeric or word quantity (optional range) + explicit unit (including hours).
   const qty =
     "(?:\\d+|a\\s+couple(?:\\s+of)?|couple(?:\\s+of)?|nineteen|eighteen|seventeen|sixteen|fifteen|fourteen|thirteen|twelve|eleven|ten|nine|eight|seven|six|five|four|three|two|one|an|a)";
   const withUnitRe = new RegExp(
-    `\\b(${qty})(?:\\s*(?:[-–—]|to|or)\\s*(${qty}))?\\s*(?:\\+|[-–—])?\\s*(?:(?:working|business|full)\\s+)?(months?|mths?|mo|fortnights?|weeks?|wks?|days?)\\b`,
+    `\\b(${qty})(?:\\s*(?:[-–—]|to|or)\\s*(${qty}))?\\s*(?:\\+|[-–—])?\\s*(?:(?:working|business|full)\\s+)?(months?|mths?|mo|fortnights?|weeks?|wks?|days?|hours?|hrs?|h)\\b`,
     "g"
   );
   for (const match of text.matchAll(withUnitRe)) {
@@ -191,16 +202,20 @@ export function parseMaxDeliveryDays(
       days = maxNum * 10;
     } else if (/^(?:weeks?|wks?)$/.test(unit)) {
       days = maxNum * 5;
+    } else if (/^(?:hours?|hrs?|h)$/.test(unit)) {
+      days = Math.max(1, Math.ceil(maxNum / 24));
     } else {
       days = maxNum;
     }
     if (days > best) best = days;
   }
 
-  // Pass 2: always check bare positive digits without an explicit unit (e.g. "Posted next day, takes 5-7"), ignoring times like "1pm".
+  // Pass 2: check bare positive digits without an explicit unit (e.g. "Posted next day, takes 5-7"),
+  // stripping already-parsed unit expressions so "24 hours" / "48 hours" are never re-read as 24/48 days.
+  const bareText = text.replace(withUnitRe, " ");
   {
     const bareRe = /(?:^|[\s(\[,/–—-])(\d+)(?:\s*(?:[-–—]|to)\s*(\d+))?(?=$|[\s)\],/.+–—-])/g;
-    for (const match of text.matchAll(bareRe)) {
+    for (const match of bareText.matchAll(bareRe)) {
       const n1 = Number(match[1]);
       const n2 = match[2] !== undefined ? Number(match[2]) : 0;
       const maxNum = Math.max(Number.isFinite(n1) && n1 > 0 ? n1 : 0, Number.isFinite(n2) && n2 > 0 ? n2 : 0);

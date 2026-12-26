@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
-import { beforeEach, mock, test } from "node:test";
+import { after, beforeEach, mock, test } from "node:test";
 import { NextRequest, NextResponse } from "next/server";
+
+const prevRootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN;
+process.env.NEXT_PUBLIC_ROOT_DOMAIN = "pixeocommerce.com";
+after(() => {
+  if (prevRootDomain === undefined) delete process.env.NEXT_PUBLIC_ROOT_DOMAIN;
+  else process.env.NEXT_PUBLIC_ROOT_DOMAIN = prevRootDomain;
+});
 
 /** Every call that matters, in order. */
 let calls: string[] = [];

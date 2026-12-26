@@ -1,19 +1,26 @@
-import test from "node:test";
+import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { parseBuyerTheme } from "@/components/stalls/buyer/buyerTheme";
-import {
+import type { OrderActionProduct, OrderForActions } from "@/components/stalls/buyer/orderActions";
+import { receiptTotals } from "@/components/stalls/buyer/receiptTotals";
+
+const prevRootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN;
+process.env.NEXT_PUBLIC_ROOT_DOMAIN = "pixeocommerce.com";
+after(() => {
+  if (prevRootDomain === undefined) delete process.env.NEXT_PUBLIC_ROOT_DOMAIN;
+  else process.env.NEXT_PUBLIC_ROOT_DOMAIN = prevRootDomain;
+});
+
+const {
   buildDateRangeOptions,
   buildOrderCardButtons,
   buildRecentOrderCards,
   canBuyAgain,
   deriveOrderRowActions,
   filterOrders,
-  type OrderActionProduct,
-  type OrderForActions,
-} from "@/components/stalls/buyer/orderActions";
-import { receiptTotals } from "@/components/stalls/buyer/receiptTotals";
+} = await import("@/components/stalls/buyer/orderActions");
 
 const POLICY = {
   trader_return_days: 14,

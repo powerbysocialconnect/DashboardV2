@@ -1,10 +1,17 @@
-import test from "node:test";
+import test, { after } from "node:test";
 import assert from "node:assert/strict";
-import { isPlatformDomainHost, resolveHostRouting } from "../../lib/stores/routing.ts";
-import { allowedOrigins, resolveSafeReturnUrl } from "../../lib/commerce/safeReturnUrl.ts";
-import { getStoreOrigin } from "../../lib/stores/origin.ts";
 
 const ROOT = "pixeocommerce.com";
+const prevRootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN;
+process.env.NEXT_PUBLIC_ROOT_DOMAIN = ROOT;
+after(() => {
+  if (prevRootDomain === undefined) delete process.env.NEXT_PUBLIC_ROOT_DOMAIN;
+  else process.env.NEXT_PUBLIC_ROOT_DOMAIN = prevRootDomain;
+});
+
+const { isPlatformDomainHost, resolveHostRouting } = await import("../../lib/stores/routing.ts");
+const { allowedOrigins, resolveSafeReturnUrl } = await import("../../lib/commerce/safeReturnUrl.ts");
+const { getStoreOrigin } = await import("../../lib/stores/origin.ts");
 
 test("B5 routing: subdomain and bare domain 308 to primary www host; webhooks/api bypass; /dashboard redirects", () => {
   const resolved = {

@@ -1,8 +1,15 @@
-import test from "node:test";
+import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
 import { register } from "node:module";
 import { pathToFileURL } from "node:url";
+
+const prevRootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN;
+process.env.NEXT_PUBLIC_ROOT_DOMAIN = "pixeocommerce.com";
+after(() => {
+  if (prevRootDomain === undefined) delete process.env.NEXT_PUBLIC_ROOT_DOMAIN;
+  else process.env.NEXT_PUBLIC_ROOT_DOMAIN = prevRootDomain;
+});
 
 const repoRoot = path.resolve(import.meta.dirname, "..");
 

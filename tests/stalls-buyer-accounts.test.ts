@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { after, test } from "node:test";
 import {
   buyerCookieValue,
   handoffTarget,
@@ -8,7 +8,16 @@ import {
   sameOrigin,
 } from "../lib/stalls/buyerTokens";
 
+const prevRootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN;
+const prevChatSecret = process.env.STALL_CHAT_SECRET;
+process.env.NEXT_PUBLIC_ROOT_DOMAIN = "pixeocommerce.com";
 process.env.STALL_CHAT_SECRET = "test-secret-0123456789";
+after(() => {
+  if (prevRootDomain === undefined) delete process.env.NEXT_PUBLIC_ROOT_DOMAIN;
+  else process.env.NEXT_PUBLIC_ROOT_DOMAIN = prevRootDomain;
+  if (prevChatSecret === undefined) delete process.env.STALL_CHAT_SECRET;
+  else process.env.STALL_CHAT_SECRET = prevChatSecret;
+});
 
 test("a stall buyer cookie works for its own stall only, until it expires", () => {
   const value = buyerCookieValue("user-1", "store-a", "session-1", 0);

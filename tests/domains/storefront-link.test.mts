@@ -1,7 +1,15 @@
-import test from "node:test";
+import test, { after } from "node:test";
 import assert from "node:assert/strict";
-import { buildStorefrontUrl } from "../../lib/stores/routing.ts";
-import { getPublicStoreUrl } from "../../lib/dashboard/storeUrl.ts";
+
+const prevRootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN;
+process.env.NEXT_PUBLIC_ROOT_DOMAIN = "pixeocommerce.com";
+after(() => {
+  if (prevRootDomain === undefined) delete process.env.NEXT_PUBLIC_ROOT_DOMAIN;
+  else process.env.NEXT_PUBLIC_ROOT_DOMAIN = prevRootDomain;
+});
+
+const { buildStorefrontUrl } = await import("../../lib/stores/routing.ts");
+const { getPublicStoreUrl } = await import("../../lib/dashboard/storeUrl.ts");
 
 test("local dashboard opens a store at <subdomain>.localhost:<port>", () => {
   assert.equal(

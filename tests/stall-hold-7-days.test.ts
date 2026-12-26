@@ -693,7 +693,8 @@ test("parseMaxDeliveryDays handles weeks, months, mixed ranges, uppercase, no-sp
   assert.equal(parseMaxDeliveryDays("1 day, up to 48 hours"), 2);
   assert.equal(parseMaxDeliveryDays("2 weeks or 20 days"), 20);
   assert.equal(parseMaxDeliveryDays("5-7"), 7);
-  assert.equal(parseMaxDeliveryDays("Orders before 2pm, 1-2 days"), 2);
+  // Order cut-off wording suggests posting time; unified rule fails closed to 10 when no delivery word is present
+  assert.equal(parseMaxDeliveryDays("Orders before 2pm, 1-2 days"), 10);
   // Hours as days (including "/" ranges) and carrier 24/48 service names
   assert.equal(parseMaxDeliveryDays("24 hours"), 1);
   assert.equal(parseMaxDeliveryDays("24h"), 1);

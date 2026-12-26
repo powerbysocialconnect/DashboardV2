@@ -4,10 +4,12 @@ import { publicProblemReason } from "@/lib/issues/rules";
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import {
+  countCompletedStallSales,
   isEuWithdrawalEligible,
   releaseStallOrderPayout,
   verifyOrderBuyerToken,
 } from "@/lib/stalls/money";
+import { canReleaseEarlyOnBuyerConfirm, normalizeEarlyPayoutPolicy } from "@/lib/stalls/shipping";
 import { isNoHoldStall } from "@/lib/stalls/noHold";
 import { buyerOwnsOrder } from "@/lib/stalls/buyerOrders";
 import { sameOrigin } from "@/lib/stalls/buyerTokens";
@@ -204,6 +206,7 @@ export async function GET(req: NextRequest, props: { params: Promise<{ orderId: 
           ? canConfirmArrival(order, isDigitalOnly)
           : order.payment_status === "paid" &&
             order.payout_status === "held" &&
+            !order.buyer_confirmed_at &&
             !order.problem_reported_at &&
             !order.withdrawal_requested_at,
         canReportProblem:
@@ -269,19 +272,88 @@ export async function POST(req: NextRequest, props: { params: Promise<{ orderId:
   }
 
   if (body.action === "confirm") {
-    if (order.payout_status !== "held" || order.problem_reported_at || order.withdrawal_requested_at) {
+    if (order.problem_reported_at || order.withdrawal_requested_at) {
       return NextResponse.json({ error: "This order cannot be confirmed right now." }, { status: 400 });
     }
-    await admin
+    if (order.buyer_confirmed_at) {
+      return NextResponse.json({
+        ok: true,
+        alreadyConfirmed: true,
+        payoutStatus: order.payout_status,
+        releasedEarly: false,
+      });
+    }
+    if (order.payout_status !== "held") {
+      return NextResponse.json({ error: "This order cannot be confirmed right now." }, { status: 400 });
+    }
+
+    // Conditional claim: only the first tap saves buyer_confirmed_at and decides early release.
+    const { data: claimed, error: claimErr } = await admin
       .from("orders")
       .update({ buyer_confirmed_at: nowIso, updated_at: nowIso })
-      .eq("id", order.id);
+      .eq("id", order.id)
+      .eq("payment_status", "paid")
+      .eq("payout_status", "held")
+      .is("buyer_confirmed_at", null)
+      .is("problem_reported_at", null)
+      .is("withdrawal_requested_at", null)
+      .select("id")
+      .maybeSingle();
 
+    if (claimErr) {
+      return NextResponse.json({ error: "Could not save that. Please try again." }, { status: 500 });
+    }
+    if (!claimed) {
+      const { data: latest } = await admin
+        .from("orders")
+        .select("payout_status, buyer_confirmed_at")
+        .eq("id", order.id)
+        .maybeSingle();
+      if (latest?.buyer_confirmed_at) {
+        return NextResponse.json({
+          ok: true,
+          alreadyConfirmed: true,
+          payoutStatus: latest.payout_status ?? order.payout_status,
+          releasedEarly: false,
+        });
+      }
+      return NextResponse.json({ error: "This order cannot be confirmed right now." }, { status: 409 });
+    }
+
+    // Read store policy and (when automatic) completed sales count; fail closed on any error.
+    const { data: storePolicyRow, error: policyErr } = await admin
+      .from("stores")
+      .select("early_payout_policy")
+      .eq("id", order.store_id)
+      .maybeSingle();
+
+    if (policyErr || !storePolicyRow) {
+      return NextResponse.json({ ok: true, payoutStatus: "held", releasedEarly: false });
+    }
+
+    const policy = normalizeEarlyPayoutPolicy(storePolicyRow.early_payout_policy);
+    let eligible = false;
+    if (policy === "always") {
+      eligible = true;
+    } else if (policy === "automatic") {
+      const countRes = await countCompletedStallSales(admin, order.store_id);
+      eligible = countRes.ok && canReleaseEarlyOnBuyerConfirm({ policy, completedSales: countRes.count });
+    }
+
+    if (!eligible) {
+      return NextResponse.json({ ok: true, payoutStatus: "held", releasedEarly: false });
+    }
+
+    // If Stripe refuses an eligible early release, keep confirmation saved and let the daily job pay on release_at.
     const release = await releaseStallOrderPayout(admin, order.id);
     if (!release.ok) {
-      return NextResponse.json({ error: release.error || "Could not release payout." }, { status: 500 });
+      console.error("[stalls/orders confirm] Early release failed; daily job will release on release_at", {
+        orderId: order.id,
+        error: release.error,
+      });
+      return NextResponse.json({ ok: true, payoutStatus: "held", releasedEarly: false });
     }
-    return NextResponse.json({ ok: true, payoutStatus: "released", transferId: release.transferId });
+    return NextResponse.json({ ok: true, payoutStatus: "released", transferId: release.transferId, releasedEarly: true });
   }
 
   // From the older order page. It opens the same refund request as the new form, for the whole order.

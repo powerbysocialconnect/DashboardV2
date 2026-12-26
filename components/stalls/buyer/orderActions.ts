@@ -319,6 +319,7 @@ export function deriveOrderRowActions(input: {
     status.label === "Delivered" &&
     order.payment_status === "paid" &&
     (order.payout_status === "held" || (noHold && order.payout_status === "released")) &&
+    !order.buyer_confirmed_at &&
     !order.problem_reported_at &&
     !order.withdrawal_requested_at &&
     !order.withdrawal_status;

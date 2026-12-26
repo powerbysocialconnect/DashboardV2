@@ -24,7 +24,7 @@ import {
 import { StallConfirm, StallSheet } from "@/components/stalls/StallSheet";
 import { useActiveStall } from "@/components/stalls/useActiveStall";
 import { formatStallMoney } from "@/lib/stalls/currencies";
-import { TRACKED_AUTO_RELEASE_DAYS, UNTRACKED_AUTO_RELEASE_DAYS } from "@/lib/stalls/shipping";
+import { sellerShipHintCopy, type StallEarlyPayoutPolicy } from "@/lib/stalls/shipping";
 
 type Tab = "all" | "to-ship" | "shipped" | "delivered" | "requests";
 type Action = "ship" | "cancel" | "approve_withdrawal" | "refund_withdrawal";
@@ -57,6 +57,10 @@ function OrdersScreen() {
   const [orders, setOrders] = useState<StallOrder[] | null>(null);
   // This stall is paid as soon as the buyer pays.
   const [noHold, setNoHold] = useState(false);
+  const [earlyPayout, setEarlyPayout] = useState<{ policy: StallEarlyPayoutPolicy; completedSales: number }>({
+    policy: "automatic",
+    completedSales: 0,
+  });
   const [loadError, setLoadError] = useState("");
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -81,6 +85,12 @@ function OrdersScreen() {
       if (!res.ok) throw new Error(json.error || "Could not load orders.");
       setOrders(json.orders ?? []);
       setNoHold(json.noHold === true);
+      if (json.earlyPayout) {
+        setEarlyPayout({
+          policy: json.earlyPayout.policy ?? "automatic",
+          completedSales: Number(json.earlyPayout.completedSales ?? 0),
+        });
+      }
     } catch (e) {
       setLoadError(e instanceof Error ? e.message : "Could not load orders.");
     }
@@ -208,13 +218,12 @@ function OrdersScreen() {
             />
           </label>
           <p className="pc-owner-ohint" id="pc-owner-track-hint">
-            {noHold
-              ? shipOrder.shipping_tracked
-                ? "A tracking code is needed for tracked services."
-                : "This is an untracked service. Add a code only if you have one."
-              : shipOrder.shipping_tracked
-              ? `A tracking code is needed for tracked services. Your payout is released when the buyer confirms, or ${TRACKED_AUTO_RELEASE_DAYS} days after the expected delivery date.`
-              : `This is an untracked service. Your payout is released when the buyer taps All good, or ${UNTRACKED_AUTO_RELEASE_DAYS} days after the expected delivery date.`}
+            {sellerShipHintCopy({
+              tracked: Boolean(shipOrder.shipping_tracked),
+              noHold,
+              policy: earlyPayout.policy,
+              completedSales: earlyPayout.completedSales,
+            })}
           </p>
           {error ? (
             <p className="pc-owner-error" role="alert">
@@ -347,6 +356,11 @@ function OrdersScreen() {
             ) : null}
             {order.problem_reason ? (
               <p className="pc-owner-alert is-problem">Buyer reported a problem: {order.problem_reason}</p>
+            ) : null}
+            {!noHold && order.buyer_confirmed_at && order.fulfillment_status === "unfulfilled" && order.payout_status === "held" ? (
+              <p className="pc-owner-alert">
+                The buyer confirmed arrival, but you still need to mark this order as shipped to set the payout release date.
+              </p>
             ) : null}
             {order.withdrawal_status ? (
               <p className="pc-owner-alert">

@@ -9,7 +9,7 @@ import { OrderThumb, PayoutTag, orderDate, orderRef, orderTitle, type StallOrder
 import { useActiveStall, useStallData } from "@/components/stalls/useActiveStall";
 import { formatStallMoney, type StallCurrency } from "@/lib/stalls/currencies";
 import { BUYER_PROTECTION_LEGAL_NOTE, BUYER_PROTECTION_NO_HOLD_NOTE, buyerProtectionFormulaLabel } from "@/lib/stalls/pricing";
-import { TRACKED_AUTO_RELEASE_DAYS, UNTRACKED_AUTO_RELEASE_DAYS } from "@/lib/stalls/shipping";
+import { sellerEarlyPayoutRuleCopy, type StallEarlyPayoutPolicy } from "@/lib/stalls/shipping";
 
 interface PayoutOrderRow {
   id: string;
@@ -47,6 +47,12 @@ interface ConnectData {
   payouts: PayoutOrderRow[];
   /** This stall is paid as soon as the buyer pays. */
   noHold?: boolean;
+  earlyPayout?: {
+    policy: StallEarlyPayoutPolicy;
+    completedSales: number;
+    minCompletedSales: number;
+    eligible: boolean;
+  };
 }
 
 const PAGE_SIZE = 10;
@@ -369,9 +375,10 @@ export default function StallPayoutsPage() {
                 </>
               ) : (
                 <li>
-                  Tracked: paid out when the buyer confirms, or {TRACKED_AUTO_RELEASE_DAYS} days after the expected
-                  delivery date. Untracked: paid out on &ldquo;All good&rdquo; or {UNTRACKED_AUTO_RELEASE_DAYS} days
-                  after the expected delivery date.
+                  {sellerEarlyPayoutRuleCopy({
+                    policy: data.earlyPayout?.policy ?? "automatic",
+                    completedSales: data.earlyPayout?.completedSales ?? 0,
+                  })}
                 </li>
               )}
             </ul>

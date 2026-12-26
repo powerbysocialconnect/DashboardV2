@@ -27,6 +27,11 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { STALL_REPORT_REASONS } from "@/lib/stalls/moderation";
+import {
+  adminEarlyPayoutActiveLabel,
+  STALL_EARLY_PAYOUT_MIN_COMPLETED_SALES,
+  type StallEarlyPayoutPolicy,
+} from "@/lib/stalls/shipping";
 import { getStallPlanLimits, type StallPlanTier } from "@/lib/stalls/plans";
 import { sellerKindLabel } from "@/lib/stalls/sellerKind";
 import "@/components/stalls/stall-dashboard.css";
@@ -57,6 +62,9 @@ interface AdminStallRow {
   buyer_protection_by?: string | null;
   buyer_protection_by_email?: string | null;
   buyer_protection_at?: string | null;
+  early_payout_policy?: StallEarlyPayoutPolicy;
+  completed_sales_count?: number;
+  early_payout_active?: boolean;
   stall_open: boolean;
   stall_paused: boolean;
   stall_closed_reason: string | null;
@@ -200,6 +208,10 @@ export default function AdminStallsPage() {
   const [bpTarget, setBpTarget] = useState<AdminStallRow | null>(null);
   const [bpOn, setBpOn] = useState(true);
   const [bpSaving, setBpSaving] = useState(false);
+  // Early payout ("All good") sheet state
+  const [epTarget, setEpTarget] = useState<AdminStallRow | null>(null);
+  const [epPolicy, setEpPolicy] = useState<StallEarlyPayoutPolicy>("automatic");
+  const [epSaving, setEpSaving] = useState(false);
 
   // Paid Stall Setup Service + Founder override state
   const [canFounderOverride, setCanFounderOverride] = useState(false);
@@ -434,6 +446,36 @@ export default function AdminStallsPage() {
   function openBuyerProtection(stall: AdminStallRow) {
     setBpTarget(stall);
     setBpOn(stall.buyer_protection_enabled !== false);
+  }
+
+  function openEarlyPayout(stall: AdminStallRow) {
+    setEpTarget(stall);
+    setEpPolicy(stall.early_payout_policy ?? "automatic");
+  }
+
+  async function submitEarlyPayout() {
+    if (!epTarget) return;
+    setEpSaving(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/admin/stalls/${epTarget.id}/early-payout`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ policy: epPolicy }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(json.error || "Could not update early payout setting.");
+      } else {
+        setNotice(`Early payout setting updated for ${epTarget.name}.`);
+        setEpTarget(null);
+        await loadData();
+      }
+    } catch {
+      setError("Network error while saving.");
+    } finally {
+      setEpSaving(false);
+    }
   }
 
   async function submitBuyerProtection() {
@@ -801,6 +843,13 @@ export default function AdminStallsPage() {
                               >
                                 Buyer Protection
                               </button>
+                              <button
+                                type="button"
+                                onClick={() => openEarlyPayout(s)}
+                                className="min-h-[36px] rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50 focus:outline-none focus-visible:outline-none focus:ring-0"
+                              >
+                                Early payout
+                              </button>
                               {isClosed ? (
                                 <button
                                   type="button"
@@ -1004,6 +1053,13 @@ export default function AdminStallsPage() {
                           className="min-h-[44px] rounded-md border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800"
                         >
                           Buyer Protection
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openEarlyPayout(s)}
+                          className="min-h-[44px] rounded-md border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800 focus:outline-none focus-visible:outline-none focus:ring-0"
+                        >
+                          Early payout
                         </button>
                         {isClosed ? (
                           <button
@@ -1520,6 +1576,66 @@ export default function AdminStallsPage() {
                 className="min-h-[44px] rounded-md bg-slate-900 px-4 text-sm font-semibold text-white disabled:opacity-50"
               >
                 {bpSaving ? "Saving..." : "Save"}
+              </button>
+            </div>
+          </div>
+        ) : null}
+      </StallSheet>
+
+      {/* Early payout on All good sheet */}
+      <StallSheet
+        open={Boolean(epTarget)}
+        onClose={() => setEpTarget(null)}
+        title="Early payout when the buyer taps All good"
+      >
+        {epTarget ? (
+          <div className="space-y-4">
+            <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800">
+              <div className="font-semibold text-slate-900">{epTarget.name}</div>
+              <div className="mt-1 text-xs text-slate-600" data-testid="early-payout-count">
+                {epTarget.completed_sales_count ?? 0} of {STALL_EARLY_PAYOUT_MIN_COMPLETED_SALES} completed sales
+              </div>
+              <div className="mt-0.5 text-xs font-medium text-slate-800" data-testid="early-payout-active-rule">
+                Current rule:{" "}
+                {adminEarlyPayoutActiveLabel({
+                  policy: epTarget.early_payout_policy ?? "automatic",
+                  completedSales: epTarget.completed_sales_count ?? 0,
+                })}
+              </div>
+            </div>
+            <label className="block space-y-1.5">
+              <span className="text-sm font-medium text-slate-900">Early payout when the buyer taps All good</span>
+              <select
+                value={epPolicy}
+                onChange={(e) => setEpPolicy(e.target.value as StallEarlyPayoutPolicy)}
+                data-testid="early-payout-select"
+                style={{ outline: "none", boxShadow: "none" }}
+                className="min-h-[44px] w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-slate-900 !outline-none focus:!outline-none focus-visible:!outline-none !ring-0 !shadow-none"
+              >
+                <option value="automatic">Automatic (default)</option>
+                <option value="always">Always allow</option>
+                <option value="never">Never allow</option>
+              </select>
+            </label>
+            <p className="text-xs text-slate-600">
+              Automatic waits for the 7-day hold until the stall has {STALL_EARLY_PAYOUT_MIN_COMPLETED_SALES} completed
+              sales without refunds or disputes. Orders already confirmed while waiting keep their release date.
+            </p>
+            <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                onClick={() => setEpTarget(null)}
+                className="min-h-[44px] rounded-md border border-slate-200 px-4 text-sm font-semibold text-slate-700 focus:outline-none focus-visible:outline-none focus:ring-0"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={epSaving || epPolicy === (epTarget.early_payout_policy ?? "automatic")}
+                onClick={submitEarlyPayout}
+                className="min-h-[44px] rounded-md bg-slate-900 px-4 text-sm font-semibold text-white disabled:opacity-50 focus:outline-none focus-visible:outline-none focus:ring-0"
+              >
+                {epSaving ? "Saving..." : "Save"}
               </button>
             </div>
           </div>

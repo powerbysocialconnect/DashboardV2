@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { domainErrorResponse, requireAdminUser } from "@/lib/domains/auth";
+import { countCompletedStallSalesByStore } from "@/lib/stalls/money";
+import { canReleaseEarlyOnBuyerConfirm, normalizeEarlyPayoutPolicy } from "@/lib/stalls/shipping";
 import {
   daysLeftOnSetupRequest,
   findActiveStallSetupRequest,
@@ -32,7 +34,7 @@ export async function GET(request: NextRequest) {
         admin
           .from("stores")
           .select(
-            "id, name, subdomain, owner_id, seller_type, trader_kind, current_plan_name, plan_source, gifted_until, gifted_by, gift_note, unlimited_items, unlimited_items_by, unlimited_items_at, buyer_protection_enabled, buyer_protection_by, buyer_protection_at, stall_open, stall_paused, stall_closed_reason, stall_closed_at, payouts_frozen, auto_flagged, auto_flag_reason, auto_flagged_at, created_at"
+            "id, name, subdomain, owner_id, seller_type, trader_kind, current_plan_name, plan_source, gifted_until, gifted_by, gift_note, unlimited_items, unlimited_items_by, unlimited_items_at, buyer_protection_enabled, buyer_protection_by, buyer_protection_at, early_payout_policy, stall_open, stall_paused, stall_closed_reason, stall_closed_at, payouts_frozen, auto_flagged, auto_flag_reason, auto_flagged_at, created_at"
           )
           .eq("lane", "stall")
           .order("created_at", { ascending: false })
@@ -74,6 +76,7 @@ export async function GET(request: NextRequest) {
       buyer_protection_enabled: boolean | null;
       buyer_protection_by: string | null;
       buyer_protection_at: string | null;
+      early_payout_policy: string | null;
       stall_open: boolean;
       stall_paused: boolean;
       stall_closed_reason: string | null;
@@ -136,7 +139,7 @@ export async function GET(request: NextRequest) {
     );
     const storeIds = stallsList.map((s) => s.id);
 
-    const [{ data: profiles }, { data: products }, { data: storeProducts }, { data: setupRows }, { data: domainRows }] = await Promise.all([
+    const [{ data: profiles }, { data: products }, { data: storeProducts }, { data: setupRows }, { data: domainRows }, completedSalesByStore] = await Promise.all([
       profileIds.length > 0
         ? admin.from("profiles").select("id, email, full_name").in("id", profileIds)
         : Promise.resolve({ data: [] as ProfileRow[] }),
@@ -161,6 +164,7 @@ export async function GET(request: NextRequest) {
             .neq("verification_status", "removed")
             .order("is_primary", { ascending: false })
         : Promise.resolve({ data: [] as StoreDomainRow[] }),
+      countCompletedStallSalesByStore(admin, storeIds),
     ]);
 
     const domainsByStore = new Map<string, StoreDomainRow[]>();
@@ -226,6 +230,12 @@ export async function GET(request: NextRequest) {
           unlimited_items_by_email: s.unlimited_items_by ? profileMap.get(s.unlimited_items_by)?.email ?? null : null,
           buyer_protection_enabled: s.buyer_protection_enabled !== false,
           buyer_protection_by_email: s.buyer_protection_by ? profileMap.get(s.buyer_protection_by)?.email ?? null : null,
+          early_payout_policy: normalizeEarlyPayoutPolicy(s.early_payout_policy),
+          completed_sales_count: completedSalesByStore.get(s.id) ?? 0,
+          early_payout_active: canReleaseEarlyOnBuyerConfirm({
+            policy: s.early_payout_policy,
+            completedSales: completedSalesByStore.get(s.id) ?? 0,
+          }),
           items_count: itemCountByStore.get(s.id) ?? 0,
           open_reports_count: openReportsCount,
           total_reports_count: totalReportsCount,

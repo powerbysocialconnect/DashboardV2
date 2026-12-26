@@ -31,6 +31,7 @@ export interface StallOrder {
   buyer_protection_fee_minor: number;
   payout_status: string | null;
   release_at: string | null;
+  buyer_confirmed_at?: string | null;
   problem_reason: string | null;
   withdrawal_status: string | null;
   withdrawal_reason: string | null;

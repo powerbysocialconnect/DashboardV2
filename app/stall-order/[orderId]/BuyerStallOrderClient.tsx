@@ -176,9 +176,9 @@ export default function BuyerStallOrderPage({
       setWithdrawOpen(false);
       setNotice(
         action === "confirm"
-          ? noHold
-            ? "Thanks for confirming."
-            : "Thanks for confirming. Payment has been released to the seller."
+          ? !noHold && json.payoutStatus === "released"
+            ? "Thanks for confirming. Payment has been released to the seller."
+            : "Thanks for confirming."
           : noHold
             ? "Your EU 14-day withdrawal request has been logged."
             : "Your EU 14-day withdrawal request has been logged and the payout is paused."
@@ -416,16 +416,18 @@ export default function BuyerStallOrderPage({
                     ? order.noHold
                       ? "You confirmed that your order arrived."
                       : "Payment has been released to the seller."
+                    : order.buyerConfirmedAt
+                      ? digital
+                        ? "You confirmed that your download works."
+                        : "You confirmed that your order arrived."
                     : refunded
                       ? "Your money has been returned to the way you paid."
                       : digital
                         ? order.canConfirmAllGood
-                          ? "Message the seller about your file. If it works, confirm to release the payment to the seller."
+                          ? "Message the seller about your file, or confirm once you’ve checked it works."
                           : "Message the seller if you can’t open your file."
                         : order.canConfirmAllGood
-                          ? order.noHold
-                            ? "Confirm once it is with you, so the seller knows it arrived."
-                            : "Confirm once you’ve checked the item. This releases the payment to the seller."
+                          ? "Confirm once it is with you and everything looks right."
                           : posted
                             ? "Message the seller if something is not right."
                             : "The seller is getting your order ready."}

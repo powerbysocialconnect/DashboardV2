@@ -113,7 +113,7 @@ mock.module("@/lib/supabase/server", {
 });
 
 const shipping = await import("../lib/stalls/shipping");
-const { addWorkingDaysUtc, computeStallReleaseAt, hashBuyerAccessToken } = await import("../lib/stalls/moneyRules");
+const { addWorkingDaysUtc, computeStallReleaseAt, hashBuyerAccessToken, parseMaxDeliveryDays } = await import("../lib/stalls/moneyRules");
 const { issueDeadline } = await import("../lib/issues/rules");
 const { canReportProblem } = await import("../components/stalls/buyer/orderActions");
 const { handleStallCheckoutCompleted } = await import("../lib/stalls/webhooks");
@@ -499,7 +499,7 @@ test("buyer confirming early releases payout before the 7-day release_at", async
     fulfilled_at: new Date(Date.now() - 2 * DAY).toISOString(),
     release_at: futureRelease,
     payout_hold_days: 7,
-  });
+  }, { early_payout_policy: "always" });
   const res = await buyerAction(
     new NextRequest(`http://localhost/api/stalls/orders/${ORDER_ID}`, {
       method: "POST",
@@ -643,4 +643,44 @@ test("working-day delivery counting: Mon/Fri/Sat/Sun x 1/5/9/30 working days, fa
       assert.ok(wdDl.getTime() >= calDl.getTime(), `working-day deadline (${wdDl.toISOString()}) must be >= calendar deadline (${calDl.toISOString()}) for tracked=${tracked} wd=${wd}`);
     }
   }
+});
+
+test("parseMaxDeliveryDays handles weeks, months, mixed ranges, uppercase, no-space, en-dash, and matches every built-in carrier label", async () => {
+  assert.equal(parseMaxDeliveryDays("1-2 weeks"), 10);
+  assert.equal(parseMaxDeliveryDays("1–2 weeks"), 10);
+  assert.equal(parseMaxDeliveryDays("1 WEEK"), 5);
+  assert.equal(parseMaxDeliveryDays("1 week"), 5);
+  assert.equal(parseMaxDeliveryDays("2wks"), 10);
+  assert.equal(parseMaxDeliveryDays("8 weeks"), 30);
+  assert.equal(parseMaxDeliveryDays("5 days to 2 weeks"), 10);
+  assert.equal(parseMaxDeliveryDays("2+ weeks"), 10);
+  assert.equal(parseMaxDeliveryDays("2-week delivery"), 10);
+  assert.equal(parseMaxDeliveryDays("1-2 working weeks"), 10);
+  assert.equal(parseMaxDeliveryDays("1-2 business weeks"), 10);
+  assert.equal(parseMaxDeliveryDays("1\u20132+ weeks"), 10);
+  assert.equal(parseMaxDeliveryDays("1 month"), 30);
+  assert.equal(parseMaxDeliveryDays("2 mths"), 30);
+  assert.equal(parseMaxDeliveryDays("1 mo"), 30);
+  assert.equal(parseMaxDeliveryDays("no numbers", "Express"), 2);
+  assert.equal(parseMaxDeliveryDays("no numbers", "Standard"), 5);
+  assert.equal(parseMaxDeliveryDays(null, "Express"), 2);
+  assert.equal(parseMaxDeliveryDays(null, "Standard"), 5);
+
+  // Every built-in carrier label in shippingCarriers.json gives the exact same result as before
+  const { getAllCarrierCountries } = await import("../lib/stalls/shipping");
+  let checked = 0;
+  for (const country of getAllCarrierCountries()) {
+    for (const carrier of country.carriers) {
+      for (const svc of carrier.services) {
+        const legacy = Math.min(30, Math.max(...(svc.days.match(/\d+/g) ?? []).map(Number).filter((n) => n > 0)));
+        assert.equal(
+          parseMaxDeliveryDays(svc.days, svc.speed),
+          legacy,
+          `carrier label mismatch for ${country.countryCode} ${carrier.name} ${svc.name} (${svc.days})`
+        );
+        checked++;
+      }
+    }
+  }
+  assert.ok(checked > 100, `expected >100 built-in carrier services, checked ${checked}`);
 });

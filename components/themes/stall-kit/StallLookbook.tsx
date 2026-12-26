@@ -204,7 +204,7 @@ export function LookbookDetails({
       <StallVariantSelects options={options} onPick={onPick} />
 
       {item.digital ? (
-        <p className="pc-stall-digital-note">Digital download. The link is sent after purchase.{isNoHoldStall(storeId) ? "" : ` We hold the seller's payment for up to ${DIGITAL_HOLD_DAYS} days.`}</p>
+        <p className="pc-stall-digital-note">Digital download. The link is sent after purchase.{isNoHoldStall(storeId) ? "" : ` We hold the seller's payment usually for ${DIGITAL_HOLD_DAYS} days.`}</p>
       ) : (
         <PostagePicker
           label="Postage"

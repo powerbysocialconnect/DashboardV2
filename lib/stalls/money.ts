@@ -30,6 +30,68 @@ import {
   stockKey,
   verifyBuyerAccessTokenHash,
 } from "./moneyRules";
+export function isCompletedStallSaleRow(row: {
+  payment_status?: string | null;
+  payout_status?: string | null;
+  refunded_amount?: number | string | null;
+  refund_status?: string | null;
+  issue_refunded_minor?: number | null;
+}): boolean {
+  if (row.payment_status !== "paid") return false;
+  if (row.payout_status !== "released") return false;
+  if (Number(row.refunded_amount ?? 0) > 0) return false;
+  if (row.refund_status && row.refund_status !== "none") return false;
+  if (Number(row.issue_refunded_minor ?? 0) > 0) return false;
+  return true;
+}
+
+/**
+ * Counts completed stall sales for one store: paid stall orders whose payout was released,
+ * with no full/partial refund and no open/lost bank dispute (disputes set payout_status to disputed/frozen).
+ * Fails closed by returning { ok: false } on any database error.
+ */
+export async function countCompletedStallSales(
+  supabase: SupabaseClient,
+  storeId: string
+): Promise<{ ok: true; count: number } | { ok: false; error: string }> {
+  const { data, error } = await supabase
+    .from("orders")
+    .select("id, payment_status, payout_status, refunded_amount, refund_status, issue_refunded_minor")
+    .eq("store_id", storeId)
+    .eq("is_stall_order", true)
+    .eq("payment_status", "paid")
+    .eq("payout_status", "released");
+
+  if (error || !Array.isArray(data)) {
+    return { ok: false, error: error?.message || "Could not count completed sales." };
+  }
+  const count = data.filter((row) => isCompletedStallSaleRow(row)).length;
+  return { ok: true, count };
+}
+
+/** Batched completed-sales count per stall for the admin stalls screen. */
+export async function countCompletedStallSalesByStore(
+  supabase: SupabaseClient,
+  storeIds: string[]
+): Promise<Map<string, number>> {
+  const counts = new Map<string, number>();
+  if (storeIds.length === 0) return counts;
+  const { data, error } = await supabase
+    .from("orders")
+    .select("store_id, payment_status, payout_status, refunded_amount, refund_status, issue_refunded_minor")
+    .in("store_id", storeIds)
+    .eq("is_stall_order", true)
+    .eq("payment_status", "paid")
+    .eq("payout_status", "released");
+  if (error || !Array.isArray(data)) return counts;
+  for (const row of data) {
+    if (row.store_id && isCompletedStallSaleRow(row)) {
+      counts.set(row.store_id, (counts.get(row.store_id) ?? 0) + 1);
+    }
+  }
+  return counts;
+}
+
 export {
   addDays,
   aggregateCheckoutQuantities,

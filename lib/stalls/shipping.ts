@@ -23,6 +23,97 @@ export const UNTRACKED_AUTO_RELEASE_DAYS = 7;
 export const DIGITAL_HOLD_DAYS = 7;
 /** Hold length used on pre-change tracked orders whose orders.payout_hold_days is NULL. */
 export const LEGACY_TRACKED_AUTO_RELEASE_DAYS = 2;
+/** Completed stall sales required before buyer "All good" triggers early payout under the automatic rule. */
+export const STALL_EARLY_PAYOUT_MIN_COMPLETED_SALES = 10;
+
+export type StallEarlyPayoutPolicy = "automatic" | "always" | "never";
+
+/**
+ * Normalizes stores.early_payout_policy. NULL/undefined means "automatic".
+ * Any unexpected non-null value fails closed to "never".
+ */
+export function normalizeEarlyPayoutPolicy(raw: unknown): StallEarlyPayoutPolicy {
+  if (raw === null || raw === undefined || raw === "automatic") return "automatic";
+  if (raw === "always") return "always";
+  return "never";
+}
+
+/**
+ * Pure server/UI check for whether a buyer tapping "All good" releases payout immediately.
+ * Fails closed (returns false) on any read error or invalid count/policy.
+ */
+export function canReleaseEarlyOnBuyerConfirm(input: {
+  policy: unknown;
+  completedSales: number | null | undefined;
+  readError?: boolean;
+}): boolean {
+  if (input.readError) return false;
+  const policy = normalizeEarlyPayoutPolicy(input.policy);
+  if (policy === "always") return true;
+  if (policy === "never") return false;
+  return (
+    typeof input.completedSales === "number" &&
+    Number.isFinite(input.completedSales) &&
+    input.completedSales >= STALL_EARLY_PAYOUT_MIN_COMPLETED_SALES
+  );
+}
+
+export function sellerEarlyPayoutRuleCopy(input: {
+  policy: StallEarlyPayoutPolicy;
+  completedSales: number;
+}): string {
+  const count = Math.max(0, Math.floor(input.completedSales || 0));
+  if (input.policy === "always") {
+    return `Tracked and untracked orders are paid out as soon as the buyer taps All good, or ${TRACKED_AUTO_RELEASE_DAYS} days after the expected delivery date. Digital items: ${DIGITAL_HOLD_DAYS} days after payment.`;
+  }
+  if (input.policy === "never") {
+    return `Payouts are released ${TRACKED_AUTO_RELEASE_DAYS} days after the expected delivery date for tracked and untracked orders, or ${DIGITAL_HOLD_DAYS} days after payment for digital items.`;
+  }
+  if (count >= STALL_EARLY_PAYOUT_MIN_COMPLETED_SALES) {
+    return `You have ${count} of ${STALL_EARLY_PAYOUT_MIN_COMPLETED_SALES} completed sales. Tracked and untracked orders are paid out as soon as the buyer taps All good, or ${TRACKED_AUTO_RELEASE_DAYS} days after the expected delivery date. Digital items: ${DIGITAL_HOLD_DAYS} days after payment.`;
+  }
+  return `New stalls are paid ${TRACKED_AUTO_RELEASE_DAYS} days after the expected delivery date (digital items: ${DIGITAL_HOLD_DAYS} days after payment). After ${STALL_EARLY_PAYOUT_MIN_COMPLETED_SALES} completed sales, you're paid as soon as the buyer taps All good. Progress: ${count} of ${STALL_EARLY_PAYOUT_MIN_COMPLETED_SALES} completed sales.`;
+}
+
+export function sellerShipHintCopy(input: {
+  tracked: boolean;
+  noHold: boolean;
+  policy: StallEarlyPayoutPolicy;
+  completedSales: number;
+}): string {
+  if (input.noHold) {
+    return input.tracked
+      ? "A tracking code is needed for tracked services."
+      : "This is an untracked service. Add a code only if you have one.";
+  }
+  const lead = input.tracked
+    ? "A tracking code is needed for tracked services."
+    : "This is an untracked service.";
+  const holdDays = input.tracked ? TRACKED_AUTO_RELEASE_DAYS : UNTRACKED_AUTO_RELEASE_DAYS;
+  const count = Math.max(0, Math.floor(input.completedSales || 0));
+  if (input.policy === "always") {
+    return `${lead} Your payout is released as soon as the buyer taps All good, or ${holdDays} days after the expected delivery date.`;
+  }
+  if (input.policy === "never") {
+    return `${lead} Your payout is released ${holdDays} days after the expected delivery date.`;
+  }
+  if (count >= STALL_EARLY_PAYOUT_MIN_COMPLETED_SALES) {
+    return `${lead} Your payout is released as soon as the buyer taps All good, or ${holdDays} days after the expected delivery date (${count} of ${STALL_EARLY_PAYOUT_MIN_COMPLETED_SALES} completed sales).`;
+  }
+  return `${lead} New stalls are paid ${holdDays} days after the expected delivery date. After ${STALL_EARLY_PAYOUT_MIN_COMPLETED_SALES} completed sales, you're paid as soon as the buyer taps All good (${count} of ${STALL_EARLY_PAYOUT_MIN_COMPLETED_SALES} completed).`;
+}
+
+export function adminEarlyPayoutActiveLabel(input: {
+  policy: StallEarlyPayoutPolicy;
+  completedSales: number;
+}): string {
+  const count = Math.max(0, Math.floor(input.completedSales || 0));
+  if (input.policy === "always") return "Always allow (admin override)";
+  if (input.policy === "never") return "Never allow (admin override)";
+  return count >= STALL_EARLY_PAYOUT_MIN_COMPLETED_SALES
+    ? `Automatic: early payout active (${count} of ${STALL_EARLY_PAYOUT_MIN_COMPLETED_SALES} completed sales)`
+    : `Automatic: waits ${TRACKED_AUTO_RELEASE_DAYS} days (${count} of ${STALL_EARLY_PAYOUT_MIN_COMPLETED_SALES} completed sales)`;
+}
 
 export type ShippingSpeed = "Standard" | "Express";
 

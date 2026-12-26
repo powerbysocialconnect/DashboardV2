@@ -4,13 +4,17 @@ import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/se
 import {
   computeStallReleaseAt,
   parseMaxDeliveryDays,
+  countCompletedStallSales,
   refundStallOrder,
 } from "@/lib/stalls/money";
 import { blockingIssue } from "@/lib/issues/data";
 import { isNoHoldStall } from "@/lib/stalls/noHold";
 import { isStallStore } from "@/lib/stalls/plans";
 import {
+  canReleaseEarlyOnBuyerConfirm,
+  normalizeEarlyPayoutPolicy,
   readStallShippingConfig,
+  STALL_EARLY_PAYOUT_MIN_COMPLETED_SALES,
   TRACKED_AUTO_RELEASE_DAYS,
   UNTRACKED_AUTO_RELEASE_DAYS,
 } from "@/lib/stalls/shipping";
@@ -30,7 +34,7 @@ async function verifyOwnerOrAdmin(storeId: string, sellerAction = false) {
   const admin = createAdminClient();
   const { data: store } = await admin
     .from("stores")
-    .select("id, owner_id, lane, current_plan_name, country, currency, seller_type, stall_shipping_config")
+    .select("id, owner_id, lane, current_plan_name, country, currency, seller_type, stall_shipping_config, early_payout_policy")
     .eq("id", storeId)
     .maybeSingle();
 
@@ -86,8 +90,21 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ id: stri
     .limit(100);
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  const completedSalesRes = await countCompletedStallSales(admin, store.id);
+  const earlyPolicy = normalizeEarlyPayoutPolicy(store.early_payout_policy);
+  const completedSales = completedSalesRes.ok ? completedSalesRes.count : 0;
   return NextResponse.json({
     noHold: isNoHoldStall(store.id),
+    earlyPayout: {
+      policy: earlyPolicy,
+      completedSales,
+      minCompletedSales: STALL_EARLY_PAYOUT_MIN_COMPLETED_SALES,
+      eligible: canReleaseEarlyOnBuyerConfirm({
+        policy: earlyPolicy,
+        completedSales,
+        readError: !completedSalesRes.ok,
+      }),
+    },
     orders: (orders ?? []).map((o: { problem_reason: string | null }) => ({ ...o, problem_reason: publicProblemReason(o.problem_reason) })),
   });
 }

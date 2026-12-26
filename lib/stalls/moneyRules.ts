@@ -6,13 +6,23 @@
 import crypto from "crypto";
 import { isEuCountry } from "./currencies";
 import {
+  canReleaseEarlyOnBuyerConfirm,
   DIGITAL_HOLD_DAYS,
+  normalizeEarlyPayoutPolicy,
+  STALL_EARLY_PAYOUT_MIN_COMPLETED_SALES,
   TRACKED_AUTO_RELEASE_DAYS,
   UNTRACKED_AUTO_RELEASE_DAYS,
   type ShippingSpeed,
+  type StallEarlyPayoutPolicy,
 } from "./shipping";
 
-export { DIGITAL_HOLD_DAYS };
+export {
+  canReleaseEarlyOnBuyerConfirm,
+  DIGITAL_HOLD_DAYS,
+  normalizeEarlyPayoutPolicy,
+  STALL_EARLY_PAYOUT_MIN_COMPLETED_SALES,
+  type StallEarlyPayoutPolicy,
+};
 export const EU_WITHDRAWAL_WINDOW_DAYS = 14;
 export const DEFAULT_TRACKED_MAX_DELIVERY_DAYS = 5;
 export const STALL_DIGITAL_BUCKET = "stall-digital" as const;
@@ -82,17 +92,39 @@ export function addWorkingDaysUtc(base: Date, workingDays: number): Date {
 }
 
 /**
- * Extract the maximum expected delivery days from a carrier service label like "2–3 working days"
- * or "1 working day". Falls back to 2 (Express) or 5 (Standard).
+ * Extract the maximum expected delivery working days from a carrier service label like
+ * "2–3 working days", "1 working day", "1-2 weeks", or "1 month".
+ * Each number takes the unit that follows it (range numbers share the trailing unit):
+ * - days / no unit: x1
+ * - week / weeks / wk / wks: x5 working days
+ * - month / months / mth / mths / mo: 30-day cap
+ * Caps at 30 working days. Falls back to 2 (Express) or 5 (Standard) when no positive number is present.
  */
 export function parseMaxDeliveryDays(
   daysLabel: string | null | undefined,
   speed?: ShippingSpeed | string | null
 ): number {
   if (typeof daysLabel === "string" && daysLabel.trim()) {
-    const nums = daysLabel.match(/\d+/g)?.map((n) => Number(n)).filter((n) => Number.isFinite(n) && n > 0) ?? [];
-    if (nums.length > 0) {
-      return Math.min(30, Math.max(...nums));
+    const re = /(\d+)(?:\s*(?:[-–—]|to)\s*(\d+))?\s*(?:\+|[-–—])?\s*(?:(?:working|business|full)\s+)?(months?|mths?|mo\b|weeks?|wks?|days?)?/gi;
+    let best = 0;
+    for (const match of daysLabel.matchAll(re)) {
+      const n1 = Number(match[1]);
+      const n2 = match[2] !== undefined ? Number(match[2]) : 0;
+      const maxNum = Math.max(Number.isFinite(n1) && n1 > 0 ? n1 : 0, Number.isFinite(n2) && n2 > 0 ? n2 : 0);
+      if (maxNum <= 0) continue;
+      const unit = (match[3] || "").trim().toLowerCase();
+      let days: number;
+      if (/^(?:months?|mths?|mo)$/.test(unit)) {
+        days = 30;
+      } else if (/^(?:weeks?|wks?)$/.test(unit)) {
+        days = maxNum * 5;
+      } else {
+        days = maxNum;
+      }
+      if (days > best) best = days;
+    }
+    if (best > 0) {
+      return Math.min(30, best);
     }
   }
   return speed === "Express" ? 2 : DEFAULT_TRACKED_MAX_DELIVERY_DAYS;

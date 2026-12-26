@@ -2,7 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { stripe } from "@/lib/stripe";
 import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/server";
 import { currencyForCountry, isLaunchCountryEnabled } from "@/lib/stalls/currencies";
+import { countCompletedStallSales } from "@/lib/stalls/money";
 import { isNoHoldStall } from "@/lib/stalls/noHold";
+import { canReleaseEarlyOnBuyerConfirm, normalizeEarlyPayoutPolicy, STALL_EARLY_PAYOUT_MIN_COMPLETED_SALES } from "@/lib/stalls/shipping";
 import { isStallStore } from "@/lib/stalls/plans";
 import { stripeBusinessTypeForSeller } from "@/lib/stalls/sellerKind";
 
@@ -18,7 +20,7 @@ async function verifyOwnerOrAdmin(storeId: string) {
   const { data: store } = await admin
     .from("stores")
     .select(
-      "id, owner_id, name, lane, current_plan_name, country, currency, seller_type, trader_kind, business_contact, stripe_account_id, stripe_connect_type, stripe_charges_enabled, stripe_payouts_enabled, stripe_details_submitted, trader_business_name, trader_business_address, trader_registration_number, trader_verified_at"
+      "id, owner_id, name, lane, current_plan_name, country, currency, seller_type, trader_kind, business_contact, stripe_account_id, stripe_connect_type, stripe_charges_enabled, stripe_payouts_enabled, stripe_details_submitted, trader_business_name, trader_business_address, trader_registration_number, trader_verified_at, early_payout_policy"
     )
     .eq("id", storeId)
     .maybeSingle();
@@ -118,7 +120,17 @@ export async function GET(req: NextRequest, props: { params: Promise<{ id: strin
     }
   }
 
-  const { data: orders } = await ordersPromise;
+  const [{ data: orders }, completedSalesRes] = await Promise.all([
+    ordersPromise,
+    countCompletedStallSales(admin, store.id),
+  ]);
+  const earlyPolicy = normalizeEarlyPayoutPolicy(store.early_payout_policy);
+  const completedSales = completedSalesRes.ok ? completedSalesRes.count : 0;
+  const earlyPayoutEligible = canReleaseEarlyOnBuyerConfirm({
+    policy: earlyPolicy,
+    completedSales,
+    readError: !completedSalesRes.ok,
+  });
 
   let heldMinor = 0;
   let releasedMinor = 0;
@@ -151,6 +163,12 @@ export async function GET(req: NextRequest, props: { params: Promise<{ id: strin
       verifiedAt,
     },
     noHold: isNoHoldStall(store.id),
+    earlyPayout: {
+      policy: earlyPolicy,
+      completedSales,
+      minCompletedSales: STALL_EARLY_PAYOUT_MIN_COMPLETED_SALES,
+      eligible: earlyPayoutEligible,
+    },
     balances: { heldMinor, releasedMinor, frozenMinor, refundedMinor },
     payouts: orders ?? [],
   });

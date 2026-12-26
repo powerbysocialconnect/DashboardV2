@@ -639,7 +639,7 @@ export async function handleBookingChargeRefunded(
 /**
  * Retry sweeper for expired approval requests, pending/retryable refunds, and
  * client expiry notices (including crash recovery / retryable email failures).
- * No Vercel cron is scheduled without founder approval; ready to wire into GET /api/cron/bookings at launch.
+ * Runs once a day through GET /api/cron/bookings (approved by the founder).
  */
 export async function sweepPendingBookingWork(
   supabase: SupabaseClient,

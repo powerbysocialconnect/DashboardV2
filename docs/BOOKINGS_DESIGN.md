@@ -9,13 +9,16 @@
 
 ## 1. Plan Gate & Launch Guardrails
 
-- **Plan:** `website-bookings-blog` (£70/mo, £700/yr) gets `features.bookings: true` in `lib/billing/plans.ts`.
-- **Unsellable until launch:** `website-bookings-blog` keeps `sellable: false` and `comingSoon: true`. No pricing page, checkout, or plan-change route can sell or switch to it.
-- **`website-store-blog` (£89):** `features.bookings` stays `false` until the founder decides (non-blocking question #1).
-- **Server enforcement:** Every dashboard booking API, public availability/booking API, and `/book` storefront route checks `planHasBookings(store.current_plan_name)` on the server via `lib/bookings/plan.ts` (mirroring `lib/blog/plan.ts`), plus site visibility (`getEffectiveState` / password unlock cookie).
-- **Existing booking continuity:** Client manage links (`/book/manage/[token]` and its API) ALWAYS allow viewing and cancelling (with eligible deposit refund) even if the website is later password-locked, paused, or the plan lapses. New bookings and rescheduling require an active booking plan and open site.
+- **A paid add-on, not a plan feature:** No plan includes bookings. An owner on a paid website plan buys the Bookings add-on for one website, monthly or yearly, on top of the plan. The founder has not set the price yet. The price comes only from the Stripe prices in `STRIPE_ADDON_BOOKINGS_MONTHLY` and `STRIPE_ADDON_BOOKINGS_YEARLY`. While one is empty, the server refuses that option and the page says so.
+- **Websites only:** Online stores and stalls cannot buy it or be given it. This includes Website + Store + Blog, which is a store.
+- **`website-bookings-blog` stays unsold:** `sellable: false` and `comingSoon: true` in `lib/billing/plans.ts`, no Stripe prices, no card on the plans page, and it does not switch bookings on.
+- **Access:** `storeHasBookingsAddon(store)` in `lib/bookings/addon.ts`: a website whose `stores.bookings_addon_active` or `stores.bookings_addon_admin_grant` is true. Every owner write API, the public availability and booking APIs, `/book`, the Book link and the link picker check it on the server, plus site visibility (`getEffectiveState` / password unlock cookie).
+- **Who can change it:** A database trigger lets only the server write the `bookings_addon_*` columns, so an owner cannot switch it on through the Supabase client. An admin can give one website the add-on for support or testing. That grant has its own column, never touches Stripe, and no webhook changes it.
+- **Billing state:** Its own Stripe subscription, on its own Stripe customer, marked `metadata.pixeo_addon = "bookings"`. The code never copies an event's state: it reads the subscription from Stripe again and saves that, so repeated and late webhooks end in the right state. Only `active` and `trialing` count as paid; `past_due` does not. A second subscription for the same website is cancelled and refunded.
+- **When it ends (cancelled, ended or failed payment):** No new bookings, and the Book link hides. Client manage links (`/book/manage/[token]` and its API) always allow viewing and cancelling, with the deposit refund that is due. Owners keep the calendar and clients to manage what exists. Pending refunds, the clean-up job and deposits already being paid still finish. Nothing is deleted, and turning it back on restores everything.
+- **When the website plan ends:** The add-on stops renewing, so nobody keeps paying for a closed website. It renews again if the website comes back before the paid time is over.
 - **Not in this version:** SMS sending, Google/Outlook two-way sync, memberships/packages, gift cards, waitlists, classes/events, multi-branch, tips. Data model leaves clean seams (`channel` on notifications, nullable future `location_id`) without exposing UI or buttons.
-- **Vercel / infra:** No `vercel.json` cron changes in this branch, no live DB changes, no live Stripe keys, no new PixeoCommerce fees. Scheduled cron (`/api/cron/bookings`) is tracked as a final-push launch step (Section 10).
+- **Vercel / infra:** No `vercel.json` cron changes in this branch, no live DB changes, no live Stripe keys, no new PixeoCommerce fees. The clean-up job (`GET /api/cron/bookings`) is approved by the founder and runs once a day.
 
 ---
 
@@ -49,7 +52,7 @@ Every tenant-scoped parent table (`booking_service_categories`, `booking_service
    - `deposit_value integer NOT NULL DEFAULT 0 CHECK (deposit_value >= 0)` — minor units when `'fixed'`, whole percent `1..100` when `'percent'`, `0` when `'none'`/`'full'`. Enforced via CHECK:
      - `(deposit_type = 'percent' AND deposit_value BETWEEN 1 AND 100) OR (deposit_type = 'fixed' AND deposit_value >= 50) OR (deposit_type IN ('none', 'full') AND deposit_value = 0)`
    - `hold_duration_mins integer NOT NULL DEFAULT 35 CHECK (hold_duration_mins BETWEEN 35 AND 60)` — minimum `35` guarantees Stripe Checkout's `expires_at >= now() + 30m` requirement still passes after DB round-trips, while keeping DB hold expiry and Stripe Checkout `expires_at` identical.
-   - `reminder_hours_before integer DEFAULT 24 CHECK (reminder_hours_before IS NULL OR reminder_hours_before BETWEEN 1 AND 168)` — `NULL` disables reminders. Not offered as active in owner UI until the scheduled cron is enabled at launch (Section 10).
+   - `reminder_hours_before integer DEFAULT 24 CHECK (reminder_hours_before IS NULL OR reminder_hours_before BETWEEN 1 AND 168)` — `NULL` disables reminders. Not offered in the owner UI: the approved job runs once a day, which is too rare for reminders.
    - `policy_text text NOT NULL DEFAULT ''`
    - `booking_page_intro text NOT NULL DEFAULT ''`
    - `created_at`, `updated_at timestamptz NOT NULL DEFAULT now()`
@@ -388,7 +391,7 @@ Single pure module `lib/bookings/availability.ts` shared by public `/book`, owne
   - Confirmed: `METHOD:REQUEST`, `SEQUENCE:0`.
   - Moved: `METHOD:REQUEST`, `SEQUENCE:<booking.ics_sequence>` (incremented on each move).
   - Cancelled: `METHOD:CANCEL`, `STATUS:CANCELLED`, `SEQUENCE:<booking.ics_sequence>` (incremented on cancel).
-- **Reminders & scheduler:** Automated reminders, email retries, refund retries, and `approval_expires_at` sweeps require a live cron/scheduler; no Vercel cron is added without founder approval (Section 10 & founder decision #3). Reminders are **not** offered as working in the owner settings UI until the launch scheduler is enabled.
+- **Reminders & scheduler:** Automated reminders, email retries, refund retries, and `approval_expires_at` sweeps run from the clean-up job (`GET /api/cron/bookings`), approved by the founder, once a day. Once a day is too rare for reminders, so reminders are **not** offered in the owner settings UI.
 
 ---
 
@@ -412,14 +415,16 @@ Single pure module `lib/bookings/availability.ts` shared by public `/book`, owne
 
 ## 9. Founder Decisions (Non-Blocking for Core Build)
 
-1. Should `website-store-blog` (£89) also include `features.bookings: true`? (Kept `false` for now.)
-2. Should `website-bookings-blog` (£70) include unlimited team members, or a per-plan cap? (Unlimited in v1; easy to add a cap field.)
-3. Approve enabling the scheduled cron (`POST /api/cron/bookings`) at launch so automated appointment reminders, failed email retries, failed refund retries, and `approval_expires_at` expiry sweeps run on a schedule (until approved, no `vercel.json` cron is added and reminders are not offered as working in the owner UI).
+1. What does the Bookings add-on cost, monthly and yearly?
+2. What should happen to the add-on when the website plan ends? Built now: it stops renewing and stays paid until its end date. Other options: cancel it at once, or let it run and tell the owner.
+3. Unlimited team members, or a cap? (Unlimited in v1.)
+
+Decided: bookings is a paid add-on on every website plan, and the clean-up job runs once a day.
 
 ---
 
 ## 10. Launch Checklist (Final Push Only — Do Not Run Now)
 
-1. **Scheduled job (`POST /api/cron/bookings`):** Add the scheduled cron entry (authenticated with `CRON_SECRET`) on the final launch push so reminders, email/refund retries, and `approval_expires_at` sweeps run automatically, then enable the reminder setting in the owner Rules & hours UI.
-2. **Database migration:** Apply `supabase/migrations/<timestamp>_bookings_core.sql` to live only when approved by the founder for the launch batch.
-3. **Plan availability:** Flip `website-bookings-blog` `sellable: true` / `comingSoon: false` only when the founder approves going live.
+1. **Clean-up job (`GET /api/cron/bookings`):** Approved, once a day, authenticated with `CRON_SECRET`. It retries emails and refunds and expires unanswered requests.
+2. **Database migrations:** Apply the bookings migrations, including `20261225200000_bookings_addon.sql`, to live **before** the code goes out, and only when the founder approves the launch batch. The website pages read the new columns.
+3. **Prices:** Create the two live Stripe prices once the founder sets them, and fill in `STRIPE_ADDON_BOOKINGS_MONTHLY` and `STRIPE_ADDON_BOOKINGS_YEARLY`. Until then the add-on page says it is not on sale yet.

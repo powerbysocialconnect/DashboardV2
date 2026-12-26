@@ -68,7 +68,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const { store, admin } = await requireBookingDashboardStore();
+    const { store, admin } = await requireBookingDashboardStore({ needsAddon: true });
     const body = await request.json().catch(() => null);
     const parsed = CreateClientSchema.safeParse(body);
     if (!parsed.success) {

@@ -433,6 +433,11 @@ export default function BillingPage() {
                             Reviews add-on (£10/mo)
                           </span>
                         ) : null)}
+                      {(store.bookings_addon_active || store.bookings_addon_admin_grant) && (
+                        <span className="text-[11px] font-medium text-emerald-700">
+                          {store.bookings_addon_active ? "Bookings add-on (paid)" : "Bookings add-on (given by us)"}
+                        </span>
+                      )}
                     </div>
                   </TableCell>
                   <TableCell>

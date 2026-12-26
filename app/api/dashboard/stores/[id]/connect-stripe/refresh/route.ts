@@ -10,5 +10,6 @@ export async function GET(
   context: { params: Promise<{ id: string }> }
 ) {
   await context.params;
-  return NextResponse.redirect(new URL("/dashboard/settings?stripe=refresh", request.nextUrl.origin));
+  const page = request.nextUrl.searchParams.get("from") === "bookings" ? "bookings" : "settings";
+  return NextResponse.redirect(new URL(`/dashboard/${page}?stripe=refresh`, request.nextUrl.origin));
 }

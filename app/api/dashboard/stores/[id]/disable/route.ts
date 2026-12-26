@@ -7,6 +7,7 @@ import {
   resumeSiteSubscription,
   stopSiteSubscription,
 } from "@/lib/billing/closeSiteSubscription";
+import { resumeBookingsAddon, stopBookingsAddon } from "@/lib/billing/bookingsAddon";
 import { needsPlanAfterRestore, offlineUntilPaid } from "@/lib/stores/restoreSite";
 import { clearHostResolutionCache } from "@/lib/stores/hostname";
 import { isStallStore } from "@/lib/stalls/plans";
@@ -178,8 +179,16 @@ export async function POST(
     }
 
     // First the subscription: a closed site must never keep charging its owner.
+    const addon = await billing(() => stopBookingsAddon(admin, stripe, storeId, "trash"));
+    if (!addon) return billingDown();
+    const undoAddon = async () => {
+      if (addon === "stopped") await billing(() => resumeBookingsAddon(admin, stripe, storeId));
+    };
     const subscription = await billing(() => stopSiteSubscription(admin, stripe, storeId, "trash"));
-    if (!subscription) return billingDown();
+    if (!subscription) {
+      await undoAddon();
+      return billingDown();
+    }
 
     const purgeAfter = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
     const { error: updateError } = await admin
@@ -193,6 +202,7 @@ export async function POST(
       .eq("id", storeId);
 
     if (updateError) {
+      await undoAddon();
       if (subscription === "stopped") {
         await billing(() => resumeSiteSubscription(admin, stripe, storeId, { closeFailed: true }));
       }
@@ -249,6 +259,9 @@ export async function POST(
     await billing(() => stopSiteSubscription(admin, stripe, storeId, "trash", resumed.droppedPlanChange));
     return NextResponse.json({ error: updateError.message }, { status: 500 });
   }
+
+  // The website is back whatever happens here; the daily job tries the add-on again.
+  await billing(() => resumeBookingsAddon(admin, stripe, storeId));
 
   clearHostResolutionCache(store.subdomain);
   await logStoreAction(admin, {

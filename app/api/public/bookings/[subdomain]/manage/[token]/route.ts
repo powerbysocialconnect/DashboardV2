@@ -6,7 +6,7 @@ import {
   evaluateClientReschedule,
   hashManageToken,
 } from "@/lib/bookings/rules";
-import { planHasBookings } from "@/lib/bookings/plan";
+import { storeHasBookingsAddon } from "@/lib/bookings/addon";
 import type { BookingRecord } from "@/lib/bookings/types";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +15,7 @@ export async function loadBookingByManageToken(subdomain: string, token: string)
   const admin = createAdminClient();
   const { data: store } = await admin
     .from("stores")
-    .select("id, name, subdomain, current_plan_name, stripe_account_id, contact_email, public_status")
+    .select("id, name, subdomain, current_plan_name, stripe_account_id, contact_email, public_status, lane, branding, bookings_addon_active, bookings_addon_admin_grant")
     .eq("subdomain", subdomain)
     .maybeSingle();
   if (!store) throw new BookingApiError("Website not found.", 404, "NOT_FOUND");
@@ -56,15 +56,15 @@ export async function GET(
       refundedAmountMinor: booking.refunded_amount_minor,
     });
 
-    const planActive = planHasBookings(store.current_plan_name) && store.public_status === "active";
-    const reschedulePolicy = planActive
+    const canRebook = storeHasBookingsAddon(store) && store.public_status === "active";
+    const reschedulePolicy = canRebook
       ? evaluateClientReschedule({
           status: booking.status,
           startsAtMs: Date.parse(booking.starts_at),
           nowMs,
           rescheduleCutoffHours: booking.policy_snapshot?.reschedule_cutoff_hours ?? 24,
         })
-      : { canReschedule: false, reason: "Rescheduling is unavailable while this website is paused." };
+      : { canReschedule: false, reason: "This website is not taking new bookings right now, so the time cannot be changed online." };
 
     return NextResponse.json({
       website: { name: store.name, subdomain: store.subdomain },

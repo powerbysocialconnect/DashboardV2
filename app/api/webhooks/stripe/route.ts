@@ -30,6 +30,11 @@ import {
   resolveReviewsAddonSubscriptionUpdate,
   setStorefrontReviewsEnabled,
 } from "@/lib/billing/reviewsAddon";
+import {
+  handleBookingsAddonCheckout,
+  handleBookingsAddonCheckoutExpired,
+  handleBookingsAddonSubscription,
+} from "@/lib/billing/bookingsAddon";
 import { stripe as stallStripe } from "@/lib/stripe";
 import {
   handleStallBillingCheckout,
@@ -241,6 +246,7 @@ export async function POST(request: NextRequest) {
 
       case "customer.subscription.updated":
       case "customer.subscription.deleted":
+        if (await handleBookingsAddonSubscription(supabase, stallStripe, event.data.object as Stripe.Subscription)) break;
         // Stall domain subscriptions, then Stall Plus/Pro subscriptions;
         if (await syncStallDomainSubscription(supabase, event.data.object as Stripe.Subscription, { stripe: stallStripe, registrar: await autoRegistrar() })) break;
         // anything else is the reviews add-on.
@@ -306,6 +312,9 @@ async function handleCheckoutCompleted(
 
   // Appointment booking deposits (lib/bookings/payments.ts)
   if (await handleBookingCheckoutCompleted(supabase, event)) return;
+
+  // The Bookings add-on that a website owner buys (lib/billing/bookingsAddon.ts)
+  if (await handleBookingsAddonCheckout(supabase, stallStripe, session)) return;
 
   // Stall custom domain purchase (lib/stalls/domainPurchase.ts): the order goes to the admin queue
   if (await handleStallDomainCheckout(supabase, session, await realPurchaseDeps(supabase, "stripe-webhook"))) return;
@@ -730,6 +739,9 @@ async function handleCheckoutFailed(
 
   // Appointment booking deposit holds that expired unpaid
   if (await handleBookingCheckoutExpired(supabase, event)) return;
+
+  // Bookings add-on checkout that was never paid
+  if (await handleBookingsAddonCheckoutExpired(supabase, session)) return;
 
   // Stall custom domain purchase that was never paid
   if (await handleStallDomainCheckoutExpired(supabase, session)) return;

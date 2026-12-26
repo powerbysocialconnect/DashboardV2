@@ -48,8 +48,6 @@ export interface PlanDefinition {
     blogSupport?: boolean;
     reviewsSupport?: boolean;
     customDesign?: boolean;
-    /** Quote requests, booking calendar and deposits. Not built yet, so never true. */
-    bookings?: boolean;
     /** Stall Pro only: digital downloads (beats, tracks, art files). */
     digitalDownloads?: boolean;
     /** Stall Plus/Pro: choose any stall icon set (Stamp, Signal, Gel). */
@@ -528,7 +526,6 @@ const planDefinitions = {
       checkoutPage: false,
       contactEmailNotify: true,
       blogSupport: true,
-      bookings: false,
     },
     ...bundlePrice("website-blog"),
     trialDays: 0,
@@ -548,7 +545,7 @@ const planDefinitions = {
     allowedThemes: null,
     customDomain: true,
     includesDomainOnAnnual: true,
-    // Coming soon: stays unsellable until founder approves launch.
+    // Never sold. Bookings is a paid add-on (lib/bookings/addon.ts), and no plan includes it.
     sellable: false,
     comingSoon: true,
     features: {
@@ -564,7 +561,6 @@ const planDefinitions = {
       checkoutPage: false,
       contactEmailNotify: true,
       blogSupport: true,
-      bookings: true,
     },
     ...bundlePrice("website-bookings-blog"),
     trialDays: 0,
@@ -585,7 +581,7 @@ const planDefinitions = {
     customDomain: true,
     includesDomainOnAnnual: true,
     sellable: WEBSITE_PLANS_LIVE,
-    // Store features match Pro Store. No bookings.
+    // Store features match Pro Store.
     features: {
       customDomain: true,
       themeCustomization: true,
@@ -600,7 +596,6 @@ const planDefinitions = {
       contactEmailNotify: true,
       blogSupport: true,
       reviewsSupport: true,
-      bookings: false,
     },
     ...bundlePrice("website-store-blog"),
     trialDays: 0,

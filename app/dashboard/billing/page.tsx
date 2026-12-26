@@ -14,7 +14,6 @@ import {
   STORE_PLAN_OFFERS,
   WEBSITE_PLAN_OFFERS,
   accountBillingUrl,
-  comingSoonUrl,
   formatGbp,
   highlightedOfferKey,
   offerAction,
@@ -23,10 +22,11 @@ import {
   resolveCurrentWebsitePlan,
   type OfferAction,
 } from "@/lib/billing/storePlanOffers";
+import { BookingsAddonRow } from "@/components/dashboard/BookingsAddonRow";
 import { WEBSITE_PLANS_LIVE } from "@/lib/billing/websitePlans";
 import { planIncludesReviews } from "@/lib/billing/plans";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
-import { AlertCircle, Check, Clock, ExternalLink, Receipt } from "lucide-react";
+import { AlertCircle, Check, ExternalLink, Receipt } from "lucide-react";
 
 type Tone = "ok" | "warn" | "bad" | "muted";
 
@@ -59,7 +59,7 @@ const TONE_CLASS: Record<Tone, string> = {
   muted: "border-border bg-muted text-muted-foreground",
 };
 
-const ACTION_LABEL: Record<Exclude<OfferAction, "current" | "coming-soon">, (name: string) => string> = {
+const ACTION_LABEL: Record<Exclude<OfferAction, "current">, (name: string) => string> = {
   upgrade: (name) => `Upgrade to ${name}`,
   switch: (name) => `Switch to ${name}`,
   choose: (name) => `Choose ${name}`,
@@ -284,6 +284,8 @@ export default function BillingPage() {
         </CardContent>
       </Card>
 
+      {store && isSiteModeStore(store, { planName }) && <BookingsAddonRow storeId={store.id} />}
+
       {/* Plans */}
       <section aria-labelledby="plans-heading" className="space-y-4">
         <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
@@ -335,12 +337,6 @@ export default function BillingPage() {
                         {formatGbp(offer.priceMonthly)}
                       </span>
                       <span className="text-sm text-muted-foreground">/ month</span>
-                      {action === "coming-soon" && (
-                        <span className="ml-auto inline-flex shrink-0 self-center items-center gap-1 rounded-full border bg-background px-2 py-0.5 text-xs font-medium text-muted-foreground">
-                          <Clock className="h-3 w-3" aria-hidden="true" />
-                          Coming soon
-                        </span>
-                      )}
                     </p>
                     <p className="mt-1 text-xs text-muted-foreground">
                       or {formatGbp(offer.priceYearly)} a year
@@ -360,12 +356,6 @@ export default function BillingPage() {
                     {isCurrent ? (
                       <Button variant="outline" className="w-full" disabled>
                         Current plan
-                      </Button>
-                    ) : action === "coming-soon" ? (
-                      <Button asChild variant="outline" className="w-full">
-                        <a href={comingSoonUrl(offer.checkoutSlug)} target="_blank" rel="noopener noreferrer">
-                          Tell me when it&apos;s ready
-                        </a>
                       </Button>
                     ) : (
                       <Button

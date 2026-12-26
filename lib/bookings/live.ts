@@ -1,16 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { planHasBookings } from "./plan";
-import { isSiteModeStore } from "@/lib/themes/siteMode";
-import { isStallStore } from "@/lib/stalls/plans";
+import { storeHasBookingsAddon, type BookingsAddonStore } from "./addon";
 
 export const BOOKING_PATH = "/book";
 export const BOOKING_LINK_LABEL = "Booking page";
 
-export interface BookingStoreCandidate {
+export interface BookingStoreCandidate extends BookingsAddonStore {
   id: string;
-  lane?: string | null;
-  current_plan_name?: string | null;
-  branding?: unknown;
 }
 
 /**
@@ -26,20 +21,17 @@ export function isBookPath(raw: string | null | undefined): boolean {
 
 /**
  * Pure check for whether a store is even eligible to have live bookings before
- * touching the database: must be a website (not a stall or shop) on a plan with
- * bookings.
+ * touching the database: must be a website (not a stall or shop) with the Bookings
+ * add-on.
  */
 export function storeCanHaveBookings(store: Omit<BookingStoreCandidate, "id"> | null | undefined): boolean {
-  if (!store) return false;
-  if (isStallStore(store as Record<string, unknown>)) return false;
-  if (!isSiteModeStore(store as Record<string, unknown>)) return false;
-  return planHasBookings(store.current_plan_name);
+  return storeHasBookingsAddon(store);
 }
 
 /**
  * Single shared server-side rule for "bookings live":
- * website + planHasBookings + booking_settings.enabled.
- * Never queries booking_settings for stalls, stores, or plans without bookings.
+ * website + Bookings add-on + booking_settings.enabled.
+ * Never queries booking_settings for stalls, stores, or websites without the add-on.
  * Fails closed (false) if the read fails so a page never breaks.
  */
 export async function isBookingsLive(
@@ -58,6 +50,16 @@ export async function isBookingsLive(
   } catch {
     return false;
   }
+}
+
+/** The same rule for callers that only know the website's id: reads the fields that the rule needs. */
+export async function readBookingsLive(admin: SupabaseClient, storeId: string): Promise<boolean> {
+  const { data, error } = await admin
+    .from("stores")
+    .select("id, lane, current_plan_name, branding, bookings_addon_active, bookings_addon_admin_grant")
+    .eq("id", storeId)
+    .maybeSingle();
+  return error ? false : isBookingsLive(admin, data);
 }
 
 /** Reads the server-derived bookingsLive flag from theme settings on the client. */

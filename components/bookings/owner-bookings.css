@@ -1458,3 +1458,55 @@
   font-size: 13px;
   font-weight: 650;
 }
+
+/* Bookings add-on: the offer, and the card above the calendar after it ended */
+.ob-addon h2,
+.ob-addon-ended h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+}
+.ob-addon-list {
+  margin: 10px 0 0;
+}
+.ob-addon-list > div {
+  display: grid;
+  grid-template-columns: minmax(150px, 1fr) minmax(0, 2fr);
+  gap: 4px 20px;
+  padding: 13px 0;
+  border-top: 1px solid var(--ob-rule);
+}
+.ob-addon-list > div:last-child {
+  padding-bottom: 2px;
+}
+.ob-addon-list dt {
+  font-weight: 630;
+}
+.ob-addon-list dd {
+  margin: 0;
+  color: var(--ob-muted);
+}
+.ob-addon-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ob-addon-buy .ob-addon-buttons > * {
+  flex: 1 1 120px;
+}
+.ob-addon-button {
+  justify-self: start;
+}
+.ob-addon-ended {
+  margin-bottom: 18px;
+}
+@media (max-width: 900px) {
+  .ob-addon-buy {
+    order: -1;
+  }
+}
+@media (max-width: 760px) {
+  .ob-addon-list > div {
+    grid-template-columns: 1fr;
+  }
+}

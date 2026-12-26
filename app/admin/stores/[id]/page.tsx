@@ -50,6 +50,7 @@ import { StoreStatusBadge } from "@/components/admin/StoreStatusBadge";
 import { OnboardingChecklist } from "@/components/admin/OnboardingChecklist";
 import { StoreThemeEditorTab } from "@/components/admin/StoreThemeEditorTab";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
+import { canUseBookingsAddon } from "@/lib/bookings/addon";
 import { StoreLifecycleCard } from "@/components/admin/StoreLifecycleCard";
 import { HostedWebsiteCard } from "@/components/admin/HostedWebsiteCard";
 import { getEffectiveState } from "@/lib/stores/storeState";
@@ -212,6 +213,8 @@ export default function StoreDetailPage() {
   const [selectedPlan, setSelectedPlan] = useState<string>("");
   const [planSaving, setPlanSaving] = useState(false);
   const [planSuccess, setPlanSuccess] = useState("");
+  const [bookingsGrantSaving, setBookingsGrantSaving] = useState(false);
+  const [bookingsGrantError, setBookingsGrantError] = useState("");
 
   const fetchProfiles = useCallback(async () => {
     setProfilesLoading(true);
@@ -611,6 +614,27 @@ export default function StoreDetailPage() {
     }
   };
 
+  /** Bookings for support and testing. It never changes what the owner pays in Stripe. */
+  const handleBookingsGrant = async () => {
+    if (!store) return;
+    setBookingsGrantSaving(true);
+    setBookingsGrantError("");
+    try {
+      const res = await fetch(`/api/admin/stores/${storeId}/bookings-addon`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ granted: !store.bookings_addon_admin_grant }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Could not save this.");
+      await fetchStore();
+    } catch (err) {
+      setBookingsGrantError(err instanceof Error ? err.message : "Could not save this.");
+    } finally {
+      setBookingsGrantSaving(false);
+    }
+  };
+
   const handleSubdomainSave = async () => {
     if (!store) return;
     setSubdomainError("");
@@ -939,6 +963,20 @@ export default function StoreDetailPage() {
                     <span>Not enabled</span>
                   )}
                 </div>
+                {(canUseBookingsAddon(store) || store.bookings_addon_admin_grant) && (
+                  <div className="mt-2 pt-2 border-t text-xs text-muted-foreground flex items-center justify-between gap-2">
+                    <span>
+                      Bookings:{" "}
+                      {store.bookings_addon_active ? "paid add-on" : store.bookings_addon_admin_grant ? "given by us" : "not on"}
+                    </span>
+                    <Button variant="outline" size="sm" disabled={bookingsGrantSaving} onClick={handleBookingsGrant}>
+                      {store.bookings_addon_admin_grant ? "Stop giving it" : "Give for free"}
+                    </Button>
+                  </div>
+                )}
+                {bookingsGrantError && (
+                  <p role="alert" className="mt-1 text-xs text-destructive">{bookingsGrantError}</p>
+                )}
               </CardContent>
             </Card>
           </div>

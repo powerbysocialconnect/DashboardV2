@@ -32,7 +32,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const { user, store, admin } = await requireBookingDashboardStore();
+    const { user, store, admin } = await requireBookingDashboardStore({ needsAddon: true });
     const body = await request.json().catch(() => null);
     const parsed = CreateBlockSchema.safeParse(body);
     if (!parsed.success) {

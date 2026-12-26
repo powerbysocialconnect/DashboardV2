@@ -118,6 +118,16 @@ export interface Store {
   onboarding_completed: boolean;
   custom_storefront_url: string | null;
   current_plan_name?: string | null;
+  // Bookings add-on (websites only). Written by the server only; see lib/billing/bookingsAddon.ts.
+  bookings_addon_active: boolean;
+  bookings_addon_status: string | null;
+  bookings_addon_subscription_id: string | null;
+  bookings_addon_interval: "monthly" | "yearly" | null;
+  bookings_addon_period_end: string | null;
+  bookings_addon_cancel_at_period_end: boolean;
+  bookings_addon_checked_at: string | null;
+  bookings_addon_checkout_session_id: string | null;
+  bookings_addon_admin_grant: boolean;
   created_at: string;
   updated_at: string;
 }

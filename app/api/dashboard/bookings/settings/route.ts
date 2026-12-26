@@ -112,7 +112,7 @@ export async function GET() {
 
 export async function PUT(request: NextRequest) {
   try {
-    const { store, admin } = await requireBookingDashboardStore();
+    const { store, admin } = await requireBookingDashboardStore({ needsAddon: true });
     const body = await request.json().catch(() => null);
     const parsed = UpdateSettingsSchema.safeParse(body);
     if (!parsed.success) {

@@ -107,7 +107,7 @@ test("switch off: plans keep today's prices and the bundles are not sold", () =>
 test("switch on: the founder's price list, on the plans and on the cards", () => {
   const r = load("true");
   assert.deepEqual(r.storeCards, [["starter-store", 10, 100], ["growth-store", 25, 250], ["premium-store", 40, 400], ["pro-store", 50, 500], ["website-store-blog", 89, 890], ["custom-store", 200, 2000]]);
-  assert.deepEqual(r.websiteCards, [["basic-site", 10, 100], ["growth-site", 25, 250], ["premium-site", 40, 400], ["pro-site", 50, 500], ["website-blog", 60, 600], ["website-bookings-blog", 70, 700], ["website-store-blog", 89, 890], ["custom-site", 179, 1718]]);
+  assert.deepEqual(r.websiteCards, [["basic-site", 10, 100], ["growth-site", 25, 250], ["premium-site", 40, 400], ["pro-site", 50, 500], ["website-blog", 60, 600], ["website-store-blog", 89, 890], ["custom-site", 179, 1718]]);
   for (const [slug, m, y] of [...r.storeCards, ...r.websiteCards]) {
     const plan = r.switched[slug];
     if (plan) assert.deepEqual([plan.m, plan.y, plan.sellable], [m, y, true], slug);
@@ -123,7 +123,6 @@ test("bundles: 50 GB / 250 GB, blog on for all three, store only on Website + St
     assert.equal(plan.maxStorageMb, 51200);
     assert.equal(plan.maxBandwidthGbMonthly, 250);
     assert.equal(plan.features.blogSupport, true);
-    assert.equal(plan.features.bookings, slug === "website-bookings-blog");
     assert.equal(normalizeMessagePlanKey(plan.displayName), "pro");
     assert.equal(normalizeMessagePlanKey(slug), "pro");
   }
@@ -137,15 +136,14 @@ test("bundles: 50 GB / 250 GB, blog on for all three, store only on Website + St
   assert.equal(getPlan("website-store-blog").maxProducts, getPlan("pro-store").maxProducts);
 });
 
-test("Website + Bookings + Blog is Coming soon: never sold, never highlighted", () => {
+test("Website + Bookings + Blog is never sold, shown or highlighted", () => {
   assert.equal(PLANS["website-bookings-blog"].sellable, false);
   assert.equal(PLANS["website-bookings-blog"].comingSoon, true);
   const offers = websitePlanOffers(true);
-  const bookings = offers.find((o) => o.key === "website-bookings-blog")!;
-  for (const plan of [null, "pro-site", "custom-site"]) assert.equal(offerAction(resolveCurrentWebsitePlan(plan), bookings), "coming-soon");
+  for (const list of [offers, websitePlanOffers(false), storePlanOffers(true)]) {
+    assert.ok(!list.some((o) => /booking/i.test(`${o.checkoutSlug} ${o.name} ${o.description} ${o.features.join(" ")}`)));
+  }
   assert.equal(highlightedOfferKey("website-bookings-blog", offers), null);
-  assert.ok(!websitePlanOffers(false).some((o) => o.comingSoon));
-  assert.ok(!storePlanOffers(true).some((o) => o.comingSoon));
 });
 
 test("a theme lock highlights the matching website plan on a website", () => {

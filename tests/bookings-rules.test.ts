@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { planHasBookings } from "@/lib/bookings/plan";
+import { storeHasBookingsAddon } from "@/lib/bookings/addon";
 import { PLANS } from "@/lib/billing/plans";
 import {
   calculateBookingPriceAndDeposit,
@@ -12,16 +12,31 @@ import {
   verifyManageTokenHash,
 } from "@/lib/bookings/rules";
 
-test("plan gate: only website-bookings-blog enables bookings and stays Coming soon / unsellable", () => {
-  assert.equal(planHasBookings("website-bookings-blog"), true);
-  assert.equal(planHasBookings("Website + Bookings + Blog"), true);
-  assert.equal(planHasBookings("website-store-blog"), false);
-  assert.equal(planHasBookings("website-blog"), false);
-  assert.equal(planHasBookings("pro-site"), false);
-  assert.equal(planHasBookings(null), false);
+test("bookings is an add-on: no plan includes it, and only websites can have it", () => {
+  const website = { lane: "website", branding: {}, bookings_addon_active: false, bookings_addon_admin_grant: false };
+  for (const plan of ["pro-site", "website-blog", "website-bookings-blog", "Website + Bookings + Blog"]) {
+    assert.equal(storeHasBookingsAddon({ ...website, current_plan_name: plan }), false, plan);
+    assert.equal(storeHasBookingsAddon({ ...website, current_plan_name: plan, bookings_addon_active: true }), true, plan);
+    assert.equal(storeHasBookingsAddon({ ...website, current_plan_name: plan, bookings_addon_admin_grant: true }), true, plan);
+  }
+  for (const other of [
+    { lane: "store", current_plan_name: "pro" },
+    { lane: "store", current_plan_name: "website-store-blog" },
+    { lane: "stall", current_plan_name: "stall-pro" },
+  ]) {
+    assert.equal(
+      storeHasBookingsAddon({ ...other, branding: {}, bookings_addon_active: true, bookings_addon_admin_grant: true }),
+      false,
+      other.current_plan_name
+    );
+  }
+  assert.equal(storeHasBookingsAddon(null), false);
+});
 
+test("Website + Bookings + Blog stays unsellable and names no feature of its own", () => {
   assert.equal(PLANS["website-bookings-blog"].sellable, false);
   assert.equal(PLANS["website-bookings-blog"].comingSoon, true);
+  for (const plan of Object.values(PLANS)) assert.equal("bookings" in plan.features, false, plan.name);
 });
 
 test("price and deposit calculation covers fixed, percent, full, free, staff override, and Stripe minimum", () => {

@@ -10,6 +10,8 @@ import { completeOnboardingTask } from "@/lib/stores/onboarding";
 export async function GET(request: NextRequest, props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
   const storeId = params.id;
+  const page = request.nextUrl.searchParams.get("from") === "bookings" ? "bookings" : "settings";
+  const back = (result: string) => new URL(`/dashboard/${page}?stripe=${result}`, request.nextUrl.origin);
   const userClient = await createServerSupabaseClient();
   const { data: { user }, error: authError } = await userClient.auth.getUser();
   if (authError || !user) {
@@ -28,7 +30,7 @@ export async function GET(request: NextRequest, props: { params: Promise<{ id: s
 
     if (storeError || !store?.stripe_account_id) {
       console.error("[connect-stripe-callback] Store or Account ID not found");
-      return NextResponse.redirect(new URL("/dashboard/settings?stripe=error", request.nextUrl.origin));
+      return NextResponse.redirect(back("error"));
     }
 
     if (store.owner_id !== user.id) {
@@ -38,7 +40,7 @@ export async function GET(request: NextRequest, props: { params: Promise<{ id: s
         .eq("id", user.id)
         .maybeSingle();
       if (!profile?.is_admin) {
-        return NextResponse.redirect(new URL("/dashboard/settings?stripe=forbidden", request.nextUrl.origin));
+        return NextResponse.redirect(back("forbidden"));
       }
     }
 
@@ -60,13 +62,13 @@ export async function GET(request: NextRequest, props: { params: Promise<{ id: s
         console.warn("[connect-stripe-callback] Could not mark task as completed:", err);
       }
 
-      return NextResponse.redirect(new URL("/dashboard/settings?stripe=connected", request.nextUrl.origin));
+      return NextResponse.redirect(back("connected"));
     } else {
       // Not fully finished
-      return NextResponse.redirect(new URL("/dashboard/settings?stripe=incomplete", request.nextUrl.origin));
+      return NextResponse.redirect(back("incomplete"));
     }
   } catch (error) {
     console.error("[connect-stripe-callback] Error:", error);
-    return NextResponse.redirect(new URL("/dashboard/settings?stripe=error", request.nextUrl.origin));
+    return NextResponse.redirect(back("error"));
   }
 }

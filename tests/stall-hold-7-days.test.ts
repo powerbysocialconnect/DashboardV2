@@ -778,8 +778,30 @@ test("parseMaxDeliveryDays handles weeks, months, mixed ranges, uppercase, no-sp
   assert.equal(parseMaxDeliveryDays("24 hours - delivery takes longer"), 10);
   assert.equal(parseMaxDeliveryDays("Not delivered in 24 hours"), 10);
   assert.equal(parseMaxDeliveryDays("24 hours delivery prep"), 10);
-  assert.equal(parseMaxDeliveryDays("Delivered within 24 hours of dispatch"), 10);
-  assert.equal(parseMaxDeliveryDays("Delivered 48 hours after posting"), 10);
+  assert.equal(parseMaxDeliveryDays("Delivered within 24 hours of dispatch"), 1);
+  assert.equal(parseMaxDeliveryDays("Delivered 48 hours after posting"), 2);
+  // Posting/handling times in days also fail closed to 10 under the unified rule
+  assert.equal(parseMaxDeliveryDays("Posted within 1 day"), 10);
+  assert.equal(parseMaxDeliveryDays("Dispatched in 1-2 days"), 10);
+  assert.equal(parseMaxDeliveryDays("Posted next day"), 10);
+  assert.equal(parseMaxDeliveryDays("Dispatched same day"), 10);
+  assert.equal(parseMaxDeliveryDays("Ships in 2 days"), 10);
+  assert.equal(parseMaxDeliveryDays("1 day handling"), 10);
+  assert.equal(parseMaxDeliveryDays("Posted in 1 working day"), 10);
+  assert.equal(parseMaxDeliveryDays("2 days to make"), 10);
+  assert.equal(parseMaxDeliveryDays("Delivery: posted in 1 day"), 10);
+  assert.equal(parseMaxDeliveryDays("Free delivery, posted in 2 days"), 10);
+  assert.equal(parseMaxDeliveryDays("Delivery. 1 day to pack"), 10);
+  assert.equal(parseMaxDeliveryDays("Posted: 1-2 days"), 10);
+  assert.equal(parseMaxDeliveryDays("Posted same day"), 10);
+  assert.equal(parseMaxDeliveryDays("Dispatched, 1 day"), 10);
+  // Trusted delivery clauses keep their delivery time
+  assert.equal(parseMaxDeliveryDays("3-5 days"), 5);
+  assert.equal(parseMaxDeliveryDays("3 - 5 days"), 5);
+  assert.equal(parseMaxDeliveryDays("Delivery 3 to 5 working days"), 5);
+  assert.equal(parseMaxDeliveryDays("Delivery – 3-5 days"), 5);
+  assert.equal(parseMaxDeliveryDays("Posted within 1 day, delivery 3-5 days"), 5);
+  assert.equal(parseMaxDeliveryDays("2-3 working days via Royal Mail"), 3);
   // Real delivery part is still read alongside posting hours
   assert.equal(parseMaxDeliveryDays("Posted within 24 hours, delivery 3-5 days"), 5);
   assert.equal(parseMaxDeliveryDays("Dispatched in 48h, arrives in 2 weeks"), 10);

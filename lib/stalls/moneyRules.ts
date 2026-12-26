@@ -205,16 +205,6 @@ export function parseMaxDeliveryDays(
     `\\b(${qty})(?:\\s*(?:[-–—/]|to|or)\\s*(${qty}))?\\s*(?:\\+|[-–—])?\\s*(?:(?:working|business|full|calendar|consecutive)\\s+)?(months?|mths?|mo|fortnights?|weeks?|wks?|days?|hours?|hrs?|h)\\b`,
     "g"
   );
-  const deliveryWordRe =
-    /\b(?:deliver(?:y|ed|s|ing)?|arriv(?:e|es|ed|al|ing)?|with\s+you)\b/g;
-  const neutralHoursFillerRe =
-    /\b(?:royal\s+mail|tracked|express|standard|parcelforce|dpd|evri|hermes|yodel|ups|fedex|dhl|apc|dx|tnt|within|in|about|approx(?:imately)?|around|up\s+to|or|maybe|usually|typically|only|working|business|full|calendar|consecutive|service)\b/g;
-  const stripHoursNeutral = (s: string) =>
-    s
-      .replace(withUnitRe, " ")
-      .replace(neutralHoursFillerRe, " ")
-      .replace(/[\s\-–—/:+~,.;()]+/g, " ")
-      .trim();
 
   for (const match of text.matchAll(withUnitRe)) {
     const maxNum = Math.max(parseQtyToken(match[1]), parseQtyToken(match[2]));
@@ -228,16 +218,6 @@ export function parseMaxDeliveryDays(
     } else if (/^(?:weeks?|wks?)$/.test(unit)) {
       days = maxNum * 5;
     } else if (/^(?:hours?|hrs?|h)$/.test(unit)) {
-      // Strict whole-label allowlist: count hours ONLY when nothing remains in the entire label
-      // after removing durations, carrier/service names, neutral words, delivery words, and "free".
-      // Any packing, posting, handling, negation, or unknown wording fails closed (defaults to 10).
-      const remainder = stripHoursNeutral(text)
-        .replace(deliveryWordRe, " ")
-        .replace(/\bfree\b/g, " ")
-        .trim();
-      if (remainder !== "") {
-        continue;
-      }
       days = Math.max(1, Math.ceil(maxNum / 24));
     } else {
       days = maxNum;
@@ -248,21 +228,103 @@ export function parseMaxDeliveryDays(
   // Pass 2: check bare positive digits without an explicit unit (e.g. "Posted next day, takes 5-7"),
   // stripping already-parsed unit expressions so "24 hours" / "48 hours" are never re-read as 24/48 days.
   const bareText = text.replace(withUnitRe, " ");
-  {
-    const bareRe = /(?:^|[\s(\[,/–—-])(\d+)(?:\s*(?:[-–—]|to)\s*(\d+))?(?=$|[\s)\],/.+–—-])/g;
-    for (const match of bareText.matchAll(bareRe)) {
-      const n1 = Number(match[1]);
-      const n2 = match[2] !== undefined ? Number(match[2]) : 0;
-      const maxNum = Math.max(Number.isFinite(n1) && n1 > 0 ? n1 : 0, Number.isFinite(n2) && n2 > 0 ? n2 : 0);
-      if (maxNum > best) best = maxNum;
-    }
+  const bareRe = /(?:^|[\s(\[,/–—-])(\d+)(?:\s*(?:[-–—]|to)\s*(\d+))?(?=$|[\s)\],/.+–—-])/g;
+  for (const match of bareText.matchAll(bareRe)) {
+    const n1 = Number(match[1]);
+    const n2 = match[2] !== undefined ? Number(match[2]) : 0;
+    const maxNum = Math.max(Number.isFinite(n1) && n1 > 0 ? n1 : 0, Number.isFinite(n2) && n2 > 0 ? n2 : 0);
+    if (maxNum > best) best = maxNum;
   }
 
-  if (best > 0) {
-    return Math.min(30, best);
+  if (best <= 0) {
+    // Non-empty free text with no readable time (e.g. "ask me", "1st class"): conservative 10 working days.
+    return 10;
   }
-  // Non-empty free text with no readable time (e.g. "ask me", "1st class"): conservative 10 working days.
-  return 10;
+
+  const capped = Math.min(30, best);
+  if (capped >= 10) {
+    return capped;
+  }
+
+  // Unified days + hours caution gate: result < 10 is allowed ONLY when at least one clause with a time
+  // is trusted (clean after removing times, delivery words, neutral words, and punctuation, AND either
+  // has a delivery word or every other clause is clean or has its own time).
+  const joinedForClauses = text.replace(
+    /,\s*(?=(?:or(?:\s+maybe)?|maybe|perhaps|possibly|up\s+to)\b)/g,
+    " "
+  );
+  const rawClauses = joinedForClauses
+    .split(/[,;.()|!&]+|(?<!\d)\s+[-–—]\s+|\s+[-–—]\s+(?!\d)/)
+    .map((c) => c.trim())
+    .filter((c) => c.length > 0);
+
+  const deliveryWordRe =
+    /\b(?:deliver(?:y|ed|s|ing)?|arriv(?:e|es|ed|al|ing)?|with\s+you)\b/g;
+  const nextDayDeliveryRe =
+    /\b(?:next\s+(?:(?:working|business)\s+)?day\s+delivery|delivery\s+next\s+(?:(?:working|business)\s+)?day)\b/;
+  const dispatchSuffixInDeliveryRe =
+    /\b(?:of|after|from)\s+(?:dispatch(?:ed)?|despatch(?:ed)?|post(?:ing|ed)?)\b/g;
+  const nextOrSameDayIdiomRe =
+    /\b(?:next\s+(?:(?:working|business)\s+)?day|same\s+day)\b/g;
+  const fewWeeksIdiomRe =
+    /\b(?:few|several)\s+(?:(?:working|business|full|calendar|consecutive)\s+)?(?:weeks?|wks?)\b/g;
+  const neutralClauseWordRe =
+    /\b(?:royal\s+mail|parcelforce|dpd|evri|hermes|yodel|ups|fedex|dhl|apc|dx|tnt|tracked|signed(?:\s+for)?|express|standard|free|uk|within|in|about|approx(?:imately)?|around|up\s+to|or|maybe|usually|typically|only|working|business|full|calendar|consecutive|service|allow|estimated|est|expected|via|by|the|a|takes?|1st|2nd|class)\b/g;
+
+  const clauseHasTime = (clause: string): boolean => {
+    withUnitRe.lastIndex = 0;
+    if (withUnitRe.test(clause)) return true;
+    dayMaybeRe.lastIndex = 0;
+    if (dayMaybeRe.test(clause)) return true;
+    weekMaybeRe.lastIndex = 0;
+    if (weekMaybeRe.test(clause)) return true;
+    nextOrSameDayIdiomRe.lastIndex = 0;
+    if (nextOrSameDayIdiomRe.test(clause)) return true;
+    fewWeeksIdiomRe.lastIndex = 0;
+    if (fewWeeksIdiomRe.test(clause)) return true;
+    const withoutUnits = clause.replace(withUnitRe, " ");
+    bareRe.lastIndex = 0;
+    return bareRe.test(withoutUnits);
+  };
+
+  const clauseRemainder = (clause: string): string => {
+    deliveryWordRe.lastIndex = 0;
+    const hasDeliveryWord = deliveryWordRe.test(clause);
+    let cleaned = clause
+      .replace(dayMaybeRe, " ")
+      .replace(weekMaybeRe, " ")
+      .replace(withUnitRe, " ")
+      .replace(nextOrSameDayIdiomRe, " ")
+      .replace(fewWeeksIdiomRe, " ")
+      .replace(bareRe, " ");
+    if (hasDeliveryWord) {
+      cleaned = cleaned.replace(dispatchSuffixInDeliveryRe, " ");
+    }
+    cleaned = cleaned
+      .replace(deliveryWordRe, " ")
+      .replace(neutralClauseWordRe, " ")
+      .replace(/[\s\-–—/:+~]+/g, " ")
+      .trim();
+    return cleaned;
+  };
+
+  const analyzed = rawClauses.map((clause) => {
+    deliveryWordRe.lastIndex = 0;
+    const hasDeliveryWord = deliveryWordRe.test(clause);
+    const hasTime = clauseHasTime(clause);
+    const isClean = clauseRemainder(clause) === "";
+    const isNextDayDelivery = nextDayDeliveryRe.test(clause) && !/\bnot\b/.test(clause);
+    return { hasDeliveryWord, hasTime, isClean, isNextDayDelivery };
+  });
+
+  const hasTrustedClause = analyzed.some((c, idx) => {
+    if (c.isNextDayDelivery) return true;
+    if (!c.hasTime || !c.isClean) return false;
+    if (c.hasDeliveryWord) return true;
+    return analyzed.every((other, j) => j === idx || other.isClean || other.hasTime);
+  });
+
+  return hasTrustedClause ? capped : 10;
 }
 
 /**

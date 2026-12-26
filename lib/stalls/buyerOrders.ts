@@ -13,6 +13,10 @@ export async function buyerOwnsOrder(admin: SupabaseClient, request: NextRequest
     .eq("is_stall_order", true)
     .maybeSingle();
   if (!data?.buyer_user_id) return false;
-  const buyer = await getStallBuyer(admin, request, data.store_id);
-  return buyer?.userId === data.buyer_user_id;
+  try {
+    const buyer = await getStallBuyer(admin, request, data.store_id);
+    return buyer?.userId === data.buyer_user_id;
+  } catch {
+    return false;
+  }
 }

@@ -155,7 +155,8 @@ export async function getStallSignIn(
     const alive = await admin.rpc("stall_session_alive", { p_user: userId, p_session: sessionId });
     if (alive.error) throw alive.error;
     if (alive.data) {
-      const { data } = await admin.from("stall_buyer_accounts").select("proven_email").eq("user_id", userId).maybeSingle();
+      const { data, error } = await admin.from("stall_buyer_accounts").select("proven_email").eq("user_id", userId).maybeSingle();
+      if (error) throw error;
       if (data) {
         await renewBuyerCookie(cookie, userId, fromStall.storeId, sessionId);
         return { buyer: { userId, email: data.proven_email, name: await profileName(admin, userId) }, confirm: null };

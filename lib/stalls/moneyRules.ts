@@ -228,50 +228,14 @@ export function parseMaxDeliveryDays(
     } else if (/^(?:weeks?|wks?)$/.test(unit)) {
       days = maxNum * 5;
     } else if (/^(?:hours?|hrs?|h)$/.test(unit)) {
-      // Allowlist: an hours phrase counts as delivery time ONLY when:
-      // (a) its clause is a bare duration (nothing left after removing durations, carrier/service names, and neutral words), OR
-      // (b) it is directly tied to a delivery word with only neutral words in between.
-      // Any unknown or handling wording fails closed (ignored; falls back to 10 if nothing else is readable).
-      const matchStart = match.index ?? 0;
-      const matchEnd = matchStart + match[0].length;
-      const beforeAll = text.slice(0, matchStart);
-      const afterAll = text.slice(matchEnd);
-      const lastBoundary = Math.max(
-        beforeAll.lastIndexOf(","),
-        beforeAll.lastIndexOf(";"),
-        beforeAll.lastIndexOf("."),
-        beforeAll.lastIndexOf("("),
-        beforeAll.lastIndexOf(")")
-      );
-      const clauseBefore = beforeAll.slice(lastBoundary + 1);
-      const nextBoundaryMatch = afterAll.search(/[,;.()]/);
-      const clauseAfter = nextBoundaryMatch === -1 ? afterAll : afterAll.slice(0, nextBoundaryMatch);
-
-      const isBareDuration = stripHoursNeutral(text) === "";
-
-      let isTiedToDeliveryWord = false;
-      if (!isBareDuration) {
-        const beforeMatches = [...clauseBefore.matchAll(deliveryWordRe)];
-        if (beforeMatches.length > 0) {
-          const last = beforeMatches[beforeMatches.length - 1];
-          const between = clauseBefore.slice((last.index ?? 0) + last[0].length);
-          if (stripHoursNeutral(between) === "") {
-            isTiedToDeliveryWord = true;
-          }
-        }
-        if (!isTiedToDeliveryWord && stripHoursNeutral(clauseBefore) === "") {
-          const afterMatches = [...clauseAfter.matchAll(deliveryWordRe)];
-          if (afterMatches.length > 0) {
-            const first = afterMatches[0];
-            const between = clauseAfter.slice(0, first.index ?? 0);
-            if (stripHoursNeutral(between) === "") {
-              isTiedToDeliveryWord = true;
-            }
-          }
-        }
-      }
-
-      if (!isBareDuration && !isTiedToDeliveryWord) {
+      // Strict whole-label allowlist: count hours ONLY when nothing remains in the entire label
+      // after removing durations, carrier/service names, neutral words, delivery words, and "free".
+      // Any packing, posting, handling, negation, or unknown wording fails closed (defaults to 10).
+      const remainder = stripHoursNeutral(text)
+        .replace(deliveryWordRe, " ")
+        .replace(/\bfree\b/g, " ")
+        .trim();
+      if (remainder !== "") {
         continue;
       }
       days = Math.max(1, Math.ceil(maxNum / 24));

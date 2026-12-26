@@ -72,6 +72,11 @@ const state = {
   sessionGetUserError: null as Record<string, unknown> | null,
   sessionGetUserThrows: false,
   stallSessionAliveError: false,
+  buyerAccountsReadError: false,
+  oauthSessionToken: null as string | null,
+  oauthUser: null as Record<string, unknown> | null,
+  buyerLockPresent: false,
+  lockClearedOnNextCall: false,
   provenBuyerById: {} as Record<string, string>,
   activeCoOwnerIds: [CO_OWNER_ID] as string[],
   discount: null as Record<string, unknown> | null,
@@ -89,6 +94,12 @@ function admin() {
       if (fn === "stall_session_alive") {
         if (state.stallSessionAliveError) return { data: null, error: { message: "db unavailable" } };
         return { data: true, error: null };
+      }
+      if (fn === "stall_lock_unproven_signins") {
+        if (state.lockClearedOnNextCall) {
+          state.buyerLockPresent = false;
+        }
+        return { data: null, error: null };
       }
       return { data: true, error: null };
     },
@@ -150,6 +161,9 @@ function admin() {
           const uid = String(eqFilters.user_id ?? "");
           return state.provenBuyerById[uid] ? { proven_email: state.provenBuyerById[uid] } : null;
         }
+        if (table === "stall_buyer_locks") {
+          return state.buyerLockPresent ? { user_id: String(eqFilters.user_id ?? "") } : null;
+        }
         if (table === "profiles") return { full_name: "Test Person" };
         if (table === "stall_discounts") return state.discount;
         if (table === "stall_offers") return state.offer;
@@ -187,7 +201,12 @@ function admin() {
             then: (r: (v: unknown) => void) => r({ data: null, error: null }),
           };
         },
-        maybeSingle: async () => ({ data: one(), error: null }),
+        maybeSingle: async () => {
+          if (table === "stall_buyer_accounts" && state.buyerAccountsReadError) {
+            return { data: null, error: { message: "stall_buyer_accounts unavailable" } };
+          }
+          return { data: one(), error: null };
+        },
         single: async () => ({ data: one(), error: null }),
         then: (r: (v: unknown) => void) => r({ data: rows(), error: null, count: 0 }),
       };
@@ -200,8 +219,16 @@ mock.module("@/lib/supabase/server", {
   namedExports: {
     createServerSupabaseClient: async () => ({
       auth: {
-        getSession: async () => ({ data: { session: null }, error: null }),
-        getUser: async () => {
+        getSession: async () => ({
+          data: {
+            session: state.oauthSessionToken ? { access_token: state.oauthSessionToken } : null,
+          },
+          error: null,
+        }),
+        getUser: async (token?: string) => {
+          if (token && state.oauthUser) {
+            return { data: { user: state.oauthUser }, error: null };
+          }
           if (state.sessionGetUserThrows) throw new Error("ECONNREFUSED");
           return { data: { user: state.sessionUser }, error: state.sessionGetUserError };
         },
@@ -286,6 +313,11 @@ beforeEach(() => {
   state.sessionGetUserError = null;
   state.sessionGetUserThrows = false;
   state.stallSessionAliveError = false;
+  state.buyerAccountsReadError = false;
+  state.oauthSessionToken = null;
+  state.oauthUser = null;
+  state.buyerLockPresent = false;
+  state.lockClearedOnNextCall = false;
   state.provenBuyerById = {};
   state.activeCoOwnerIds = [CO_OWNER_ID];
   state.discount = null;
@@ -460,10 +492,34 @@ describe("stall checkout self-buying block", () => {
     assert.equal(resDbErr.body.code, "CHECKOUT_UNAVAILABLE");
     assert.equal(state.orderInserted, false);
     assert.equal(state.stripeCreated, false);
+
+    // DB error on stall_buyer_accounts during stall-cookie lookup also returns 503 (never falls through to guest)
+    state.stallSessionAliveError = false;
+    state.buyerAccountsReadError = true;
+    const resAcctErr = await postCheckout(
+      { items: [{ productId: ITEM, quantity: 1 }] },
+      { cookies: { [BUYER_COOKIE]: buyerCookieValue(OWNER_ID, STALL, "sess-acct-down") } }
+    );
+    assert.equal(resAcctErr.status, 503);
+    assert.equal(resAcctErr.body.code, "CHECKOUT_UNAVAILABLE");
+    assert.equal(state.orderInserted, false);
+    assert.equal(state.stripeCreated, false);
+
+    // 401 "Invalid API key" (not a known stale-session error code/name) returns 503 CHECKOUT_UNAVAILABLE
+    state.buyerAccountsReadError = false;
+    state.sessionGetUserError = { name: "AuthApiError", message: "Invalid API key", status: 401 };
+    const resBadKey = await postCheckout(
+      { items: [{ productId: ITEM, quantity: 1 }] },
+      { cookies: { "sb-test-auth-token": "1" } }
+    );
+    assert.equal(resBadKey.status, 503);
+    assert.equal(resBadKey.body.code, "CHECKOUT_UNAVAILABLE");
+    assert.equal(state.orderInserted, false);
+    assert.equal(state.stripeCreated, false);
   });
 
-  it("allows a shopper with an expired or missing sb- session to check out as a guest", async () => {
-    state.sessionGetUserError = { name: "AuthApiError", message: "JWT expired", status: 401 };
+  it("allows a shopper with a known stale/expired/missing sb- session error to check out as a guest", async () => {
+    state.sessionGetUserError = { name: "AuthApiError", message: "JWT expired", status: 401, code: "session_expired" };
     const resExpired = await postCheckout(
       { items: [{ productId: ITEM, quantity: 1 }] },
       { cookies: { "sb-test-auth-token": "expired" } }
@@ -480,6 +536,51 @@ describe("stall checkout self-buying block", () => {
       { cookies: { "sb-test-auth-token": "stale" } }
     );
     assert.equal(resMissing.status, 200, JSON.stringify(resMissing.body));
+    assert.equal(state.orderInserted, true);
+    assert.equal(state.stripeCreated, true);
+
+    state.orderInserted = false;
+    state.stripeCreated = false;
+    state.sessionGetUserError = { name: "AuthInvalidJwtError", message: "Token signature is invalid", status: 400 };
+    const resInvalidJwt = await postCheckout(
+      { items: [{ productId: ITEM, quantity: 1 }] },
+      { cookies: { "sb-test-auth-token": "bad" } }
+    );
+    assert.equal(resInvalidJwt.status, 200, JSON.stringify(resInvalidJwt.body));
+    assert.equal(state.orderInserted, true);
+    assert.equal(state.stripeCreated, true);
+  });
+
+  it("returns 503 while buyer account is waiting to be locked, and succeeds on retry once lock clears", async () => {
+    const payload = Buffer.from(
+      JSON.stringify({ session_id: "sess-oauth-1", amr: [{ method: "oauth" }] })
+    ).toString("base64url");
+    state.oauthSessionToken = `hdr.${payload}.sig`;
+    state.oauthUser = {
+      id: BUYER_ID,
+      email: BUYER_EMAIL,
+      created_at: new Date().toISOString(),
+      identities: [{ provider: "google", identity_data: { email_verified: true, email: BUYER_EMAIL } }],
+    };
+    state.buyerLockPresent = true;
+    state.lockClearedOnNextCall = false;
+
+    const first = await postCheckout(
+      { items: [{ productId: ITEM, quantity: 1 }] },
+      { cookies: { "sb-test-auth-token": "1" } }
+    );
+    assert.equal(first.status, 503);
+    assert.equal(first.body.code, "CHECKOUT_UNAVAILABLE");
+    assert.equal(state.orderInserted, false);
+    assert.equal(state.stripeCreated, false);
+
+    // Retry: stall_lock_unproven_signins deletes the lock row so proveBuyer succeeds
+    state.lockClearedOnNextCall = true;
+    const retry = await postCheckout(
+      { items: [{ productId: ITEM, quantity: 1 }] },
+      { cookies: { "sb-test-auth-token": "1" } }
+    );
+    assert.equal(retry.status, 200, JSON.stringify(retry.body));
     assert.equal(state.orderInserted, true);
     assert.equal(state.stripeCreated, true);
   });

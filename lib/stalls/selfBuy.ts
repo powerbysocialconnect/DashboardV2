@@ -12,27 +12,33 @@ export const STALL_SELF_BUY_ERROR = "You can't buy from your own stall.";
 export const STALL_SELF_BUY_GUEST_ERROR = "We can't take this order. Please contact the stall.";
 
 /**
- * Distinguishes a real auth/network/server outage from an expected expired, missing, or invalid
- * browser session so checkout fails closed on outages while letting guests with stale cookies pay.
+ * Known missing, expired, or invalid session errors from the installed `@supabase/auth-js`
+ * (`errors.d.ts` and `error-codes.d.ts`). Only these allow checkout to continue as a guest;
+ * any other error (such as 401 "Invalid API key", 5xx, or network failure) fails closed with 503.
  */
+const STALE_SESSION_ERROR_NAMES = new Set<string>([
+  "AuthSessionMissingError",
+  "AuthInvalidJwtError",
+]);
+
+const STALE_SESSION_ERROR_CODES = new Set<string>([
+  "bad_jwt",
+  "no_authorization",
+  "session_not_found",
+  "session_expired",
+  "refresh_token_not_found",
+  "refresh_token_already_used",
+  "user_not_found",
+]);
+
 export function isAuthLookupServerFailure(error: unknown): boolean {
   if (!error || typeof error !== "object") return true;
-  const err = error as { status?: unknown; name?: unknown; message?: unknown; code?: unknown };
+  const err = error as { name?: unknown; code?: unknown };
   const name = typeof err.name === "string" ? err.name : "";
-  const msg = typeof err.message === "string" ? err.message.toLowerCase() : "";
-  const status = typeof err.status === "number" ? err.status : null;
+  const code = typeof err.code === "string" ? err.code : "";
 
-  if (name === "AuthRetryableFetchError") return true;
-  if (status !== null) {
-    if (status === 0 || status === 429 || status >= 500) return true;
-    if (status >= 400 && status < 500) return false;
-  }
-  if (
-    name === "AuthSessionMissingError" ||
-    /session\s*missing|jwt|token|expired|not\s+found|invalid\s+claim|unauthorized/.test(msg)
-  ) {
-    return false;
-  }
+  if (STALE_SESSION_ERROR_NAMES.has(name)) return false;
+  if (STALE_SESSION_ERROR_CODES.has(code)) return false;
   return true;
 }
 

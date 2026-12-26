@@ -150,11 +150,14 @@ export function parseMaxDeliveryDays(
   }
 
   // Strip ordinals like "1st", "2nd" and carrier service names like "Tracked 24/48", "Tracked 24 or 48",
-  // "Royal Mail 48", "DPD 24", "Express 24/48", "Parcelforce 24/48" (unless followed by an explicit unit).
+  // "Royal Mail 48", "DPD 24", "Express 24/48", "Parcelforce 24/48" (unless followed by an explicit unit,
+  // with any single describing word such as working/business/full/calendar/consecutive in between).
   const noFollowingUnit =
-    "(?!\\s*(?:(?:working|business|full)\\s+)?(?:months?|mths?|mo|fortnights?|weeks?|wks?|days?|hours?|hrs?|h)\\b)";
+    "(?!\\s*(?:(?:working|business|full|calendar|consecutive)\\s+)?(?:months?|mths?|mo|fortnights?|weeks?|wks?|days?|hours?|hrs?|h)\\b)";
+  const noFollowingUnitAnyWord =
+    "(?!\\s*(?:[a-z]+\\s+)?(?:months?|mths?|mo|fortnights?|weeks?|wks?|days?|hours?|hrs?|h)\\b)";
   const carrierServiceRe = new RegExp(
-    `\\b(?:royal\\s+mail|tracked|express|parcelforce|dpd|evri|hermes|yodel|ups|fedex|dhl|apc|dx|tnt)\\s*(?:24|48)(?:\\s*(?:[-–—/]|or)\\s*(?:24|48))?\\b${noFollowingUnit}`,
+    `\\b(?:royal\\s+mail|tracked|express|parcelforce|dpd|evri|hermes|yodel|ups|fedex|dhl|apc|dx|tnt)\\s*(?:24|48)(?:\\s*(?:[-–—/]|or)\\s*(?:24|48))?\\b${noFollowingUnitAnyWord}`,
     "g"
   );
   let text = daysLabel
@@ -176,7 +179,7 @@ export function parseMaxDeliveryDays(
     best = Math.max(best, 1);
   }
   const dayMaybeRe = new RegExp(
-    `\\b(?:(?:working|business|full)\\s+)?day(?:[\\s,]+(?:or(?:\\s+maybe)?|maybe|perhaps|possibly|up\\s+to))\\s+(\\d+|two|three|four|five|six|seven|eight|nine|ten)\\b${noFollowingUnit}`,
+    `\\b(?:(?:working|business|full|calendar|consecutive)\\s+)?day(?:[\\s,]+(?:or(?:\\s+maybe)?|maybe|perhaps|possibly|up\\s+to))\\s+(\\d+|two|three|four|five|six|seven|eight|nine|ten)\\b${noFollowingUnit}`,
     "g"
   );
   for (const match of text.matchAll(dayMaybeRe)) {
@@ -184,14 +187,14 @@ export function parseMaxDeliveryDays(
     if (n > best) best = n;
   }
   const weekMaybeRe = new RegExp(
-    `\\b(?:(?:working|business|full)\\s+)?week(?:[\\s,]+(?:or(?:\\s+maybe)?|maybe|perhaps|possibly|up\\s+to))\\s+(\\d+|two|three|four|five|six)\\b${noFollowingUnit}`,
+    `\\b(?:(?:working|business|full|calendar|consecutive)\\s+)?week(?:[\\s,]+(?:or(?:\\s+maybe)?|maybe|perhaps|possibly|up\\s+to))\\s+(\\d+|two|three|four|five|six)\\b${noFollowingUnit}`,
     "g"
   );
   for (const match of text.matchAll(weekMaybeRe)) {
     const n = parseQtyToken(match[1]);
     if (n > 0) best = Math.max(best, n * 5);
   }
-  if (/\b(?:few|several)\s+(?:(?:working|business|full)\s+)?(?:weeks?|wks?)\b/.test(text)) {
+  if (/\b(?:few|several)\s+(?:(?:working|business|full|calendar|consecutive)\s+)?(?:weeks?|wks?)\b/.test(text)) {
     best = Math.max(best, 15);
   }
 
@@ -199,14 +202,19 @@ export function parseMaxDeliveryDays(
   const qty =
     "(?:\\d+|a\\s+couple(?:\\s+of)?|couple(?:\\s+of)?|nineteen|eighteen|seventeen|sixteen|fifteen|fourteen|thirteen|twelve|eleven|ten|nine|eight|seven|six|five|four|three|two|one|an|a)";
   const withUnitRe = new RegExp(
-    `\\b(${qty})(?:\\s*(?:[-–—/]|to|or)\\s*(${qty}))?\\s*(?:\\+|[-–—])?\\s*(?:(?:working|business|full)\\s+)?(months?|mths?|mo|fortnights?|weeks?|wks?|days?|hours?|hrs?|h)\\b`,
+    `\\b(${qty})(?:\\s*(?:[-–—/]|to|or)\\s*(${qty}))?\\s*(?:\\+|[-–—])?\\s*(?:(?:working|business|full|calendar|consecutive)\\s+)?(months?|mths?|mo|fortnights?|weeks?|wks?|days?|hours?|hrs?|h)\\b`,
     "g"
   );
   const deliveryWordRe =
-    /\b(?:deliver(?:y|ed|s|ing)?|arriv(?:e|es|ed|al|ing)?|receiv(?:e|ed|es|ing)?|with\s+you|to\s+your\s+door)\b/;
-  const handlingWordRe =
-    /\b(?:post(?:s|ed|ing)?|dispatch(?:es|ed|ing)?|despatch(?:es|ed|ing)?|ship(?:s|ped|ping)?|sent|send(?:s|ing)?|process(?:ed|ing)?|handl(?:e|ed|ing)|ready|leav(?:e|es|ing)|made|mak(?:e|es|ing)|prepar(?:e|ed|ing)|pack(?:ed|ing)?|turnaround|lead\s*time)\b/;
-  const thenPostedRe = /^\s*(?:,\s*)?then\s+(?:post|dispatch|despatch|ship|send)/;
+    /\b(?:deliver(?:y|ed|s|ing)?|arriv(?:e|es|ed|al|ing)?|receiv(?:e|ed|es|ing)?|with\s+you)\b/g;
+  const neutralHoursFillerRe =
+    /\b(?:royal\s+mail|tracked|express|standard|parcelforce|dpd|evri|hermes|yodel|ups|fedex|dhl|apc|dx|tnt|within|in|about|approx(?:imately)?|around|up\s+to|or|maybe|usually|typically|only|working|business|full|calendar|consecutive|service)\b/g;
+  const stripHoursNeutral = (s: string) =>
+    s
+      .replace(withUnitRe, " ")
+      .replace(neutralHoursFillerRe, " ")
+      .replace(/[\s\-–—/:+~,.;()]+/g, " ")
+      .trim();
 
   for (const match of text.matchAll(withUnitRe)) {
     const maxNum = Math.max(parseQtyToken(match[1]), parseQtyToken(match[2]));
@@ -220,7 +228,10 @@ export function parseMaxDeliveryDays(
     } else if (/^(?:weeks?|wks?)$/.test(unit)) {
       days = maxNum * 5;
     } else if (/^(?:hours?|hrs?|h)$/.test(unit)) {
-      // Hours that describe posting, dispatch, handling, processing, or making are NOT delivery times.
+      // Allowlist: an hours phrase counts as delivery time ONLY when:
+      // (a) its clause is a bare duration (nothing left after removing durations, carrier/service names, and neutral words), OR
+      // (b) it is directly tied to a delivery word with only neutral words in between.
+      // Any unknown or handling wording fails closed (ignored; falls back to 10 if nothing else is readable).
       const matchStart = match.index ?? 0;
       const matchEnd = matchStart + match[0].length;
       const beforeAll = text.slice(0, matchStart);
@@ -235,12 +246,33 @@ export function parseMaxDeliveryDays(
       const clauseBefore = beforeAll.slice(lastBoundary + 1);
       const nextBoundaryMatch = afterAll.search(/[,;.()]/);
       const clauseAfter = nextBoundaryMatch === -1 ? afterAll : afterAll.slice(0, nextBoundaryMatch);
-      if (
-        !deliveryWordRe.test(clauseBefore) &&
-        (handlingWordRe.test(clauseBefore) ||
-          handlingWordRe.test(clauseAfter) ||
-          thenPostedRe.test(afterAll))
-      ) {
+
+      const isBareDuration =
+        stripHoursNeutral(clauseBefore) === "" && stripHoursNeutral(clauseAfter) === "";
+
+      let isTiedToDeliveryWord = false;
+      if (!isBareDuration) {
+        const beforeMatches = [...clauseBefore.matchAll(deliveryWordRe)];
+        if (beforeMatches.length > 0) {
+          const last = beforeMatches[beforeMatches.length - 1];
+          const between = clauseBefore.slice((last.index ?? 0) + last[0].length);
+          if (stripHoursNeutral(between) === "") {
+            isTiedToDeliveryWord = true;
+          }
+        }
+        if (!isTiedToDeliveryWord && stripHoursNeutral(clauseBefore) === "") {
+          const afterMatches = [...clauseAfter.matchAll(deliveryWordRe)];
+          if (afterMatches.length > 0) {
+            const first = afterMatches[0];
+            const between = clauseAfter.slice(0, first.index ?? 0);
+            if (stripHoursNeutral(between) === "") {
+              isTiedToDeliveryWord = true;
+            }
+          }
+        }
+      }
+
+      if (!isBareDuration && !isTiedToDeliveryWord) {
         continue;
       }
       days = Math.max(1, Math.ceil(maxNum / 24));

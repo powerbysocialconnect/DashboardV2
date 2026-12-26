@@ -319,6 +319,22 @@ test("an old success link does not switch a cancelled add-on back on", async () 
   assert.equal(await isOn(), false);
 });
 
+test("an old cancelled success link opened after re-buying keeps the new active subscription untouched", async () => {
+  const oldSession = await buy("sub_1");
+  patchSub("sub_1", { status: "canceled" });
+  await event("sub_1");
+  assert.equal(await isOn(), false);
+
+  await buy("sub_2");
+  assert.equal(await isOn(), true);
+  assert.equal((await row()).bookings_addon_subscription_id, "sub_2");
+
+  // Reopen the old cancelled session link: live subscription read sees canceled and leaves sub_2 intact.
+  await confirmBookingsAddonCheckout(db, stripe, SITE, oldSession.id);
+  assert.equal(await isOn(), true);
+  assert.equal((await row()).bookings_addon_subscription_id, "sub_2");
+});
+
 test("a success link of another website does nothing", async () => {
   const { url } = await start();
   const session = pay(url.split("/").pop()!, "sub_1");

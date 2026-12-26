@@ -160,6 +160,12 @@ export interface ReviewsAddonDeps {
     stripeKey: string,
     subscriptionId: string
   ) => Promise<Stripe.Subscription>;
+  retrieveInvoice?: (stripeKey: string, invoiceId: string) => Promise<Stripe.Invoice>;
+  retrieveCharge?: (stripeKey: string, chargeId: string) => Promise<Stripe.Charge>;
+  retrievePaymentIntent?: (
+    stripeKey: string,
+    paymentIntentId: string
+  ) => Promise<Stripe.PaymentIntent>;
   cancelSubscription?: (stripeKey: string, subscriptionId: string) => Promise<void>;
   deleteSubscriptionItem?: (stripeKey: string, subscriptionItemId: string) => Promise<void>;
 }
@@ -321,6 +327,446 @@ export async function handleReviewsAddonPost(
   }
 }
 
+function isStripeNotFoundError(err: unknown): boolean {
+  const code = (err as { code?: string } | null)?.code;
+  const statusCode = (err as { statusCode?: number } | null)?.statusCode;
+  return code === "resource_missing" || statusCode === 404;
+}
+
+function isReviewsAddonMetadataSlug(value: string | null | undefined): boolean {
+  const normalized = (value ?? "").trim().toLowerCase();
+  return normalized === REVIEWS_ADDON_SLUG || normalized === "reviews-yearly";
+}
+
+function isChargeFullyRefunded(charge: Stripe.Charge): boolean {
+  if (charge.refunded === true) return true;
+  if (typeof charge.amount === "number" && charge.amount > 0) {
+    return typeof charge.amount_refunded === "number" && charge.amount_refunded >= charge.amount;
+  }
+  return false;
+}
+
+async function isInvoiceFullyRefunded(
+  stripeKey: string,
+  invoiceRef: string | Stripe.Invoice | null | undefined,
+  deps: ReviewsAddonDeps
+): Promise<boolean> {
+  if (!invoiceRef) return false;
+
+  const invoice =
+    typeof invoiceRef === "string"
+      ? deps.retrieveInvoice
+        ? await deps.retrieveInvoice(stripeKey, invoiceRef)
+        : await new Stripe(stripeKey).invoices.retrieve(invoiceRef, {
+            expand: ["charge", "payment_intent", "payment_intent.latest_charge"],
+          })
+      : invoiceRef;
+
+  if (invoice.status === "void" || invoice.status === "uncollectible") {
+    return true;
+  }
+
+  const chargeRef = invoice.charge;
+  if (chargeRef) {
+    const charge =
+      typeof chargeRef === "string"
+        ? deps.retrieveCharge
+          ? await deps.retrieveCharge(stripeKey, chargeRef)
+          : await new Stripe(stripeKey).charges.retrieve(chargeRef)
+        : chargeRef;
+    if (isChargeFullyRefunded(charge)) return true;
+  }
+
+  const piRef = invoice.payment_intent;
+  if (piRef) {
+    const pi =
+      typeof piRef === "string"
+        ? deps.retrievePaymentIntent
+          ? await deps.retrievePaymentIntent(stripeKey, piRef)
+          : await new Stripe(stripeKey).paymentIntents.retrieve(piRef, {
+              expand: ["latest_charge"],
+            })
+        : piRef;
+    const latestChargeRef = pi.latest_charge;
+    if (latestChargeRef) {
+      const latestCharge =
+        typeof latestChargeRef === "string"
+          ? deps.retrieveCharge
+            ? await deps.retrieveCharge(stripeKey, latestChargeRef)
+            : await new Stripe(stripeKey).charges.retrieve(latestChargeRef)
+          : latestChargeRef;
+      if (isChargeFullyRefunded(latestCharge)) return true;
+    }
+  }
+
+  return false;
+}
+
+export type ReviewsAddonVerificationResult =
+  | {
+      ok: true;
+      subscriptionId: string;
+      subscriptionItemId: string | null;
+    }
+  | {
+      ok: false;
+      retryable: boolean;
+      status: number;
+      reason: string;
+      message: string;
+    };
+
+/**
+ * Verifies a Reviews add-on checkout session against the live Stripe subscription
+ * (status active/trialing, belongs to storeId, still contains the Reviews add-on,
+ * and latest invoice is not fully refunded). Never writes to the database.
+ */
+export async function verifyReviewsAddonCheckoutSession(
+  stripeKey: string,
+  storeId: string,
+  session: Stripe.Checkout.Session,
+  deps: ReviewsAddonDeps = {}
+): Promise<ReviewsAddonVerificationResult> {
+  const isMatchingStore = session.metadata?.storeId === storeId;
+  const isReviewsAddon = isReviewsAddonMetadataSlug(session.metadata?.addons);
+  const isComplete = session.status === "complete";
+  const isPaid =
+    session.payment_status === "paid" || session.payment_status === "no_payment_required";
+
+  if (!isMatchingStore || !isReviewsAddon || !isComplete || !isPaid) {
+    return {
+      ok: false,
+      retryable: false,
+      status: 400,
+      reason: "invalid_session",
+      message: "Checkout session is not a completed Reviews add-on for this store",
+    };
+  }
+
+  const subId =
+    typeof session.subscription === "string"
+      ? session.subscription
+      : session.subscription?.id ?? null;
+
+  if (!subId) {
+    return {
+      ok: false,
+      retryable: false,
+      status: 400,
+      reason: "missing_subscription",
+      message: "Checkout session does not have an active Reviews add-on subscription.",
+    };
+  }
+
+  let sub: Stripe.Subscription;
+  try {
+    sub = deps.retrieveSubscription
+      ? await deps.retrieveSubscription(stripeKey, subId)
+      : await new Stripe(stripeKey).subscriptions.retrieve(subId, {
+          expand: [
+            "latest_invoice",
+            "latest_invoice.charge",
+            "latest_invoice.payment_intent",
+            "latest_invoice.payment_intent.latest_charge",
+          ],
+        });
+  } catch (err: unknown) {
+    if (isStripeNotFoundError(err)) {
+      return {
+        ok: false,
+        retryable: false,
+        status: 400,
+        reason: "subscription_not_found",
+        message: "Reviews add-on subscription is no longer active.",
+      };
+    }
+    console.error("[reviews-addon] Failed to read subscription from Stripe:", err);
+    return {
+      ok: false,
+      retryable: true,
+      status: 503,
+      reason: "stripe_read_failed",
+      message: "Could not verify your Reviews subscription right now. Please try again.",
+    };
+  }
+
+  if (sub.status !== "active" && sub.status !== "trialing") {
+    return {
+      ok: false,
+      retryable: false,
+      status: 400,
+      reason: "subscription_inactive",
+      message: "Reviews add-on subscription is not active.",
+    };
+  }
+
+  if (sub.metadata?.storeId !== storeId) {
+    return {
+      ok: false,
+      retryable: false,
+      status: 400,
+      reason: "subscription_wrong_store",
+      message: "Reviews add-on subscription does not belong to this store.",
+    };
+  }
+
+  const items = sub.items?.data ?? [];
+  const hasConfiguredReviewPrices = Boolean(
+    process.env[REVIEWS_ADDON_ENV] || process.env[REVIEWS_ADDON_YEARLY_ENV]
+  );
+  const matchingReviewItem = items.find((it) =>
+    isReviewsAddonPriceId(typeof it.price === "string" ? it.price : it.price?.id)
+  );
+  const standalone = isStandaloneReviewsSubscription(sub);
+  const stillContainsReviews = hasConfiguredReviewPrices
+    ? Boolean(matchingReviewItem)
+    : standalone;
+
+  if (!stillContainsReviews) {
+    return {
+      ok: false,
+      retryable: false,
+      status: 400,
+      reason: "reviews_item_missing",
+      message: "Reviews add-on is no longer active on this subscription.",
+    };
+  }
+
+  const invoiceRef = sub.latest_invoice ?? session.invoice ?? null;
+  try {
+    if (await isInvoiceFullyRefunded(stripeKey, invoiceRef, deps)) {
+      return {
+        ok: false,
+        retryable: false,
+        status: 400,
+        reason: "purchase_refunded",
+        message: "This Reviews add-on purchase was refunded.",
+      };
+    }
+  } catch (err: unknown) {
+    if (isStripeNotFoundError(err)) {
+      return {
+        ok: false,
+        retryable: false,
+        status: 400,
+        reason: "invoice_not_found",
+        message: "Could not verify payment for this Reviews add-on.",
+      };
+    }
+    console.error("[reviews-addon] Failed to read invoice/refund state from Stripe:", err);
+    return {
+      ok: false,
+      retryable: true,
+      status: 503,
+      reason: "stripe_read_failed",
+      message: "Could not verify your Reviews subscription right now. Please try again.",
+    };
+  }
+
+  return {
+    ok: true,
+    subscriptionId: sub.id,
+    subscriptionItemId: standalone ? null : (matchingReviewItem?.id ?? null),
+  };
+}
+
+interface StoreReviewsAddonStateRow {
+  id: string;
+  reviews_addon_active?: boolean | null;
+  reviews_addon_subscription_id?: string | null;
+  reviews_addon_subscription_item_id?: string | null;
+  updated_at?: string | null;
+}
+
+/**
+ * Verifies the live Stripe subscription and activates the store's Reviews add-on
+ * using an optimistic-concurrency update so a concurrent cancellation cannot be
+ * overwritten by a stale Stripe read, and an old link never clobbers a newer active
+ * subscription.
+ */
+async function activateVerifiedReviewsAddon(
+  admin: ReturnType<typeof createAdminClient>,
+  stripeKey: string,
+  storeId: string,
+  session: Stripe.Checkout.Session,
+  deps: ReviewsAddonDeps = {},
+  initialStore?: StoreReviewsAddonStateRow
+): Promise<ReviewsAddonVerificationResult> {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    let storeRow: StoreReviewsAddonStateRow | null =
+      attempt === 0 && initialStore ? initialStore : null;
+
+    if (!storeRow) {
+      const { data, error: loadError } = await admin
+        .from("stores")
+        .select(
+          "id, reviews_addon_active, reviews_addon_subscription_id, reviews_addon_subscription_item_id, updated_at"
+        )
+        .eq("id", storeId)
+        .maybeSingle();
+
+      if (loadError) {
+        throw new Error(`Could not load store billing state: ${loadError.message}`);
+      }
+      storeRow = (data as StoreReviewsAddonStateRow | null) ?? null;
+    }
+
+    if (!storeRow) {
+      return {
+        ok: false,
+        retryable: false,
+        status: 404,
+        reason: "store_not_found",
+        message: "Store not found.",
+      };
+    }
+
+    const verification = await verifyReviewsAddonCheckoutSession(stripeKey, storeId, session, deps);
+    if (!verification.ok) {
+      return verification;
+    }
+
+    const currentActive = Boolean(storeRow.reviews_addon_active);
+    const currentSubId = (storeRow.reviews_addon_subscription_id as string | null) ?? null;
+    const currentItemId = (storeRow.reviews_addon_subscription_item_id as string | null) ?? null;
+
+    // Never overwrite a different active subscription ID (e.g. old link opened after re-buying).
+    if (currentActive && currentSubId && currentSubId !== verification.subscriptionId) {
+      return {
+        ok: false,
+        retryable: false,
+        status: 409,
+        reason: "different_active_subscription",
+        message: "A different Reviews add-on subscription is already active on this store.",
+      };
+    }
+
+    // Repeat visit while already active on this exact subscription: no DB write needed.
+    if (
+      currentActive &&
+      currentSubId === verification.subscriptionId &&
+      currentItemId === verification.subscriptionItemId
+    ) {
+      await setStorefrontReviewsEnabled(admin, storeId, true, true);
+      return verification;
+    }
+
+    const patch: Record<string, unknown> = {
+      reviews_addon_active: true,
+      reviews_addon_subscription_id: verification.subscriptionId,
+      reviews_addon_subscription_item_id: verification.subscriptionItemId,
+      updated_at: new Date().toISOString(),
+    };
+
+    let updateQuery = admin
+      .from("stores")
+      .update(patch)
+      .eq("id", storeId)
+      .eq("reviews_addon_active", currentActive);
+
+    if (currentSubId) {
+      updateQuery = updateQuery.eq("reviews_addon_subscription_id", currentSubId);
+    } else {
+      updateQuery = updateQuery.is("reviews_addon_subscription_id", null);
+    }
+
+    if (storeRow.updated_at) {
+      updateQuery = updateQuery.eq("updated_at", storeRow.updated_at);
+    }
+
+    const { data: updatedRow, error: updateError } = await updateQuery
+      .select("id")
+      .maybeSingle();
+
+    if (updateError) {
+      throw new Error(`Could not activate Reviews add-on: ${updateError.message}`);
+    }
+
+    if (updatedRow) {
+      await setStorefrontReviewsEnabled(admin, storeId, true, true);
+      return verification;
+    }
+
+    // 0 rows matched: another writer (e.g. cancelReviewsAddonSubscription or a webhook)
+    // modified this store between our read and our write. Re-read store & Stripe on next loop.
+  }
+
+  return {
+    ok: false,
+    retryable: true,
+    status: 409,
+    reason: "concurrent_update",
+    message: "Store billing state changed while confirming. Please try again.",
+  };
+}
+
+/**
+ * Webhook handler for checkout.session.completed / checkout.session.async_payment_succeeded
+ * for the Reviews add-on. Uses the same live Stripe subscription verification as the confirm link,
+ * throws on transient Stripe read errors so Stripe retries, and preserves the addon_purchases record.
+ */
+export async function handleReviewsAddonCheckoutWebhook(
+  admin: ReturnType<typeof createAdminClient>,
+  session: Stripe.Checkout.Session,
+  deps: ReviewsAddonDeps = {}
+): Promise<boolean> {
+  if (!isReviewsAddonMetadataSlug(session.metadata?.addons) || !session.metadata?.storeId) {
+    return false;
+  }
+
+  const addonStoreId = session.metadata.storeId;
+  const stripeKey = process.env.STRIPE_SECRET_KEY;
+  if (!stripeKey) {
+    throw new Error("STRIPE_SECRET_KEY missing while handling Reviews add-on checkout webhook");
+  }
+
+  const result = await activateVerifiedReviewsAddon(admin, stripeKey, addonStoreId, session, deps);
+  if (!result.ok && result.retryable) {
+    throw new Error(result.message);
+  }
+
+  // Keep the purchase record when the checkout session was paid, even if the subscription
+  // has since been cancelled before this late/resent webhook arrived.
+  const isPaidSession =
+    session.status === "complete" &&
+    (session.payment_status === "paid" || session.payment_status === "no_payment_required");
+  if (isPaidSession && session.metadata.userId) {
+    const subId =
+      typeof session.subscription === "string"
+        ? session.subscription
+        : session.subscription?.id ?? null;
+
+    const { data: existingAddon } = await admin
+      .from("addon_purchases")
+      .select("id")
+      .eq("stripe_session_id", session.id)
+      .maybeSingle();
+
+    if (!existingAddon) {
+      const normalizedAddonSlug =
+        (session.metadata.addons ?? "").trim().toLowerCase() === "reviews-yearly"
+          ? "reviews-yearly"
+          : REVIEWS_ADDON_SLUG;
+      await admin.from("addon_purchases").insert({
+        user_id: session.metadata.userId,
+        store_id: addonStoreId,
+        addon_slug: normalizedAddonSlug,
+        stripe_session_id: session.id,
+        stripe_price_id:
+          normalizedAddonSlug === "reviews-yearly"
+            ? (process.env[REVIEWS_ADDON_YEARLY_ENV] ?? null)
+            : (process.env[REVIEWS_ADDON_ENV] ?? null),
+        amount_pence: session.amount_total ?? 1000,
+        source: "buy_extras",
+        status: "paid",
+        details: subId ? { subscription_id: subId } : {},
+      });
+    }
+  }
+
+  return true;
+}
+
 /**
  * GET /api/dashboard/stores/[id]/reviews-addon?session_id=cs_...
  * Confirms a completed Stripe Checkout session on return to /dashboard/reviews
@@ -352,7 +798,9 @@ export async function handleReviewsAddonConfirmGet(
     const admin = createAdmin();
     const { data: store } = await admin
       .from("stores")
-      .select("id, owner_id")
+      .select(
+        "id, owner_id, reviews_addon_active, reviews_addon_subscription_id, reviews_addon_subscription_item_id, updated_at"
+      )
       .eq("id", storeId)
       .maybeSingle();
 
@@ -365,40 +813,42 @@ export async function handleReviewsAddonConfirmGet(
       return NextResponse.json({ error: "Stripe is not configured" }, { status: 503 });
     }
 
-    const session = deps.retrieveCheckoutSession
-      ? await deps.retrieveCheckoutSession(stripeKey, sessionId)
-      : await new Stripe(stripeKey).checkout.sessions.retrieve(sessionId);
+    let session: Stripe.Checkout.Session;
+    try {
+      session = deps.retrieveCheckoutSession
+        ? await deps.retrieveCheckoutSession(stripeKey, sessionId)
+        : await new Stripe(stripeKey).checkout.sessions.retrieve(sessionId);
+    } catch (err: unknown) {
+      if (isStripeNotFoundError(err)) {
+        return NextResponse.json(
+          { error: "Checkout session is not a completed Reviews add-on for this store" },
+          { status: 400 }
+        );
+      }
+      throw err;
+    }
 
-    const isMatchingStore = session.metadata?.storeId === storeId;
-    const isReviewsAddon = session.metadata?.addons === REVIEWS_ADDON_SLUG;
-    const isPaid =
-      session.payment_status === "paid" ||
-      session.payment_status === "no_payment_required" ||
-      session.status === "complete";
+    const result = await activateVerifiedReviewsAddon(
+      admin,
+      stripeKey,
+      storeId,
+      session,
+      deps,
+      store as StoreReviewsAddonStateRow
+    );
 
-    if (!isMatchingStore || !isReviewsAddon || !isPaid) {
+    if (!result.ok) {
       return NextResponse.json(
-        { error: "Checkout session is not a completed Reviews add-on for this store" },
-        { status: 400 }
+        { error: result.message, code: result.reason },
+        { status: result.status }
       );
     }
 
-    const subId =
-      typeof session.subscription === "string"
-        ? session.subscription
-        : session.subscription?.id ?? null;
-
-    await admin
-      .from("stores")
-      .update({
-        reviews_addon_active: true,
-        ...(subId ? { reviews_addon_subscription_id: subId } : {}),
-      })
-      .eq("id", storeId);
-
-    await setStorefrontReviewsEnabled(admin, storeId, true, true);
-
-    return NextResponse.json({ ok: true, addonActive: true, subscriptionId: subId });
+    return NextResponse.json({
+      ok: true,
+      addonActive: true,
+      subscriptionId: result.subscriptionId,
+    });
   } catch (err: unknown) {
     console.error("[reviews-addon] Failed to confirm checkout:", err);
     return NextResponse.json(
@@ -554,6 +1004,7 @@ export async function cancelReviewsAddonSubscription(
       reviews_addon_active: false,
       reviews_addon_subscription_id: null,
       reviews_addon_subscription_item_id: null,
+      updated_at: new Date().toISOString(),
     })
     .eq("id", storeId);
 

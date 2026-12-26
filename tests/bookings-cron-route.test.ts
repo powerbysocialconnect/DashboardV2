@@ -346,9 +346,10 @@ test("GET /api/cron/bookings enforces shared deadline so slow Stripe in addon sw
     const res = await GET(makeReq("Bearer test-cron-secret-value"));
     assert.equal(res.status, 200);
     const body = await res.json();
-    // 2 stores x 8s = 16s >= 15s addon cap -> stopped early with timedOut: true
+    // Store 1 took 8s (<15s) and stopped; store 2's 8s retrieve crossed the 15s cap (16s), so it
+    // aborted before starting a late Stripe update (stopped: 1, failed: 1, timedOut: true).
     assert.equal(stripeCalls, 2);
-    assert.deepEqual(body.bookingsAddons, { stopped: 2, resumed: 0, failed: 0, timedOut: true });
+    assert.deepEqual(body.bookingsAddons, { stopped: 1, resumed: 0, failed: 1, timedOut: true });
     // Booking sweep still ran with the remaining shared budget (45s - 16s = 29s)
     assert.equal(sweepCalls, 1);
     assert.equal(lastSweepBudgetMs, 29_000);

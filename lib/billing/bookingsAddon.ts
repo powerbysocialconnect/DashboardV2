@@ -83,23 +83,87 @@ function idOf(ref: string | { id: string } | null | undefined): string | null {
   return typeof ref === "string" ? ref : ref?.id ?? null;
 }
 
+class AddonSweepTimeoutError extends Error {
+  constructor() {
+    super("addon_sweep_store_timeout");
+    this.name = "AddonSweepTimeoutError";
+  }
+}
+
+interface SweepCallCtx {
+  deadlineMs?: number;
+  now: () => number;
+  cancelled: boolean;
+}
+
+function assertNotTimedOut(ctx?: SweepCallCtx): void {
+  if (!ctx) return;
+  if (ctx.cancelled || (ctx.deadlineMs !== undefined && ctx.now() >= ctx.deadlineMs)) {
+    throw new AddonSweepTimeoutError();
+  }
+}
+
+/**
+ * Stripe SDK 17.7.0 RequestOptions supports per-request `timeout` (ms) and `maxNetworkRetries`
+ * (no AbortSignal). Setting `maxNetworkRetries: 0` guarantees automatic SDK retries never run
+ * past the store's time limit.
+ */
+function stripeRequestOptions(ctx?: SweepCallCtx): Stripe.RequestOptions | undefined {
+  if (!ctx || ctx.deadlineMs === undefined) return undefined;
+  assertNotTimedOut(ctx);
+  const remainingMs = ctx.deadlineMs - ctx.now();
+  return {
+    timeout: Math.max(1, Math.floor(remainingMs)),
+    maxNetworkRetries: 0,
+  };
+}
+
+function isStripeTimeoutError(err: unknown, ctx?: SweepCallCtx): boolean {
+  if (err instanceof AddonSweepTimeoutError) return true;
+  if (ctx && (ctx.cancelled || (ctx.deadlineMs !== undefined && ctx.now() >= ctx.deadlineMs))) return true;
+  if (err && typeof err === "object") {
+    const e = err as { type?: string; message?: string };
+    if (e.type === "StripeConnectionError" && /timeout|timed out|aborted|ETIMEDOUT|ECONNABORTED/i.test(e.message ?? "")) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /** Null when Stripe does not know it any more. */
-async function readSubscription(stripe: AddonStripe, id: string): Promise<Stripe.Subscription | null> {
+async function readSubscription(
+  stripe: AddonStripe,
+  id: string,
+  ctx?: SweepCallCtx
+): Promise<Stripe.Subscription | null> {
+  assertNotTimedOut(ctx);
+  const reqOpts = stripeRequestOptions(ctx);
   try {
-    return await stripe.subscriptions.retrieve(id);
+    const sub = reqOpts ? await stripe.subscriptions.retrieve(id, reqOpts) : await stripe.subscriptions.retrieve(id);
+    assertNotTimedOut(ctx);
+    return sub;
   } catch (error) {
     const { code, message } = error as { code?: string; message?: string };
     // "a similar object exists in live mode" means a wrong key, not a subscription that is gone.
-    if (code === "resource_missing" && !/similar object exists/i.test(message ?? "")) return null;
+    if (code === "resource_missing" && !/similar object exists/i.test(message ?? "")) {
+      assertNotTimedOut(ctx);
+      return null;
+    }
     throw error;
   }
 }
 
 /** Ends it now. Safe to repeat. */
-async function endNow(stripe: AddonStripe, subscriptionId: string): Promise<void> {
-  const sub = await readSubscription(stripe, subscriptionId);
+async function endNow(stripe: AddonStripe, subscriptionId: string, ctx?: SweepCallCtx): Promise<void> {
+  const sub = await readSubscription(stripe, subscriptionId, ctx);
   if (!sub || ENDED.has(sub.status)) return;
-  await stripe.subscriptions.cancel(subscriptionId, { prorate: false, invoice_now: false });
+  const reqOpts = stripeRequestOptions(ctx);
+  if (reqOpts) {
+    await stripe.subscriptions.cancel(subscriptionId, { prorate: false, invoice_now: false }, reqOpts);
+  } else {
+    await stripe.subscriptions.cancel(subscriptionId, { prorate: false, invoice_now: false });
+  }
+  assertNotTimedOut(ctx);
 }
 
 /** Ends a subscription that the owner cannot use and gives back its last payment. */
@@ -124,7 +188,14 @@ async function endAndRefund(stripe: AddonStripe, sub: Stripe.Subscription, dupli
 
 type SaveResult = { outcome: "applied" | "stale" | "ignored" | "duplicate" | "missing"; previous?: string | null; current?: string };
 
-async function save(db: AddonDb, storeId: string, sub: Stripe.Subscription, checkedAt: string): Promise<SaveResult> {
+async function save(
+  db: AddonDb,
+  storeId: string,
+  sub: Stripe.Subscription,
+  checkedAt: string,
+  ctx?: SweepCallCtx
+): Promise<SaveResult> {
+  assertNotTimedOut(ctx);
   const item = sub.items?.data?.[0];
   const end =
     (sub as unknown as { current_period_end?: number }).current_period_end ??
@@ -191,9 +262,10 @@ export async function syncBookingsAddon(db: AddonDb, stripe: AddonStripe, subscr
 }
 
 /** Stripe has no such subscription any more (test data that was cleared): it cannot be paid for. */
-async function markGone(db: AddonDb, storeId: string, subscriptionId: string): Promise<void> {
+async function markGone(db: AddonDb, storeId: string, subscriptionId: string, ctx?: SweepCallCtx): Promise<void> {
+  assertNotTimedOut(ctx);
   const gone = { id: subscriptionId, status: "canceled", cancel_at_period_end: false } as unknown as Stripe.Subscription;
-  await save(db, storeId, gone, new Date().toISOString());
+  await save(db, storeId, gone, new Date().toISOString(), ctx);
 }
 
 /** Syncs the subscription saved on the website and returns the fresh row. */
@@ -204,13 +276,24 @@ export async function refreshStoreAddon(db: AddonDb, stripe: AddonStripe, store:
   return (await loadAddonStore(db, store.id)) ?? store;
 }
 
-async function stopRenewal(db: AddonDb, stripe: AddonStripe, storeId: string, sub: Stripe.Subscription): Promise<void> {
+async function stopRenewal(
+  db: AddonDb,
+  stripe: AddonStripe,
+  storeId: string,
+  sub: Stripe.Subscription,
+  ctx?: SweepCallCtx
+): Promise<void> {
+  assertNotTimedOut(ctx);
   const checkedAt = new Date().toISOString();
-  const updated = await stripe.subscriptions.update(sub.id, {
+  const reqOpts = stripeRequestOptions(ctx);
+  const params = {
     cancel_at_period_end: true,
     metadata: { [CLOSED_MARK]: storeId },
-  });
-  await save(db, storeId, updated, checkedAt);
+  };
+  const updated = reqOpts
+    ? await stripe.subscriptions.update(sub.id, params, reqOpts)
+    : await stripe.subscriptions.update(sub.id, params);
+  await save(db, storeId, updated, checkedAt, ctx);
 }
 
 // ---------------------------------------------------------------------------
@@ -580,6 +663,9 @@ export async function resumeBookingsAddon(db: AddonDb, stripe: AddonStripe, stor
     if (!id || !mayKeepRenewing(store)) return false;
     const sub = await readSubscription(stripe, id);
     if (!sub || !PAID.has(sub.status) || !sub.cancel_at_period_end || !sub.metadata?.[CLOSED_MARK]) return false;
+    // Re-read current plan/add-on state right before mutating Stripe so a plan change during the read is respected.
+    const freshStore = await loadAddonStore(db, storeId);
+    if (!freshStore || freshStore.bookings_addon_subscription_id !== id || !mayKeepRenewing(freshStore)) return false;
     const checkedAt = new Date().toISOString();
     const updated = await stripe.subscriptions.update(id, { cancel_at_period_end: false, metadata: { [CLOSED_MARK]: "" } });
     await save(db, storeId, updated, checkedAt);
@@ -587,9 +673,27 @@ export async function resumeBookingsAddon(db: AddonDb, stripe: AddonStripe, stor
   });
 }
 
+function stripeSubDiffersFromStore(store: AddonStoreRow, sub: Stripe.Subscription): boolean {
+  if (store.bookings_addon_status !== sub.status) return true;
+  if (store.bookings_addon_cancel_at_period_end !== (sub.cancel_at_period_end === true)) return true;
+  const item = sub.items?.data?.[0];
+  const end =
+    (sub as unknown as { current_period_end?: number }).current_period_end ??
+    (item as unknown as { current_period_end?: number } | undefined)?.current_period_end;
+  const periodEndIso = end ? new Date(end * 1000).toISOString() : null;
+  if (periodEndIso && store.bookings_addon_period_end !== periodEndIso) return true;
+  const recurring = item?.price?.recurring?.interval;
+  const interval = recurring === "year" ? "yearly" : recurring === "month" ? "monthly" : null;
+  if (interval && store.bookings_addon_interval !== interval) return true;
+  return false;
+}
+
 /**
  * Daily safety net. The website plan is changed by pixeocommerce.com too, so this also finds websites
- * that lost their plan there. One website that fails never stops the others.
+ * that lost their plan there. Reconciles against Stripe's actual subscription state (never trusting only
+ * saved cancel_at_period_end), enforces per-request Stripe timeouts with maxNetworkRetries=0, stops
+ * timed-out work from starting any further Stripe call or DB write, and re-reads the website's current
+ * plan/add-on state right before any renewal change.
  */
 export async function sweepBookingsAddons(
   db: AddonDb,
@@ -618,27 +722,117 @@ export async function sweepBookingsAddons(
       timedOut = true;
       break;
     }
+    const timeoutMs = remainingMs !== undefined ? Math.max(1, Math.min(maxPerStoreMs, remainingMs)) : undefined;
+    const ctx: SweepCallCtx = {
+      deadlineMs: timeoutMs !== undefined ? nowFn() + timeoutMs : undefined,
+      now: nowFn,
+      cancelled: false,
+    };
+
     const processStore = async () => {
-      // A renewal date in the past means that we missed Stripe's message.
-      const late = row.bookings_addon_period_end !== null && Date.parse(row.bookings_addon_period_end) < nowFn() - 60 * 60 * 1000;
-      const store = late ? await refreshStoreAddon(db, stripe, row) : row;
-      if (!mayKeepRenewing(store)) {
-        if (!store.bookings_addon_cancel_at_period_end && (await stopBookingsAddon(db, stripe, store.id, "trash")) !== "none") {
-          result.stopped++;
+      const id = row.bookings_addon_subscription_id;
+      if (!id) return;
+
+      // Always read Stripe's actual subscription state so an aborted prior update (which may have
+      // reached Stripe before timing out) is detected and reconciled on both DB and Stripe.
+      const readCheckedAt = new Date().toISOString();
+      const sub = await readSubscription(stripe, id, ctx);
+      if (!sub) {
+        await markGone(db, row.id, id, ctx);
+        return;
+      }
+
+      const late =
+        row.bookings_addon_period_end !== null &&
+        Date.parse(row.bookings_addon_period_end) < nowFn() - 60 * 60 * 1000;
+
+      // Re-read current website plan & add-on state right before any renewal decision/write.
+      assertNotTimedOut(ctx);
+      const freshStore = await loadAddonStore(db, row.id);
+      assertNotTimedOut(ctx);
+      if (!freshStore || freshStore.bookings_addon_subscription_id !== id) return;
+
+      const allowRenewal = mayKeepRenewing(freshStore);
+
+      if (!allowRenewal) {
+        if (freshStore.bookings_addon_checkout_session_id) {
+          const expireOpts = stripeRequestOptions(ctx);
+          try {
+            if (expireOpts) {
+              await stripe.checkout.sessions.expire(freshStore.bookings_addon_checkout_session_id, expireOpts);
+            } else {
+              await stripe.checkout.sessions.expire(freshStore.bookings_addon_checkout_session_id);
+            }
+          } catch (expireErr) {
+            if (isStripeTimeoutError(expireErr, ctx)) throw expireErr;
+          }
+          assertNotTimedOut(ctx);
         }
-      } else if (store.bookings_addon_cancel_at_period_end && (await resumeBookingsAddon(db, stripe, store.id))) {
+
+        if (PAID.has(sub.status)) {
+          if (!sub.cancel_at_period_end) {
+            await stopRenewal(db, stripe, freshStore.id, sub, ctx);
+            result.stopped++;
+            return;
+          }
+          // Stripe already has cancel_at_period_end=true; sync DB if it drifted (e.g. prior aborted run).
+          if (late || stripeSubDiffersFromStore(freshStore, sub)) {
+            await save(db, freshStore.id, sub, readCheckedAt, ctx);
+          }
+          return;
+        }
+
+        if (!ENDED.has(sub.status)) {
+          await endNow(stripe, id, ctx);
+          const afterEnd = await readSubscription(stripe, id, ctx);
+          if (afterEnd) {
+            await save(db, freshStore.id, afterEnd, new Date().toISOString(), ctx);
+          } else {
+            await markGone(db, freshStore.id, id, ctx);
+          }
+          result.stopped++;
+          return;
+        }
+
+        if (late || stripeSubDiffersFromStore(freshStore, sub)) {
+          await save(db, freshStore.id, sub, readCheckedAt, ctx);
+        }
+        return;
+      }
+
+      // Website may keep renewing: resume if Stripe has cancel_at_period_end=true with our CLOSED_MARK.
+      if (PAID.has(sub.status) && sub.cancel_at_period_end && sub.metadata?.[CLOSED_MARK]) {
+        const updateCheckedAt = new Date().toISOString();
+        const reqOpts = stripeRequestOptions(ctx);
+        const params = { cancel_at_period_end: false, metadata: { [CLOSED_MARK]: "" } };
+        const updated = reqOpts
+          ? await stripe.subscriptions.update(id, params, reqOpts)
+          : await stripe.subscriptions.update(id, params);
+        await save(db, freshStore.id, updated, updateCheckedAt, ctx);
         result.resumed++;
+        return;
+      }
+
+      // Sync DB if Stripe's live state differs from what we saved (e.g. canceled or drifted after timeout).
+      if (late || stripeSubDiffersFromStore(freshStore, sub)) {
+        await save(db, freshStore.id, sub, readCheckedAt, ctx);
       }
     };
+
     try {
-      if (remainingMs !== undefined) {
-        const timeoutMs = Math.max(1, Math.min(maxPerStoreMs, remainingMs));
+      if (timeoutMs !== undefined) {
         let timer: ReturnType<typeof setTimeout> | undefined;
+        const workPromise = processStore();
+        // Prevent unhandledRejection if workPromise wakes up after timeout and throws AddonSweepTimeoutError.
+        workPromise.catch(() => {});
         try {
           await Promise.race([
-            processStore(),
+            workPromise,
             new Promise<never>((_, reject) => {
-              timer = setTimeout(() => reject(new Error("addon_sweep_store_timeout")), timeoutMs);
+              timer = setTimeout(() => {
+                ctx.cancelled = true;
+                reject(new AddonSweepTimeoutError());
+              }, timeoutMs);
             }),
           ]);
         } finally {
@@ -648,7 +842,8 @@ export async function sweepBookingsAddons(
         await processStore();
       }
     } catch (err) {
-      if (err instanceof Error && err.message === "addon_sweep_store_timeout") {
+      if (isStripeTimeoutError(err, ctx)) {
+        ctx.cancelled = true;
         timedOut = true;
         result.failed++;
         console.error("[bookings-addon] sweep timed out for", row.id);

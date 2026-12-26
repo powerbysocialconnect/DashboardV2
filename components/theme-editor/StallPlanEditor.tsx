@@ -16,7 +16,12 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { cleanSavedStallLooks, MAX_SAVED_STALL_LOOKS, type SavedStallLook } from "@/lib/stalls/look";
+import {
+  classifyStallLooksResponse,
+  MAX_SAVED_STALL_LOOKS,
+  STALL_LOOKS_SETUP_REQUIRED_NOTE,
+  type SavedStallLook,
+} from "@/lib/stalls/look";
 import "./stall-editor.css";
 import type { LockedStallControl } from "@/lib/stalls/editor";
 import type { ThemeTokenDefinition } from "@/lib/themes/types";
@@ -79,7 +84,7 @@ export function StallLooksPanel({
 }) {
   const endpoint = `/api/dashboard/stores/${storeId}/stall-settings`;
   const [looks, setLooks] = useState<SavedStallLook[] | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [loadState, setLoadState] = useState<"ready" | "setup_required" | "failed">("ready");
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -88,12 +93,19 @@ export function StallLooksPanel({
   useEffect(() => {
     let active = true;
     fetch(endpoint)
-      .then((res) => (res.ok ? res.json() : Promise.reject(new Error("load"))))
-      .then((data) => {
-        if (active) setLooks(cleanSavedStallLooks(data.store?.branding?.stallLooks));
+      .then(async (res) => {
+        const data = await res.json().catch(() => null);
+        if (!active) return;
+        const result = classifyStallLooksResponse(res.status, data);
+        if (result.kind === "ready") {
+          setLooks(result.looks);
+          setLoadState("ready");
+          return;
+        }
+        setLoadState(result.kind);
       })
       .catch(() => {
-        if (active) setFailed(true);
+        if (active) setLoadState("failed");
       });
     return () => {
       active = false;
@@ -147,7 +159,11 @@ export function StallLooksPanel({
         <p className="text-sm font-medium">Your looks</p>
         <p className="text-xs text-muted-foreground">Save the colours, fonts and styles you have now, and use them again later.</p>
       </div>
-      {failed ? (
+      {loadState === "setup_required" ? (
+        <p className="text-sm text-muted-foreground" data-testid="stall-looks-setup-required">
+          {STALL_LOOKS_SETUP_REQUIRED_NOTE}
+        </p>
+      ) : loadState === "failed" ? (
         <p role="alert" className="text-sm text-red-800">
           We could not load your saved looks. Reload the page to try again.
         </p>
@@ -199,13 +215,17 @@ export function StallLooksPanel({
           )}
         </>
       )}
-      <p aria-live="polite" className="text-sm text-muted-foreground empty:hidden">
-        {note}
-      </p>
-      <Button type="button" variant="ghost" className="h-11 px-2 text-sm" onClick={() => setConfirm({ kind: "reset" })}>
-        <RotateCcw className="mr-2 h-4 w-4" aria-hidden="true" />
-        Reset to the theme
-      </Button>
+      {loadState !== "setup_required" && (
+        <>
+          <p aria-live="polite" className="text-sm text-muted-foreground empty:hidden">
+            {note}
+          </p>
+          <Button type="button" variant="ghost" className="h-11 px-2 text-sm" onClick={() => setConfirm({ kind: "reset" })}>
+            <RotateCcw className="mr-2 h-4 w-4" aria-hidden="true" />
+            Reset to the theme
+          </Button>
+        </>
+      )}
 
       <AlertDialog open={confirm !== null} onOpenChange={(open) => !open && setConfirm(null)}>
         <AlertDialogContent>

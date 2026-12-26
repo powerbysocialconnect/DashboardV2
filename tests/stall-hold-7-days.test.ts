@@ -706,6 +706,9 @@ test("parseMaxDeliveryDays handles weeks, months, mixed ranges, uppercase, no-sp
   assert.equal(parseMaxDeliveryDays("36 hours"), 2);
   assert.equal(parseMaxDeliveryDays("Tracked 24"), 10);
   assert.equal(parseMaxDeliveryDays("Tracked 48"), 10);
+  assert.equal(parseMaxDeliveryDays("Tracked 24/48"), 10);
+  assert.equal(parseMaxDeliveryDays("Tracked 24 or 48"), 10);
+  assert.equal(parseMaxDeliveryDays("Tracked 24 (1-2 days)"), 2);
   assert.equal(parseMaxDeliveryDays("Royal Mail 48"), 10);
   assert.equal(parseMaxDeliveryDays("DPD 24"), 10);
   assert.equal(parseMaxDeliveryDays("Tracked 48, 2-3 days"), 3);
@@ -713,6 +716,31 @@ test("parseMaxDeliveryDays handles weeks, months, mixed ranges, uppercase, no-sp
   assert.equal(parseMaxDeliveryDays("Tracked 24, 1-2 days"), 2);
   assert.equal(parseMaxDeliveryDays("Express 24 hours"), 1);
   assert.equal(parseMaxDeliveryDays("Express 48"), 10);
+  // Carrier-name strip spares explicit days/weeks/months (with optional working/business/full)
+  assert.equal(parseMaxDeliveryDays("Tracked 24 working days"), 24);
+  assert.equal(parseMaxDeliveryDays("Express 24 business days"), 24);
+  assert.equal(parseMaxDeliveryDays("Royal Mail 24 full days"), 24);
+  assert.equal(parseMaxDeliveryDays("Tracked 48 days"), 30);
+  assert.equal(parseMaxDeliveryDays("Tracked 48 weeks"), 30);
+  // Posting/dispatch/handling/making hours do not count as delivery time (default 10)
+  assert.equal(parseMaxDeliveryDays("Posted within 24 hours"), 10);
+  assert.equal(parseMaxDeliveryDays("24h dispatch"), 10);
+  assert.equal(parseMaxDeliveryDays("Dispatched within 48 hours"), 10);
+  assert.equal(parseMaxDeliveryDays("Ships in 24 hours"), 10);
+  assert.equal(parseMaxDeliveryDays("Sent within 24hrs"), 10);
+  assert.equal(parseMaxDeliveryDays("Dispatch 24-48 hours"), 10);
+  assert.equal(parseMaxDeliveryDays("24 hour processing"), 10);
+  assert.equal(parseMaxDeliveryDays("Ready to post in 48 hours"), 10);
+  assert.equal(parseMaxDeliveryDays("Leaves us in 24 hours"), 10);
+  assert.equal(parseMaxDeliveryDays("24 hours handling"), 10);
+  assert.equal(parseMaxDeliveryDays("Made in 48 hours, then posted"), 10);
+  // Real delivery part is still read alongside posting hours
+  assert.equal(parseMaxDeliveryDays("Posted within 24 hours, delivery 3-5 days"), 5);
+  assert.equal(parseMaxDeliveryDays("Dispatched in 48h, arrives in 2 weeks"), 10);
+  // Real delivery hours remain delivery times
+  assert.equal(parseMaxDeliveryDays("Delivery in 24 hours"), 1);
+  assert.equal(parseMaxDeliveryDays("Delivered within 24 hours of dispatch"), 1);
+  assert.equal(parseMaxDeliveryDays("Delivered 48 hours after posting"), 2);
   assert.equal(parseMaxDeliveryDays("couple of weeks"), 10);
   assert.equal(parseMaxDeliveryDays("a couple weeks"), 10);
   assert.ok(parseMaxDeliveryDays("a few weeks") >= 10);

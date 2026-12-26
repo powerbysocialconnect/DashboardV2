@@ -149,16 +149,19 @@ export function parseMaxDeliveryDays(
     return speed === "Express" ? 2 : DEFAULT_TRACKED_MAX_DELIVERY_DAYS;
   }
 
-  // Strip ordinals like "1st", "2nd" and carrier service names like "Tracked 24/48", "Royal Mail 48",
-  // "DPD 24", "Express 24/48", "Parcelforce 24/48" (unless followed by an explicit hours unit).
+  // Strip ordinals like "1st", "2nd" and carrier service names like "Tracked 24/48", "Tracked 24 or 48",
+  // "Royal Mail 48", "DPD 24", "Express 24/48", "Parcelforce 24/48" (unless followed by an explicit unit).
+  const noFollowingUnit =
+    "(?!\\s*(?:(?:working|business|full)\\s+)?(?:months?|mths?|mo|fortnights?|weeks?|wks?|days?|hours?|hrs?|h)\\b)";
+  const carrierServiceRe = new RegExp(
+    `\\b(?:royal\\s+mail|tracked|express|parcelforce|dpd|evri|hermes|yodel|ups|fedex|dhl|apc|dx|tnt)\\s*(?:24|48)(?:\\s*(?:[-–—/]|or)\\s*(?:24|48))?\\b${noFollowingUnit}`,
+    "g"
+  );
   let text = daysLabel
     .trim()
     .toLowerCase()
     .replace(/\b\d+(?:st|nd|rd|th)\b/g, " ")
-    .replace(
-      /\b(?:royal\s+mail|tracked|express|parcelforce|dpd|evri|hermes|yodel|ups|fedex|dhl|apc|dx|tnt)\s*(?:24|48)\b(?!\s*(?:hours?|hrs?|h)\b)/g,
-      " "
-    );
+    .replace(carrierServiceRe, " ");
   // Convert compound tens ("twenty-one", "twenty one", "thirty") before scanning single words.
   text = text.replace(
     /\b(twenty|thirty|forty|fifty)(?:[\s-]+(one|two|three|four|five|six|seven|eight|nine))?\b/g,
@@ -169,8 +172,6 @@ export function parseMaxDeliveryDays(
 
   // Special readable idioms (word-bounded so words inside other words never match).
   // Never apply day/week "maybe/or/up to" idioms when the second number has its own explicit unit.
-  const noFollowingUnit =
-    "(?!\\s*(?:(?:working|business|full)\\s+)?(?:months?|mths?|mo|fortnights?|weeks?|wks?|days?|hours?|hrs?|h)\\b)";
   if (/\b(?:next\s+(?:(?:working|business)\s+)?day|same\s+day)\b(?!\s*(?:dispatch(?:ed)?|post(?:ing|ed)?|ship(?:ping|ped)?))/.test(text)) {
     best = Math.max(best, 1);
   }
@@ -201,6 +202,12 @@ export function parseMaxDeliveryDays(
     `\\b(${qty})(?:\\s*(?:[-–—/]|to|or)\\s*(${qty}))?\\s*(?:\\+|[-–—])?\\s*(?:(?:working|business|full)\\s+)?(months?|mths?|mo|fortnights?|weeks?|wks?|days?|hours?|hrs?|h)\\b`,
     "g"
   );
+  const deliveryWordRe =
+    /\b(?:deliver(?:y|ed|s|ing)?|arriv(?:e|es|ed|al|ing)?|receiv(?:e|ed|es|ing)?|with\s+you|to\s+your\s+door)\b/;
+  const handlingWordRe =
+    /\b(?:post(?:s|ed|ing)?|dispatch(?:es|ed|ing)?|despatch(?:es|ed|ing)?|ship(?:s|ped|ping)?|sent|send(?:s|ing)?|process(?:ed|ing)?|handl(?:e|ed|ing)|ready|leav(?:e|es|ing)|made|mak(?:e|es|ing)|prepar(?:e|ed|ing)|pack(?:ed|ing)?|turnaround|lead\s*time)\b/;
+  const thenPostedRe = /^\s*(?:,\s*)?then\s+(?:post|dispatch|despatch|ship|send)/;
+
   for (const match of text.matchAll(withUnitRe)) {
     const maxNum = Math.max(parseQtyToken(match[1]), parseQtyToken(match[2]));
     if (maxNum <= 0) continue;
@@ -213,6 +220,29 @@ export function parseMaxDeliveryDays(
     } else if (/^(?:weeks?|wks?)$/.test(unit)) {
       days = maxNum * 5;
     } else if (/^(?:hours?|hrs?|h)$/.test(unit)) {
+      // Hours that describe posting, dispatch, handling, processing, or making are NOT delivery times.
+      const matchStart = match.index ?? 0;
+      const matchEnd = matchStart + match[0].length;
+      const beforeAll = text.slice(0, matchStart);
+      const afterAll = text.slice(matchEnd);
+      const lastBoundary = Math.max(
+        beforeAll.lastIndexOf(","),
+        beforeAll.lastIndexOf(";"),
+        beforeAll.lastIndexOf("."),
+        beforeAll.lastIndexOf("("),
+        beforeAll.lastIndexOf(")")
+      );
+      const clauseBefore = beforeAll.slice(lastBoundary + 1);
+      const nextBoundaryMatch = afterAll.search(/[,;.()]/);
+      const clauseAfter = nextBoundaryMatch === -1 ? afterAll : afterAll.slice(0, nextBoundaryMatch);
+      if (
+        !deliveryWordRe.test(clauseBefore) &&
+        (handlingWordRe.test(clauseBefore) ||
+          handlingWordRe.test(clauseAfter) ||
+          thenPostedRe.test(afterAll))
+      ) {
+        continue;
+      }
       days = Math.max(1, Math.ceil(maxNum / 24));
     } else {
       days = maxNum;

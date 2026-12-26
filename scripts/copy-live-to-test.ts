@@ -606,6 +606,40 @@ COMMIT;\n`;
     cwd: dashboardDir,
   });
 
+  // Seed the switched-off fixture store used by tests/domains/store-state.test.mts (B8 anon RLS).
+  // Kept after COMMIT so the leak scan above only ever sees copied data.
+  runTestPsql([
+    "-c",
+    `
+    DO $$
+    DECLARE
+      v_owner uuid;
+      v_store uuid;
+    BEGIN
+      SELECT id INTO v_owner FROM public.profiles WHERE email LIKE '%@test.pixeocommerce.local' ORDER BY email LIMIT 1;
+      IF v_owner IS NULL THEN
+        RAISE EXCEPTION 'Cannot seed rls-switched-off-test: no @test.pixeocommerce.local profile found.';
+      END IF;
+      SELECT id INTO v_store FROM public.stores WHERE subdomain = 'rls-switched-off-test';
+      IF v_store IS NULL THEN
+        INSERT INTO public.stores (owner_id, name, subdomain, public_status, is_disabled, billing_status, currency, unlimited_items)
+        VALUES (v_owner, 'RLS Switched Off Test', 'rls-switched-off-test', 'paused_full', true, 'active', 'GBP', true)
+        RETURNING id INTO v_store;
+      ELSE
+        UPDATE public.stores
+        SET public_status = 'paused_full', is_disabled = true, billing_status = 'active', unlimited_items = true
+        WHERE id = v_store;
+      END IF;
+      IF NOT EXISTS (
+        SELECT 1 FROM public.products WHERE store_id = v_store AND status = 'active' AND active = true
+      ) THEN
+        INSERT INTO public.products (store_id, name, handle, price, stock, status, active, item_type)
+        VALUES (v_store, 'Hidden Test Product', 'hidden-test-product', 10, 5, 'active', true, 'physical');
+      END IF;
+    END $$;
+    `,
+  ]);
+
   console.log("[preview:copy-live] Complete: 0 leaks, all checks passed.");
 } finally {
   rmSync(tempDir, { recursive: true, force: true });

@@ -1,9 +1,16 @@
-import { test } from "node:test";
+import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import { toStallItem } from "../lib/stalls/item";
 import { pickStallChoice, stallCartLine, stallChoicePrompt, startStallChoice, viewStallChoice } from "../lib/stalls/itemChoice";
 import { parseStallItemInput, stallItemColumns } from "../lib/stalls/itemInput";
 import { rowPhotos, stallVariantsFromItem, stallVariantsPayload } from "../lib/stalls/variantForm";
+
+const prevSupabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+process.env.NEXT_PUBLIC_SUPABASE_URL = "https://x.supabase.co";
+after(() => {
+  if (prevSupabaseUrl === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+  else process.env.NEXT_PUBLIC_SUPABASE_URL = prevSupabaseUrl;
+});
 
 const url = (n: string) => `https://x.supabase.co/storage/v1/object/public/store-assets/${n}.jpg`;
 const photos = ["white1", "white2", "pink1", "pink2", "label"].map(url);

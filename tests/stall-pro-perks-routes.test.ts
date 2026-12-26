@@ -1,6 +1,13 @@
-import { describe, it, mock } from "node:test";
+import { after, describe, it, mock } from "node:test";
 import assert from "node:assert/strict";
 import { NextRequest } from "next/server";
+
+const prevStripeKey = process.env.STRIPE_SECRET_KEY;
+process.env.STRIPE_SECRET_KEY ||= "sk_test_mock_not_real";
+after(() => {
+  if (prevStripeKey === undefined) delete process.env.STRIPE_SECRET_KEY;
+  else process.env.STRIPE_SECRET_KEY = prevStripeKey;
+});
 
 const STALL_ID = "11111111-1111-4111-8111-111111111111";
 const OWNER_ID = "22222222-2222-4222-8222-222222222222";
@@ -256,19 +263,25 @@ mock.module("@/lib/supabase/server", {
   },
 });
 
+const mockStripeSessionCreate = async (params: Record<string, unknown>) => {
+  state.stripeCreateCalls += 1;
+  state.lastStripeSessionParams = params;
+  return { id: "cs_test_123", url: "https://checkout.stripe.com/pay/cs_test_123" };
+};
 mock.module("@/lib/stripe", {
   namedExports: {
     stripe: {
       checkout: {
         sessions: {
-          create: async (params: Record<string, unknown>) => {
-            state.stripeCreateCalls += 1;
-            state.lastStripeSessionParams = params;
-            return { id: "cs_test_123", url: "https://checkout.stripe.com/pay/cs_test_123" };
-          },
+          create: mockStripeSessionCreate,
         },
       },
     },
+  },
+});
+mock.module("stripe", {
+  defaultExport: class MockStripe {
+    checkout = { sessions: { create: mockStripeSessionCreate } };
   },
 });
 

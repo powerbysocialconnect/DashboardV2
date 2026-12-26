@@ -151,22 +151,33 @@ test("deriveOrderBuyerToken is deterministic, secret-gated, and hash-verifiable"
 });
 
 test("buildStallOrderStatusUrl omits paid=1 and falls back to dashboard buying page without token", () => {
-  const url = buildStallOrderStatusUrl({
-    stallOrigin: "https://lafamous.pixeocommerce.com",
-    orderId: "ord-123",
-    buyerToken: "tok_abc",
-    rootDomain: "pixeocommerce.com",
-  });
-  assert.equal(url, "https://lafamous.pixeocommerce.com/stall-order/ord-123?token=tok_abc");
-  assert.equal(url.includes("paid=1"), false);
+  const prevAppUrl = process.env.NEXT_PUBLIC_APP_URL;
+  const prevRootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN;
+  delete process.env.NEXT_PUBLIC_APP_URL;
+  process.env.NEXT_PUBLIC_ROOT_DOMAIN = "pixeocommerce.com";
+  try {
+    const url = buildStallOrderStatusUrl({
+      stallOrigin: "https://lafamous.pixeocommerce.com",
+      orderId: "ord-123",
+      buyerToken: "tok_abc",
+      rootDomain: "pixeocommerce.com",
+    });
+    assert.equal(url, "https://lafamous.pixeocommerce.com/stall-order/ord-123?token=tok_abc");
+    assert.equal(url.includes("paid=1"), false);
 
-  const fallback = buildStallOrderStatusUrl({
-    stallOrigin: "https://lafamous.pixeocommerce.com",
-    orderId: "ord-123",
-    buyerToken: null,
-    rootDomain: "pixeocommerce.com",
-  });
-  assert.equal(fallback, "https://dashboard.pixeocommerce.com/buying/orders/ord-123");
+    const fallback = buildStallOrderStatusUrl({
+      stallOrigin: "https://lafamous.pixeocommerce.com",
+      orderId: "ord-123",
+      buyerToken: null,
+      rootDomain: "pixeocommerce.com",
+    });
+    assert.equal(fallback, "https://dashboard.pixeocommerce.com/buying/orders/ord-123");
+  } finally {
+    if (prevAppUrl === undefined) delete process.env.NEXT_PUBLIC_APP_URL;
+    else process.env.NEXT_PUBLIC_APP_URL = prevAppUrl;
+    if (prevRootDomain === undefined) delete process.env.NEXT_PUBLIC_ROOT_DOMAIN;
+    else process.env.NEXT_PUBLIC_ROOT_DOMAIN = prevRootDomain;
+  }
 });
 
 const samplePaidOrder = {

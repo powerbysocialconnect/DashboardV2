@@ -1,7 +1,15 @@
-import test from "node:test";
+import test, { after } from "node:test";
 import assert from "node:assert/strict";
-import { resolveHostRouting } from "../lib/stores/routing";
-import { resolveSafeReturnUrl } from "../lib/commerce/safeReturnUrl";
+
+const prevRootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN;
+process.env.NEXT_PUBLIC_ROOT_DOMAIN = "pixeocommerce.com";
+after(() => {
+  if (prevRootDomain === undefined) delete process.env.NEXT_PUBLIC_ROOT_DOMAIN;
+  else process.env.NEXT_PUBLIC_ROOT_DOMAIN = prevRootDomain;
+});
+
+const { resolveHostRouting } = await import("../lib/stores/routing");
+const { resolveSafeReturnUrl } = await import("../lib/commerce/safeReturnUrl");
 
 const LOCAL = "http://kai-test.localhost:5441";
 const store = { subdomain: "kai-test", custom_storefront_url: LOCAL, verified_domains: [] as string[] };

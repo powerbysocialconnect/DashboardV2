@@ -16,6 +16,7 @@ import type {
 import { getStallPlanLimits } from "./plans";
 import { STALL_BUTTON_PACKS, type StallButtonPack } from "./buttonTiers";
 import { contrast, isHex, mixHex, normalHex, onColour, luminance } from "./colour";
+import { STALL_SETUP_NOT_BOOKED_ERROR } from "./setupService";
 
 // ─── Setting keys ───────────────────────────────────────────────────────────
 
@@ -612,4 +613,28 @@ export function cleanSavedStallLooks(raw: unknown): SavedStallLook[] {
     out.push({ id: id.slice(0, 64), name: name.trim().slice(0, 40) || "My look", themeCode: themeCode.slice(0, 64), tokens: clean });
   }
   return out;
+}
+
+export const STALL_LOOKS_SETUP_REQUIRED_NOTE =
+  "Saved looks belong to the stall owner. You can see them here once this stall has booked setup.";
+
+export type StallLooksLoadResult =
+  | { kind: "ready"; looks: SavedStallLook[] }
+  | { kind: "setup_required" }
+  | { kind: "failed" };
+
+/** Separates the expected admin setup-not-booked 403 from real loading failures. */
+export function classifyStallLooksResponse(
+  status: number,
+  body: unknown
+): StallLooksLoadResult {
+  if (status >= 200 && status < 300) {
+    const data = body as { store?: { branding?: { stallLooks?: unknown } } } | null | undefined;
+    return { kind: "ready", looks: cleanSavedStallLooks(data?.store?.branding?.stallLooks) };
+  }
+  const error = (body as { error?: unknown } | null | undefined)?.error;
+  if (status === 403 && error === STALL_SETUP_NOT_BOOKED_ERROR) {
+    return { kind: "setup_required" };
+  }
+  return { kind: "failed" };
 }

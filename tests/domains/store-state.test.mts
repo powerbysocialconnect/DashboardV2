@@ -115,12 +115,25 @@ test("canStoreAcceptCheckout blocks paused_checkout, disabled, trashed, and expi
 });
 
 test("B8 live Supabase anon RLS enforces store_effective_state on public storefront tables", async (t) => {
+  const TEST_SUPABASE_HOST = "cxxejzrxeqydygwxpalz.supabase.co";
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!supabaseUrl || !anonKey) {
-    t.skip("Live Supabase env vars not set in this shell");
+    t.skip("Skipped: NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY are not set (test-DB anon RLS check).");
     return;
   }
+
+  let parsedHost: string;
+  try {
+    parsedHost = new URL(supabaseUrl).hostname.toLowerCase();
+  } catch {
+    assert.fail(`Refusing to run B8 anon RLS check: invalid NEXT_PUBLIC_SUPABASE_URL`);
+  }
+  assert.equal(
+    parsedHost,
+    TEST_SUPABASE_HOST,
+    `Refusing to run B8 anon RLS check against non-test Supabase project (${parsedHost}). Only ${TEST_SUPABASE_HOST} is allowed.`
+  );
 
   const headers = {
     apikey: anonKey,
@@ -145,23 +158,85 @@ test("B8 live Supabase anon RLS enforces store_effective_state on public storefr
   const nylaProducts = (await nylaProductsRes.json()) as Array<{ id: string }>;
   assert.ok(nylaProducts.length >= 1, "active store should expose products to anon");
 
-  // Disabled store (lafamousboutique) is hidden from anon on stores & resolve_store_gate reports disabled
+  // Switched-off fixture store on the test DB (never skip when DB settings are loaded).
+  const DISABLED_SUBDOMAIN = "rls-switched-off-test";
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  assert.ok(
+    serviceKey,
+    `SUPABASE_SERVICE_ROLE_KEY must be set when running B8 anon RLS check to confirm "${DISABLED_SUBDOMAIN}" and its active product exist.`
+  );
+  const serviceHeaders = {
+    apikey: serviceKey,
+    Authorization: `Bearer ${serviceKey}`,
+    "Content-Type": "application/json",
+  };
+  const fixtureStoreRes = await fetch(
+    `${supabaseUrl}/rest/v1/stores?subdomain=eq.${DISABLED_SUBDOMAIN}&select=id,subdomain,is_disabled,public_status`,
+    { headers: serviceHeaders }
+  );
+  assert.equal(fixtureStoreRes.status, 200);
+  const fixtureStores = (await fixtureStoreRes.json()) as Array<{
+    id: string;
+    subdomain: string;
+    is_disabled: boolean;
+    public_status: string;
+  }>;
+  assert.equal(
+    fixtureStores.length,
+    1,
+    `Missing fixture store "${DISABLED_SUBDOMAIN}" on the test database (${TEST_SUPABASE_HOST}). Seed it (or re-run preview:copy-live) so B8 anon RLS protects switched-off stores.`
+  );
+  const fixtureStore = fixtureStores[0];
+  assert.equal(
+    fixtureStore.is_disabled,
+    true,
+    `Fixture store "${DISABLED_SUBDOMAIN}" must have is_disabled = true on the test database.`
+  );
+
+  const fixtureProductsRes = await fetch(
+    `${supabaseUrl}/rest/v1/products?store_id=eq.${fixtureStore.id}&status=eq.active&active=eq.true&select=id&limit=1`,
+    { headers: serviceHeaders }
+  );
+  assert.equal(fixtureProductsRes.status, 200);
+  const fixtureProducts = (await fixtureProductsRes.json()) as Array<{ id: string }>;
+  assert.ok(
+    fixtureProducts.length >= 1,
+    `Fixture store "${DISABLED_SUBDOMAIN}" must have at least one active, visible product on the test database so the anon product check is meaningful.`
+  );
+
+  // Disabled store and its product are hidden from anon, and resolve_store_gate reports disabled.
   const disabledRes = await fetch(
-    `${supabaseUrl}/rest/v1/stores?subdomain=eq.lafamousboutique&select=id`,
+    `${supabaseUrl}/rest/v1/stores?subdomain=eq.${DISABLED_SUBDOMAIN}&select=id`,
     { headers }
   );
   assert.equal(disabledRes.status, 200);
   const disabledRows = (await disabledRes.json()) as Array<{ id: string }>;
-  assert.equal(disabledRows.length, 0, "disabled store should be hidden from anon");
+  assert.equal(disabledRows.length, 0, `switched-off store "${DISABLED_SUBDOMAIN}" should be hidden from anon`);
+
+  const disabledProductsRes = await fetch(
+    `${supabaseUrl}/rest/v1/products?store_id=eq.${fixtureStore.id}&select=id`,
+    { headers }
+  );
+  assert.equal(disabledProductsRes.status, 200);
+  const disabledProducts = (await disabledProductsRes.json()) as Array<{ id: string }>;
+  assert.equal(
+    disabledProducts.length,
+    0,
+    `products belonging to switched-off store "${DISABLED_SUBDOMAIN}" should be hidden from anon`
+  );
 
   const gateRes = await fetch(`${supabaseUrl}/rest/v1/rpc/resolve_store_gate`, {
     method: "POST",
     headers,
-    body: JSON.stringify({ p_host: "lafamousboutique.pixeocommerce.com" }),
+    body: JSON.stringify({ p_host: `${DISABLED_SUBDOMAIN}.pixeocommerce.com` }),
   });
   assert.equal(gateRes.status, 200);
   const gateRows = (await gateRes.json()) as Array<{ effective_state: string }>;
-  assert.equal(gateRows[0]?.effective_state, "disabled");
+  assert.equal(
+    gateRows[0]?.effective_state,
+    "disabled",
+    `expected gate effective_state "disabled" for "${DISABLED_SUBDOMAIN}", got ${gateRows[0]?.effective_state}`
+  );
 });
 
 test("B7/B8 export CSV builders format live products & orders columns and escape formula cells", () => {

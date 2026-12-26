@@ -1,8 +1,17 @@
-import { beforeEach, describe, it, mock } from "node:test";
+import { after, beforeEach, describe, it, mock } from "node:test";
 import assert from "node:assert/strict";
 import { NextRequest } from "next/server";
 
+const prevChatSecret = process.env.STALL_CHAT_SECRET;
+const prevStripeKey = process.env.STRIPE_SECRET_KEY;
 process.env.STALL_CHAT_SECRET ||= "unit-test-secret-unit-test-secret-1234";
+process.env.STRIPE_SECRET_KEY ||= "sk_test_mock_not_real";
+after(() => {
+  if (prevChatSecret === undefined) delete process.env.STALL_CHAT_SECRET;
+  else process.env.STALL_CHAT_SECRET = prevChatSecret;
+  if (prevStripeKey === undefined) delete process.env.STRIPE_SECRET_KEY;
+  else process.env.STRIPE_SECRET_KEY = prevStripeKey;
+});
 
 const STALL = "11111111-1111-4111-8111-111111111111";
 const FREE = "44444444-4444-4444-8444-444444444444";
@@ -95,9 +104,18 @@ mock.module("@/lib/supabase/server", {
     createAdminClient: () => admin(),
   },
 });
+const mockStripeSessionCreate = async (p: Record<string, unknown>) => {
+  state.stripe = p;
+  return { id: "cs_test_1", url: "https://checkout.stripe.test/1" };
+};
 mock.module("@/lib/stripe", {
   namedExports: {
-    stripe: { checkout: { sessions: { create: async (p: Record<string, unknown>) => ((state.stripe = p), { id: "cs_test_1", url: "https://checkout.stripe.test/1" }) } } },
+    stripe: { checkout: { sessions: { create: mockStripeSessionCreate } } },
+  },
+});
+mock.module("stripe", {
+  defaultExport: class MockStripe {
+    checkout = { sessions: { create: mockStripeSessionCreate } };
   },
 });
 mock.module("@/lib/themes/themeEditorAccess", {

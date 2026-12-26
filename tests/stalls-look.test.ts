@@ -6,6 +6,7 @@ import { createStallThemeDefinition } from "@/components/themes/stall-kit/StallT
 import {
   STALL_DETAIL_COLOUR_KEYS,
   applyStallPlanToConfig,
+  classifyStallLooksResponse,
   cleanSavedStallLooks,
   isPaidStallField,
 } from "@/lib/stalls/look";
@@ -19,6 +20,7 @@ import { parseBusinessContact } from "@/lib/stalls/businessContact";
 import { validateStallSlug } from "@/lib/stalls/slug";
 import { stallDashboardRedirect } from "@/lib/stalls/dashboardRoutes";
 import { parseDraft, serialiseDraft } from "@/lib/stalls/draft";
+import { STALL_SETUP_NOT_BOOKED_ERROR } from "@/lib/stalls/setupService";
 
 const themes = [REPLAY_RACK_PRESET, STATIC_FM_PRESET].map((p) => createStallThemeDefinition(p));
 
@@ -153,4 +155,20 @@ test("a kept draft comes back after a reload, unless the saved version moved on"
   assert.deepEqual(parseDraft(raw, saved), { name: "Cap", price: "9" });
   assert.equal(parseDraft(raw, { name: "Cap", price: "8" }), null);
   assert.equal(parseDraft("{broken", saved), null);
+});
+
+test("saved looks loader separates setup-not-booked 403 from real failures", () => {
+  const look = { id: "l1", name: "Warm", themeCode: "replay-rack", tokens: { accent: "#111111" } };
+  assert.deepEqual(
+    classifyStallLooksResponse(200, { store: { branding: { stallLooks: [look] } } }),
+    { kind: "ready", looks: [look] }
+  );
+  assert.deepEqual(
+    classifyStallLooksResponse(403, { error: STALL_SETUP_NOT_BOOKED_ERROR }),
+    { kind: "setup_required" }
+  );
+  assert.deepEqual(classifyStallLooksResponse(403, { error: "Forbidden" }), { kind: "failed" });
+  assert.deepEqual(classifyStallLooksResponse(403, { error: "Store is in trash" }), { kind: "failed" });
+  assert.deepEqual(classifyStallLooksResponse(500, { error: "boom" }), { kind: "failed" });
+  assert.deepEqual(classifyStallLooksResponse(500, null), { kind: "failed" });
 });

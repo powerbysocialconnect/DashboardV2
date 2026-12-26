@@ -683,17 +683,31 @@ test("parseMaxDeliveryDays handles weeks, months, mixed ranges, uppercase, no-sp
   assert.equal(parseMaxDeliveryDays("a week, maybe 2"), 10);
   assert.equal(parseMaxDeliveryDays("a day or two"), 2);
   assert.equal(parseMaxDeliveryDays("a day, maybe two"), 2);
-  // Hours as days and Tracked 24/48 service names
+  assert.equal(parseMaxDeliveryDays("a day, maybe 2"), 2);
+  // Mixed units must not be multiplied by day/week "maybe/or/up to" idioms
+  assert.equal(parseMaxDeliveryDays("a week or 10 days"), 10);
+  assert.equal(parseMaxDeliveryDays("a week, maybe 10 days"), 10);
+  assert.equal(parseMaxDeliveryDays("1 week, up to 10 days"), 10);
+  assert.equal(parseMaxDeliveryDays("a week or 3 days"), 5);
+  assert.equal(parseMaxDeliveryDays("1 day or 24 hours"), 1);
+  assert.equal(parseMaxDeliveryDays("1 day, up to 48 hours"), 2);
+  assert.equal(parseMaxDeliveryDays("2 weeks or 20 days"), 20);
+  assert.equal(parseMaxDeliveryDays("5-7"), 7);
+  assert.equal(parseMaxDeliveryDays("Orders before 2pm, 1-2 days"), 2);
+  // Hours as days (including "/" ranges) and carrier 24/48 service names
   assert.equal(parseMaxDeliveryDays("24 hours"), 1);
   assert.equal(parseMaxDeliveryDays("24h"), 1);
   assert.equal(parseMaxDeliveryDays("48 hours"), 2);
   assert.equal(parseMaxDeliveryDays("24-48 hours"), 2);
+  assert.equal(parseMaxDeliveryDays("24/48 hours"), 2);
   assert.equal(parseMaxDeliveryDays("24–48 hrs"), 2);
   assert.equal(parseMaxDeliveryDays("72 hours"), 3);
   assert.equal(parseMaxDeliveryDays("12 hours"), 1);
   assert.equal(parseMaxDeliveryDays("36 hours"), 2);
   assert.equal(parseMaxDeliveryDays("Tracked 24"), 10);
   assert.equal(parseMaxDeliveryDays("Tracked 48"), 10);
+  assert.equal(parseMaxDeliveryDays("Royal Mail 48"), 10);
+  assert.equal(parseMaxDeliveryDays("DPD 24"), 10);
   assert.equal(parseMaxDeliveryDays("Tracked 48, 2-3 days"), 3);
   assert.equal(parseMaxDeliveryDays("Royal Mail Tracked 48 (2-3 working days)"), 3);
   assert.equal(parseMaxDeliveryDays("Tracked 24, 1-2 days"), 2);

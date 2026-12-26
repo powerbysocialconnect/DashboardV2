@@ -149,13 +149,16 @@ export function parseMaxDeliveryDays(
     return speed === "Express" ? 2 : DEFAULT_TRACKED_MAX_DELIVERY_DAYS;
   }
 
-  // Strip ordinals like "1st", "2nd" and carrier service names like "Tracked 24", "Tracked 48",
-  // "Express 24/48", "Parcelforce 24/48" (unless followed by an explicit hours unit).
+  // Strip ordinals like "1st", "2nd" and carrier service names like "Tracked 24/48", "Royal Mail 48",
+  // "DPD 24", "Express 24/48", "Parcelforce 24/48" (unless followed by an explicit hours unit).
   let text = daysLabel
     .trim()
     .toLowerCase()
     .replace(/\b\d+(?:st|nd|rd|th)\b/g, " ")
-    .replace(/\b(?:tracked|express|parcelforce)\s*(?:24|48)\b(?!\s*(?:hours?|hrs?|h)\b)/g, " ");
+    .replace(
+      /\b(?:royal\s+mail|tracked|express|parcelforce|dpd|evri|hermes|yodel|ups|fedex|dhl|apc|dx|tnt)\s*(?:24|48)\b(?!\s*(?:hours?|hrs?|h)\b)/g,
+      " "
+    );
   // Convert compound tens ("twenty-one", "twenty one", "thirty") before scanning single words.
   text = text.replace(
     /\b(twenty|thirty|forty|fifty)(?:[\s-]+(one|two|three|four|five|six|seven|eight|nine))?\b/g,
@@ -165,17 +168,24 @@ export function parseMaxDeliveryDays(
   let best = 0;
 
   // Special readable idioms (word-bounded so words inside other words never match).
+  // Never apply day/week "maybe/or/up to" idioms when the second number has its own explicit unit.
+  const noFollowingUnit =
+    "(?!\\s*(?:(?:working|business|full)\\s+)?(?:months?|mths?|mo|fortnights?|weeks?|wks?|days?|hours?|hrs?|h)\\b)";
   if (/\b(?:next\s+(?:(?:working|business)\s+)?day|same\s+day)\b(?!\s*(?:dispatch(?:ed)?|post(?:ing|ed)?|ship(?:ping|ped)?))/.test(text)) {
     best = Math.max(best, 1);
   }
-  const dayMaybeRe =
-    /\b(?:(?:working|business|full)\s+)?day(?:[\s,]+(?:or(?:\s+maybe)?|maybe|perhaps|possibly|up\s+to))\s+(\d+|two|three|four|five|six|seven|eight|nine|ten)\b/g;
+  const dayMaybeRe = new RegExp(
+    `\\b(?:(?:working|business|full)\\s+)?day(?:[\\s,]+(?:or(?:\\s+maybe)?|maybe|perhaps|possibly|up\\s+to))\\s+(\\d+|two|three|four|five|six|seven|eight|nine|ten)\\b${noFollowingUnit}`,
+    "g"
+  );
   for (const match of text.matchAll(dayMaybeRe)) {
     const n = parseQtyToken(match[1]);
     if (n > best) best = n;
   }
-  const weekMaybeRe =
-    /\b(?:(?:working|business|full)\s+)?week(?:[\s,]+(?:or(?:\s+maybe)?|maybe|perhaps|possibly|up\s+to))\s+(\d+|two|three|four|five|six)\b/g;
+  const weekMaybeRe = new RegExp(
+    `\\b(?:(?:working|business|full)\\s+)?week(?:[\\s,]+(?:or(?:\\s+maybe)?|maybe|perhaps|possibly|up\\s+to))\\s+(\\d+|two|three|four|five|six)\\b${noFollowingUnit}`,
+    "g"
+  );
   for (const match of text.matchAll(weekMaybeRe)) {
     const n = parseQtyToken(match[1]);
     if (n > 0) best = Math.max(best, n * 5);
@@ -184,11 +194,11 @@ export function parseMaxDeliveryDays(
     best = Math.max(best, 15);
   }
 
-  // Pass 1: numeric or word quantity (optional range) + explicit unit (including hours).
+  // Pass 1: numeric or word quantity (optional range) + explicit unit (including hours and "/" ranges).
   const qty =
     "(?:\\d+|a\\s+couple(?:\\s+of)?|couple(?:\\s+of)?|nineteen|eighteen|seventeen|sixteen|fifteen|fourteen|thirteen|twelve|eleven|ten|nine|eight|seven|six|five|four|three|two|one|an|a)";
   const withUnitRe = new RegExp(
-    `\\b(${qty})(?:\\s*(?:[-–—]|to|or)\\s*(${qty}))?\\s*(?:\\+|[-–—])?\\s*(?:(?:working|business|full)\\s+)?(months?|mths?|mo|fortnights?|weeks?|wks?|days?|hours?|hrs?|h)\\b`,
+    `\\b(${qty})(?:\\s*(?:[-–—/]|to|or)\\s*(${qty}))?\\s*(?:\\+|[-–—])?\\s*(?:(?:working|business|full)\\s+)?(months?|mths?|mo|fortnights?|weeks?|wks?|days?|hours?|hrs?|h)\\b`,
     "g"
   );
   for (const match of text.matchAll(withUnitRe)) {

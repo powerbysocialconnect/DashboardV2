@@ -106,6 +106,13 @@ const WORD_NUMS: Record<string, number> = {
   ten: 10,
   eleven: 11,
   twelve: 12,
+  thirteen: 13,
+  fourteen: 14,
+  fifteen: 15,
+  sixteen: 16,
+  seventeen: 17,
+  eighteen: 18,
+  nineteen: 19,
   couple: 2,
 };
 
@@ -153,7 +160,7 @@ export function parseMaxDeliveryDays(
   let best = 0;
 
   // Special readable idioms (word-bounded so words inside other words never match).
-  if (/\b(?:next\s+(?:(?:working|business)\s+)?day|same\s+day)\b/.test(text)) {
+  if (/\b(?:next\s+(?:(?:working|business)\s+)?day|same\s+day)\b(?!\s*(?:dispatch(?:ed)?|post(?:ing|ed)?|ship(?:ping|ped)?))/.test(text)) {
     best = Math.max(best, 1);
   }
   if (/\b(?:(?:working|business|full)\s+)?day\s+or\s+(?:two|2)\b/.test(text)) {
@@ -168,7 +175,7 @@ export function parseMaxDeliveryDays(
 
   // Pass 1: numeric or word quantity (optional range) + explicit unit.
   const qty =
-    "(?:\\d+|a\\s+couple(?:\\s+of)?|couple(?:\\s+of)?|twelve|eleven|ten|nine|eight|seven|six|five|four|three|two|one|an|a)";
+    "(?:\\d+|a\\s+couple(?:\\s+of)?|couple(?:\\s+of)?|nineteen|eighteen|seventeen|sixteen|fifteen|fourteen|thirteen|twelve|eleven|ten|nine|eight|seven|six|five|four|three|two|one|an|a)";
   const withUnitRe = new RegExp(
     `\\b(${qty})(?:\\s*(?:[-–—]|to|or)\\s*(${qty}))?\\s*(?:\\+|[-–—])?\\s*(?:(?:working|business|full)\\s+)?(months?|mths?|mo|fortnights?|weeks?|wks?|days?)\\b`,
     "g"
@@ -190,8 +197,8 @@ export function parseMaxDeliveryDays(
     if (days > best) best = days;
   }
 
-  // Pass 2: bare positive digits without an explicit unit (e.g. "2-3" or "5"), ignoring times like "1pm".
-  if (best === 0) {
+  // Pass 2: always check bare positive digits without an explicit unit (e.g. "Posted next day, takes 5-7"), ignoring times like "1pm".
+  {
     const bareRe = /(?:^|[\s(\[,/–—-])(\d+)(?:\s*(?:[-–—]|to)\s*(\d+))?(?=$|[\s)\],/.+–—-])/g;
     for (const match of text.matchAll(bareRe)) {
       const n1 = Number(match[1]);

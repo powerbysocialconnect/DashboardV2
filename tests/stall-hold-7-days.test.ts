@@ -693,6 +693,13 @@ test("parseMaxDeliveryDays handles weeks, months, mixed ranges, uppercase, no-sp
   assert.equal(parseMaxDeliveryDays("someone"), 10);
   assert.equal(parseMaxDeliveryDays("often"), 10);
   assert.equal(parseMaxDeliveryDays("weekend"), 10);
+  assert.equal(parseMaxDeliveryDays("Posted next day, takes 5-7"), 7);
+  assert.equal(parseMaxDeliveryDays("Sent within 1 day, usually 10-14"), 14);
+  assert.equal(parseMaxDeliveryDays("fourteen days"), 14);
+  assert.equal(parseMaxDeliveryDays("fifteen working days"), 15);
+  assert.equal(parseMaxDeliveryDays("ten to fourteen days"), 14);
+  assert.equal(parseMaxDeliveryDays("same day dispatch"), 10);
+  assert.equal(parseMaxDeliveryDays("next day dispatch"), 10);
   assert.equal(parseMaxDeliveryDays(null, "Express"), 2);
   assert.equal(parseMaxDeliveryDays(null, "Standard"), 5);
 

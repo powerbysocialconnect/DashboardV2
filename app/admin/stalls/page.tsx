@@ -1593,7 +1593,7 @@ export default function AdminStallsPage() {
             <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800">
               <div className="font-semibold text-slate-900">{epTarget.name}</div>
               <div className="mt-1 text-xs text-slate-600" data-testid="early-payout-count">
-                {epTarget.completed_sales_count ?? 0} of {STALL_EARLY_PAYOUT_MIN_COMPLETED_SALES} completed sales
+                {Math.min(epTarget.completed_sales_count ?? 0, STALL_EARLY_PAYOUT_MIN_COMPLETED_SALES)} of {STALL_EARLY_PAYOUT_MIN_COMPLETED_SALES} completed sales
               </div>
               <div className="mt-0.5 text-xs font-medium text-slate-800" data-testid="early-payout-active-rule">
                 Current rule:{" "}

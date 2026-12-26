@@ -58,6 +58,14 @@ export function canReleaseEarlyOnBuyerConfirm(input: {
   );
 }
 
+export function formatCompletedSalesProgress(completedSales: number): string {
+  const capped = Math.min(
+    Math.max(0, Math.floor(completedSales || 0)),
+    STALL_EARLY_PAYOUT_MIN_COMPLETED_SALES
+  );
+  return `${capped} of ${STALL_EARLY_PAYOUT_MIN_COMPLETED_SALES} completed sales`;
+}
+
 export function sellerEarlyPayoutRuleCopy(input: {
   policy: StallEarlyPayoutPolicy;
   completedSales: number;
@@ -70,9 +78,9 @@ export function sellerEarlyPayoutRuleCopy(input: {
     return `Payouts are released ${TRACKED_AUTO_RELEASE_DAYS} days after the expected delivery date for tracked and untracked orders, or ${DIGITAL_HOLD_DAYS} days after payment for digital items.`;
   }
   if (count >= STALL_EARLY_PAYOUT_MIN_COMPLETED_SALES) {
-    return `You have ${count} of ${STALL_EARLY_PAYOUT_MIN_COMPLETED_SALES} completed sales. Tracked and untracked orders are paid out as soon as the buyer taps All good, or ${TRACKED_AUTO_RELEASE_DAYS} days after the expected delivery date. Digital items: ${DIGITAL_HOLD_DAYS} days after payment.`;
+    return `You have ${formatCompletedSalesProgress(count)}. Tracked and untracked orders are paid out as soon as the buyer taps All good, or ${TRACKED_AUTO_RELEASE_DAYS} days after the expected delivery date. Digital items: ${DIGITAL_HOLD_DAYS} days after payment.`;
   }
-  return `New stalls are paid ${TRACKED_AUTO_RELEASE_DAYS} days after the expected delivery date (digital items: ${DIGITAL_HOLD_DAYS} days after payment). After ${STALL_EARLY_PAYOUT_MIN_COMPLETED_SALES} completed sales, you're paid as soon as the buyer taps All good. Progress: ${count} of ${STALL_EARLY_PAYOUT_MIN_COMPLETED_SALES} completed sales.`;
+  return `New stalls are paid ${TRACKED_AUTO_RELEASE_DAYS} days after the expected delivery date (digital items: ${DIGITAL_HOLD_DAYS} days after payment). After ${STALL_EARLY_PAYOUT_MIN_COMPLETED_SALES} completed sales, you're paid as soon as the buyer taps All good. Progress: ${formatCompletedSalesProgress(count)}.`;
 }
 
 export function sellerShipHintCopy(input: {
@@ -98,7 +106,7 @@ export function sellerShipHintCopy(input: {
     return `${lead} Your payout is released ${holdDays} days after the expected delivery date.`;
   }
   if (count >= STALL_EARLY_PAYOUT_MIN_COMPLETED_SALES) {
-    return `${lead} Your payout is released as soon as the buyer taps All good, or ${holdDays} days after the expected delivery date (${count} of ${STALL_EARLY_PAYOUT_MIN_COMPLETED_SALES} completed sales).`;
+    return `${lead} Your payout is released as soon as the buyer taps All good, or ${holdDays} days after the expected delivery date (${formatCompletedSalesProgress(count)}).`;
   }
   return `${lead} New stalls are paid ${holdDays} days after the expected delivery date. After ${STALL_EARLY_PAYOUT_MIN_COMPLETED_SALES} completed sales, you're paid as soon as the buyer taps All good (${count} of ${STALL_EARLY_PAYOUT_MIN_COMPLETED_SALES} completed).`;
 }
@@ -111,8 +119,8 @@ export function adminEarlyPayoutActiveLabel(input: {
   if (input.policy === "always") return "Always allow (admin override)";
   if (input.policy === "never") return "Never allow (admin override)";
   return count >= STALL_EARLY_PAYOUT_MIN_COMPLETED_SALES
-    ? `Automatic: early payout active (${count} of ${STALL_EARLY_PAYOUT_MIN_COMPLETED_SALES} completed sales)`
-    : `Automatic: waits ${TRACKED_AUTO_RELEASE_DAYS} days (${count} of ${STALL_EARLY_PAYOUT_MIN_COMPLETED_SALES} completed sales)`;
+    ? `Automatic: early payout active (${formatCompletedSalesProgress(count)})`
+    : `Automatic: waits ${TRACKED_AUTO_RELEASE_DAYS} days (${formatCompletedSalesProgress(count)})`;
 }
 
 export type ShippingSpeed = "Standard" | "Express";

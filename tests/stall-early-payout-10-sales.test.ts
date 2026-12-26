@@ -442,4 +442,17 @@ test("seller and admin wording matches the rule in force and never promises 10 s
 
   assert.ok(adminEarlyPayoutActiveLabel({ policy: "automatic", completedSales: 4 }).includes("4 of 10"));
   assert.ok(adminEarlyPayoutActiveLabel({ policy: "never", completedSales: 12 }).includes("Never allow"));
+
+  // Wording never runs past 10 of 10 completed sales
+  const autoOver = sellerEarlyPayoutRuleCopy({ policy: "automatic", completedSales: 12 });
+  assert.ok(autoOver.includes("10 of 10 completed sales"));
+  assert.ok(!autoOver.includes("12 of 10"));
+
+  const shipOver = sellerShipHintCopy({ tracked: true, noHold: false, policy: "automatic", completedSales: 25 });
+  assert.ok(shipOver.includes("10 of 10 completed sales"));
+  assert.ok(!shipOver.includes("25 of 10"));
+
+  const adminOver = adminEarlyPayoutActiveLabel({ policy: "automatic", completedSales: 12 });
+  assert.ok(adminOver.includes("10 of 10 completed sales"));
+  assert.ok(!adminOver.includes("12 of 10"));
 });

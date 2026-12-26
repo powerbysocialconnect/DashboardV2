@@ -11,6 +11,31 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 export const STALL_SELF_BUY_ERROR = "You can't buy from your own stall.";
 export const STALL_SELF_BUY_GUEST_ERROR = "We can't take this order. Please contact the stall.";
 
+/**
+ * Distinguishes a real auth/network/server outage from an expected expired, missing, or invalid
+ * browser session so checkout fails closed on outages while letting guests with stale cookies pay.
+ */
+export function isAuthLookupServerFailure(error: unknown): boolean {
+  if (!error || typeof error !== "object") return true;
+  const err = error as { status?: unknown; name?: unknown; message?: unknown; code?: unknown };
+  const name = typeof err.name === "string" ? err.name : "";
+  const msg = typeof err.message === "string" ? err.message.toLowerCase() : "";
+  const status = typeof err.status === "number" ? err.status : null;
+
+  if (name === "AuthRetryableFetchError") return true;
+  if (status !== null) {
+    if (status === 0 || status === 429 || status >= 500) return true;
+    if (status >= 400 && status < 500) return false;
+  }
+  if (
+    name === "AuthSessionMissingError" ||
+    /session\s*missing|jwt|token|expired|not\s+found|invalid\s+claim|unauthorized/.test(msg)
+  ) {
+    return false;
+  }
+  return true;
+}
+
 export function normalizeSelfBuyEmail(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
   const cleaned = raw.trim().toLowerCase();

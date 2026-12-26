@@ -53,7 +53,7 @@ import {
   type ShippingCapOverride,
 } from "@/lib/stalls/shipping";
 import { getStallBuyer } from "@/lib/stalls/buyer";
-import { checkStallSelfBuy } from "@/lib/stalls/selfBuy";
+import { checkStallSelfBuy, isAuthLookupServerFailure } from "@/lib/stalls/selfBuy";
 import { resolveStallLineVariant, STALL_VARIANT_SELECT, type StallLineVariant } from "@/lib/stalls/variants";
 
 interface CheckoutItemInput {
@@ -136,28 +136,56 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
     return NextResponse.json({ error: "Your cart is empty." }, { status: 400 });
   }
 
-  // Resolve server-side buyer identity early so self-buying is refused before any order,
-  // stock/offer/discount hold, or Stripe session is created.
-  const buyer = await getStallBuyer(admin, req, store.id).catch(() => null);
+  // Resolve server-side authenticated identity early so a signed-in owner/co-owner is refused
+  // immediately. Always check both the stall buyer cookie and any sb- dashboard session (even when
+  // a stall buyer cookie for another account is present), failing closed on real lookup outages
+  // while allowing expired, missing, or invalid sessions to continue as guests.
+  let buyer: Awaited<ReturnType<typeof getStallBuyer>> = null;
+  try {
+    buyer = await getStallBuyer(admin, req, store.id);
+  } catch (err) {
+    console.error("[stall-checkout] Buyer sign-in lookup failed:", err);
+    return NextResponse.json(
+      { error: "Could not verify checkout right now. Please try again shortly.", code: "CHECKOUT_UNAVAILABLE" },
+      { status: 503 }
+    );
+  }
+
   let sessionUser: { id: string; email: string | null } | null = null;
-  if (!buyer && req.cookies.getAll().some((c) => c.name.startsWith("sb-"))) {
-    const supabase = await createServerSupabaseClient().catch(() => null);
-    const authRes = supabase ? await supabase.auth.getUser().catch(() => null) : null;
-    if (authRes?.data?.user) {
-      sessionUser = { id: authRes.data.user.id, email: authRes.data.user.email ?? null };
+  if (req.cookies.getAll().some((c) => c.name.startsWith("sb-"))) {
+    try {
+      const supabase = await createServerSupabaseClient();
+      const authRes = await supabase.auth.getUser();
+      if (authRes?.error) {
+        if (isAuthLookupServerFailure(authRes.error)) {
+          console.error("[stall-checkout] Dashboard session lookup failed:", authRes.error.message);
+          return NextResponse.json(
+            { error: "Could not verify checkout right now. Please try again shortly.", code: "CHECKOUT_UNAVAILABLE" },
+            { status: 503 }
+          );
+        }
+      } else if (authRes?.data?.user) {
+        sessionUser = { id: authRes.data.user.id, email: authRes.data.user.email ?? null };
+      }
+    } catch (err) {
+      console.error("[stall-checkout] Dashboard session lookup threw:", err);
+      return NextResponse.json(
+        { error: "Could not verify checkout right now. Please try again shortly.", code: "CHECKOUT_UNAVAILABLE" },
+        { status: 503 }
+      );
     }
   }
-  const initialSelfBuy = await checkStallSelfBuy(admin, {
+
+  const signedInSelfBuy = await checkStallSelfBuy(admin, {
     storeId: store.id,
     ownerId: store.owner_id,
     buyerUserIds: [buyer?.userId, sessionUser?.id],
     signedInEmails: [buyer?.email, sessionUser?.email],
-    buyerEmails: [typeof body.buyerEmail === "string" ? body.buyerEmail : null],
   });
-  if (initialSelfBuy.blocked) {
+  if (signedInSelfBuy.blocked) {
     return NextResponse.json(
-      { error: initialSelfBuy.error, code: initialSelfBuy.code },
-      { status: initialSelfBuy.status }
+      { error: signedInSelfBuy.error, code: signedInSelfBuy.code },
+      { status: signedInSelfBuy.status }
     );
   }
 
@@ -499,16 +527,22 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
     );
   }
 
-  if (acceptedOffer?.buyerEmail) {
-    const offerSelfBuy = await checkStallSelfBuy(admin, {
+  // Run guest-only and accepted-offer email checks after items/shipping/discounts are validated
+  // (so made-up product IDs cannot be used to probe emails), and before any order, hold, or Stripe session.
+  const guestEmailsToCheck = [
+    typeof body.buyerEmail === "string" ? body.buyerEmail : null,
+    acceptedOffer?.buyerEmail ?? null,
+  ];
+  if (guestEmailsToCheck.some((e) => Boolean(e && e.trim()))) {
+    const guestSelfBuy = await checkStallSelfBuy(admin, {
       storeId: store.id,
       ownerId: store.owner_id,
-      buyerEmails: [acceptedOffer.buyerEmail],
+      buyerEmails: guestEmailsToCheck,
     });
-    if (offerSelfBuy.blocked) {
+    if (guestSelfBuy.blocked) {
       return NextResponse.json(
-        { error: offerSelfBuy.error, code: offerSelfBuy.code },
-        { status: offerSelfBuy.status }
+        { error: guestSelfBuy.error, code: guestSelfBuy.code },
+        { status: guestSelfBuy.status }
       );
     }
   }

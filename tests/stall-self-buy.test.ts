@@ -69,6 +69,9 @@ const PRO25 = {
 
 const state = {
   sessionUser: null as { id: string; email: string } | null,
+  sessionGetUserError: null as Record<string, unknown> | null,
+  sessionGetUserThrows: false,
+  stallSessionAliveError: false,
   provenBuyerById: {} as Record<string, string>,
   activeCoOwnerIds: [CO_OWNER_ID] as string[],
   discount: null as Record<string, unknown> | null,
@@ -83,7 +86,10 @@ const state = {
 function admin() {
   return {
     rpc: async (fn: string) => {
-      if (fn === "stall_session_alive") return { data: true, error: null };
+      if (fn === "stall_session_alive") {
+        if (state.stallSessionAliveError) return { data: null, error: { message: "db unavailable" } };
+        return { data: true, error: null };
+      }
       return { data: true, error: null };
     },
     auth: {
@@ -100,8 +106,12 @@ function admin() {
     from(table: string) {
       let patch: Record<string, unknown> | null = null;
       const eqFilters: Record<string, unknown> = {};
+      const inFilters: Record<string, unknown[]> = {};
       const rows = (): unknown => {
-        if (table === "products") return [PRODUCT];
+        if (table === "products") {
+          const wanted = inFilters.id;
+          return wanted ? [PRODUCT].filter((p) => wanted.includes(p.id)) : [PRODUCT];
+        }
         if (table === "stall_members") {
           return state.activeCoOwnerIds.map((user_id) => ({ user_id }));
         }
@@ -154,7 +164,10 @@ function admin() {
         neq: () => q,
         gt: () => q,
         lt: () => q,
-        in: () => q,
+        in: (col: string, list: unknown[]) => {
+          inFilters[col] = list;
+          return q;
+        },
         order: () => q,
         limit: () => q,
         delete: () => q,
@@ -188,7 +201,10 @@ mock.module("@/lib/supabase/server", {
     createServerSupabaseClient: async () => ({
       auth: {
         getSession: async () => ({ data: { session: null }, error: null }),
-        getUser: async () => ({ data: { user: state.sessionUser }, error: null }),
+        getUser: async () => {
+          if (state.sessionGetUserThrows) throw new Error("ECONNREFUSED");
+          return { data: { user: state.sessionUser }, error: state.sessionGetUserError };
+        },
       },
     }),
     createAdminClient: () => admin(),
@@ -267,6 +283,9 @@ function assertCleanSelfBuyRefusal(
 
 beforeEach(() => {
   state.sessionUser = null;
+  state.sessionGetUserError = null;
+  state.sessionGetUserThrows = false;
+  state.stallSessionAliveError = false;
   state.provenBuyerById = {};
   state.activeCoOwnerIds = [CO_OWNER_ID];
   state.discount = null;
@@ -400,6 +419,78 @@ describe("stall checkout self-buying block", () => {
       buyerEmail: "someone@example.com",
     });
     assert.equal(res.status, 503);
+    assert.equal(res.body.code, "CHECKOUT_UNAVAILABLE");
+    assert.equal(state.orderInserted, false);
+    assert.equal(state.stripeCreated, false);
+  });
+
+  it("blocks an owner who also has a stall-buyer cookie for a different email", async () => {
+    state.provenBuyerById[BUYER_ID] = BUYER_EMAIL;
+    state.sessionUser = { id: OWNER_ID, email: OWNER_EMAIL };
+    const res = await postCheckout(
+      { items: [{ productId: ITEM, quantity: 1 }] },
+      {
+        cookies: {
+          [BUYER_COOKIE]: buyerCookieValue(BUYER_ID, STALL, "sess-buyer"),
+          "sb-test-auth-token": "1",
+        },
+      }
+    );
+    assertCleanSelfBuyRefusal(res, STALL_SELF_BUY_ERROR);
+  });
+
+  it("returns 503 CHECKOUT_UNAVAILABLE on real sign-in lookup errors (auth outage or DB error)", async () => {
+    state.sessionGetUserError = { name: "AuthRetryableFetchError", message: "fetch failed", status: 503 };
+    const resAuthErr = await postCheckout(
+      { items: [{ productId: ITEM, quantity: 1 }] },
+      { cookies: { "sb-test-auth-token": "1" } }
+    );
+    assert.equal(resAuthErr.status, 503);
+    assert.equal(resAuthErr.body.code, "CHECKOUT_UNAVAILABLE");
+    assert.equal(state.orderInserted, false);
+    assert.equal(state.stripeCreated, false);
+
+    state.sessionGetUserError = null;
+    state.stallSessionAliveError = true;
+    const resDbErr = await postCheckout(
+      { items: [{ productId: ITEM, quantity: 1 }] },
+      { cookies: { [BUYER_COOKIE]: buyerCookieValue(BUYER_ID, STALL, "sess-db-down") } }
+    );
+    assert.equal(resDbErr.status, 503);
+    assert.equal(resDbErr.body.code, "CHECKOUT_UNAVAILABLE");
+    assert.equal(state.orderInserted, false);
+    assert.equal(state.stripeCreated, false);
+  });
+
+  it("allows a shopper with an expired or missing sb- session to check out as a guest", async () => {
+    state.sessionGetUserError = { name: "AuthApiError", message: "JWT expired", status: 401 };
+    const resExpired = await postCheckout(
+      { items: [{ productId: ITEM, quantity: 1 }] },
+      { cookies: { "sb-test-auth-token": "expired" } }
+    );
+    assert.equal(resExpired.status, 200, JSON.stringify(resExpired.body));
+    assert.equal(state.orderInserted, true);
+    assert.equal(state.stripeCreated, true);
+
+    state.orderInserted = false;
+    state.stripeCreated = false;
+    state.sessionGetUserError = { name: "AuthSessionMissingError", message: "Auth session missing!", status: 400 };
+    const resMissing = await postCheckout(
+      { items: [{ productId: ITEM, quantity: 1 }] },
+      { cookies: { "sb-test-auth-token": "stale" } }
+    );
+    assert.equal(resMissing.status, 200, JSON.stringify(resMissing.body));
+    assert.equal(state.orderInserted, true);
+    assert.equal(state.stripeCreated, true);
+  });
+
+  it("returns the exact same response for a made-up product ID whether or not buyerEmail matches the owner", async () => {
+    const fakeItem = { productId: "99999999-9999-4999-8999-999999999999", quantity: 1 };
+    const withOwnerEmail = await postCheckout({ items: [fakeItem], buyerEmail: OWNER_EMAIL });
+    const withStrangerEmail = await postCheckout({ items: [fakeItem], buyerEmail: "stranger@example.com" });
+    assert.equal(withOwnerEmail.status, 400);
+    assert.equal(withStrangerEmail.status, 400);
+    assert.deepEqual(withOwnerEmail.body, withStrangerEmail.body);
     assert.equal(state.orderInserted, false);
     assert.equal(state.stripeCreated, false);
   });

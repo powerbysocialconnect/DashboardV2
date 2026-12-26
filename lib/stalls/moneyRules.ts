@@ -206,7 +206,7 @@ export function parseMaxDeliveryDays(
     "g"
   );
   const deliveryWordRe =
-    /\b(?:deliver(?:y|ed|s|ing)?|arriv(?:e|es|ed|al|ing)?|receiv(?:e|ed|es|ing)?|with\s+you)\b/g;
+    /\b(?:deliver(?:y|ed|s|ing)?|arriv(?:e|es|ed|al|ing)?|with\s+you)\b/g;
   const neutralHoursFillerRe =
     /\b(?:royal\s+mail|tracked|express|standard|parcelforce|dpd|evri|hermes|yodel|ups|fedex|dhl|apc|dx|tnt|within|in|about|approx(?:imately)?|around|up\s+to|or|maybe|usually|typically|only|working|business|full|calendar|consecutive|service)\b/g;
   const stripHoursNeutral = (s: string) =>
@@ -247,8 +247,7 @@ export function parseMaxDeliveryDays(
       const nextBoundaryMatch = afterAll.search(/[,;.()]/);
       const clauseAfter = nextBoundaryMatch === -1 ? afterAll : afterAll.slice(0, nextBoundaryMatch);
 
-      const isBareDuration =
-        stripHoursNeutral(clauseBefore) === "" && stripHoursNeutral(clauseAfter) === "";
+      const isBareDuration = stripHoursNeutral(text) === "";
 
       let isTiedToDeliveryWord = false;
       if (!isBareDuration) {

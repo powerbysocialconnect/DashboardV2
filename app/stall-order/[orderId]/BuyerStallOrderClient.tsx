@@ -399,7 +399,9 @@ export default function BuyerStallOrderPage({
                     ? "Order complete"
                     : refunded
                       ? "Order refunded"
-                      : digital
+                      : order.buyerConfirmedAt
+                        ? "Order confirmed"
+                        : digital
                         ? "Need help?"
                         : posted
                           ? "Has it arrived?"
@@ -416,12 +418,12 @@ export default function BuyerStallOrderPage({
                     ? order.noHold
                       ? "You confirmed that your order arrived."
                       : "Payment has been released to the seller."
-                    : order.buyerConfirmedAt
-                      ? digital
-                        ? "You confirmed that your download works."
-                        : "You confirmed that your order arrived."
                     : refunded
                       ? "Your money has been returned to the way you paid."
+                      : order.buyerConfirmedAt
+                        ? digital
+                          ? "You confirmed that your download works."
+                          : "You confirmed that your order arrived."
                       : digital
                         ? order.canConfirmAllGood
                           ? "Message the seller about your file, or confirm once you’ve checked it works."

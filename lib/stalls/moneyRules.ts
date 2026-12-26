@@ -303,6 +303,7 @@ export function parseMaxDeliveryDays(
     cleaned = cleaned
       .replace(deliveryWordRe, " ")
       .replace(neutralClauseWordRe, " ")
+      .replace(/\b\d{1,2}(?::\d{2})?\s*(?:am|pm)\b/g, " ")
       .replace(/[\s\-–—/:+~]+/g, " ")
       .trim();
     return cleaned;

@@ -661,8 +661,38 @@ test("parseMaxDeliveryDays handles weeks, months, mixed ranges, uppercase, no-sp
   assert.equal(parseMaxDeliveryDays("1 month"), 30);
   assert.equal(parseMaxDeliveryDays("2 mths"), 30);
   assert.equal(parseMaxDeliveryDays("1 mo"), 30);
-  assert.equal(parseMaxDeliveryDays("no numbers", "Express"), 2);
-  assert.equal(parseMaxDeliveryDays("no numbers", "Standard"), 5);
+  // Non-empty unreadable text -> 10 working days (Express and Standard)
+  assert.equal(parseMaxDeliveryDays("ask me", "Express"), 10);
+  assert.equal(parseMaxDeliveryDays("ask me", "Standard"), 10);
+  assert.equal(parseMaxDeliveryDays("no numbers", "Express"), 10);
+  assert.equal(parseMaxDeliveryDays("no numbers", "Standard"), 10);
+  // Empty / whitespace / null -> Express 2, Standard 5
+  assert.equal(parseMaxDeliveryDays("", "Express"), 2);
+  assert.equal(parseMaxDeliveryDays("   ", "Standard"), 5);
+  // Number words, fortnights, case-insensitivity, and traps
+  assert.equal(parseMaxDeliveryDays("two weeks"), 10);
+  assert.equal(parseMaxDeliveryDays("Two Weeks"), 10);
+  assert.equal(parseMaxDeliveryDays("TWO WEEKS"), 10);
+  assert.equal(parseMaxDeliveryDays("a fortnight"), 10);
+  assert.equal(parseMaxDeliveryDays("two fortnights"), 20);
+  assert.equal(parseMaxDeliveryDays("a week"), 5);
+  assert.equal(parseMaxDeliveryDays("one to two weeks"), 10);
+  assert.equal(parseMaxDeliveryDays("a week or two"), 10);
+  assert.equal(parseMaxDeliveryDays("a day or two"), 2);
+  assert.equal(parseMaxDeliveryDays("couple of weeks"), 10);
+  assert.equal(parseMaxDeliveryDays("a couple weeks"), 10);
+  assert.ok(parseMaxDeliveryDays("a few weeks") >= 10);
+  assert.ok(parseMaxDeliveryDays("twenty-one days") >= 10);
+  assert.ok(parseMaxDeliveryDays("twenty one days") >= 10);
+  assert.equal(parseMaxDeliveryDays("next day"), 1);
+  assert.equal(parseMaxDeliveryDays("next working day"), 1);
+  assert.equal(parseMaxDeliveryDays("same day"), 1);
+  assert.equal(parseMaxDeliveryDays("1st class"), 10);
+  assert.equal(parseMaxDeliveryDays("2nd class"), 10);
+  assert.equal(parseMaxDeliveryDays("2nd class, 2-3 days"), 3);
+  assert.equal(parseMaxDeliveryDays("someone"), 10);
+  assert.equal(parseMaxDeliveryDays("often"), 10);
+  assert.equal(parseMaxDeliveryDays("weekend"), 10);
   assert.equal(parseMaxDeliveryDays(null, "Express"), 2);
   assert.equal(parseMaxDeliveryDays(null, "Standard"), 5);
 

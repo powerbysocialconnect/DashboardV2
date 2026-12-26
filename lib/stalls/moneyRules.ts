@@ -91,43 +91,121 @@ export function addWorkingDaysUtc(base: Date, workingDays: number): Date {
   return new Date(ms);
 }
 
+const WORD_NUMS: Record<string, number> = {
+  a: 1,
+  an: 1,
+  one: 1,
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+  six: 6,
+  seven: 7,
+  eight: 8,
+  nine: 9,
+  ten: 10,
+  eleven: 11,
+  twelve: 12,
+  couple: 2,
+};
+
+const TENS_WORDS: Record<string, number> = {
+  twenty: 20,
+  thirty: 30,
+  forty: 40,
+  fifty: 50,
+};
+
+function parseQtyToken(raw: string | undefined): number {
+  if (!raw) return 0;
+  const cleaned = raw.trim().toLowerCase().replace(/^a\s+/, "").replace(/\s+of$/, "").trim();
+  if (/^\d+$/.test(cleaned)) {
+    const n = Number(cleaned);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  }
+  return WORD_NUMS[cleaned] ?? 0;
+}
+
 /**
  * Extract the maximum expected delivery working days from a carrier service label like
- * "2–3 working days", "1 working day", "1-2 weeks", or "1 month".
- * Each number takes the unit that follows it (range numbers share the trailing unit):
- * - days / no unit: x1
- * - week / weeks / wk / wks: x5 working days
- * - month / months / mth / mths / mo: 30-day cap
- * Caps at 30 working days. Falls back to 2 (Express) or 5 (Standard) when no positive number is present.
+ * "2–3 working days", "two weeks", "a fortnight", "next working day", or "1 month".
+ * - Empty/whitespace/null falls back to 2 (Express) or 5 (Standard).
+ * - Non-empty text with no readable time falls back to 10 working days (Express and Standard).
+ * - Units: days x1, weeks/wks x5, fortnights x10, months/mths/mo = 30-day cap.
+ * - Always capped at 30 working days.
  */
 export function parseMaxDeliveryDays(
   daysLabel: string | null | undefined,
   speed?: ShippingSpeed | string | null
 ): number {
-  if (typeof daysLabel === "string" && daysLabel.trim()) {
-    const re = /(\d+)(?:\s*(?:[-–—]|to)\s*(\d+))?\s*(?:\+|[-–—])?\s*(?:(?:working|business|full)\s+)?(months?|mths?|mo\b|weeks?|wks?|days?)?/gi;
-    let best = 0;
-    for (const match of daysLabel.matchAll(re)) {
+  if (typeof daysLabel !== "string" || !daysLabel.trim()) {
+    return speed === "Express" ? 2 : DEFAULT_TRACKED_MAX_DELIVERY_DAYS;
+  }
+
+  // Strip ordinals like "1st", "2nd" so service names ("1st class", "2nd class") are not read as days.
+  let text = daysLabel.trim().toLowerCase().replace(/\b\d+(?:st|nd|rd|th)\b/g, " ");
+  // Convert compound tens ("twenty-one", "twenty one", "thirty") before scanning single words.
+  text = text.replace(
+    /\b(twenty|thirty|forty|fifty)(?:[\s-]+(one|two|three|four|five|six|seven|eight|nine))?\b/g,
+    (_, tens: string, ones?: string) => String(TENS_WORDS[tens] + (ones ? WORD_NUMS[ones] : 0))
+  );
+
+  let best = 0;
+
+  // Special readable idioms (word-bounded so words inside other words never match).
+  if (/\b(?:next\s+(?:(?:working|business)\s+)?day|same\s+day)\b/.test(text)) {
+    best = Math.max(best, 1);
+  }
+  if (/\b(?:(?:working|business|full)\s+)?day\s+or\s+(?:two|2)\b/.test(text)) {
+    best = Math.max(best, 2);
+  }
+  if (/\b(?:(?:working|business|full)\s+)?week\s+or\s+(?:two|2)\b/.test(text)) {
+    best = Math.max(best, 10);
+  }
+  if (/\b(?:few|several)\s+(?:(?:working|business|full)\s+)?(?:weeks?|wks?)\b/.test(text)) {
+    best = Math.max(best, 15);
+  }
+
+  // Pass 1: numeric or word quantity (optional range) + explicit unit.
+  const qty =
+    "(?:\\d+|a\\s+couple(?:\\s+of)?|couple(?:\\s+of)?|twelve|eleven|ten|nine|eight|seven|six|five|four|three|two|one|an|a)";
+  const withUnitRe = new RegExp(
+    `\\b(${qty})(?:\\s*(?:[-–—]|to|or)\\s*(${qty}))?\\s*(?:\\+|[-–—])?\\s*(?:(?:working|business|full)\\s+)?(months?|mths?|mo|fortnights?|weeks?|wks?|days?)\\b`,
+    "g"
+  );
+  for (const match of text.matchAll(withUnitRe)) {
+    const maxNum = Math.max(parseQtyToken(match[1]), parseQtyToken(match[2]));
+    if (maxNum <= 0) continue;
+    const unit = match[3] || "";
+    let days: number;
+    if (/^(?:months?|mths?|mo)$/.test(unit)) {
+      days = 30;
+    } else if (/^fortnights?$/.test(unit)) {
+      days = maxNum * 10;
+    } else if (/^(?:weeks?|wks?)$/.test(unit)) {
+      days = maxNum * 5;
+    } else {
+      days = maxNum;
+    }
+    if (days > best) best = days;
+  }
+
+  // Pass 2: bare positive digits without an explicit unit (e.g. "2-3" or "5"), ignoring times like "1pm".
+  if (best === 0) {
+    const bareRe = /(?:^|[\s(\[,/–—-])(\d+)(?:\s*(?:[-–—]|to)\s*(\d+))?(?=$|[\s)\],/.+–—-])/g;
+    for (const match of text.matchAll(bareRe)) {
       const n1 = Number(match[1]);
       const n2 = match[2] !== undefined ? Number(match[2]) : 0;
       const maxNum = Math.max(Number.isFinite(n1) && n1 > 0 ? n1 : 0, Number.isFinite(n2) && n2 > 0 ? n2 : 0);
-      if (maxNum <= 0) continue;
-      const unit = (match[3] || "").trim().toLowerCase();
-      let days: number;
-      if (/^(?:months?|mths?|mo)$/.test(unit)) {
-        days = 30;
-      } else if (/^(?:weeks?|wks?)$/.test(unit)) {
-        days = maxNum * 5;
-      } else {
-        days = maxNum;
-      }
-      if (days > best) best = days;
-    }
-    if (best > 0) {
-      return Math.min(30, best);
+      if (maxNum > best) best = maxNum;
     }
   }
-  return speed === "Express" ? 2 : DEFAULT_TRACKED_MAX_DELIVERY_DAYS;
+
+  if (best > 0) {
+    return Math.min(30, best);
+  }
+  // Non-empty free text with no readable time (e.g. "ask me", "1st class"): conservative 10 working days.
+  return 10;
 }
 
 /**

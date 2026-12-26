@@ -201,7 +201,7 @@ test("Shipping validation enforces domestic-only, soft warning, hard cap 2x, adm
 test("Payout release windows and EU 14-day Trader withdrawal eligibility", () => {
   const base = new Date("2026-12-20T12:00:00.000Z");
 
-  // Must-Fix 2: Tracked release = dispatch + expected max delivery days + 2 days (no seller-declared delivery)
+  // Tracked & untracked release = dispatch + expected max delivery days + 7 days (no seller-declared delivery)
   assert.equal(parseMaxDeliveryDays("2–3 working days", "Standard"), 3);
   assert.equal(parseMaxDeliveryDays("1 working day", "Express"), 1);
   assert.equal(parseMaxDeliveryDays(null, "Standard"), 5);
@@ -221,10 +221,11 @@ test("Payout release windows and EU 14-day Trader withdrawal eligibility", () =>
     isDigitalOnly: false,
     tracked: false,
     shippedAt: base,
+    expectedMaxDeliveryDays: 3,
   });
   assert.equal(
     untrackedRelease?.toISOString(),
-    new Date(base.getTime() + UNTRACKED_AUTO_RELEASE_DAYS * 86400_000).toISOString()
+    new Date(base.getTime() + (3 + UNTRACKED_AUTO_RELEASE_DAYS) * 86400_000).toISOString()
   );
 
   const digitalRelease = computeStallReleaseAt({
@@ -234,7 +235,7 @@ test("Payout release windows and EU 14-day Trader withdrawal eligibility", () =>
   });
   assert.equal(
     digitalRelease?.toISOString(),
-    new Date(base.getTime() + 2 * 86400_000).toISOString()
+    new Date(base.getTime() + 7 * 86400_000).toISOString()
   );
 
   // EU Trader within 14 days -> eligible

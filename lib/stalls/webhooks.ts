@@ -19,6 +19,7 @@ import { stripe } from "@/lib/stripe";
 import {
   aggregateCheckoutQuantities,
   computeStallReleaseAt,
+  DIGITAL_HOLD_DAYS,
   refundStallOrder,
   releaseStallOrderPayout,
   restoreStallOrderStock,
@@ -321,7 +322,12 @@ export async function handleStallCheckoutCompleted(
       : null,
     fulfillment_status: isDigitalOnly ? "delivered" : "unfulfilled",
     ...(isDigitalOnly ? { delivered_at: now.toISOString() } : {}),
-    ...(releaseAt ? { release_at: releaseAt.toISOString() } : {}),
+    ...(releaseAt
+      ? {
+          release_at: releaseAt.toISOString(),
+          ...(!noHold && isDigitalOnly ? { payout_hold_days: DIGITAL_HOLD_DAYS } : {}),
+        }
+      : {}),
     updated_at: now.toISOString(),
   };
 

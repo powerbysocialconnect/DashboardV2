@@ -3,8 +3,8 @@
  *
  * Separate charges and transfers:
  * - Buyer pays into PixeoCommerce's platform balance via Stripe Checkout.
- * - Payout is held until buyer taps "All good", or expected delivery + 2 days for tracked,
- *   or 7 days after untracked dispatch, or 2 days for digital. Stalls listed in ./noHold are paid out
+ * - Payout is held until buyer taps "All good", or expected delivery + 7 days for tracked and untracked,
+ *   or 7 days after payment for digital. Stalls listed in ./noHold are paid out
  *   right after payment instead, through the same release.
  * - Atomic claim (`held` -> `releasing`) before transfer, `transfer_group = order.id`,
  *   existing-transfer check via `stripe.transfers.list`, strict `source_transaction` lookup

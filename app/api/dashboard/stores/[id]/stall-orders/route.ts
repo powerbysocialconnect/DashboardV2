@@ -9,7 +9,11 @@ import {
 import { blockingIssue } from "@/lib/issues/data";
 import { isNoHoldStall } from "@/lib/stalls/noHold";
 import { isStallStore } from "@/lib/stalls/plans";
-import { readStallShippingConfig } from "@/lib/stalls/shipping";
+import {
+  readStallShippingConfig,
+  TRACKED_AUTO_RELEASE_DAYS,
+  UNTRACKED_AUTO_RELEASE_DAYS,
+} from "@/lib/stalls/shipping";
 import { STALL_SETUP_NOT_BOOKED_ERROR } from "@/lib/stalls/setupService";
 import { hasActiveStallSetupAccess } from "@/lib/stalls/setupServiceServer";
 import { isActiveStallCoOwner, recordStallAudit, type StallActorRole } from "@/lib/stalls/members";
@@ -202,7 +206,12 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
         tracking_number: tracking || null,
         shipping_carrier: (body.carrier || "").trim().slice(0, 80) || null,
         fulfilled_at: nowIso,
-        ...(noHold ? {} : { release_at: releaseAt?.toISOString() ?? null }),
+        ...(noHold
+          ? {}
+          : {
+              release_at: releaseAt?.toISOString() ?? null,
+              payout_hold_days: order.shipping_tracked ? TRACKED_AUTO_RELEASE_DAYS : UNTRACKED_AUTO_RELEASE_DAYS,
+            }),
         updated_at: nowIso,
       })
       .eq("id", order.id)

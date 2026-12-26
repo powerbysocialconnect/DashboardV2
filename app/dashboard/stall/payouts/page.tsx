@@ -371,7 +371,7 @@ export default function StallPayoutsPage() {
                 <li>
                   Tracked: paid out when the buyer confirms, or {TRACKED_AUTO_RELEASE_DAYS} days after the expected
                   delivery date. Untracked: paid out on &ldquo;All good&rdquo; or {UNTRACKED_AUTO_RELEASE_DAYS} days
-                  after dispatch.
+                  after the expected delivery date.
                 </li>
               )}
             </ul>

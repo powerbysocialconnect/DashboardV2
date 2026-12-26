@@ -1,0 +1,576 @@
+/**
+ * STALL 7-day payout hold & backward-compatible buyer issue-deadline tests.
+ * Covers tracked, untracked (short & long service), digital, no-hold, buyer confirms early,
+ * open issue/dispute/freeze, existing +2 orders (deadline & payout date unchanged),
+ * new orders (deadline & payout_hold_days), and the daily payout job just before and after release_at.
+ */
+import { beforeEach, mock, test } from "node:test";
+import assert from "node:assert/strict";
+import type { IssueOrder, IssuePolicy } from "../lib/issues/rules";
+
+process.env.CRON_SECRET = "test-cron-secret";
+process.env.STRIPE_SECRET_KEY = "sk_test_fake";
+
+const LAFAMOUS = "9b5469b4-ddaf-4f41-b3de-b7ace2b74e54";
+const STALL_ID = "22222222-2222-4222-8222-222222222222";
+const OWNER_ID = "aaaaaaaa-0000-4000-8000-000000000001";
+const ORDER_ID = "55555555-5555-4555-8555-555555555555";
+const ITEM_ID = "66666666-6666-4666-8666-666666666666";
+const DAY = 86_400_000;
+
+type Row = Record<string, any>;
+let db: Record<string, Row[]> = {};
+let transfers: Row[] = [];
+let updateHistory: Array<{ table: string; patch: Row }> = [];
+
+function query(table: string) {
+  const filters: Array<(r: Row) => boolean> = [];
+  let patch: Row | null = null;
+  let max = Infinity;
+  let from = 0;
+  const where = (f: (r: Row) => boolean) => (filters.push(f), q);
+  const run = () => {
+    const rows = (db[table] ??= []).filter((r) => filters.every((f) => f(r))).slice(from, from + max);
+    if (patch) {
+      updateHistory.push({ table, patch: structuredClone(patch) });
+      for (const row of rows) Object.assign(row, patch);
+    }
+    return { data: rows.map((r) => structuredClone(r)), error: null };
+  };
+  const one = async () => ({ data: run().data[0] ?? null, error: null });
+  const q: any = {
+    select: () => q,
+    order: () => q,
+    update: (values: Row) => ((patch = values), q),
+    insert: (values: Row) => ((db[table] ??= []).push({ ...values }), q),
+    eq: (c: string, v: unknown) => where((r) => (r[c] ?? null) === v),
+    neq: (c: string, v: unknown) => where((r) => r[c] !== v),
+    is: (c: string, v: unknown) => where((r) => (r[c] ?? null) === v),
+    in: (c: string, v: unknown[]) => where((r) => v.includes(r[c])),
+    gte: (c: string, v: any) => where((r) => r[c] != null && r[c] >= v),
+    lte: (c: string, v: any) => where((r) => r[c] != null && r[c] <= v),
+    lt: (c: string, v: any) => where((r) => r[c] != null && r[c] < v),
+    ilike: (c: string, v: string) => where((r) => String(r[c] ?? "").startsWith(v.replace("%", ""))),
+    limit: (n: number) => ((max = n), q),
+    range: (a: number, b: number) => ((from = a), (max = b - a + 1), q),
+    maybeSingle: one,
+    single: one,
+    then: (ok: any, bad: any) => Promise.resolve(run()).then(ok, bad),
+  };
+  return q;
+}
+
+const supabase: any = {
+  from: query,
+  rpc: async (fn: string, args: Row) => {
+    const item = (db.products ?? []).find((p) => p.id === args.p_product_id);
+    if (fn === "decrement_product_stock_atomic") {
+      if (!item || item.stock < args.p_qty) return { data: false, error: null };
+      item.stock -= args.p_qty;
+      return { data: true, error: null };
+    }
+    if (fn === "increment_product_stock_atomic") {
+      if (item) item.stock += args.p_qty;
+      return { data: true, error: null };
+    }
+    return { data: null, error: null };
+  },
+  auth: { admin: { getUserById: async () => ({ data: { user: { email: "seller@example.test" } }, error: null }) } },
+};
+
+mock.module("@/lib/stripe", {
+  namedExports: {
+    stripe: {
+      paymentIntents: { retrieve: async () => ({ latest_charge: "ch_test_1" }) },
+      disputes: { list: async () => ({ data: [] }) },
+      transfers: {
+        list: async ({ transfer_group }: Row) => ({ data: transfers.filter((t) => t.transfer_group === transfer_group) }),
+        create: async (args: Row) => {
+          const tr = { id: `tr_${transfers.length + 1}`, amount_reversed: 0, ...args };
+          transfers.push(tr);
+          return tr;
+        },
+        retrieve: async () => transfers[0],
+      },
+      refunds: { create: async () => ({ id: "re_1" }) },
+    },
+  },
+});
+mock.module("@/lib/email/resend", { namedExports: { sendResendEmail: async () => ({ ok: true, id: "em_1" }) } });
+mock.module("@/lib/stalls/rateLimit", {
+  namedExports: { checkStallRateLimit: async () => true, extractClientIp: () => "127.0.0.1" },
+});
+mock.module("@/lib/issues/maintenance", {
+  namedExports: { closeExpiredRejections: async () => null, runIssueJobs: async () => ({}) },
+});
+mock.module("@/lib/supabase/server", {
+  namedExports: {
+    createServerSupabaseClient: async () => ({
+      auth: { getUser: async () => ({ data: { user: { id: OWNER_ID, email: "seller@example.test" } } }) },
+    }),
+    createAdminClient: () => supabase,
+  },
+});
+
+const shipping = await import("../lib/stalls/shipping");
+const { computeStallReleaseAt, hashBuyerAccessToken } = await import("../lib/stalls/moneyRules");
+const { issueDeadline } = await import("../lib/issues/rules");
+const { canReportProblem } = await import("../components/stalls/buyer/orderActions");
+const { handleStallCheckoutCompleted } = await import("../lib/stalls/webhooks");
+const { POST: sellerAction } = await import("../app/api/dashboard/stores/[id]/stall-orders/route");
+const { POST: buyerAction } = await import("../app/api/stalls/orders/[orderId]/route");
+const { GET: dailyPayoutJob } = await import("../app/api/cron/stall-payouts/route");
+const { NextRequest } = await import("next/server");
+
+const policy: IssuePolicy = {
+  trader_return_days: 14,
+  store_return_days: 14,
+  delivery_allowance_days: 7,
+  problem_window_days: 30,
+  max_age_days: 120,
+  evidence_retention_days: 150,
+  max_photos: 5,
+};
+
+const baseOrder: IssueOrder = {
+  id: ORDER_ID,
+  store_id: STALL_ID,
+  is_stall_order: true,
+  created_at: "2026-12-01T00:00:00Z",
+  fulfilled_at: null,
+  delivered_at: null,
+  buyer_confirmed_at: null,
+  currency: "GBP",
+  total: 25,
+  subtotal: 20,
+  shipping_cost: 3,
+  tax_minor: 0,
+  refunded_amount: 0,
+  seller_payout_minor: 2300,
+  issue_seller_deduction_minor: 0,
+  release_at: null,
+  payout_hold_days: null,
+  shipping_tracked: null,
+  products: [{ name: "Ceramic Mug", quantity: 1, price: 20 }],
+};
+
+const isoDay = (d: Date | null) => d?.toISOString().slice(0, 10) ?? null;
+const RAW_TOKEN = "buyer-secret-token-for-hold-tests-1234";
+
+function seed(storeId: string, overrides: Row = {}, storeOverrides: Row = {}) {
+  transfers = [];
+  updateHistory = [];
+  db = {
+    stores: [
+      {
+        id: storeId,
+        owner_id: OWNER_ID,
+        name: storeId === LAFAMOUS ? "Lafamousboutique" : "Clay Studio",
+        lane: "stall",
+        current_plan_name: "stall",
+        country: "GB",
+        stripe_account_id: "acct_seller_1",
+        stripe_payouts_enabled: true,
+        payouts_frozen: false,
+        stall_shipping_config: {
+          countryCode: "GB",
+          currency: "GBP",
+          freeOverMinor: null,
+          services: [
+            { id: "s1", carrierName: "Royal Mail", serviceName: "Tracked 48", speed: "Standard", tracked: true, priceMinor: 350, days: "2-3 working days" },
+            { id: "s2", carrierName: "Royal Mail", serviceName: "2nd Class", speed: "Standard", tracked: false, priceMinor: 250, days: "2-3 working days" },
+            { id: "s3", carrierName: "Slow Post", serviceName: "Economy", speed: "Standard", tracked: false, priceMinor: 150, days: "8-10 working days" },
+          ],
+        },
+        ...storeOverrides,
+      },
+    ],
+    products: [{ id: ITEM_ID, store_id: storeId, stock: 5, active: true, name: "Ceramic Mug" }],
+    orders: [
+      {
+        id: ORDER_ID,
+        store_id: storeId,
+        buyer_user_id: "buyer-1",
+        is_stall_order: true,
+        status: "paid",
+        payment_status: "paid",
+        payout_status: "held",
+        fulfillment_status: "unfulfilled",
+        currency: "GBP",
+        total: 25,
+        subtotal: 20,
+        shipping_cost: 3,
+        seller_payout_minor: 2300,
+        shipping_tracked: true,
+        shipping_speed: "Standard",
+        shipping_service_name: "Royal Mail — Tracked 48",
+        release_at: null,
+        payout_hold_days: null,
+        fulfilled_at: null,
+        delivered_at: null,
+        buyer_confirmed_at: null,
+        problem_reported_at: null,
+        withdrawal_requested_at: null,
+        stripe_payment_intent_id: "pi_test_1",
+        stripe_transfer_id: null,
+        products: [{ product_id: ITEM_ID, name: "Ceramic Mug", quantity: 1, price: 20, stock_decremented: true }],
+        ...overrides,
+      },
+    ],
+    order_issue_requests: [],
+    stall_order_tokens: [{ order_id: ORDER_ID, token_hash: hashBuyerAccessToken(RAW_TOKEN) }],
+    stall_audit_log: [],
+  };
+}
+
+beforeEach(() => {
+  transfers = [];
+  updateHistory = [];
+});
+
+test("constants and computeStallReleaseAt use 7-day hold for tracked, untracked (+ delivery days), and digital", () => {
+  assert.equal(shipping.TRACKED_AUTO_RELEASE_DAYS, 7);
+  assert.equal(shipping.UNTRACKED_AUTO_RELEASE_DAYS, 7);
+  assert.equal((shipping as any).DIGITAL_HOLD_DAYS, 7);
+  assert.equal((shipping as any).LEGACY_TRACKED_AUTO_RELEASE_DAYS, 2);
+
+  const base = new Date("2026-12-20T12:00:00.000Z");
+
+  // Tracked: dispatch + expectedMaxDeliveryDays (3) + 7 = +10 days
+  assert.equal(
+    computeStallReleaseAt({ isDigitalOnly: false, tracked: true, shippedAt: base, expectedMaxDeliveryDays: 3 })?.toISOString(),
+    new Date(base.getTime() + 10 * DAY).toISOString()
+  );
+
+  // Untracked: same delivery-days logic as tracked! dispatch + expectedMaxDeliveryDays (3) + 7 = +10 days
+  assert.equal(
+    computeStallReleaseAt({ isDigitalOnly: false, tracked: false, shippedAt: base, expectedMaxDeliveryDays: 3 })?.toISOString(),
+    new Date(base.getTime() + 10 * DAY).toISOString()
+  );
+
+  // Untracked with long service (10 days): dispatch + 10 + 7 = +17 days
+  assert.equal(
+    computeStallReleaseAt({ isDigitalOnly: false, tracked: false, shippedAt: base, expectedMaxDeliveryDays: 10 })?.toISOString(),
+    new Date(base.getTime() + 17 * DAY).toISOString()
+  );
+
+  // Untracked fallback when expectedMaxDeliveryDays omitted: Express=2+7=9, Standard=5+7=12
+  assert.equal(
+    computeStallReleaseAt({ isDigitalOnly: false, tracked: false, shippedAt: base, speed: "Express" })?.toISOString(),
+    new Date(base.getTime() + 9 * DAY).toISOString()
+  );
+  assert.equal(
+    computeStallReleaseAt({ isDigitalOnly: false, tracked: false, shippedAt: base, speed: "Standard" })?.toISOString(),
+    new Date(base.getTime() + 12 * DAY).toISOString()
+  );
+
+  // Digital: paidAt + 7 days
+  assert.equal(
+    computeStallReleaseAt({ isDigitalOnly: true, tracked: false, paidAt: base })?.toISOString(),
+    new Date(base.getTime() + 7 * DAY).toISOString()
+  );
+});
+
+test("issueDeadline preserves old +2 orders and computes accurate deadlines for new tracked, untracked (short & long), no-hold, digital, and Store orders", () => {
+  const shipped = "2026-12-03T00:00:00Z";
+
+  // 1. Existing tracked order stored with +2 (payout_hold_days = null): expected = Dec 6, +30 = Jan 5
+  const oldTracked: IssueOrder = {
+    ...baseOrder,
+    fulfilled_at: shipped,
+    shipping_tracked: true,
+    release_at: "2026-12-08T00:00:00Z",
+    payout_hold_days: null,
+  };
+  assert.equal(isoDay(issueDeadline(oldTracked, "damaged", policy, 14)), "2027-01-05");
+  assert.equal(isoDay(issueDeadline(oldTracked, "changed_mind", policy, 14)), "2026-12-20");
+
+  // 2. Existing untracked order (payout_hold_days = null): stays on fulfilled_at + delivery_allowance_days (Dec 10)
+  const oldUntracked: IssueOrder = {
+    ...baseOrder,
+    fulfilled_at: shipped,
+    shipping_tracked: false,
+    release_at: "2026-12-10T00:00:00Z",
+    payout_hold_days: null,
+  };
+  assert.equal(isoDay(issueDeadline(oldUntracked, "damaged", policy, 14)), "2027-01-09");
+
+  // 3. New tracked order (payout_hold_days = 7): release_at = Dec 13 (3 + 7), expected = Dec 6, +30 = Jan 5
+  const newTracked: IssueOrder = {
+    ...baseOrder,
+    fulfilled_at: shipped,
+    shipping_tracked: true,
+    release_at: "2026-12-13T00:00:00Z",
+    payout_hold_days: 7,
+  };
+  assert.equal(isoDay(issueDeadline(newTracked, "damaged", policy, 14)), "2027-01-05");
+  assert.equal(isoDay(issueDeadline(newTracked, "changed_mind", policy, 14)), "2026-12-20");
+
+  // 3b. payout_hold_days = 0 uses nullish coalescing (??), NOT || (does not fall back to 2)
+  const zeroHoldTracked: IssueOrder = {
+    ...baseOrder,
+    fulfilled_at: shipped,
+    shipping_tracked: true,
+    release_at: "2026-12-06T00:00:00Z",
+    payout_hold_days: 0,
+  };
+  assert.equal(isoDay(issueDeadline(zeroHoldTracked, "damaged", policy, 14)), "2027-01-05");
+
+  // 4. New untracked order with SHORT service (3d < 7d allowance): max(Dec 6, Dec 10) = Dec 10 -> Jan 9 (never shortened)
+  const newUntrackedShort: IssueOrder = {
+    ...baseOrder,
+    fulfilled_at: shipped,
+    shipping_tracked: false,
+    release_at: "2026-12-13T00:00:00Z",
+    payout_hold_days: 7,
+  };
+  assert.equal(isoDay(issueDeadline(newUntrackedShort, "damaged", policy, 14)), "2027-01-09");
+
+  // 5. New untracked order with LONG service (10d > 7d allowance): max(Dec 13, Dec 10) = Dec 13 -> Jan 12
+  const newUntrackedLong: IssueOrder = {
+    ...baseOrder,
+    fulfilled_at: shipped,
+    shipping_tracked: false,
+    release_at: "2026-12-20T00:00:00Z",
+    payout_hold_days: 7,
+  };
+  assert.equal(isoDay(issueDeadline(newUntrackedLong, "damaged", policy, 14)), "2027-01-12");
+
+  // 6. No-hold stall: release_at = payment (before fulfilled_at), payout_hold_days = null -> fulfilled_at + 7 = Dec 10
+  const noHoldOrder: IssueOrder = {
+    ...baseOrder,
+    store_id: LAFAMOUS,
+    fulfilled_at: shipped,
+    shipping_tracked: true,
+    release_at: "2026-12-01T00:00:00Z",
+    payout_hold_days: null,
+  };
+  assert.equal(isoDay(issueDeadline(noHoldOrder, "damaged", policy, 14)), "2027-01-09");
+
+  // 7. Digital order: delivered_at = paidAt -> delivered_at + 30
+  const digitalOrder: IssueOrder = {
+    ...baseOrder,
+    delivered_at: "2026-12-01T00:00:00Z",
+    release_at: "2026-12-08T00:00:00Z",
+    payout_hold_days: 7,
+  };
+  assert.equal(isoDay(issueDeadline(digitalOrder, "damaged", policy, 14)), "2026-12-31");
+
+  // 8. Store order: ignores release_at -> fulfilled_at + delivery_allowance_days (Dec 10 -> Jan 9)
+  const storeOrder: IssueOrder = {
+    ...baseOrder,
+    is_stall_order: false,
+    fulfilled_at: shipped,
+    shipping_tracked: true,
+    release_at: "2026-12-13T00:00:00Z",
+    payout_hold_days: null,
+  };
+  assert.equal(isoDay(issueDeadline(storeOrder, "damaged", policy, 14)), "2027-01-09");
+
+  // 9. canReportProblem passes payout_hold_days through (Dec 3 + 3 + 30 = Jan 5; on Jan 3 old +2 order is STILL open!)
+  const jan3 = Date.parse("2027-01-03T12:00:00Z");
+  assert.equal(
+    canReportProblem(
+      {
+        ...oldTracked,
+        currency: "GBP",
+        products: [{ name: "Ceramic Mug" }],
+        payment_status: "paid",
+        fulfillment_status: "shipped",
+        payout_status: "released",
+        problem_reported_at: null,
+        withdrawal_status: null,
+        status: "paid",
+      },
+      policy,
+      jan3
+    ),
+    true,
+    "existing +2 tracked order must still allow reporting a problem on Jan 3"
+  );
+  // New tracked order with payout_hold_days=7 closes on Jan 5, NOT Jan 10 (would be Jan 10 if 2 were subtracted)
+  const jan7 = Date.parse("2027-01-07T12:00:00Z");
+  assert.equal(
+    canReportProblem(
+      {
+        ...newTracked,
+        currency: "GBP",
+        products: [{ name: "Ceramic Mug" }],
+        payment_status: "paid",
+        fulfillment_status: "shipped",
+        payout_status: "released",
+        problem_reported_at: null,
+        withdrawal_status: null,
+        status: "paid",
+      },
+      policy,
+      jan7
+    ),
+    false,
+    "new +7 tracked order must pass payout_hold_days=7 so Jan 7 is past its Jan 5 deadline"
+  );
+});
+
+test("ship route writes release_at and payout_hold_days together for tracked and untracked, and skips both for no-hold", async () => {
+  // Tracked (2-3 working days -> 3 + 7 = 10 days)
+  seed(STALL_ID, { shipping_tracked: true, shipping_service_name: "Royal Mail — Tracked 48" });
+  const tBefore = Date.now();
+  const res1 = await sellerAction(
+    new NextRequest("http://localhost/api/dashboard/stores/x/stall-orders", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ orderId: ORDER_ID, action: "ship", trackingNumber: "RM123456GB", carrier: "Royal Mail" }),
+    }),
+    { params: Promise.resolve({ id: STALL_ID }) }
+  );
+  assert.ok(res1); assert.equal(res1.status, 200, await res1.clone().text());
+  const shipPatch1 = updateHistory.find((u) => u.table === "orders" && u.patch.fulfillment_status === "shipped")?.patch;
+  assert.ok(shipPatch1?.release_at, "tracked ship must write release_at");
+  assert.equal(shipPatch1?.payout_hold_days, 7, "tracked ship must write payout_hold_days=7 in same update");
+  assert.equal(Date.parse(shipPatch1.release_at) - Date.parse(shipPatch1.fulfilled_at), 10 * DAY);
+  assert.ok(Date.parse(shipPatch1.fulfilled_at) >= tBefore - 5000);
+
+  // Untracked long service (8-10 working days -> 10 + 7 = 17 days)
+  seed(STALL_ID, { shipping_tracked: false, shipping_service_name: "Slow Post — Economy" });
+  const res2 = await sellerAction(
+    new NextRequest("http://localhost/api/dashboard/stores/x/stall-orders", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ orderId: ORDER_ID, action: "ship" }),
+    }),
+    { params: Promise.resolve({ id: STALL_ID }) }
+  );
+  assert.ok(res2); assert.equal(res2.status, 200);
+  const shipPatch2 = updateHistory.find((u) => u.table === "orders" && u.patch.fulfillment_status === "shipped")?.patch;
+  assert.equal(shipPatch2?.payout_hold_days, 7);
+  assert.equal(Date.parse(shipPatch2!.release_at) - Date.parse(shipPatch2!.fulfilled_at), 17 * DAY);
+
+  // No-hold stall: release_at untouched, payout_hold_days not set
+  const paidAt = "2026-12-20T10:00:00.000Z";
+  seed(LAFAMOUS, { payout_status: "released", release_at: paidAt, shipping_tracked: true });
+  const res3 = await sellerAction(
+    new NextRequest("http://localhost/api/dashboard/stores/x/stall-orders", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ orderId: ORDER_ID, action: "ship", trackingNumber: "RM999GB", carrier: "Royal Mail" }),
+    }),
+    { params: Promise.resolve({ id: LAFAMOUS }) }
+  );
+  assert.ok(res3); assert.equal(res3.status, 200);
+  assert.equal(db.orders[0].release_at, paidAt);
+  assert.equal(db.orders[0].payout_hold_days, null);
+});
+
+test("digital checkout webhook sets release_at = paidAt + 7 days and payout_hold_days = 7; no-hold pays immediately", async () => {
+  seed(STALL_ID, { status: "pending", payment_status: "pending", payout_status: "pending", products: [{ product_id: ITEM_ID, name: "Zine PDF", quantity: 1, price: 10, digital: true }] });
+  await handleStallCheckoutCompleted(supabase, {
+    id: "cs_dig_1",
+    payment_status: "paid",
+    payment_intent: "pi_dig_1",
+    amount_total: 1100,
+    total_details: { amount_tax: 0 },
+    customer_details: { email: "buyer@example.test", name: "Buyer", address: { country: "GB" } },
+    metadata: { is_stall_order: "true", order_id: ORDER_ID, store_id: STALL_ID, is_digital_only: "true", buyer_country: "GB" },
+  } as any);
+  assert.equal(db.orders[0].payout_status, "held");
+  assert.equal(db.orders[0].payout_hold_days, 7);
+  assert.equal(Date.parse(db.orders[0].release_at) - Date.parse(db.orders[0].delivered_at), 7 * DAY);
+  assert.equal(transfers.length, 0);
+
+  seed(LAFAMOUS, { status: "pending", payment_status: "pending", payout_status: "pending", products: [{ product_id: ITEM_ID, name: "Zine PDF", quantity: 1, price: 10, digital: true }] });
+  await handleStallCheckoutCompleted(supabase, {
+    id: "cs_dig_2",
+    payment_status: "paid",
+    payment_intent: "pi_dig_2",
+    amount_total: 1100,
+    total_details: { amount_tax: 0 },
+    customer_details: { email: "buyer@example.test", name: "Buyer", address: { country: "GB" } },
+    metadata: { is_stall_order: "true", order_id: ORDER_ID, store_id: LAFAMOUS, is_digital_only: "true", buyer_country: "GB" },
+  } as any);
+  assert.equal(db.orders[0].payout_status, "released");
+  assert.equal(db.orders[0].payout_hold_days, null);
+  assert.equal(transfers.length, 1);
+});
+
+test("buyer confirming early releases payout before the 7-day release_at", async () => {
+  const futureRelease = new Date(Date.now() + 6 * DAY).toISOString();
+  seed(STALL_ID, {
+    fulfillment_status: "shipped",
+    fulfilled_at: new Date(Date.now() - 2 * DAY).toISOString(),
+    release_at: futureRelease,
+    payout_hold_days: 7,
+  });
+  const res = await buyerAction(
+    new NextRequest(`http://localhost/api/stalls/orders/${ORDER_ID}`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-order-token": RAW_TOKEN },
+      body: JSON.stringify({ action: "confirm", token: RAW_TOKEN }),
+    }),
+    { params: Promise.resolve({ orderId: ORDER_ID }) }
+  );
+  assert.ok(res); assert.equal(res.status, 200);
+  assert.equal(db.orders[0].payout_status, "released");
+  assert.equal(transfers.length, 1);
+});
+
+test("daily payout job: holds just before release_at, releases just after, respects old +2 release_at, and stops on open issue, dispute, or frozen stall", async () => {
+  const now = Date.now();
+  const runCron = () =>
+    dailyPayoutJob(
+      new NextRequest("http://localhost/api/cron/stall-payouts", {
+        headers: { authorization: "Bearer test-cron-secret" },
+      })
+    );
+
+  // Just BEFORE release_at (1 minute in future): stays held
+  seed(STALL_ID, { fulfillment_status: "shipped", release_at: new Date(now + 60_000).toISOString(), payout_hold_days: 7 });
+  await runCron();
+  assert.equal(db.orders[0].payout_status, "held");
+  assert.equal(transfers.length, 0);
+
+  // Just AFTER release_at (1 minute in past): released
+  seed(STALL_ID, { fulfillment_status: "shipped", release_at: new Date(now - 60_000).toISOString(), payout_hold_days: 7 });
+  await runCron();
+  assert.equal(db.orders[0].payout_status, "released");
+  assert.equal(transfers.length, 1);
+
+  // Existing +2 order (payout_hold_days = null) past its original release_at: released without rewriting release_at
+  const oldRelease = new Date(now - 60_000).toISOString();
+  seed(STALL_ID, { fulfillment_status: "shipped", release_at: oldRelease, payout_hold_days: null });
+  await runCron();
+  assert.equal(db.orders[0].release_at, oldRelease);
+  assert.equal(db.orders[0].payout_status, "released");
+  assert.equal(transfers.length, 1);
+
+  // Open issue stops release
+  seed(STALL_ID, {
+    fulfillment_status: "shipped",
+    release_at: new Date(now - DAY).toISOString(),
+    payout_hold_days: 7,
+    problem_reported_at: new Date(now - 2 * DAY).toISOString(),
+  });
+  await runCron();
+  assert.equal(db.orders[0].payout_status, "held");
+  assert.equal(transfers.length, 0);
+
+  // Dispute stops release
+  seed(STALL_ID, {
+    fulfillment_status: "shipped",
+    release_at: new Date(now - DAY).toISOString(),
+    payout_hold_days: 7,
+    payout_status: "disputed",
+  });
+  await runCron();
+  assert.equal(db.orders[0].payout_status, "disputed");
+  assert.equal(transfers.length, 0);
+
+  // Frozen stall stops release
+  seed(
+    STALL_ID,
+    { fulfillment_status: "shipped", release_at: new Date(now - DAY).toISOString(), payout_hold_days: 7 },
+    { payouts_frozen: true }
+  );
+  await runCron();
+  assert.equal(db.orders[0].payout_status, "held");
+  assert.equal(transfers.length, 0);
+});

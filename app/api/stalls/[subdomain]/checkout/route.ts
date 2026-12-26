@@ -68,7 +68,7 @@ interface CheckoutItemInput {
 /**
  * POST /api/stalls/[subdomain]/checkout
  * Separate charges & transfers: buyer pays into PixeoCommerce's platform balance.
- * Payout is held until "All good", expected delivery + 2 days (tracked), or 7 days after dispatch (untracked).
+ * Payout is held until "All good", expected delivery + 7 days (tracked and untracked), or 7 days after payment (digital).
  */
 export async function POST(req: NextRequest, props: { params: Promise<{ subdomain: string }> }) {
   const { subdomain } = await props.params;

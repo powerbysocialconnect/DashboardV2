@@ -24,6 +24,7 @@ import {
 import { StallConfirm, StallSheet } from "@/components/stalls/StallSheet";
 import { useActiveStall } from "@/components/stalls/useActiveStall";
 import { formatStallMoney } from "@/lib/stalls/currencies";
+import { TRACKED_AUTO_RELEASE_DAYS, UNTRACKED_AUTO_RELEASE_DAYS } from "@/lib/stalls/shipping";
 
 type Tab = "all" | "to-ship" | "shipped" | "delivered" | "requests";
 type Action = "ship" | "cancel" | "approve_withdrawal" | "refund_withdrawal";
@@ -212,8 +213,8 @@ function OrdersScreen() {
                 ? "A tracking code is needed for tracked services."
                 : "This is an untracked service. Add a code only if you have one."
               : shipOrder.shipping_tracked
-              ? "A tracking code is needed for tracked services. Your payout is released when the buyer confirms, or 2 days after the expected delivery date."
-              : "This is an untracked service. Your payout is released when the buyer taps All good, or 7 days after dispatch."}
+              ? `A tracking code is needed for tracked services. Your payout is released when the buyer confirms, or ${TRACKED_AUTO_RELEASE_DAYS} days after the expected delivery date.`
+              : `This is an untracked service. Your payout is released when the buyer taps All good, or ${UNTRACKED_AUTO_RELEASE_DAYS} days after the expected delivery date.`}
           </p>
           {error ? (
             <p className="pc-owner-error" role="alert">

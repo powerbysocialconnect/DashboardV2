@@ -5,10 +5,15 @@
 
 import crypto from "crypto";
 import { isEuCountry } from "./currencies";
-import { TRACKED_AUTO_RELEASE_DAYS, UNTRACKED_AUTO_RELEASE_DAYS, type ShippingSpeed } from "./shipping";
+import {
+  DIGITAL_HOLD_DAYS,
+  TRACKED_AUTO_RELEASE_DAYS,
+  UNTRACKED_AUTO_RELEASE_DAYS,
+  type ShippingSpeed,
+} from "./shipping";
 
+export { DIGITAL_HOLD_DAYS };
 export const EU_WITHDRAWAL_WINDOW_DAYS = 14;
-export const DIGITAL_HOLD_DAYS = 2;
 export const DEFAULT_TRACKED_MAX_DELIVERY_DAYS = 5;
 export const STALL_DIGITAL_BUCKET = "stall-digital" as const;
 
@@ -78,9 +83,9 @@ export function parseMaxDeliveryDays(
 
 /**
  * Payout auto-release schedule (no carrier-tracking API at launch; sellers can NEVER self-declare delivery):
- * - Digital-only: paidAt + 2 days
- * - Tracked physical: shippedAt + expectedMaxDeliveryDays + 2 days (requires tracking number on ship)
- * - Untracked physical: shippedAt + 7 days
+ * - Digital-only: paidAt + DIGITAL_HOLD_DAYS (7 days)
+ * - Tracked physical: shippedAt + expectedMaxDeliveryDays + TRACKED_AUTO_RELEASE_DAYS (7 days; requires tracking number on ship)
+ * - Untracked physical: shippedAt + expectedMaxDeliveryDays + UNTRACKED_AUTO_RELEASE_DAYS (7 days)
  */
 export function computeStallReleaseAt(input: {
   isDigitalOnly: boolean;
@@ -93,17 +98,15 @@ export function computeStallReleaseAt(input: {
   if (input.isDigitalOnly && input.paidAt) {
     return addDays(input.paidAt, DIGITAL_HOLD_DAYS);
   }
-  if (input.tracked && input.shippedAt) {
+  if (input.shippedAt) {
     const maxDays =
       typeof input.expectedMaxDeliveryDays === "number" &&
       Number.isFinite(input.expectedMaxDeliveryDays) &&
       input.expectedMaxDeliveryDays > 0
         ? Math.min(30, Math.round(input.expectedMaxDeliveryDays))
         : parseMaxDeliveryDays(null, input.speed);
-    return addDays(input.shippedAt, maxDays + TRACKED_AUTO_RELEASE_DAYS);
-  }
-  if (!input.tracked && input.shippedAt) {
-    return addDays(input.shippedAt, UNTRACKED_AUTO_RELEASE_DAYS);
+    const holdDays = input.tracked ? TRACKED_AUTO_RELEASE_DAYS : UNTRACKED_AUTO_RELEASE_DAYS;
+    return addDays(input.shippedAt, maxDays + holdDays);
   }
   return null;
 }

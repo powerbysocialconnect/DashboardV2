@@ -6,7 +6,7 @@ import React, { useId } from "react";
 import type { StallItemData } from "@/lib/stalls/item";
 import { normalizeStallCurrency, type StallCurrency } from "@/lib/stalls/currencies";
 import { isNoHoldStall } from "@/lib/stalls/noHold";
-import { stallBagPostage, type SellerShippingService } from "@/lib/stalls/shipping";
+import { DIGITAL_HOLD_DAYS, stallBagPostage, type SellerShippingService } from "@/lib/stalls/shipping";
 import {
   buyerProtectionNote,
   buyerProtectionFormulaLabel,
@@ -204,7 +204,7 @@ export function LookbookDetails({
       <StallVariantSelects options={options} onPick={onPick} />
 
       {item.digital ? (
-        <p className="pc-stall-digital-note">Digital download. The link is sent after purchase{isNoHoldStall(storeId) ? "" : ", held 2 days"}.</p>
+        <p className="pc-stall-digital-note">Digital download. The link is sent after purchase{isNoHoldStall(storeId) ? "" : `, held ${DIGITAL_HOLD_DAYS} days`}.</p>
       ) : (
         <PostagePicker
           label="Postage"

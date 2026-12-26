@@ -66,6 +66,7 @@ export interface OrderForActions {
   withdrawal_requested_at?: string | null;
   status?: string | null;
   release_at?: string | null;
+  payout_hold_days?: number | null;
   shipping_tracked?: boolean | null;
 }
 
@@ -264,6 +265,7 @@ export function canReportProblem(order: OrderForActions, policy: IssuePolicy, no
       buyer_confirmed_at: order.buyer_confirmed_at ?? null,
       is_stall_order: order.is_stall_order,
       release_at: order.release_at ?? null,
+      payout_hold_days: order.payout_hold_days ?? null,
       shipping_tracked: order.shipping_tracked ?? null,
     },
     "other",

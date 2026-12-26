@@ -13,7 +13,7 @@ import {
   stallPostageLabel,
 } from "@/lib/stalls/pricing";
 import { isNoHoldStall } from "@/lib/stalls/noHold";
-import { stallCardPostageMajor } from "@/lib/stalls/shipping";
+import { DIGITAL_HOLD_DAYS, stallCardPostageMajor } from "@/lib/stalls/shipping";
 import { DEMO_STALL_NOTE, useStall } from "./StallContext";
 import { StallContactSheet, type ContactMode } from "./StallContactSheet";
 import { StallArrowRight, StallIcon } from "./StallIcons";
@@ -364,7 +364,7 @@ export function StallItemPage({ item, moreItems, reviews: initialReviews = EMPTY
           {item.digital ? (
             <div className="pc-stall-digital-note">
               <span className="pc-stall-digital-badge">Includes digital download</span>
-              <span>Download link sent after purchase{isNoHoldStall(storeId) ? "" : ", held 2 days"}.</span>
+              <span>Download link sent after purchase{isNoHoldStall(storeId) ? "" : `, held ${DIGITAL_HOLD_DAYS} days`}.</span>
             </div>
           ) : null}
         </section>

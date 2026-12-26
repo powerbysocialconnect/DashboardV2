@@ -6,8 +6,8 @@
  * - CA and AU are flagged off at launch (STALL_ENABLE_CA_AU=true to turn on).
  * - Domestic shipping only at launch (buyer country must match seller country).
  * - Soft cap = service priceMax (or admin override); Hard cap = 2x priceMax (or admin override).
- * - Payout release: 2 days after tracked delivery; 7 days after dispatch for untracked services
- *   (proposed default for founder confirmation).
+ * - Payout release: 7 days after expected delivery for tracked and untracked services;
+ *   7 days after payment for digital-only orders.
  */
 
 import rawCarriers from "./shippingCarriers.json" with { type: "json" };
@@ -18,9 +18,11 @@ import {
   isLaunchCountryEnabled,
 } from "./currencies";
 
-export const TRACKED_AUTO_RELEASE_DAYS = 2;
-/** Proposed default for untracked domestic services (for founder confirmation). */
+export const TRACKED_AUTO_RELEASE_DAYS = 7;
 export const UNTRACKED_AUTO_RELEASE_DAYS = 7;
+export const DIGITAL_HOLD_DAYS = 7;
+/** Hold length used on pre-change tracked orders whose orders.payout_hold_days is NULL. */
+export const LEGACY_TRACKED_AUTO_RELEASE_DAYS = 2;
 
 export type ShippingSpeed = "Standard" | "Express";
 

@@ -1,5 +1,5 @@
 /** Refund request rules: time limits, amounts and wording. Pure, so every number can be tested without a database. */
-import { TRACKED_AUTO_RELEASE_DAYS } from "@/lib/stalls/shipping";
+import { LEGACY_TRACKED_AUTO_RELEASE_DAYS } from "@/lib/stalls/shipping";
 
 export const ISSUE_REASONS = {
   not_received: "Item not received",
@@ -44,15 +44,16 @@ export interface IssueOrder {
   refunded_amount: number | null;
   seller_payout_minor: number | null;
   issue_seller_deduction_minor: number;
-  /** For a tracked stall order: the expected delivery day plus TRACKED_AUTO_RELEASE_DAYS. */
+  /** For a shipped stall order with a hold: expected delivery day plus payout_hold_days (or legacy 2d if tracked & NULL). */
   release_at: string | null;
+  payout_hold_days?: number | null;
   shipping_tracked: boolean | null;
   products: unknown;
 }
 
 type DeadlineOrder = Pick<
   IssueOrder,
-  "created_at" | "fulfilled_at" | "delivered_at" | "buyer_confirmed_at" | "is_stall_order" | "release_at" | "shipping_tracked"
+  "created_at" | "fulfilled_at" | "delivered_at" | "buyer_confirmed_at" | "is_stall_order" | "release_at" | "payout_hold_days" | "shipping_tracked"
 >;
 
 // ─── Time limits ────────────────────────────────────────────────────────────
@@ -72,11 +73,21 @@ export function issueDeadline(order: DeadlineOrder, reason: IssueReason, policy:
   const days = reason === "changed_mind" ? returnDays : policy.problem_window_days;
   if (days <= 0) return null;
   // On a stall without a payout hold, release_at is the moment of payment and says nothing about delivery.
+  const hasShippedRelease =
+    order.is_stall_order &&
+    Boolean(order.release_at) &&
+    Boolean(order.fulfilled_at) &&
+    Date.parse(order.release_at!) > Date.parse(order.fulfilled_at!);
+  const allowanceExpected = order.fulfilled_at
+    ? Date.parse(order.fulfilled_at) + policy.delivery_allowance_days * DAY
+    : null;
   const expected = !order.fulfilled_at
     ? null
-    : order.is_stall_order && order.shipping_tracked && order.release_at && Date.parse(order.release_at) > Date.parse(order.fulfilled_at)
-      ? Date.parse(order.release_at) - TRACKED_AUTO_RELEASE_DAYS * DAY
-      : Date.parse(order.fulfilled_at) + policy.delivery_allowance_days * DAY;
+    : hasShippedRelease && order.shipping_tracked
+      ? Date.parse(order.release_at!) - (order.payout_hold_days ?? LEGACY_TRACKED_AUTO_RELEASE_DAYS) * DAY
+      : hasShippedRelease && order.payout_hold_days != null
+        ? Math.max(Date.parse(order.release_at!) - order.payout_hold_days * DAY, allowanceExpected!)
+        : allowanceExpected;
   const arrived = order.delivered_at
     ? Date.parse(order.delivered_at)
     : order.buyer_confirmed_at && reason !== "not_received"

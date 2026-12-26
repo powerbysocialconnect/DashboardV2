@@ -138,8 +138,8 @@ export function isSelfBoughtStallOrder(
 
 export type SelfBuyCheckResult =
   | { blocked: false }
-  | { blocked: true; status: 403; code: "SELF_BUY_BLOCKED"; error: string }
-  | { blocked: true; status: 503; code: "SELF_BUY_CHECK_FAILED"; error: string };
+  | { blocked: true; status: 403; code: "SELF_BUY_BLOCKED" | "ORDER_NOT_ACCEPTED"; error: string }
+  | { blocked: true; status: 503; code: "CHECKOUT_UNAVAILABLE"; error: string };
 
 export async function checkStallSelfBuy(
   admin: SupabaseClient,
@@ -194,7 +194,7 @@ export async function checkStallSelfBuy(
     return {
       blocked: true,
       status: 503,
-      code: "SELF_BUY_CHECK_FAILED",
+      code: "CHECKOUT_UNAVAILABLE",
       error: "Could not verify checkout right now. Please try again shortly.",
     };
   }
@@ -230,7 +230,7 @@ export async function checkStallSelfBuy(
     return {
       blocked: true,
       status: 403,
-      code: "SELF_BUY_BLOCKED",
+      code: "ORDER_NOT_ACCEPTED",
       error: STALL_SELF_BUY_GUEST_ERROR,
     };
   }

@@ -249,11 +249,16 @@ function assertCleanSelfBuyRefusal(
   expectedMessage: string = STALL_SELF_BUY_ERROR
 ) {
   assert.equal(res.status, 403);
-  assert.equal(res.body.code, "SELF_BUY_BLOCKED");
+  const isNeutral = expectedMessage === STALL_SELF_BUY_GUEST_ERROR;
+  assert.equal(res.body.code, isNeutral ? "ORDER_NOT_ACCEPTED" : "SELF_BUY_BLOCKED");
   assert.equal(res.body.error, expectedMessage);
+  const rawBody = JSON.stringify(res.body);
   const msg = String(res.body.error);
   assert.match(msg, /\bstall\b/i);
-  assert.doesNotMatch(msg, /@|owner-user|co-owner-user|example\.com/i);
+  assert.doesNotMatch(rawBody, /@|owner-user|co-owner-user|example\.com/i);
+  if (isNeutral) {
+    assert.doesNotMatch(rawBody, /SELF_BUY|own stall/i, "neutral guest/offer refusal must not leak SELF_BUY or own stall");
+  }
   assert.equal(state.orderInserted, false, "must not insert an order on refusal");
   assert.equal(state.offerReserved, false, "must not reserve an offer on refusal");
   assert.equal(state.discountReserved, false, "must not reserve a discount on refusal");

@@ -391,7 +391,7 @@ Single pure module `lib/bookings/availability.ts` shared by public `/book`, owne
   - Confirmed: `METHOD:REQUEST`, `SEQUENCE:0`.
   - Moved: `METHOD:REQUEST`, `SEQUENCE:<booking.ics_sequence>` (incremented on each move).
   - Cancelled: `METHOD:CANCEL`, `STATUS:CANCELLED`, `SEQUENCE:<booking.ics_sequence>` (incremented on cancel).
-- **Clean-up job & reminders:** Approval expiry sweeps (`approval_expires_at`), pending/retryable refund retries, and expiry email retries run from the approved daily clean-up job (`GET /api/cron/bookings`, 06:00 UTC, authenticated with `CRON_SECRET`). Each run processes backlogs in batches of 25 within the 60s route budget and runs a short in-run retry for temporary expiry-email errors while keeping the 23h claim window. Automated appointment reminders are **not** built, **not** sent by this job, and **not** offered in the owner UI.
+- **Clean-up job & reminders:** The approved daily clean-up job (`GET /api/cron/bookings`, 06:00 UTC, authenticated with `CRON_SECRET`) first runs `sweepBookingsAddons` in its own `try/catch` (stopping renewal on websites whose plan ended on `pixeocommerce.com` or whose lane changed, without blocking the booking sweep on failure), then runs approval expiry sweeps (`approval_expires_at`), pending/retryable refund retries, and expiry email retries in batches of 25 within the 60s route budget (with a short in-run retry for temporary expiry-email errors while keeping the 23h claim window). Automated appointment reminders are **not** built, **not** sent by this job, and **not** offered in the owner UI.
 
 ---
 

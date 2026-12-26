@@ -12,16 +12,57 @@ const mockResult = {
 };
 
 let sweepCalls = 0;
+let callOrder: string[] = [];
+let mockAdminImpl: () => unknown;
+let mockStripeRetrieve: (id: string) => Promise<unknown>;
+let mockStripeUpdate: (id: string, params: Record<string, unknown>) => Promise<unknown>;
+
+function makeEmptyAdmin() {
+  return {
+    from() {
+      const chain: Record<string, unknown> = {
+        select: () => chain,
+        not: () => chain,
+        neq: () => chain,
+        eq: () => chain,
+        limit: () => Promise.resolve({ data: [], error: null }),
+        maybeSingle: () => Promise.resolve({ data: null, error: null }),
+      };
+      return chain;
+    },
+    rpc: () => Promise.resolve({ data: null, error: null }),
+  };
+}
 
 mock.module("@/lib/supabase/server", {
   namedExports: {
-    createAdminClient: () => ({ __mockAdmin: true }),
+    createAdminClient: () => mockAdminImpl(),
+  },
+});
+
+mock.module("@/lib/stripe", {
+  namedExports: {
+    stripe: {
+      subscriptions: {
+        retrieve: (id: string) => mockStripeRetrieve(id),
+        update: (id: string, params: Record<string, unknown>) => mockStripeUpdate(id, params),
+        cancel: async () => ({}),
+      },
+      checkout: {
+        sessions: {
+          expire: async () => ({}),
+        },
+      },
+      refunds: { create: async () => ({}) },
+      invoices: { retrieve: async () => ({}) },
+    },
   },
 });
 
 mock.module("@/lib/bookings/payments", {
   namedExports: {
     sweepPendingBookingWork: async () => {
+      callOrder.push("bookings");
       sweepCalls += 1;
       return mockResult;
     },
@@ -34,6 +75,14 @@ const originalCronSecret = process.env.CRON_SECRET;
 
 beforeEach(() => {
   sweepCalls = 0;
+  callOrder = [];
+  mockAdminImpl = makeEmptyAdmin;
+  mockStripeRetrieve = async () => {
+    throw new Error("unexpected stripe retrieve");
+  };
+  mockStripeUpdate = async () => {
+    throw new Error("unexpected stripe update");
+  };
   process.env.CRON_SECRET = "test-cron-secret-value";
 });
 
@@ -60,7 +109,109 @@ test("GET /api/cron/bookings returns 200 and runs sweeper with valid Bearer secr
   const res = await GET(makeReq("Bearer test-cron-secret-value"));
   assert.equal(res.status, 200);
   const body = await res.json();
-  assert.deepEqual(body, { ok: true, ...mockResult });
+  assert.deepEqual(body, {
+    ok: true,
+    bookingsAddons: { stopped: 0, resumed: 0, failed: 0 },
+    ...mockResult,
+  });
+  assert.equal(sweepCalls, 1);
+});
+
+test("GET /api/cron/bookings sets cancel_at_period_end on a lapsed website plan before running booking sweep", async () => {
+  const storeRow = {
+    id: "store-lapsed-1",
+    owner_id: "owner-1",
+    lane: "website",
+    current_plan_name: "pro-site",
+    branding: null,
+    public_status: "active",
+    billing_status: "canceled",
+    bookings_addon_active: true,
+    bookings_addon_status: "active",
+    bookings_addon_subscription_id: "sub_addon_lapsed_1",
+    bookings_addon_customer_id: "cus_addon_1",
+    bookings_addon_price_id: "price_monthly",
+    bookings_addon_interval: "monthly",
+    bookings_addon_period_end: new Date(Date.now() + 7 * 864e5).toISOString(),
+    bookings_addon_cancel_at_period_end: false,
+    bookings_addon_checkout_session_id: null,
+    bookings_addon_admin_grant: false,
+  };
+
+  const stripeUpdates: Array<{ id: string; params: Record<string, unknown> }> = [];
+  const rpcCalls: string[] = [];
+
+  mockAdminImpl = () => ({
+    from() {
+      const chain: Record<string, unknown> = {
+        select: () => chain,
+        not: () => chain,
+        neq: () => chain,
+        eq: () => chain,
+        limit: () => {
+          callOrder.push("addon");
+          return Promise.resolve({ data: [storeRow], error: null });
+        },
+        maybeSingle: () => Promise.resolve({ data: storeRow, error: null }),
+      };
+      return chain;
+    },
+    rpc: (fn: string) => {
+      rpcCalls.push(fn);
+      return Promise.resolve({ data: [{ outcome: "updated" }], error: null });
+    },
+  });
+
+  const periodEndSec = Math.floor((Date.now() + 7 * 864e5) / 1000);
+  mockStripeRetrieve = async (id: string) => ({
+    id,
+    status: "active",
+    cancel_at_period_end: false,
+    current_period_end: periodEndSec,
+    customer: "cus_addon_1",
+    metadata: { pixeo_addon: "bookings", bookings_store_id: storeRow.id },
+    items: { data: [{ price: { id: "price_monthly", recurring: { interval: "month" } } }] },
+  });
+  mockStripeUpdate = async (id: string, params: Record<string, unknown>) => {
+    stripeUpdates.push({ id, params });
+    return {
+      id,
+      status: "active",
+      cancel_at_period_end: true,
+      current_period_end: periodEndSec,
+      customer: "cus_addon_1",
+      metadata: { pixeo_addon: "bookings", bookings_store_id: storeRow.id, ...(params.metadata as Record<string, string>) },
+      items: { data: [{ price: { id: "price_monthly", recurring: { interval: "month" } } }] },
+    };
+  };
+
+  const res = await GET(makeReq("Bearer test-cron-secret-value"));
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.deepEqual(body.bookingsAddons, { stopped: 1, resumed: 0, failed: 0 });
+  assert.equal(stripeUpdates.length, 1);
+  assert.equal(stripeUpdates[0].id, "sub_addon_lapsed_1");
+  assert.equal(stripeUpdates[0].params.cancel_at_period_end, true);
+  assert.ok(rpcCalls.includes("sync_bookings_addon"));
+  assert.deepEqual(callOrder, ["addon", "bookings"]);
+  assert.equal(sweepCalls, 1);
+});
+
+test("GET /api/cron/bookings continues to booking refunds if sweepBookingsAddons throws", async () => {
+  mockAdminImpl = () => ({
+    from() {
+      throw new Error("simulated addon sweep crash");
+    },
+  });
+
+  const res = await GET(makeReq("Bearer test-cron-secret-value"));
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.deepEqual(body, {
+    ok: true,
+    bookingsAddons: { error: "sweep_failed" },
+    ...mockResult,
+  });
   assert.equal(sweepCalls, 1);
 });
 

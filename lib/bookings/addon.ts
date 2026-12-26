@@ -5,6 +5,32 @@ import { isStallStore } from "@/lib/stalls/plans";
 
 export type BookingsAddonInterval = "monthly" | "yearly";
 
+/**
+ * Single source of truth for the Bookings add-on price (£12/month or £120/year, on top of the website plan).
+ * Both UI copy and the server-side Stripe Price verification read from this object.
+ */
+export const BOOKINGS_ADDON_PRICING = {
+  currency: "gbp",
+  currencySymbol: "£",
+  monthly: {
+    amountPence: 1200,
+    stripeInterval: "month" as const,
+    intervalCount: 1,
+  },
+  yearly: {
+    amountPence: 12000,
+    stripeInterval: "year" as const,
+    intervalCount: 1,
+  },
+} as const;
+
+export function formatBookingsAddonPrice(interval: BookingsAddonInterval): string {
+  const { amountPence } = BOOKINGS_ADDON_PRICING[interval];
+  const pounds = amountPence % 100 === 0 ? String(amountPence / 100) : (amountPence / 100).toFixed(2);
+  const unit = interval === "monthly" ? "month" : "year";
+  return `${BOOKINGS_ADDON_PRICING.currencySymbol}${pounds}/${unit}`;
+}
+
 export interface BookingsWebsite {
   lane?: string | null;
   current_plan_name?: string | null;
@@ -33,7 +59,7 @@ export function storeHasBookingsAddon(store: BookingsAddonStore | null | undefin
   return store.bookings_addon_active === true || store.bookings_addon_admin_grant === true;
 }
 
-/** What GET /api/dashboard/stores/[id]/bookings-addon answers. No prices: Stripe shows them before the owner pays. */
+/** What GET /api/dashboard/stores/[id]/bookings-addon answers. Display prices come from BOOKINGS_ADDON_PRICING. */
 export interface BookingsAddonState {
   /** Paid for, or switched on by our team. */
   on: boolean;

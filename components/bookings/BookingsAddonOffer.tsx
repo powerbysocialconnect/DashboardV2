@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import "./owner-bookings.css";
-import { isBookingsAddonUnpaid, type BookingsAddonState } from "@/lib/bookings/addon";
+import { formatBookingsAddonPrice, isBookingsAddonUnpaid, type BookingsAddonState } from "@/lib/bookings/addon";
 import { OwnerPageHead } from "./OwnerBookingParts";
 import { OwnerConfirmDialog } from "./OwnerControls";
 import { useBookingsAddon } from "./useBookingsAddon";
@@ -93,15 +93,21 @@ export function BookingsAddonActions({ storeId, state, pending = false }: Bookin
   }
 
   const { monthly, yearly } = state.options;
+  const monthlyPrice = formatBookingsAddonPrice("monthly");
+  const yearlyPrice = formatBookingsAddonPrice("yearly");
   if (!monthly && !yearly) {
-    return <p className="ob-section-lead">Bookings is not on sale yet, so it cannot be bought today. This page will show the options when it is.</p>;
+    return (
+      <p className="ob-section-lead">
+        Bookings ({monthlyPrice} or {yearlyPrice}) is not on sale yet, so it cannot be bought today. This page will show the options when it is.
+      </p>
+    );
   }
   return (
     <>
       <div className="ob-addon-buttons">
         {monthly && (
           <button type="button" className="ob-btn" disabled={addon.busy !== null} onClick={() => addon.buy("monthly")}>
-            {addon.busy === "monthly" ? "Opening payment…" : "Pay monthly"}
+            {addon.busy === "monthly" ? "Opening payment…" : `Pay monthly (${monthlyPrice})`}
           </button>
         )}
         {yearly && (
@@ -111,13 +117,13 @@ export function BookingsAddonActions({ storeId, state, pending = false }: Bookin
             disabled={addon.busy !== null}
             onClick={() => addon.buy("yearly")}
           >
-            {addon.busy === "yearly" ? "Opening payment…" : "Pay yearly"}
+            {addon.busy === "yearly" ? "Opening payment…" : `Pay yearly (${yearlyPrice})`}
           </button>
         )}
       </div>
       {addon.error && <p className="ob-field-error" role="alert">{addon.error}</p>}
       <p className="ob-section-lead">
-        You see the price on the next page, before you pay.
+        {monthlyPrice} or {yearlyPrice}, billed on top of your website plan.
         {!monthly && " Paying monthly is not available yet."}
         {!yearly && " Paying yearly is not available yet."}
       </p>

@@ -22,7 +22,7 @@ import {
   sweepBookingsAddons,
   syncBookingsAddon,
 } from "@/lib/billing/bookingsAddon";
-import { storeHasBookingsAddon } from "@/lib/bookings/addon";
+import { BOOKINGS_ADDON_PRICING, formatBookingsAddonPrice, storeHasBookingsAddon } from "@/lib/bookings/addon";
 
 const SITE = "11111111-1111-4111-8111-111111111111";
 const OWNER = "22222222-2222-4222-8222-222222222222";
@@ -98,6 +98,7 @@ type Sub = Record<string, any>;
 let subs: Map<string, Sub>;
 let sessions: Map<string, Record<string, any>>;
 let refunds: Map<string, Record<string, any>>;
+let prices: Map<string, Record<string, any>>;
 let calls: string[];
 let down: boolean;
 const missing = () => Object.assign(new Error("No such object"), { code: "resource_missing" });
@@ -152,6 +153,9 @@ const stripe: any = {
     create: async (params: Record<string, any>, options: { idempotencyKey: string }) => {
       refunds.set(options.idempotencyKey, params);
     },
+  },
+  prices: {
+    retrieve: async (id: string) => get(prices, id),
   },
 };
 
@@ -213,6 +217,28 @@ beforeEach(async () => {
   subs = new Map();
   sessions = new Map();
   refunds = new Map();
+  prices = new Map([
+    [
+      "price_monthly",
+      {
+        id: "price_monthly",
+        active: true,
+        unit_amount: BOOKINGS_ADDON_PRICING.monthly.amountPence,
+        currency: BOOKINGS_ADDON_PRICING.currency,
+        recurring: { interval: BOOKINGS_ADDON_PRICING.monthly.stripeInterval, interval_count: 1 },
+      },
+    ],
+    [
+      "price_yearly",
+      {
+        id: "price_yearly",
+        active: true,
+        unit_amount: BOOKINGS_ADDON_PRICING.yearly.amountPence,
+        currency: BOOKINGS_ADDON_PRICING.currency,
+        recurring: { interval: BOOKINGS_ADDON_PRICING.yearly.stripeInterval, interval_count: 1 },
+      },
+    ],
+  ]);
   calls = [];
   down = false;
   expiredArrivesAtOnce = false;
@@ -468,4 +494,67 @@ test("an owner cannot write the add-on columns", async () => {
     await pg.exec("RESET test.role");
   }
   assert.equal(await isOn(), false);
+});
+
+test("single-source pricing labels match £12/month and £120/year", () => {
+  assert.equal(BOOKINGS_ADDON_PRICING.currency, "gbp");
+  assert.equal(BOOKINGS_ADDON_PRICING.monthly.amountPence, 1200);
+  assert.equal(BOOKINGS_ADDON_PRICING.yearly.amountPence, 12000);
+  assert.equal(formatBookingsAddonPrice("monthly"), "£12/month");
+  assert.equal(formatBookingsAddonPrice("yearly"), "£120/year");
+});
+
+test("checkout refuses purchase when Stripe price mismatches amount, currency, interval, or active flag", async () => {
+  // Wrong amount (1500 instead of 1200)
+  prices.set("price_monthly", {
+    id: "price_monthly",
+    active: true,
+    unit_amount: 1500,
+    currency: "gbp",
+    recurring: { interval: "month", interval_count: 1 },
+  });
+  await assert.rejects(start("monthly"), refused("addon_price_mismatch"));
+
+  // Wrong currency (usd instead of gbp)
+  prices.set("price_monthly", {
+    id: "price_monthly",
+    active: true,
+    unit_amount: 1200,
+    currency: "usd",
+    recurring: { interval: "month", interval_count: 1 },
+  });
+  await assert.rejects(start("monthly"), refused("addon_price_mismatch"));
+
+  // Wrong interval (year instead of month)
+  prices.set("price_monthly", {
+    id: "price_monthly",
+    active: true,
+    unit_amount: 1200,
+    currency: "gbp",
+    recurring: { interval: "year", interval_count: 1 },
+  });
+  await assert.rejects(start("monthly"), refused("addon_price_mismatch"));
+
+  // Wrong interval_count (2 instead of 1)
+  prices.set("price_yearly", {
+    id: "price_yearly",
+    active: true,
+    unit_amount: 12000,
+    currency: "gbp",
+    recurring: { interval: "year", interval_count: 2 },
+  });
+  await assert.rejects(start("yearly"), refused("addon_price_mismatch"));
+
+  // Inactive price
+  prices.set("price_yearly", {
+    id: "price_yearly",
+    active: false,
+    unit_amount: 12000,
+    currency: "gbp",
+    recurring: { interval: "year", interval_count: 1 },
+  });
+  await assert.rejects(start("yearly"), refused("addon_price_mismatch"));
+
+  // No checkout session was created for any mismatch
+  assert.equal(sessions.size, 0);
 });

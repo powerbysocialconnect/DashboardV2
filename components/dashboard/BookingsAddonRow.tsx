@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useBookingsAddon } from "@/components/bookings/useBookingsAddon";
-import { isBookingsAddonUnpaid, type BookingsAddonState } from "@/lib/bookings/addon";
+import { formatBookingsAddonPrice, isBookingsAddonUnpaid, type BookingsAddonState } from "@/lib/bookings/addon";
 import { formatDate } from "@/lib/utils";
 
 function describe(state: BookingsAddonState): string {
@@ -16,13 +16,14 @@ function describe(state: BookingsAddonState): string {
   }
   if (paid) {
     const often = state.interval === "yearly" ? "Renews yearly" : state.interval === "monthly" ? "Renews monthly" : "Renews";
-    return `On for this website. ${date ? `${often} on ${date}.` : `${often}.`}`;
+    const priceNote = state.interval ? ` (${formatBookingsAddonPrice(state.interval)})` : "";
+    return `On for this website${priceNote}. ${date ? `${often} on ${date}.` : `${often}.`}`;
   }
   if (isBookingsAddonUnpaid(state.status)) {
     return `Your last payment did not go through. ${state.givenByTeam ? "Our team keeps Bookings on for now." : "New bookings are off until the invoice is paid."}`;
   }
   if (state.givenByTeam) return "Switched on by our team. You are not charged for it.";
-  return "Let clients book appointments on your website. A paid add-on on top of your plan.";
+  return `Let clients book appointments on your website. ${formatBookingsAddonPrice("monthly")} or ${formatBookingsAddonPrice("yearly")}, on top of your website plan.`;
 }
 
 /** Bookings in Billing: what the website has, when it renews, and how to stop it. */

@@ -12,6 +12,7 @@ import type Stripe from "stripe";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { BillingStopError } from "@/lib/billing/closeSiteSubscription";
 import {
+  BOOKINGS_ADDON_PRICING,
   canUseBookingsAddon,
   isBookingsAddonUnpaid,
   storeHasBookingsAddon,
@@ -31,7 +32,7 @@ const ENDED = new Set(["canceled", "incomplete_expired"]);
 const PAID = new Set(["active", "trialing"]);
 
 export type AddonDb = Pick<SupabaseClient, "from" | "rpc">;
-export type AddonStripe = Pick<Stripe, "subscriptions" | "checkout" | "refunds" | "invoices">;
+export type AddonStripe = Pick<Stripe, "subscriptions" | "checkout" | "refunds" | "invoices" | "prices">;
 
 export interface AddonStoreRow {
   id: string;
@@ -330,6 +331,62 @@ const already = () => new BookingsAddonError("Bookings is already on for this we
 const busy = () =>
   new BookingsAddonError("A checkout for this website was just started somewhere else. Please try again.", 409, "checkout_open");
 
+/**
+ * Verifies the configured Stripe Price matches BOOKINGS_ADDON_PRICING (amount, currency, recurring interval, active)
+ * so we can never display one price on screen and charge something else.
+ */
+export async function verifyBookingsAddonStripePrice(
+  stripe: Pick<AddonStripe, "prices">,
+  priceId: string,
+  interval: BookingsAddonInterval
+): Promise<void> {
+  const expected = BOOKINGS_ADDON_PRICING[interval];
+  let stripePrice: Stripe.Price;
+  try {
+    stripePrice = await stripe.prices.retrieve(priceId);
+  } catch (error) {
+    console.error("[bookings-addon] could not verify Stripe price", priceId, error);
+    throw new BookingsAddonError(
+      "Bookings pricing could not be verified right now. Please try again shortly.",
+      503,
+      "addon_price_mismatch"
+    );
+  }
+  const actualCurrency = (stripePrice.currency ?? "").toLowerCase();
+  const actualInterval = stripePrice.recurring?.interval ?? null;
+  const actualIntervalCount = stripePrice.recurring?.interval_count ?? 1;
+  const matches =
+    stripePrice.active === true &&
+    stripePrice.unit_amount === expected.amountPence &&
+    actualCurrency === BOOKINGS_ADDON_PRICING.currency &&
+    actualInterval === expected.stripeInterval &&
+    actualIntervalCount === expected.intervalCount;
+
+  if (!matches) {
+    console.error("[bookings-addon] Stripe price mismatch", {
+      priceId,
+      interval,
+      expected: {
+        amountPence: expected.amountPence,
+        currency: BOOKINGS_ADDON_PRICING.currency,
+        stripeInterval: expected.stripeInterval,
+        intervalCount: expected.intervalCount,
+      },
+      actual: {
+        active: stripePrice.active,
+        unit_amount: stripePrice.unit_amount,
+        currency: actualCurrency,
+        recurring: stripePrice.recurring,
+      },
+    });
+    throw new BookingsAddonError(
+      "Bookings pricing is temporarily unavailable. Please try again shortly.",
+      503,
+      "addon_price_mismatch"
+    );
+  }
+}
+
 export async function startBookingsAddonCheckout(
   db: AddonDb,
   stripe: AddonStripe,
@@ -340,6 +397,7 @@ export async function startBookingsAddonCheckout(
   if (!price) {
     throw new BookingsAddonError(`Paying ${interval} is not available yet.`, 503, "addon_price_missing");
   }
+  await verifyBookingsAddonStripePrice(stripe, price, interval);
   let store = await loadAddonStore(db, storeId);
   if (!store) throw new BookingsAddonError("Website not found.", 404, "not_found");
   const blocked = buyingBlockedReason(store);

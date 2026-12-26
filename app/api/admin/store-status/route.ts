@@ -14,6 +14,7 @@ import {
   resumeSiteSubscription,
   stopSiteSubscription,
 } from "@/lib/billing/closeSiteSubscription";
+import { resumeBookingsAddon, stopBookingsAddon } from "@/lib/billing/bookingsAddon";
 import { needsPlanAfterRestore, offlineUntilPaid } from "@/lib/stores/restoreSite";
 import { clearHostResolutionCache } from "@/lib/stores/hostname";
 import { removeProjectDomain } from "@/lib/vercel/domains";
@@ -332,11 +333,21 @@ export async function POST(request: NextRequest) {
 
       case "trash": {
         // First the subscription: a closed site must never keep charging its owner.
-        const subscription = await stopSiteSubscription(adminClient, stripe, storeId, "trash");
-        const undo = () =>
-          subscription === "stopped"
-            ? resumeSiteSubscription(adminClient, stripe, storeId, { closeFailed: true })
-            : null;
+        const addon = await stopBookingsAddon(adminClient, stripe, storeId, "trash");
+        const undoAddon = async () => {
+          if (addon !== "stopped") return;
+          await resumeBookingsAddon(adminClient, stripe, storeId).catch(() => {}); // logged; the daily job tries again
+        };
+        const subscription = await stopSiteSubscription(adminClient, stripe, storeId, "trash").catch(async (error) => {
+          await undoAddon();
+          throw error;
+        });
+        const undo = async () => {
+          await undoAddon();
+          if (subscription === "stopped") {
+            await resumeSiteSubscription(adminClient, stripe, storeId, { closeFailed: true });
+          }
+        };
         const now = new Date();
         const purgeAfter = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString();
         const conflict = await updateLifecycle({
@@ -386,6 +397,8 @@ export async function POST(request: NextRequest) {
           await undo();
           return conflict;
         }
+        // The website is back whatever happens here; the daily job tries the add-on again.
+        await resumeBookingsAddon(adminClient, stripe, storeId).catch(() => {});
         await writeAudit("restore", notes, { offline });
         clearHostResolutionCache();
         break;
@@ -417,6 +430,7 @@ export async function POST(request: NextRequest) {
         }
 
         // Stop the renewal while we still know which subscription pays for this site.
+        await stopBookingsAddon(adminClient, stripe, storeId, "delete");
         const subscription = await stopSiteSubscription(adminClient, stripe, storeId, "delete");
 
         // Remove custom domains from Vercel before deleting DB rows

@@ -10,7 +10,7 @@
  * are not sellable, Pro Website keeps its old caps (2 GB storage, 25 GB
  * bandwidth) and every plan keeps today's price.
  * On: those plans are sellable, Pro Website gets 50 GB / 250 GB and the new
- * price list applies. Website + Bookings + Blog is "Coming soon" either way.
+ * price list applies. Website + Bookings + Blog is never sold.
  *
  * The bandwidth numbers (100 GB Premium, 250 GB Pro) are approved by the
  * founder. Change them here, in this one place.
@@ -66,9 +66,6 @@ export function switchedPrice(slug: string, live: boolean): PlanListPrice | unde
 
 /** Website + Blog and Website + Store + Blog. Sold only while the switch is on. */
 export const BUNDLE_PLAN_SLUGS = ["website-blog", "website-store-blog"] as const;
-
-/** Shown as "Coming soon" only: quote requests, booking calendar and deposits are not built. Never sold. */
-export const COMING_SOON_PLAN_SLUGS = ["website-bookings-blog"] as const;
 
 /** All three bundles match Pro Website: 50 GB storage, 250 GB bandwidth a month. */
 export const BUNDLE_NUMBERS = PRO_WEBSITE_NUMBERS;

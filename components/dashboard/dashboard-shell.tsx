@@ -241,7 +241,6 @@ export type ShellProps = {
   storeName?: string;
   isAdmin?: boolean;
   isSiteMode?: boolean;
-  hasBookings?: boolean;
   unreadMessagesCount?: number;
   /** Public address of the store, for the always-visible "View your store" button. */
   storeUrl?: string;
@@ -260,14 +259,13 @@ export default function DashboardShell({
   storeName: storeNameProp,
   isAdmin = false,
   isSiteMode = false,
-  hasBookings = false,
   unreadMessagesCount = 0,
   storeUrl,
   topBanner,
   siteSwitcher,
   hiddenHrefs,
 }: ShellProps) {
-  const navTree = filterNavTree(getNavTree(isSiteMode, hasBookings), hiddenHrefs);
+  const navTree = filterNavTree(getNavTree(isSiteMode), hiddenHrefs);
   const pathname = usePathname();
   const router = useRouter();
   const drawer = useRef<HTMLDialogElement>(null);

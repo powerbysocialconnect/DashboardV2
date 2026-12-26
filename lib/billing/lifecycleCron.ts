@@ -1,12 +1,15 @@
 import { createAdminClient } from "@/lib/supabase/server";
 import { stripe } from "@/lib/stripe";
 import { BillingStopError, stopSiteSubscription } from "@/lib/billing/closeSiteSubscription";
+import { stopBookingsAddon, sweepBookingsAddons } from "@/lib/billing/bookingsAddon";
 import { clearHostResolutionCache } from "@/lib/stores/hostname";
 
 export interface BillingLifecycleCronResult {
   suspendedPastDue: number;
   suspendedCanceled: number;
   trashedAfterGrace: number;
+  /** Bookings add-ons whose renewal was stopped or turned back on because the website changed. */
+  bookingsAddons: { stopped: number; resumed: number; failed: number };
 }
 
 async function recordCronTransition(
@@ -78,6 +81,7 @@ async function recordCronTransition(
  * 1. past_due with expired grace_ends_at -> billing_status = 'suspended'
  * 2. canceled with expired period (grace_ends_at <= now) -> billing_status = 'suspended'
  * 3. suspended for >= 30 days (non-admin-disabled) -> public_status = 'trashed' (D3, no auto-purge per D4)
+ * 4. the Bookings add-on stops renewing on a website without a live plan, and starts again when the plan is back
  */
 export async function processBillingGraceAndLifecycle(): Promise<BillingLifecycleCronResult> {
   const admin = createAdminClient();
@@ -191,6 +195,7 @@ export async function processBillingGraceAndLifecycle(): Promise<BillingLifecycl
 
     // A site in the Trash must not keep charging. When Stripe does not answer, tomorrow's run tries again.
     try {
+      await stopBookingsAddon(admin, stripe, store.id, "trash");
       await stopSiteSubscription(admin, stripe, store.id, "trash");
     } catch (error) {
       if (!(error instanceof BillingStopError)) throw error;
@@ -227,5 +232,7 @@ export async function processBillingGraceAndLifecycle(): Promise<BillingLifecycl
     });
   }
 
-  return { suspendedPastDue, suspendedCanceled, trashedAfterGrace };
+  const bookingsAddons = await sweepBookingsAddons(admin, stripe);
+
+  return { suspendedPastDue, suspendedCanceled, trashedAfterGrace, bookingsAddons };
 }

@@ -67,8 +67,15 @@ test("isBookPath recognizes /book variants and ignores external or unrelated pat
   assert.equal(isBookPath(null), false);
 });
 
-test("isBookingsLive is true only for website + booking plan + enabled, and never queries for stalls/stores/non-booking plans", async () => {
-  const bookingWebsite = { id: "s-book", lane: "website", current_plan_name: "website-bookings-blog", branding: {} };
+test("isBookingsLive is true only for a website with the add-on + enabled, and never queries for stalls, stores or websites without it", async () => {
+  const off = { bookings_addon_active: false, bookings_addon_admin_grant: false };
+  const paid = { ...off, bookings_addon_active: true };
+  const bookingWebsite = { id: "s-book", lane: "website", current_plan_name: "pro-site", branding: {}, ...paid };
+
+  {
+    const { admin } = makeFakeAdmin({ enabled: true });
+    assert.equal(await isBookingsLive(admin, { ...bookingWebsite, ...off, bookings_addon_admin_grant: true }), true);
+  }
 
   {
     const { admin, getCalls } = makeFakeAdmin({ enabled: true });
@@ -94,15 +101,16 @@ test("isBookingsLive is true only for website + booking plan + enabled, and neve
     assert.equal(await isBookingsLive(admin, bookingWebsite), false);
   }
 
-  // Zero DB queries for stalls, stores, or websites without bookings
+  // Zero DB queries for stalls, stores (even with the add-on set), or websites without the add-on
   const ineligible = [
-    { id: "s-stall-1", lane: "stall", current_plan_name: "stall-free", branding: {} },
-    { id: "s-stall-2", lane: "stall", current_plan_name: "stall-pro", branding: {} },
-    { id: "s-shop-1", lane: "store", current_plan_name: "pro", branding: {} },
-    { id: "s-shop-2", lane: "store", current_plan_name: "starter", branding: {} },
-    { id: "s-web-entry", lane: "website", current_plan_name: "entry-website", branding: {} },
-    { id: "s-web-blog", lane: "website", current_plan_name: "website-blog", branding: {} },
-    { id: "s-web-store", lane: "website", current_plan_name: "website-store-blog", branding: {} },
+    { id: "s-stall-1", lane: "stall", current_plan_name: "stall-free", branding: {}, ...paid },
+    { id: "s-stall-2", lane: "stall", current_plan_name: "stall-pro", branding: {}, ...paid },
+    { id: "s-shop-1", lane: "store", current_plan_name: "pro", branding: {}, ...paid },
+    { id: "s-shop-2", lane: "store", current_plan_name: "starter", branding: {}, ...paid },
+    { id: "s-web-entry", lane: "website", current_plan_name: "entry-website", branding: {}, ...off },
+    { id: "s-web-blog", lane: "website", current_plan_name: "website-blog", branding: {}, ...off },
+    { id: "s-web-bundle", lane: "website", current_plan_name: "website-bookings-blog", branding: {}, ...off },
+    { id: "s-web-store", lane: "website", current_plan_name: "website-store-blog", branding: {}, ...off },
   ];
   for (const store of ineligible) {
     const { admin, getCalls } = makeFakeAdmin({ enabled: true });

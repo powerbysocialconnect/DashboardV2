@@ -36,13 +36,14 @@ export interface NavItem {
   href: string;
   icon: NavIconName;
   commerceOnly?: boolean;
-  bookingsOnly?: boolean;
+  /** Shown only for sites without a shop (website plans). */
+  siteOnly?: boolean;
   children?: NavChild[];
 }
 
 export const DASHBOARD_NAV: NavItem[] = [
   { label: "Home", href: "/dashboard", icon: "home" },
-  { label: "Bookings", href: "/dashboard/bookings", icon: "calendar", bookingsOnly: true },
+  { label: "Bookings", href: "/dashboard/bookings", icon: "calendar", siteOnly: true },
   { label: "Orders", href: "/dashboard/orders", icon: "orders", commerceOnly: true },
   {
     label: "Products",
@@ -94,9 +95,9 @@ const SITE_MODE_LABELS: Record<string, string> = {
 const siteLabel = (label: string, isSiteMode: boolean) =>
   (isSiteMode && SITE_MODE_LABELS[label]) || label;
 
-export function getNavTree(isSiteMode = false, hasBookings = false): NavItem[] {
+export function getNavTree(isSiteMode = false): NavItem[] {
   return DASHBOARD_NAV.filter(
-    (item) => !(isSiteMode && item.commerceOnly) && !(!hasBookings && item.bookingsOnly)
+    (item) => !(isSiteMode && item.commerceOnly) && !(!isSiteMode && item.siteOnly)
   ).map((item) => ({
     ...item,
     label: siteLabel(item.label, isSiteMode),

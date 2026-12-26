@@ -14,6 +14,7 @@ import { OwnerServiceEditor, OwnerServicesTab } from "./OwnerServices";
 import { OwnerTeamEditor, OwnerTeamList } from "./OwnerTeam";
 import { OwnerClientList, OwnerClientProfile } from "./OwnerClients";
 import { OwnerRules } from "./OwnerRules";
+import { BookingsAddonEnded, type BookingsAddonProps } from "./BookingsAddonOffer";
 import {
   OwnerConfirmDialog,
   type MenuOption,
@@ -120,12 +121,13 @@ function defaultShiftsByDay(): Record<number, Array<{ start_minute: number; end_
   };
 }
 
-export function OwnerBookingsWorkspace() {
-  const [tab, setTab] = useState<TabKey>("calendar");
+/** `ended`: the add-on is off. What exists stays manageable, and nothing new can be added. */
+export function OwnerBookingsWorkspace({ ended, stripeReturn }: { ended?: BookingsAddonProps; stripeReturn?: string }) {
+  const [tab, setTab] = useState<TabKey>(stripeReturn && !ended ? "rules" : "calendar");
   const [tabVisit, setTabVisit] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(stripeReturn && stripeReturn !== "connected" ? "Stripe is not connected yet. Choose Connect Stripe to continue." : null);
+  const [notice, setNotice] = useState<string | null>(stripeReturn === "connected" ? "Stripe is connected. Clients can pay when they book." : null);
 
   const [storeInfo, setStoreInfo] = useState<{ id: string; name: string; subdomain: string; stripeConnected: boolean } | null>(null);
   const [settings, setSettings] = useState<BookingSettings | null>(null);
@@ -212,7 +214,7 @@ export function OwnerBookingsWorkspace() {
 
       const setBody = await setRes.json().catch(() => ({}));
       if (!setRes.ok) {
-        throw new Error(setBody.error || "Bookings are not available on this website plan.");
+        throw new Error(setBody.error || "Could not load bookings. Please try again.");
       }
 
       setStoreInfo(setBody.store);
@@ -755,7 +757,7 @@ export function OwnerBookingsWorkspace() {
   }));
 
   const panelOpen = Boolean(selectedBooking || selectedBlock || showAddBooking || showAddBlock);
-  const siteLine = `${storeInfo?.name ?? ""}${settings?.enabled ? "" : " · Online bookings are paused"}`;
+  const siteLine = `${storeInfo?.name ?? ""}${ended || settings?.enabled ? "" : " · Online bookings are paused"}`;
   const today = getLocalDateParts(Date.now(), tz).dateKey;
 
   async function showBookingOnCalendar(bookingId: string) {
@@ -834,7 +836,7 @@ export function OwnerBookingsWorkspace() {
             ["clients", "Clients"],
             ["rules", "Rules & hours"],
           ] as const
-        ).map(([key, label]) => (
+        ).filter(([key]) => !ended || key === "calendar" || key === "clients").map(([key, label]) => (
           <button
             key={key}
             type="button"
@@ -846,19 +848,20 @@ export function OwnerBookingsWorkspace() {
             {label}
           </button>
         ))}
-        {storeInfo?.subdomain && (
+        {!ended && storeInfo?.subdomain && (
           <a href={`/store/${storeInfo.subdomain}/book`} target="_blank" rel="noreferrer" className="ob-tab-link">
             View booking page
           </a>
         )}
       </div>
 
+      {ended && <BookingsAddonEnded {...ended} />}
       {notice && <div className="ob-notice" role="status">{notice}</div>}
       {error && !panelOpen && <div className="ob-error" role="alert">{error}</div>}
 
       {tab === "calendar" && (
         <OwnerPageHead title="Calendar" intro="Appointments and availability" site={siteLine} actionsBeside>
-          {activeStaff.length > 0 && (
+          {!ended && activeStaff.length > 0 && (
             <>
               <button type="button" className="ob-btn-secondary" onClick={openAddBlock}>
                 Block time
@@ -877,7 +880,7 @@ export function OwnerBookingsWorkspace() {
       {/* ================================================================= */}
       {tab === "calendar" && (
         <div className={`ob-cal-layout${panelOpen ? " has-panel" : ""}`}>
-          {activeStaff.length === 0 ? (
+          {activeStaff.length === 0 && !ended ? (
             <div className="ob-card ob-empty">
               <strong>No one to book yet</strong>
               <p>Add yourself or a team member to start taking appointments.</p>
@@ -1050,6 +1053,8 @@ export function OwnerBookingsWorkspace() {
           onSettings={setSettings}
           businessHours={businessHours}
           onBusinessHours={setBusinessHours}
+          storeId={storeInfo?.id}
+          stripeConnected={storeInfo?.stripeConnected ?? false}
           closures={closures}
           onClosures={setClosures}
           affectedByClosure={affectedByClosure}

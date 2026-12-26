@@ -11,7 +11,6 @@ import { PRICES_NEW, WEBSITE_PLANS_LIVE, switchedPrice } from "./websitePlans";
  * off shows today's prices, on shows the price list of 15 Dec 2026 and the bundles.
  */
 const PIXEO_ACCOUNT_BILLING_URL = "https://www.pixeocommerce.com/dashboard?tab=billing";
-export const PIXEO_CONTACT_URL = "https://www.pixeocommerce.com/contact";
 
 export type StorePlanKey = "starter" | "growth" | "premium" | "pro" | "website-store-blog" | "custom";
 export type WebsitePlanKey =
@@ -20,7 +19,6 @@ export type WebsitePlanKey =
   | "premium-site"
   | "pro-site"
   | "website-blog"
-  | "website-bookings-blog"
   | "website-store-blog"
   | "custom-site";
 export type PlanOfferKey = StorePlanKey | WebsitePlanKey;
@@ -35,8 +33,6 @@ export interface StorePlanOffer {
   priceYearly: number;
   features: string[];
   rank: number;
-  /** Shown as "Coming soon": never bought, the button asks to be told when it is ready. */
-  comingSoon?: boolean;
 }
 
 function price(slug: string, live: boolean): { priceMonthly: number; priceYearly: number } {
@@ -128,7 +124,7 @@ export function storePlanOffers(live: boolean): StorePlanOffer[] {
 }
 
 // Mirrors the website plans in pixeocommerce-register lib/pricing-v2.ts (track "site").
-// Website + Bookings + Blog is shown as "Coming soon" only and is never bought.
+// Website + Bookings + Blog is not offered: Bookings is an add-on to any of these plans.
 export function websitePlanOffers(live: boolean): StorePlanOffer[] {
   return [
     {
@@ -180,23 +176,13 @@ export function websitePlanOffers(live: boolean): StorePlanOffer[] {
             rank: 5,
           },
           {
-            key: "website-bookings-blog" as const,
-            checkoutSlug: "website-bookings-blog",
-            name: "Website + Bookings + Blog",
-            description: "Website + Blog with quote requests and bookings.",
-            ...bundlePrice("website-bookings-blog"),
-            features: ["Unlimited pages", "50 GB storage", "250 GB/mo bandwidth", "Everything in Website + Blog", "Quote requests", "Booking calendar", "Deposits paid through Stripe"],
-            rank: 6,
-            comingSoon: true,
-          },
-          {
             key: "website-store-blog" as const,
             checkoutSlug: "website-store-blog",
             name: "Website + Store + Blog",
             description: "A website, a blog and an online store in one plan.",
             ...bundlePrice("website-store-blog"),
             features: WEBSITE_STORE_BLOG_FEATURES,
-            rank: 7,
+            rank: 6,
           },
         ]
       : []),
@@ -210,18 +196,13 @@ export function websitePlanOffers(live: boolean): StorePlanOffer[] {
       features: live
         ? ["Unlimited pages", "100 GB storage", "Unlimited bandwidth", "Custom design based on your brief", "Blog included", "Advanced integrations", "Dedicated account manager"]
         : ["Unlimited pages", "100 GB storage", "Unlimited bandwidth", "Custom design based on your brief", "Advanced integrations", "Dedicated account manager"],
-      rank: 8,
+      rank: 7,
     },
   ];
 }
 
 export const STORE_PLAN_OFFERS: StorePlanOffer[] = storePlanOffers(WEBSITE_PLANS_LIVE);
 export const WEBSITE_PLAN_OFFERS: StorePlanOffer[] = websitePlanOffers(WEBSITE_PLANS_LIVE);
-
-/** "Tell me when it's ready" link for a plan that is not on sale yet. */
-export function comingSoonUrl(checkoutSlug: string): string {
-  return `${PIXEO_CONTACT_URL}?plan=${encodeURIComponent(checkoutSlug)}`;
-}
 
 export interface CurrentStorePlan {
   /** null when the store has no plan assigned */
@@ -247,8 +228,8 @@ const WEBSITE_RANK_BY_PLAN: Record<string, { rank: number; key: WebsitePlanKey; 
   "premium-site": { rank: 3, key: "premium-site", label: "Premium Website" },
   "pro-site": { rank: 4, key: "pro-site", label: "Pro Website" },
   "website-blog": { rank: 5, key: "website-blog", label: "Website + Blog" },
-  "website-store-blog": { rank: 7, key: "website-store-blog", label: "Website + Store + Blog" },
-  "custom-site": { rank: 8, key: "custom-site", label: "Custom Site" },
+  "website-store-blog": { rank: 6, key: "website-store-blog", label: "Website + Store + Blog" },
+  "custom-site": { rank: 7, key: "custom-site", label: "Custom Site" },
 };
 
 export function resolveCurrentStorePlan(planName: string | null | undefined): CurrentStorePlan {
@@ -260,7 +241,7 @@ export function resolveCurrentStorePlan(planName: string | null | undefined): Cu
   return { label: plan.displayName, rank: null, key: null };
 }
 
-/** Same as resolveCurrentStorePlan, on the website ladder (Entry Website 1 to Custom Site 8). */
+/** Same as resolveCurrentStorePlan, on the website ladder (Entry Website 1 to Custom Site 7). */
 export function resolveCurrentWebsitePlan(planName: string | null | undefined): CurrentStorePlan {
   if (!planName || !planName.trim()) return { label: null, rank: null, key: null };
   const plan = getPlan(planName);
@@ -269,11 +250,10 @@ export function resolveCurrentWebsitePlan(planName: string | null | undefined): 
   return { label: plan.displayName, rank: null, key: null };
 }
 
-export type OfferAction = "current" | "upgrade" | "switch" | "choose" | "coming-soon";
+export type OfferAction = "current" | "upgrade" | "switch" | "choose";
 
 export function offerAction(current: CurrentStorePlan, offer: StorePlanOffer): OfferAction {
   if (current.key === offer.key) return "current";
-  if (offer.comingSoon) return "coming-soon";
   if (current.label === null) return "choose";
   if (current.rank === null) return "switch";
   return offer.rank > current.rank ? "upgrade" : "switch";
@@ -297,7 +277,7 @@ export function highlightedOfferKey(
   const value = (requested || "").toLowerCase().trim();
   if (!value) return null;
   const match = offers.find(
-    (o) => !o.comingSoon && (value === o.key || value === o.checkoutSlug || value === o.name.toLowerCase())
+    (o) => value === o.key || value === o.checkoutSlug || value === o.name.toLowerCase()
   ) ?? offers.find((o) => o.key === `${value}-site`); // a theme lock sends "premium"; on a website that is Premium Website
   return match ? match.key : null;
 }

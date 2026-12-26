@@ -6,6 +6,8 @@ export interface ResendSendResult {
   status?: number;
   /** True for transient failures (network errors, timeouts, 429, 5xx). */
   retryable?: boolean;
+  /** True when delivery outcome is unknown (timeout, network error, or 5xx server error). */
+  outcomeUnknown?: boolean;
 }
 
 export interface ResendAttachment {
@@ -76,11 +78,14 @@ export async function sendResendEmail(opts: {
         subject: opts.subject,
         error: errorMsg,
       });
+      const is5xx = response.status >= 500;
+      const is429 = response.status === 429;
       return {
         ok: false,
         error: errorMsg,
         status: response.status,
-        retryable: response.status === 429 || response.status >= 500,
+        retryable: is429 || is5xx,
+        ...(is5xx ? { outcomeUnknown: true } : {}),
       };
     }
 
@@ -91,6 +96,6 @@ export async function sendResendEmail(opts: {
       subject: opts.subject,
       error: errorMsg,
     });
-    return { ok: false, error: errorMsg, retryable: true };
+    return { ok: false, error: errorMsg, retryable: true, outcomeUnknown: true };
   }
 }

@@ -1,8 +1,9 @@
 -- =============================================================================
 -- Add `website-bookings-blog` plan row to public.plans
--- Matches lib/billing/plans.ts (0 products, 50 GB storage, custom domain allowed,
--- Stripe Connect allowed for booking deposits). Safe to run twice; never overwrites
--- an existing row. Plan remains "coming soon" / unsellable in application code.
+-- Matches lib/billing/plans.ts (0 products, 50 GB storage, custom domain allowed).
+-- The plan is hidden and cannot be bought, and it does not include bookings: those are
+-- a paid add-on per website (20261225200000_bookings_addon.sql). Safe to run twice;
+-- never overwrites an existing row.
 -- =============================================================================
 
 INSERT INTO public.plans (
@@ -22,7 +23,7 @@ INSERT INTO public.plans (
   51200,
   ARRAY['starter'],
   true,
-  true,
+  false,
   90
 )
 ON CONFLICT (slug) DO NOTHING;

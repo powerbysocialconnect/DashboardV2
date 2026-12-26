@@ -19,6 +19,7 @@ export type BookingEmailType =
 
 export interface BookingEmailDeps {
   sendEmail?: typeof sendResendEmail;
+  sleep?: (ms: number) => Promise<void>;
 }
 
 function formatBookingDateTimeLocal(startsAtIso: string, tz: string): string {
@@ -228,6 +229,8 @@ export async function sendBookingEmailOnce(opts: {
   refundAmountMinor?: number;
   refundSucceeded?: boolean;
   refundPermanentlyFailed?: boolean;
+  inRunRetryDelaysMs?: number[];
+  canRetry?: (delayMs: number) => boolean;
   deps?: BookingEmailDeps;
 }): Promise<{ sent: boolean; skipped?: boolean; retryable?: boolean; error?: string }> {
   const recipient = opts.recipient?.trim();
@@ -288,14 +291,36 @@ export async function sendBookingEmailOnce(opts: {
     : undefined;
 
   const sender = opts.deps?.sendEmail ?? sendResendEmail;
-  const result: ResendSendResult = await sender({
+  const sleepFn =
+    opts.deps?.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+  const retryDelays = opts.inRunRetryDelaysMs ?? [];
+  const emailPayload = {
     to: recipient,
     subject: content.subject,
     text: content.text,
     html: content.html,
     idempotencyKey: `booking:${notificationId}`,
     attachments,
-  });
+  };
+
+  let result: ResendSendResult = await sender(emailPayload);
+  const isResultUnknown = (r: ResendSendResult) =>
+    !r.ok && (Boolean(r.outcomeUnknown) || (typeof r.status === "number" && r.status >= 500));
+  let everOutcomeUnknown = isResultUnknown(result);
+
+  // Short in-run retry for temporary provider errors only, reusing the exact same
+  // notificationId lease and Resend Idempotency-Key so it cannot double-send.
+  for (let i = 0; !result.ok && result.retryable && i < retryDelays.length; i += 1) {
+    const delayMs = retryDelays[i];
+    if (opts.canRetry && !opts.canRetry(delayMs)) break;
+    if (delayMs > 0) {
+      await sleepFn(delayMs);
+    }
+    result = await sender(emailPayload);
+    if (isResultUnknown(result)) {
+      everOutcomeUnknown = true;
+    }
+  }
 
   if (result.ok) {
     await opts.supabase
@@ -318,17 +343,35 @@ export async function sendBookingEmailOnce(opts: {
     ? new Date(Date.now() + backoffMins * 60_000).toISOString()
     : null;
 
-  await opts.supabase
-    .from("booking_notifications")
-    .update({
-      status: "failed",
-      retryable,
-      lease_until: null,
-      next_retry_at: nextRetryAt,
-      last_error: result.error ?? "Email send failed",
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", notificationId);
+  if (everOutcomeUnknown) {
+    // Once ANY attempt had an unknown outcome (timeout / network error / 5xx), latch outcome_unknown = true
+    // and keep status = "pending" so retries stay strictly inside Resend's 23h idempotency window.
+    await opts.supabase
+      .from("booking_notifications")
+      .update({
+        status: "pending",
+        retryable: true,
+        outcome_unknown: true,
+        lease_until: nextRetryAt ?? new Date(Date.now() + 2 * 60_000).toISOString(),
+        next_retry_at: nextRetryAt,
+        last_error: result.error ?? "Email send outcome unknown",
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", notificationId);
+  } else {
+    // Deliberately omit outcome_unknown so a sticky true from an earlier run is never cleared.
+    await opts.supabase
+      .from("booking_notifications")
+      .update({
+        status: "failed",
+        retryable,
+        lease_until: null,
+        next_retry_at: nextRetryAt,
+        last_error: result.error ?? "Email send failed",
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", notificationId);
+  }
 
   return { sent: false, retryable, error: result.error };
 }

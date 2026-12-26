@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { assertStoreOwnerOrAdmin } from "@/lib/themes/themeEditorAccess";
 import { planHasBlog } from "@/lib/blog/plan";
-import { bookingLinkTarget, isBookingsLive } from "@/lib/bookings/live";
+import { bookingLinkTarget, readBookingsLive } from "@/lib/bookings/live";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
 import { isStallStore } from "@/lib/stalls/plans";
 import { productPath } from "@/lib/products/handle";
@@ -272,7 +272,7 @@ export async function GET(
         : Promise.resolve(null);
 
     const bookingsLiveQuery = wantPages
-      ? isBookingsLive(access.admin, access.store)
+      ? readBookingsLive(access.admin, access.store.id)
       : Promise.resolve(false);
 
     const [pagesRes, catsRes, prodsRes, postsRes, blogAvailRes, bookingsLive, checkedTarget] = await Promise.all([

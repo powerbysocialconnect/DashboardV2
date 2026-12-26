@@ -13,7 +13,7 @@ const UpdateBlockSchema = z.object({
 
 export async function PATCH(request: NextRequest, props: { params: Promise<{ id: string }> }) {
   try {
-    const { store, admin } = await requireBookingDashboardStore();
+    const { store, admin } = await requireBookingDashboardStore({ needsAddon: true });
     const { id } = await props.params;
     const body = await request.json().catch(() => null);
     const parsed = UpdateBlockSchema.safeParse(body);

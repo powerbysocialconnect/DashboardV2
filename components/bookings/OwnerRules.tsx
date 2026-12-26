@@ -50,7 +50,11 @@ export function OwnerRules({
   onDiscard,
   onOpenBooking,
   onError,
+  storeId,
+  stripeConnected,
 }: {
+  storeId?: string;
+  stripeConnected: boolean;
   settings: BookingSettings;
   onSettings: (settings: BookingSettings) => void;
   businessHours: BookingBusinessHour[];
@@ -67,11 +71,26 @@ export function OwnerRules({
 }) {
   const [view, setView] = useState<"rules" | "hours">("rules");
   const [closureForm, setClosureForm] = useState<{ original: string | null; date: string; reason: string } | null>(null);
+  const [connecting, setConnecting] = useState(false);
   const set = (patch: Partial<BookingSettings>) => onSettings({ ...settings, ...patch });
   const moveNoticeInvalid = settings.reschedule_cutoff_hours < settings.cancel_cutoff_hours;
   const symbol = currencySymbol(settings.currency);
   const policy = settings.policy_text || "";
   const saysNoDeposit = /\bno\s+deposit\b/i.test(policy);
+
+  async function connectStripe() {
+    setConnecting(true);
+    onError(null);
+    try {
+      const res = await fetch(`/api/dashboard/stores/${storeId}/connect-stripe`, { method: "POST" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.url) throw new Error("no link");
+      window.location.assign(data.url);
+    } catch {
+      onError("Could not open Stripe. Please try again.");
+      setConnecting(false);
+    }
+  }
 
   function submit(e: React.FormEvent) {
     if (closureForm) {
@@ -312,6 +331,16 @@ export function OwnerRules({
                 <p className="ob-section-lead">
                   {settings.deposit_type === "full" ? "Nothing is left to pay in person." : "The balance is due in person."}
                 </p>
+              )}
+              {settings.deposit_type !== "none" && !stripeConnected && (
+                <>
+                  <p className="ob-field-error">
+                    Clients cannot pay yet. Save your rules, then connect the Stripe account that receives the money.
+                  </p>
+                  <button type="button" className="ob-btn-secondary ob-addon-button" disabled={connecting} onClick={connectStripe}>
+                    {connecting ? "Opening Stripe…" : "Connect Stripe"}
+                  </button>
+                </>
               )}
             </section>
 

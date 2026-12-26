@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { stripe } from "@/lib/stripe";
 import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/server";
+import { isSiteModeStore } from "@/lib/themes/siteMode";
 
 /**
  * POST /api/dashboard/stores/[id]/connect-stripe
@@ -21,7 +22,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
     // 1. Fetch store and verify ownership
     const { data: store, error: storeError } = await supabase
       .from("stores")
-      .select("id, owner_id, name, stripe_account_id, currency, public_status")
+      .select("id, owner_id, name, stripe_account_id, currency, public_status, lane, branding, current_plan_name")
       .eq("id", storeId)
       .single();
 
@@ -78,10 +79,13 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
     // 3. Create Account Link for onboarding
     const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://dashboard.pixeocommerce.com";
     
+    // A website connects Stripe for booking deposits, so it comes back to Bookings.
+    const from = isSiteModeStore(store) ? "?from=bookings" : "";
+
     const accountLink = await stripe.accountLinks.create({
       account: accountId,
-      refresh_url: `${baseUrl}/api/dashboard/stores/${storeId}/connect-stripe/refresh`,
-      return_url: `${baseUrl}/api/dashboard/stores/${storeId}/connect-stripe/callback`,
+      refresh_url: `${baseUrl}/api/dashboard/stores/${storeId}/connect-stripe/refresh${from}`,
+      return_url: `${baseUrl}/api/dashboard/stores/${storeId}/connect-stripe/callback${from}`,
       type: "account_onboarding",
     });
 

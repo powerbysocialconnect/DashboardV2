@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 /**
  * On-demand expiry of overdue `pending_approval` requests (freeing slots straight away
  * on booking page load, availability check, and just before saving a booking).
@@ -6,7 +8,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import {
-  freeExpiredSlotsForWebsite,
+  freeExpiredSlotsForWebsite, settleExpiredApprovalsInBackground,
   sweepPendingBookingWork,
   type BookingStripeClient,
 } from "@/lib/bookings/payments";
@@ -621,4 +623,107 @@ test("freed slot can be booked by the next person, and only one of two visitors 
   const conflicts = [v1, v2].filter((r) => !r.ok && r.code === "23P01");
   assert.equal(wins.length, 1, "exactly one visitor wins the freed slot");
   assert.equal(conflicts.length, 1, "the second visitor gets 23P01 slot conflict");
+});
+
+
+test("Sage #2: settleExpiredApprovalsInBackground retries transient Resend 503 in-run with same idempotencyKey", async () => {
+  const booking = makeBooking({ id: "bk-bg-retry", status: "expired", client_email_snapshot: "bgretry@example.com" });
+  const keys: string[] = [];
+  const sleeps: number[] = [];
+
+  const mockSupabase: any = {
+    auth: { admin: { async getUserById() { return { data: { user: { email: "owner@test.local" } } }; } } },
+    async rpc(fn: string) {
+      if (fn === "claim_booking_notification") {
+        return { data: [{ claimed: true, notification_id: "notif-bg-retry-1", attempts: 1 }], error: null };
+      }
+      return { data: null, error: null };
+    },
+    from(table: string) {
+      if (table === "stores") {
+        return {
+          select() {
+            return {
+              eq() {
+                return {
+                  maybeSingle: async () => ({
+                    data: {
+                      id: booking.store_id,
+                      name: "BG Studio",
+                      subdomain: "bg-studio",
+                      owner_id: "owner-1",
+                      contact_email: "owner@test.local",
+                      stripe_account_id: null,
+                    },
+                    error: null,
+                  }),
+                };
+              },
+            };
+          },
+        };
+      }
+      if (table === "bookings") {
+        return {
+          select() {
+            return {
+              eq() {
+                return {
+                  eq() {
+                    return { maybeSingle: async () => ({ data: booking, error: null }) };
+                  },
+                };
+              },
+            };
+          },
+        };
+      }
+      if (table === "booking_notifications") {
+        return { update() { return { eq: async () => ({ data: null, error: null }) }; } };
+      }
+      return { select() { return { eq: async () => ({ data: [], error: null }) }; } };
+    },
+  };
+
+  const res = await settleExpiredApprovalsInBackground(
+    mockSupabase,
+    booking.store_id,
+    { expiredBookingIds: [booking.id], refundIds: [] },
+    {
+      emailRetryDelaysMs: [100, 200],
+      sleep: async (ms) => { sleeps.push(ms); },
+      emailDeps: {
+        sendEmail: async (mail) => {
+          keys.push(String(mail.idempotencyKey));
+          if (keys.length === 1) {
+            return { ok: false, retryable: true, status: 503, error: "Resend 503" };
+          }
+          return { ok: true, id: "em_bg_ok" };
+        },
+      },
+    }
+  );
+
+  assert.equal(res.expiryEmailsSent, 1);
+  assert.deepEqual(sleeps, [100]);
+  assert.equal(keys.length, 2);
+  assert.equal(new Set(keys).size, 1, "in-run retry must reuse the same idempotencyKey");
+});
+
+test("Sage #1: reschedule route frees expired slots before loading booking and maps raw RPC codes to plain messages", () => {
+  const routeSrc = fs.readFileSync(
+    path.join(process.cwd(), "app/api/public/bookings/[subdomain]/manage/[token]/reschedule/route.ts"),
+    "utf8"
+  );
+  const freeIdx = routeSrc.indexOf("await freeExpiredSlotsForWebsite(");
+  const loadIdx = routeSrc.indexOf("await loadBookingByManageToken(");
+  assert.ok(freeIdx > 0 && loadIdx > 0 && freeIdx < loadIdx, "freeExpiredSlotsForWebsite must run before loadBookingByManageToken");
+  assert.ok(
+    routeSrc.includes('error.message.includes("BOOKING_NOT_RESCHEDULABLE")'),
+    "reschedule route must map BOOKING_NOT_RESCHEDULABLE to plain words"
+  );
+  assert.ok(
+    !routeSrc.includes("throw new BookingApiError(error.message, 409)"),
+    "reschedule route must not pass raw DB error.message to visitors"
+  );
 });

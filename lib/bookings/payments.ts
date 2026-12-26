@@ -708,17 +708,17 @@ export async function sweepPendingBookingWork(
   ): boolean => {
     if (!existing) return true;
     if (existing.status === "sent") return false;
-    // Matches claim_booking_notification's 23h idempotency window: rows older than 23h
-    // are refused by the RPC and must not fill the due batch ahead of newer notices.
-    if (existing.created_at && nowMs - Date.parse(existing.created_at) >= NOTIFICATION_CLAIM_WINDOW_MS) {
-      return false;
-    }
     if (existing.status === "failed") {
+      // Known provider failure: eligible for next-day retry even past 23h (up to 5 attempts).
       if (!existing.retryable || existing.attempts >= 5) return false;
       if (existing.next_retry_at && Date.parse(existing.next_retry_at) > nowMs) return false;
       return true;
     }
     if (existing.status === "pending") {
+      // Unknown outcome (crash mid-send / network timeout): stay strictly inside Resend's 23h idempotency window.
+      if (existing.created_at && nowMs - Date.parse(existing.created_at) >= NOTIFICATION_CLAIM_WINDOW_MS) {
+        return false;
+      }
       if (existing.attempts >= 5) return false;
       if (existing.lease_until && Date.parse(existing.lease_until) > nowMs) return false;
       return true;
@@ -948,7 +948,6 @@ export async function sweepPendingBookingWork(
       while (!emailsScanDone && emailScanPage < MAX_SCAN_PAGES && dueMap.size < BATCH_SIZE && hasBudget()) {
         const from = emailScanPage * BATCH_SIZE;
         const to = from + BATCH_SIZE - 1;
-        emailScanPage += 1;
         const { data: pageRows, error: recentExpErr } = await supabase
           .from("bookings")
           .select("*")
@@ -977,8 +976,8 @@ export async function sweepPendingBookingWork(
         const unseen = rows.filter((b) => !dueMap.has(b.id) && !attemptedEmailBookingIds.has(b.id));
         for (const b of await filterDueBatch(unseen)) {
           dueMap.set(b.id, b);
-          if (dueMap.size >= BATCH_SIZE) break;
         }
+        emailScanPage += 1;
 
         if (rows.length < BATCH_SIZE) {
           emailsScanDone = true;
@@ -1301,6 +1300,10 @@ export async function settleExpiredApprovalsInBackground(
         }
       }
 
+      const bgEmailDeps: BookingEmailDeps | undefined =
+        deps?.emailDeps || deps?.sleep
+          ? { ...deps?.emailDeps, ...(deps?.sleep ? { sleep: deps.sleep } : {}) }
+          : undefined;
       const emailRes = await sendBookingEmailOnce({
         supabase,
         booking,
@@ -1312,7 +1315,8 @@ export async function settleExpiredApprovalsInBackground(
         refundAmountMinor: paidMinor > 0 ? paidMinor : undefined,
         refundSucceeded,
         refundPermanentlyFailed,
-        deps: deps?.emailDeps,
+        inRunRetryDelaysMs: deps?.emailRetryDelaysMs ?? [400, 1200],
+        deps: bgEmailDeps,
       });
       if (emailRes.sent) expiryEmailsSent += 1;
     } catch (err) {

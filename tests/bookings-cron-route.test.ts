@@ -12,6 +12,7 @@ const mockResult = {
 };
 
 let sweepCalls = 0;
+let lastSweepBudgetMs: number | undefined;
 let callOrder: string[] = [];
 let mockAdminImpl: () => unknown;
 let mockStripeRetrieve: (id: string) => Promise<unknown>;
@@ -61,9 +62,10 @@ mock.module("@/lib/stripe", {
 
 mock.module("@/lib/bookings/payments", {
   namedExports: {
-    sweepPendingBookingWork: async () => {
+    sweepPendingBookingWork: async (_admin: unknown, deps?: { sweepBudgetMs?: number }) => {
       callOrder.push("bookings");
       sweepCalls += 1;
+      lastSweepBudgetMs = deps?.sweepBudgetMs;
       return mockResult;
     },
   },
@@ -75,6 +77,7 @@ const originalCronSecret = process.env.CRON_SECRET;
 
 beforeEach(() => {
   sweepCalls = 0;
+  lastSweepBudgetMs = undefined;
   callOrder = [];
   mockAdminImpl = makeEmptyAdmin;
   mockStripeRetrieve = async () => {
@@ -258,4 +261,99 @@ test("vercel.json schedules /api/cron/bookings once a day without clashing with 
     crons.filter((c) => c.path !== "/api/cron/bookings").map((c) => c.schedule)
   );
   assert.equal(otherSchedules.has(schedule), false, "schedule must not clash with existing crons");
+});
+
+
+test("GET /api/cron/bookings enforces shared deadline so slow Stripe in addon sweep cannot starve booking sweep", async () => {
+  const stores = Array.from({ length: 5 }, (_, i) => ({
+    id: `store-slow-${i}`,
+    owner_id: `owner-${i}`,
+    lane: "website",
+    current_plan_name: "pro-site",
+    branding: null,
+    public_status: "active",
+    billing_status: "canceled",
+    bookings_addon_active: true,
+    bookings_addon_status: "active",
+    bookings_addon_subscription_id: `sub_slow_${i}`,
+    bookings_addon_customer_id: `cus_slow_${i}`,
+    bookings_addon_price_id: "price_monthly",
+    bookings_addon_interval: "monthly",
+    bookings_addon_period_end: new Date(Date.now() + 7 * 864e5).toISOString(),
+    bookings_addon_cancel_at_period_end: false,
+    bookings_addon_checkout_session_id: null,
+    bookings_addon_admin_grant: false,
+  }));
+
+  const storeById = new Map(stores.map((s) => [s.id, s]));
+  mockAdminImpl = () => ({
+    from() {
+      let eqId: string | null = null;
+      const chain: Record<string, unknown> = {
+        select: () => chain,
+        not: () => chain,
+        neq: () => chain,
+        eq: (col: string, val: string) => {
+          if (col === "id") eqId = val;
+          return chain;
+        },
+        limit: () => {
+          callOrder.push("addon");
+          return Promise.resolve({ data: stores, error: null });
+        },
+        maybeSingle: () => Promise.resolve({ data: eqId ? storeById.get(eqId) ?? null : null, error: null }),
+      };
+      return chain;
+    },
+    rpc: () => Promise.resolve({ data: [{ outcome: "updated" }], error: null }),
+  });
+
+  const realNow = Date.now;
+  let fakeNow = 1_750_000_000_000;
+  Date.now = () => fakeNow;
+
+  let stripeCalls = 0;
+  const periodEndSec = Math.floor((fakeNow + 7 * 864e5) / 1000);
+  mockStripeRetrieve = async (id: string) => {
+    stripeCalls += 1;
+    // Simulate a slow 8-second Stripe call per store
+    fakeNow += 8_000;
+    const idx = id.split("_").pop();
+    return {
+      id,
+      status: "active",
+      cancel_at_period_end: false,
+      current_period_end: periodEndSec,
+      customer: `cus_slow_${idx}`,
+      metadata: { pixeo_addon: "bookings", bookings_store_id: `store-slow-${idx}` },
+      items: { data: [{ price: { id: "price_monthly", recurring: { interval: "month" } } }] },
+    };
+  };
+  mockStripeUpdate = async (id: string, params: Record<string, unknown>) => {
+    const idx = id.split("_").pop();
+    return {
+      id,
+      status: "active",
+      cancel_at_period_end: true,
+      current_period_end: periodEndSec,
+      customer: `cus_slow_${idx}`,
+      metadata: { pixeo_addon: "bookings", bookings_store_id: `store-slow-${idx}`, ...(params.metadata as Record<string, string>) },
+      items: { data: [{ price: { id: "price_monthly", recurring: { interval: "month" } } }] },
+    };
+  };
+
+  try {
+    const res = await GET(makeReq("Bearer test-cron-secret-value"));
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    // 2 stores x 8s = 16s >= 15s addon cap -> stopped early with timedOut: true
+    assert.equal(stripeCalls, 2);
+    assert.deepEqual(body.bookingsAddons, { stopped: 2, resumed: 0, failed: 0, timedOut: true });
+    // Booking sweep still ran with the remaining shared budget (45s - 16s = 29s)
+    assert.equal(sweepCalls, 1);
+    assert.equal(lastSweepBudgetMs, 29_000);
+    assert.deepEqual(callOrder, ["addon", "bookings"]);
+  } finally {
+    Date.now = realNow;
+  }
 });

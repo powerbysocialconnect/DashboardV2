@@ -1085,7 +1085,7 @@ test("Sage review: sweepPendingBookingWork expires overdue paid approval once, e
             const chain: any = {
               not() { return chain; },
               or() { return chain; },
-              lt() { return chain; },
+              lt() { return chain; }, lte() { return chain; },
               order() { return chain; },
               limit() {
                 const pending = refundRows.filter(
@@ -1279,7 +1279,7 @@ test("sweepPendingBookingWork: unpaid expired request emails client without depo
       if (table === "booking_refunds") {
         return {
           select() {
-            const chain: any = { not() { return chain; }, or() { return chain; }, lt() { return chain; }, order() { return chain; }, limit() { return Promise.resolve({ data: [], error: null }); } };
+            const chain: any = { not() { return chain; }, or() { return chain; }, lt() { return chain; }, lte() { return chain; }, order() { return chain; }, limit() { return Promise.resolve({ data: [], error: null }); } };
             return chain;
           },
         };
@@ -1383,7 +1383,7 @@ test("sweepPendingBookingWork: paid expired request with failed refund says 'is 
       if (table === "booking_refunds") {
         return {
           select() {
-            const chain: any = { not() { return chain; }, or() { return chain; }, lt() { return chain; }, order() { return chain; }, limit() { return Promise.resolve({ data: [], error: null }); } };
+            const chain: any = { not() { return chain; }, or() { return chain; }, lt() { return chain; }, lte() { return chain; }, order() { return chain; }, limit() { return Promise.resolve({ data: [], error: null }); } };
             return chain;
           },
         };
@@ -1523,7 +1523,7 @@ test("Sage re-review #3: sweepPendingBookingWork isolates a throwing refund so l
             const chain: any = {
               not() { return chain; },
               or() { return chain; },
-              lt() { return chain; },
+              lt() { return chain; }, lte() { return chain; },
               order() { return chain; },
               limit() { return Promise.resolve({ data: refundRows, error: null }); },
             };
@@ -1712,7 +1712,7 @@ test("Sage/Diuse #5: sweepPendingBookingWork pages past 30 older sent expired bo
       if (table === "booking_refunds") {
         return {
           select() {
-            const chain: any = { not() { return chain; }, or() { return chain; }, lt() { return chain; }, order() { return chain; }, limit() { return Promise.resolve({ data: [], error: null }); } };
+            const chain: any = { not() { return chain; }, or() { return chain; }, lt() { return chain; }, lte() { return chain; }, order() { return chain; }, limit() { return Promise.resolve({ data: [], error: null }); } };
             return chain;
           },
         };
@@ -1765,7 +1765,7 @@ test("Sage/Diuse #5: sweepPendingBookingWork pages past 30 older sent expired bo
   assert.deepEqual(sentRecipients, ["newdue@example.com"]);
 });
 
-test("Sage note #1: sweepPendingBookingWork skips 25 stale (>=23h old) failed/pending notices and sends 1 newer due notice", async () => {
+test("Sage note #1: sweepPendingBookingWork skips 25 stale (>=23h old) unknown-outcome pending notices and sends 1 newer due notice", async () => {
   const storeId = "store-stale-23h";
   const now = Date.now();
   const staleCreatedIso = new Date(now - 24 * 3600_000).toISOString();
@@ -1795,11 +1795,11 @@ test("Sage note #1: sweepPendingBookingWork skips 25 stale (>=23h old) failed/pe
       channel: "email",
       notification_type: "client_request_expired",
       dedup_key: `approval-expired:${id}`,
-      status: i % 2 === 0 ? "failed" : "pending",
-      retryable: i % 2 === 0,
+      status: "pending",
+      retryable: true,
       attempts: 1,
       next_retry_at: new Date(now - 60_000).toISOString(),
-      lease_until: null,
+      lease_until: new Date(now - 23.5 * 3600_000).toISOString(),
       created_at: staleCreatedIso,
     });
   }
@@ -1845,14 +1845,14 @@ test("Sage note #1: sweepPendingBookingWork skips 25 stale (>=23h old) failed/pe
             n.notification_type === params.p_notification_type &&
             n.dedup_key === params.p_dedup_key
         );
-        // Mirror real claim_booking_notification 23h window
-        if (existing && now - Date.parse(existing.created_at) >= 23 * 3600_000) {
-          return { data: [{ claimed: false, notification_id: existing.id, attempts: existing.attempts }], error: null };
-        }
+        // Mirror real claim_booking_notification: known-failed retries even >23h; pending stays inside 23h
         if (existing && existing.status === "failed" && existing.retryable && existing.attempts < 5) {
           existing.status = "pending";
           existing.attempts += 1;
           return { data: [{ claimed: true, notification_id: existing.id, attempts: existing.attempts }], error: null };
+        }
+        if (existing && existing.status === "pending" && now - Date.parse(existing.created_at) >= 23 * 3600_000) {
+          return { data: [{ claimed: false, notification_id: existing.id, attempts: existing.attempts }], error: null };
         }
         return { data: [{ claimed: false, notification_id: existing?.id ?? null, attempts: existing?.attempts ?? 0 }], error: null };
       }
@@ -1887,7 +1887,7 @@ test("Sage note #1: sweepPendingBookingWork skips 25 stale (>=23h old) failed/pe
             const chain: any = {
               not() { return chain; },
               or() { return chain; },
-              lt() { return chain; },
+              lt() { return chain; }, lte() { return chain; },
               order() { return chain; },
               limit() { return Promise.resolve({ data: [], error: null }); },
               eq() { return Promise.resolve({ data: [], error: null }); },
@@ -2189,7 +2189,7 @@ function createBatchSweepHarness(opts: {
                 return chain;
               },
               or() { return chain; },
-              lt() { return chain; },
+              lt() { return chain; }, lte() { return chain; },
               order() { return chain; },
               limit(n: number) {
                 const list = [...refunds.values()]
@@ -2456,4 +2456,448 @@ test("daily cron expiry email retry: temporary errors retry inside the same run 
 
   const permKeys = attemptsByRecipient.get("client1@example.com") ?? [];
   assert.equal(permKeys.length, 1, "permanent errors must not be retried");
+});
+
+
+test("missed expiry email recovery: known-failed yesterday sends today once; unknown outcome and already-sent are not resent; overlapping runs send once", async () => {
+  const storeId = "store-next-day-retry";
+  const now = Date.now();
+  const yesterdayIso = new Date(now - 26 * 3600_000).toISOString();
+  const expiredBookings: BookingRecord[] = [
+    makeBooking({
+      id: "bk-known-fail",
+      store_id: storeId,
+      reference: "BK-KF",
+      client_email_snapshot: "known-fail@example.com",
+      status: "expired",
+      payment_status: "unpaid",
+      paid_amount_minor: 0,
+      approval_expires_at: yesterdayIso,
+      updated_at: yesterdayIso,
+    }),
+    makeBooking({
+      id: "bk-unknown-pend",
+      store_id: storeId,
+      reference: "BK-UP",
+      client_email_snapshot: "unknown-pend@example.com",
+      status: "expired",
+      payment_status: "unpaid",
+      paid_amount_minor: 0,
+      approval_expires_at: yesterdayIso,
+      updated_at: yesterdayIso,
+    }),
+    makeBooking({
+      id: "bk-already-sent",
+      store_id: storeId,
+      reference: "BK-AS",
+      client_email_snapshot: "already-sent@example.com",
+      status: "expired",
+      payment_status: "unpaid",
+      paid_amount_minor: 0,
+      approval_expires_at: yesterdayIso,
+      updated_at: yesterdayIso,
+    }),
+  ];
+
+  const notifRows: any[] = [
+    {
+      id: "notif-known-fail",
+      booking_id: "bk-known-fail",
+      channel: "email",
+      notification_type: "client_request_expired",
+      dedup_key: "approval-expired:bk-known-fail",
+      status: "failed",
+      retryable: true,
+      attempts: 1,
+      next_retry_at: new Date(now - 24 * 3600_000).toISOString(),
+      lease_until: null,
+      created_at: yesterdayIso,
+    },
+    {
+      id: "notif-unknown-pend",
+      booking_id: "bk-unknown-pend",
+      channel: "email",
+      notification_type: "client_request_expired",
+      dedup_key: "approval-expired:bk-unknown-pend",
+      status: "pending",
+      retryable: true,
+      attempts: 1,
+      next_retry_at: null,
+      lease_until: new Date(now - 25 * 3600_000).toISOString(),
+      created_at: yesterdayIso,
+    },
+    {
+      id: "notif-already-sent",
+      booking_id: "bk-already-sent",
+      channel: "email",
+      notification_type: "client_request_expired",
+      dedup_key: "approval-expired:bk-already-sent",
+      status: "sent",
+      retryable: false,
+      attempts: 1,
+      next_retry_at: null,
+      lease_until: null,
+      created_at: yesterdayIso,
+    },
+  ];
+
+  const mockSupabase: any = {
+    auth: { admin: { async getUserById() { return { data: { user: { email: "owner@test.local" } } }; } } },
+    async rpc(fn: string, params: Record<string, any>) {
+      if (fn === "claim_booking_notification") {
+        const existing = notifRows.find(
+          (n) =>
+            n.booking_id === params.p_booking_id &&
+            n.channel === params.p_channel &&
+            n.notification_type === params.p_notification_type &&
+            n.dedup_key === params.p_dedup_key
+        );
+        if (!existing) return { data: [{ claimed: false, notification_id: null, attempts: 0 }], error: null };
+        const canClaimFailed =
+          existing.status === "failed" &&
+          existing.retryable &&
+          existing.attempts < 5 &&
+          (!existing.next_retry_at || Date.parse(existing.next_retry_at) <= now);
+        const canClaimPending =
+          existing.status === "pending" &&
+          existing.lease_until &&
+          Date.parse(existing.lease_until) < now &&
+          now - Date.parse(existing.created_at) < 23 * 3600_000 &&
+          existing.attempts < 5;
+        if (canClaimFailed || canClaimPending) {
+          existing.status = "pending";
+          existing.attempts += 1;
+          existing.lease_until = new Date(now + 120_000).toISOString();
+          return { data: [{ claimed: true, notification_id: existing.id, attempts: existing.attempts }], error: null };
+        }
+        return { data: [{ claimed: false, notification_id: existing.id, attempts: existing.attempts }], error: null };
+      }
+      return { data: null, error: { message: `unexpected rpc ${fn}` } };
+    },
+    from(table: string) {
+      if (table === "bookings") {
+        return {
+          select() {
+            let filterStatus: string | null = null;
+            const chain: any = {
+              eq(col: string, val: any) {
+                if (col === "status") filterStatus = val;
+                return chain;
+              },
+              not() { return chain; },
+              lt() { return chain; }, lte() { return chain; },
+              gte() { return chain; },
+              order() { return chain; },
+              limit() {
+                if (filterStatus === "pending_approval") return Promise.resolve({ data: [], error: null });
+                return Promise.resolve({ data: expiredBookings, error: null });
+              },
+              range(from: number, to: number) {
+                return Promise.resolve({ data: expiredBookings.slice(from, to + 1), error: null });
+              },
+            };
+            return chain;
+          },
+        };
+      }
+      if (table === "booking_refunds") {
+        return {
+          select() {
+            const chain: any = {
+              not() { return chain; },
+              or() { return chain; },
+              lt() { return chain; }, lte() { return chain; },
+              order() { return chain; },
+              limit() { return Promise.resolve({ data: [], error: null }); },
+            };
+            return chain;
+          },
+        };
+      }
+      if (table === "booking_notifications") {
+        return {
+          select() {
+            let ids: string[] = [];
+            const chain: any = {
+              in(_col: string, vals: string[]) { ids = vals; return chain; },
+              eq() { return chain; },
+              then(resolve: any) {
+                resolve({ data: notifRows.filter((n) => ids.includes(n.booking_id)), error: null });
+              },
+            };
+            return chain;
+          },
+          update(patch: Record<string, any>) {
+            return {
+              eq(_col: string, id: string) {
+                const row = notifRows.find((n) => n.id === id);
+                if (row) Object.assign(row, patch);
+                return Promise.resolve({ data: null, error: null });
+              },
+            };
+          },
+        };
+      }
+      if (table === "stores") {
+        return {
+          select() {
+            return {
+              eq() {
+                return {
+                  maybeSingle: async () => ({
+                    data: {
+                      id: storeId,
+                      name: "Retry Studio",
+                      subdomain: "retry-studio",
+                      owner_id: "owner-1",
+                      contact_email: "owner@test.local",
+                      stripe_account_id: "acct_retry",
+                    },
+                    error: null,
+                  }),
+                };
+              },
+            };
+          },
+        };
+      }
+      throw new Error(`Unexpected table ${table}`);
+    },
+  };
+
+  const sentRecipients: string[] = [];
+  const deps = {
+    now: () => now,
+    sleep: async () => {},
+    emailDeps: {
+      sendEmail: async (mail: any) => {
+        sentRecipients.push(String(mail.to));
+        return { ok: true, id: `em_${sentRecipients.length}` };
+      },
+    },
+  };
+
+  // Run two overlapping sweeps simultaneously: known-failed yesterday must send strictly once!
+  const [r1, r2] = await Promise.all([
+    sweepPendingBookingWork(mockSupabase, deps),
+    sweepPendingBookingWork(mockSupabase, deps),
+  ]);
+
+  assert.equal(r1.expiryEmailsSent + r2.expiryEmailsSent, 1);
+  assert.deepEqual(sentRecipients, ["known-fail@example.com"]);
+  assert.equal(notifRows.find((n) => n.id === "notif-known-fail").status, "sent");
+
+  // Running a third sweep after it is sent must not resend anything
+  const r3 = await sweepPendingBookingWork(mockSupabase, deps);
+  assert.equal(r3.expiryEmailsSent, 0);
+  assert.deepEqual(sentRecipients, ["known-fail@example.com"]);
+});
+
+test("sendBookingEmailOnce keeps status=pending when outcomeUnknown is true (timeout/network error)", async () => {
+  const booking = makeBooking({ id: "bk-net-timeout", client_email_snapshot: "timeout@example.com" });
+  const updates: Array<Record<string, any>> = [];
+  const mockSupabase: any = {
+    async rpc() {
+      return { data: [{ claimed: true, notification_id: "notif-timeout-1", attempts: 1 }], error: null };
+    },
+    from() {
+      return {
+        update(patch: Record<string, any>) {
+          updates.push(patch);
+          return { eq: async () => ({ data: null, error: null }) };
+        },
+      };
+    },
+  };
+
+  const res = await sendBookingEmailOnce({
+    supabase: mockSupabase,
+    booking,
+    websiteName: "Timeout Studio",
+    siteOrigin: "https://example.com",
+    type: "client_request_expired",
+    recipient: booking.client_email_snapshot,
+    dedupKey: `approval-expired:${booking.id}`,
+    deps: {
+      sendEmail: async () => ({ ok: false, retryable: true, outcomeUnknown: true, error: "The operation was aborted" }),
+    },
+  });
+
+  assert.equal(res.sent, false);
+  assert.equal(res.retryable, true);
+  assert.equal(updates.length, 1);
+  assert.equal(updates[0].status, "pending");
+  assert.ok(updates[0].lease_until, "lease_until must remain set for unknown-outcome rows");
+});
+
+test("Sage LOW 1: mixed just-expired + older-due bookings on a half-used page never skips remaining rows on that page", async () => {
+  const storeId = "store-mixed-page";
+  const now = Date.now();
+  const expiredBookings: BookingRecord[] = [];
+  const justExpired: BookingRecord[] = [];
+
+  // 10 freshly expired approvals in wave 1
+  for (let i = 0; i < 10; i += 1) {
+    const id = `bk-just-${String(i).padStart(2, "0")}`;
+    const ts = new Date(now - 60_000).toISOString();
+    justExpired.push(
+      makeBooking({
+        id,
+        store_id: storeId,
+        reference: `BK-J${i}`,
+        client_email_snapshot: `just${i}@example.com`,
+        status: "pending_approval",
+        payment_status: "unpaid",
+        paid_amount_minor: 0,
+        approval_expires_at: ts,
+        updated_at: ts,
+      })
+    );
+  }
+
+  // 25 older expired bookings on page 0 + 3 on page 1 (all due)
+  for (let i = 0; i < 28; i += 1) {
+    const id = `bk-old-${String(i).padStart(2, "0")}`;
+    const ts = new Date(now - (40 - i) * 3600_000).toISOString();
+    expiredBookings.push(
+      makeBooking({
+        id,
+        store_id: storeId,
+        reference: `BK-O${i}`,
+        client_email_snapshot: `old${i}@example.com`,
+        status: "expired",
+        payment_status: "unpaid",
+        paid_amount_minor: 0,
+        approval_expires_at: ts,
+        updated_at: ts,
+      })
+    );
+  }
+
+  const allById = new Map<string, BookingRecord>([...justExpired, ...expiredBookings].map((b) => [b.id, b]));
+  const sentNotifs = new Set<string>();
+  const sentRecipients: string[] = [];
+
+  const mockSupabase: any = {
+    auth: { admin: { async getUserById() { return { data: { user: { email: "owner@test.local" } } }; } } },
+    async rpc(fn: string, params: Record<string, any>) {
+      if (fn === "expire_booking_approval_atomic") {
+        const b = allById.get(params.p_booking_id);
+        if (b && b.status === "pending_approval") {
+          b.status = "expired";
+          return { data: [{ outcome: "expired_no_refund" }], error: null };
+        }
+        return { data: [{ outcome: "already_handled" }], error: null };
+      }
+      if (fn === "claim_booking_notification") {
+        if (sentNotifs.has(params.p_booking_id)) {
+          return { data: [{ claimed: false, notification_id: `n-${params.p_booking_id}`, attempts: 1 }], error: null };
+        }
+        sentNotifs.add(params.p_booking_id);
+        return { data: [{ claimed: true, notification_id: `n-${params.p_booking_id}`, attempts: 1 }], error: null };
+      }
+      return { data: null, error: { message: `unexpected rpc ${fn}` } };
+    },
+    from(table: string) {
+      if (table === "bookings") {
+        return {
+          select() {
+            let filterStatus: string | null = null;
+            let filterId: string | null = null;
+            const chain: any = {
+              eq(col: string, val: any) {
+                if (col === "status") filterStatus = val;
+                if (col === "id") filterId = val;
+                return chain;
+              },
+              not() { return chain; },
+              lt() { return chain; }, lte() { return chain; },
+              gte() { return chain; },
+              order() { return chain; },
+              maybeSingle: async () => ({ data: filterId ? allById.get(filterId) ?? null : null, error: null }),
+              limit() {
+                if (filterStatus === "pending_approval") {
+                  return Promise.resolve({ data: justExpired.filter((b) => b.status === "pending_approval"), error: null });
+                }
+                return Promise.resolve({ data: expiredBookings, error: null });
+              },
+              range(from: number, to: number) {
+                return Promise.resolve({ data: expiredBookings.slice(from, to + 1), error: null });
+              },
+            };
+            return chain;
+          },
+        };
+      }
+      if (table === "booking_refunds") {
+        return {
+          select() {
+            const chain: any = {
+              not() { return chain; },
+              or() { return chain; },
+              lt() { return chain; }, lte() { return chain; },
+              order() { return chain; },
+              limit() { return Promise.resolve({ data: [], error: null }); },
+            };
+            return chain;
+          },
+        };
+      }
+      if (table === "booking_notifications") {
+        return {
+          select() {
+            const chain: any = {
+              in() { return chain; },
+              eq() { return chain; },
+              then(resolve: any) { resolve({ data: [], error: null }); },
+            };
+            return chain;
+          },
+          update() { return { eq: async () => ({ data: null, error: null }) }; },
+        };
+      }
+      if (table === "stores") {
+        return {
+          select() {
+            return {
+              eq() {
+                return {
+                  maybeSingle: async () => ({
+                    data: {
+                      id: storeId,
+                      name: "Mixed Page Studio",
+                      subdomain: "mixed-page",
+                      owner_id: "owner-1",
+                      contact_email: "owner@test.local",
+                      stripe_account_id: "acct_mixed",
+                    },
+                    error: null,
+                  }),
+                };
+              },
+            };
+          },
+        };
+      }
+      throw new Error(`Unexpected table ${table}`);
+    },
+  };
+
+  const res = await sweepPendingBookingWork(mockSupabase, {
+    now: () => now,
+    sleep: async () => {},
+    emailDeps: {
+      sendEmail: async (mail) => {
+        sentRecipients.push(String(mail.to));
+        return { ok: true, id: `em_${sentRecipients.length}` };
+      },
+    },
+  });
+
+  // 10 just-expired + 28 older expired = all 38 must be emailed, zero rows skipped mid-page
+  assert.equal(res.approvalsExpired, 10);
+  assert.equal(res.expiryEmailsSent, 38);
+  assert.equal(sentRecipients.length, 38);
+  assert.ok(sentRecipients.includes("old24@example.com"), "last row of page 0 must not be skipped");
+  assert.ok(sentRecipients.includes("old27@example.com"), "rows on page 1 must also be sent");
 });

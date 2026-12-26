@@ -6,6 +6,8 @@ export interface ResendSendResult {
   status?: number;
   /** True for transient failures (network errors, timeouts, 429, 5xx). */
   retryable?: boolean;
+  /** True when the request failed without an HTTP response (timeout/network error), so delivery outcome is unknown. */
+  outcomeUnknown?: boolean;
 }
 
 export interface ResendAttachment {
@@ -91,6 +93,6 @@ export async function sendResendEmail(opts: {
       subject: opts.subject,
       error: errorMsg,
     });
-    return { ok: false, error: errorMsg, retryable: true };
+    return { ok: false, error: errorMsg, retryable: true, outcomeUnknown: true };
   }
 }

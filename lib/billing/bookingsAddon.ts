@@ -591,8 +591,15 @@ export async function resumeBookingsAddon(db: AddonDb, stripe: AddonStripe, stor
  * Daily safety net. The website plan is changed by pixeocommerce.com too, so this also finds websites
  * that lost their plan there. One website that fails never stops the others.
  */
-export async function sweepBookingsAddons(db: AddonDb, stripe: AddonStripe): Promise<{ stopped: number; resumed: number; failed: number }> {
+export async function sweepBookingsAddons(
+  db: AddonDb,
+  stripe: AddonStripe,
+  opts?: { deadlineMs?: number; now?: () => number }
+): Promise<{ stopped: number; resumed: number; failed: number; timedOut?: boolean }> {
+  const nowFn = opts?.now ?? Date.now;
+  const deadlineMs = opts?.deadlineMs;
   const result = { stopped: 0, resumed: 0, failed: 0 };
+  let timedOut = false;
   const { data, error } = await db
     .from("stores")
     .select(STORE_COLUMNS)
@@ -605,6 +612,10 @@ export async function sweepBookingsAddons(db: AddonDb, stripe: AddonStripe): Pro
     return { ...result, failed: 1 };
   }
   for (const row of (data ?? []) as unknown as AddonStoreRow[]) {
+    if (deadlineMs !== undefined && nowFn() >= deadlineMs) {
+      timedOut = true;
+      break;
+    }
     try {
       // A renewal date in the past means that we missed Stripe's message.
       const late = row.bookings_addon_period_end !== null && Date.parse(row.bookings_addon_period_end) < Date.now() - 60 * 60 * 1000;
@@ -621,5 +632,5 @@ export async function sweepBookingsAddons(db: AddonDb, stripe: AddonStripe): Pro
       console.error("[bookings-addon] sweep failed for", row.id, err instanceof Error ? err.message : err);
     }
   }
-  return result;
+  return timedOut ? { ...result, timedOut: true } : result;
 }

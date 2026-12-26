@@ -337,17 +337,33 @@ export async function sendBookingEmailOnce(opts: {
     ? new Date(Date.now() + backoffMins * 60_000).toISOString()
     : null;
 
-  await opts.supabase
-    .from("booking_notifications")
-    .update({
-      status: "failed",
-      retryable,
-      lease_until: null,
-      next_retry_at: nextRetryAt,
-      last_error: result.error ?? "Email send failed",
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", notificationId);
+  if (result.outcomeUnknown) {
+    // Delivery outcome is unknown (timeout / dropped connection): keep status = "pending"
+    // so retries stay strictly inside Resend's 23h idempotency window and never double-send later.
+    await opts.supabase
+      .from("booking_notifications")
+      .update({
+        status: "pending",
+        retryable: true,
+        lease_until: nextRetryAt ?? new Date(Date.now() + 2 * 60_000).toISOString(),
+        next_retry_at: nextRetryAt,
+        last_error: result.error ?? "Email send outcome unknown",
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", notificationId);
+  } else {
+    await opts.supabase
+      .from("booking_notifications")
+      .update({
+        status: "failed",
+        retryable,
+        lease_until: null,
+        next_retry_at: nextRetryAt,
+        last_error: result.error ?? "Email send failed",
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", notificationId);
+  }
 
   return { sent: false, retryable, error: result.error };
 }

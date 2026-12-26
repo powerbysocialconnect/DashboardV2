@@ -27,7 +27,8 @@ export async function POST(
     if (!parsed.success) throw new BookingApiError("Please choose a valid new time.", 400);
 
     // Rescheduling requires an active booking plan and open website
-    const { settings } = await resolvePublicBookingStore(subdomain);
+    const { admin: storeAdmin, store: publicStore, settings } = await resolvePublicBookingStore(subdomain);
+    await freeExpiredSlotsForWebsite(storeAdmin, publicStore.id);
     const { admin, store, booking } = await loadBookingByManageToken(subdomain, token);
 
     const eligibility = evaluateClientReschedule({
@@ -47,8 +48,6 @@ export async function POST(
     const newStartsAtMs = Date.parse(parsed.data.startsAtIso);
     const localDateKey = getLocalDateParts(newStartsAtMs, settings.timezone).dateKey;
     const addonIds = (booking.addons_snapshot ?? []).map((a) => a.id);
-
-    await freeExpiredSlotsForWebsite(admin, store.id);
 
     const { eligibleStaff, availability } = await loadStoreAvailabilityData({
       storeId: store.id,
@@ -100,7 +99,16 @@ export async function POST(
       if (error.code === "23P01" || error.message.includes("SLOT_TAKEN")) {
         throw new BookingApiError("That time was just taken. Please pick another time.", 409, "SLOT_TAKEN");
       }
-      throw new BookingApiError(error.message, 409);
+      if (error.message.includes("BOOKING_NOT_RESCHEDULABLE")) {
+        throw new BookingApiError("This booking can no longer be moved.", 409, "CANNOT_RESCHEDULE");
+      }
+      if (error.message.includes("BOOKING_NOT_FOUND")) {
+        throw new BookingApiError("We could not find this booking.", 404, "BOOKING_NOT_FOUND");
+      }
+      if (error.message.includes("TIME_BLOCKED")) {
+        throw new BookingApiError("That time is no longer free. Please pick another time.", 409, "SLOT_TAKEN");
+      }
+      throw new BookingApiError("We could not move this booking. Please try again.", 409);
     }
 
     const moved = updated as BookingRecord;

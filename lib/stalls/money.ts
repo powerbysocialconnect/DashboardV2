@@ -23,6 +23,11 @@ import { blockingIssue } from "@/lib/issues/data";
 import { hasOpenDispute } from "@/lib/issues/disputes";
 import { NOT_RECOVERED } from "@/lib/issues/rules";
 import {
+  isSelfBoughtStallOrder,
+  loadStallOwnerAndCoOwnerIdentities,
+  normalizeSelfBuyEmail,
+} from "./selfBuy";
+import {
   aggregateCheckoutQuantities,
   deriveOrderBuyerToken,
   hashBuyerAccessToken,
@@ -47,8 +52,9 @@ export function isCompletedStallSaleRow(row: {
 
 /**
  * Counts completed stall sales for one store: paid stall orders whose payout was released,
- * with no full/partial refund and no open/lost bank dispute (disputes set payout_status to disputed/frozen).
- * Fails closed by returning { ok: false } on any database error.
+ * with no full/partial refund, no open/lost bank dispute (disputes set payout_status to disputed/frozen),
+ * and excluding any self-bought orders by the stall owner or current/past co-owners (by account or email).
+ * Fails closed by returning { ok: false } on any database or owner/co-owner lookup error.
  */
 export async function countCompletedStallSales(
   supabase: SupabaseClient,
@@ -56,7 +62,7 @@ export async function countCompletedStallSales(
 ): Promise<{ ok: true; count: number } | { ok: false; error: string }> {
   const { data, error } = await supabase
     .from("orders")
-    .select("id, payment_status, payout_status, refunded_amount, refund_status, issue_refunded_minor")
+    .select("id, payment_status, payout_status, refunded_amount, refund_status, issue_refunded_minor, buyer_user_id, address")
     .eq("store_id", storeId)
     .eq("is_stall_order", true)
     .eq("payment_status", "paid")
@@ -65,11 +71,36 @@ export async function countCompletedStallSales(
   if (error || !Array.isArray(data)) {
     return { ok: false, error: error?.message || "Could not count completed sales." };
   }
-  const count = data.filter((row) => isCompletedStallSaleRow(row)).length;
+  const completed = data.filter((row) => isCompletedStallSaleRow(row));
+  if (completed.length === 0) {
+    return { ok: true, count: 0 };
+  }
+
+  const { data: storeRow, error: storeErr } = await supabase
+    .from("stores")
+    .select("id, owner_id")
+    .eq("id", storeId)
+    .maybeSingle();
+  if (storeErr || !storeRow) {
+    return { ok: false, error: storeErr?.message || "Could not load stall owner." };
+  }
+
+  const identities = await loadStallOwnerAndCoOwnerIdentities(
+    supabase,
+    storeRow as { id: string; owner_id?: string | null },
+    { includeEmails: true, includePastCoOwners: true }
+  );
+  if (!identities.ok) {
+    return { ok: false, error: identities.error };
+  }
+
+  const count = completed.filter(
+    (row) => !isSelfBoughtStallOrder(row as { buyer_user_id?: string | null; address?: unknown }, identities)
+  ).length;
   return { ok: true, count };
 }
 
-/** Batched completed-sales count per stall for the admin stalls screen. */
+/** Batched completed-sales count per stall for the admin stalls screen (uses the same self-buy exclusions and fails closed to 0 on lookup errors). */
 export async function countCompletedStallSalesByStore(
   supabase: SupabaseClient,
   storeIds: string[]
@@ -78,16 +109,105 @@ export async function countCompletedStallSalesByStore(
   if (storeIds.length === 0) return counts;
   const { data, error } = await supabase
     .from("orders")
-    .select("store_id, payment_status, payout_status, refunded_amount, refund_status, issue_refunded_minor")
+    .select("store_id, payment_status, payout_status, refunded_amount, refund_status, issue_refunded_minor, buyer_user_id, address")
     .in("store_id", storeIds)
     .eq("is_stall_order", true)
     .eq("payment_status", "paid")
     .eq("payout_status", "released");
   if (error || !Array.isArray(data)) return counts;
+
+  const rowsByStore = new Map<
+    string,
+    Array<{ buyer_user_id?: string | null; address?: unknown }>
+  >();
   for (const row of data) {
     if (row.store_id && isCompletedStallSaleRow(row)) {
-      counts.set(row.store_id, (counts.get(row.store_id) ?? 0) + 1);
+      const list = rowsByStore.get(row.store_id) ?? [];
+      list.push(row as { buyer_user_id?: string | null; address?: unknown });
+      rowsByStore.set(row.store_id, list);
     }
+  }
+  const activeStoreIds = [...rowsByStore.keys()];
+  if (activeStoreIds.length === 0) return counts;
+
+  const [{ data: storeRows, error: storeErr }, { data: memberRows, error: memberErr }] = await Promise.all([
+    supabase.from("stores").select("id, owner_id").in("id", activeStoreIds),
+    supabase.from("stall_members").select("store_id, user_id").in("store_id", activeStoreIds).eq("role", "co_owner"),
+  ]);
+  if (storeErr || memberErr || !Array.isArray(storeRows)) return counts;
+
+  const ownerByStore = new Map<string, string | null>();
+  for (const s of storeRows as Array<{ id: string; owner_id?: string | null }>) {
+    ownerByStore.set(s.id, s.owner_id ?? null);
+  }
+
+  const userIdsByStore = new Map<string, Set<string>>();
+  const allUserIds = new Set<string>();
+  for (const sid of activeStoreIds) {
+    if (!ownerByStore.has(sid)) continue;
+    const set = new Set<string>();
+    const ownerId = ownerByStore.get(sid);
+    if (ownerId && ownerId.trim()) {
+      set.add(ownerId.trim());
+      allUserIds.add(ownerId.trim());
+    }
+    userIdsByStore.set(sid, set);
+  }
+  for (const m of (memberRows ?? []) as Array<{ store_id?: string | null; user_id?: string | null }>) {
+    if (!m.store_id || !m.user_id?.trim()) continue;
+    const set = userIdsByStore.get(m.store_id);
+    if (set) {
+      set.add(m.user_id.trim());
+      allUserIds.add(m.user_id.trim());
+    }
+  }
+
+  const emailByUserId = new Map<string, string | null>();
+  const failedUserIds = new Set<string>();
+  const getUserById = (
+    supabase as unknown as {
+      auth?: {
+        admin?: {
+          getUserById?: (
+            id: string
+          ) => Promise<{ data?: { user?: { email?: string | null } | null }; error?: { message?: string } | null }>;
+        };
+      };
+    }
+  ).auth?.admin?.getUserById;
+
+  if (typeof getUserById === "function") {
+    for (const uid of allUserIds) {
+      try {
+        const res = await getUserById.call(supabase.auth.admin, uid);
+        if (res?.error) {
+          failedUserIds.add(uid);
+        } else {
+          emailByUserId.set(uid, normalizeSelfBuyEmail(res?.data?.user?.email));
+        }
+      } catch {
+        failedUserIds.add(uid);
+      }
+    }
+  }
+
+  for (const sid of activeStoreIds) {
+    const userIds = userIdsByStore.get(sid);
+    if (!userIds) continue;
+    let lookupFailed = false;
+    const emails = new Set<string>();
+    for (const uid of userIds) {
+      if (failedUserIds.has(uid)) {
+        lookupFailed = true;
+        break;
+      }
+      const em = emailByUserId.get(uid);
+      if (em) emails.add(em);
+    }
+    if (lookupFailed) continue;
+    const rows = rowsByStore.get(sid) ?? [];
+    const qualifying = rows.filter((row) => !isSelfBoughtStallOrder(row, { userIds, emails })).length;
+    counts.set(sid, qualifying);
   }
   return counts;
 }

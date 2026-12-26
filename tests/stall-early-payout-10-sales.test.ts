@@ -25,6 +25,15 @@ let transfers: Row[] = [];
 let sentEmails: Row[] = [];
 let failNextStorePolicyRead = false;
 let failNextOrdersCountRead = false;
+let failNextMembersRead = false;
+let failNextAuthLookup = false;
+const CO_OWNER_ID = "aaaaaaaa-0000-4000-8000-000000000002";
+const REVOKED_CO_OWNER_ID = "aaaaaaaa-0000-4000-8000-000000000003";
+const USER_EMAILS: Record<string, string> = {
+  [OWNER_ID]: "seller@example.test",
+  [CO_OWNER_ID]: "coowner@example.test",
+  [REVOKED_CO_OWNER_ID]: "former-coowner@example.test",
+};
 let currentUser: { id: string; email: string; isAdmin: boolean } = {
   id: OWNER_ID,
   email: "seller@example.test",
@@ -46,6 +55,10 @@ function query(table: string) {
     if (table === "orders" && selectCols.includes("issue_refunded_minor") && !patch && failNextOrdersCountRead) {
       failNextOrdersCountRead = false;
       return { data: null, error: { message: "simulated count query failure" } };
+    }
+    if (table === "stall_members" && !patch && failNextMembersRead) {
+      failNextMembersRead = false;
+      return { data: null, error: { message: "simulated stall_members read failure" } };
     }
     const rows = (db[table] ??= []).filter((r) => filters.every((f) => f(r))).slice(from, from + max);
     if (patch) {
@@ -83,7 +96,17 @@ function query(table: string) {
 const supabase: any = {
   from: query,
   rpc: async () => ({ data: true, error: null }),
-  auth: { admin: { getUserById: async () => ({ data: { user: { email: "seller@example.test" } }, error: null }) } },
+  auth: {
+    admin: {
+      getUserById: async (uid: string) => {
+        if (failNextAuthLookup) {
+          failNextAuthLookup = false;
+          return { data: { user: null }, error: { message: "simulated auth lookup failure" } };
+        }
+        return { data: { user: { email: USER_EMAILS[uid] ?? "seller@example.test" } }, error: null };
+      },
+    },
+  },
 };
 
 mock.module("@/lib/stripe", {
@@ -148,7 +171,11 @@ const {
   adminEarlyPayoutActiveLabel,
 } = await import("../lib/stalls/shipping");
 const { hashBuyerAccessToken } = await import("../lib/stalls/moneyRules");
-const { releaseStallOrderPayout } = await import("../lib/stalls/money");
+const {
+  countCompletedStallSales,
+  countCompletedStallSalesByStore,
+  releaseStallOrderPayout,
+} = await import("../lib/stalls/money");
 const { POST: buyerAction } = await import("../app/api/stalls/orders/[orderId]/route");
 const { POST: sellerAction } = await import("../app/api/dashboard/stores/[id]/stall-orders/route");
 const { GET: dailyPayoutJob } = await import("../app/api/cron/stall-payouts/route");
@@ -183,6 +210,8 @@ function seed(opts: {
   sentEmails = [];
   failNextStorePolicyRead = false;
   failNextOrdersCountRead = false;
+  failNextMembersRead = false;
+  failNextAuthLookup = false;
   currentUser = { id: OWNER_ID, email: "seller@example.test", isAdmin: false };
   db = {
     stores: [
@@ -455,4 +484,112 @@ test("seller and admin wording matches the rule in force and never promises 10 s
   const adminOver = adminEarlyPayoutActiveLabel({ policy: "automatic", completedSales: 12 });
   assert.ok(adminOver.includes("10 of 10 completed sales"));
   assert.ok(!adminOver.includes("12 of 10"));
+});
+
+test("self-bought orders (guest owner/co-owner email, case-insensitive, and removed co-owners) are excluded from the 10-sales count and lookup failures fail closed", async () => {
+  const selfBoughtRows: Row[] = [
+    // Guest order with owner email
+    {
+      id: "self-owner-email",
+      store_id: STALL_ID,
+      is_stall_order: true,
+      status: "paid",
+      payment_status: "paid",
+      payout_status: "released",
+      refunded_amount: 0,
+      refund_status: null,
+      issue_refunded_minor: 0,
+      buyer_user_id: null,
+      address: { email: "seller@example.test" },
+    },
+    // Guest order with owner email in different case + whitespace
+    {
+      id: "self-owner-email-case",
+      store_id: STALL_ID,
+      is_stall_order: true,
+      status: "paid",
+      payment_status: "paid",
+      payout_status: "released",
+      refunded_amount: 0,
+      refund_status: null,
+      issue_refunded_minor: 0,
+      buyer_user_id: null,
+      address: { email: "  SELLER@Example.TEST  " },
+    },
+    // Guest order with active co-owner email in different case
+    {
+      id: "self-coowner-email",
+      store_id: STALL_ID,
+      is_stall_order: true,
+      status: "paid",
+      payment_status: "paid",
+      payout_status: "released",
+      refunded_amount: 0,
+      refund_status: null,
+      issue_refunded_minor: 0,
+      buyer_user_id: null,
+      address: { email: "  CoOwner@EXAMPLE.test " },
+    },
+    // Past (removed/revoked) co-owner purchase by email and by account
+    {
+      id: "self-revoked-coowner-email",
+      store_id: STALL_ID,
+      is_stall_order: true,
+      status: "paid",
+      payment_status: "paid",
+      payout_status: "released",
+      refunded_amount: 0,
+      refund_status: null,
+      issue_refunded_minor: 0,
+      buyer_user_id: null,
+      address: { email: "FORMER-COOWNER@example.test" },
+    },
+    {
+      id: "self-revoked-coowner-account",
+      store_id: STALL_ID,
+      is_stall_order: true,
+      status: "paid",
+      payment_status: "paid",
+      payout_status: "released",
+      refunded_amount: 0,
+      refund_status: null,
+      issue_refunded_minor: 0,
+      buyer_user_id: REVOKED_CO_OWNER_ID,
+      address: { email: "other-email@example.test" },
+    },
+  ];
+
+  // 9 real sales + 5 self-bought orders must stay at 9 and NOT unlock early payout
+  seed({ completedSales: 9, extraOrders: selfBoughtRows });
+  db.stall_members = [
+    { id: "m1", store_id: STALL_ID, user_id: CO_OWNER_ID, role: "co_owner", status: "active" },
+    { id: "m2", store_id: STALL_ID, user_id: REVOKED_CO_OWNER_ID, role: "co_owner", status: "revoked" },
+  ];
+
+  const singleRes = await countCompletedStallSales(supabase, STALL_ID);
+  assert.deepEqual(singleRes, { ok: true, count: 9 });
+  const batchMap = await countCompletedStallSalesByStore(supabase, [STALL_ID]);
+  assert.equal(batchMap.get(STALL_ID), 9);
+
+  const tapAt9 = await (await tapAllGood()).json();
+  assert.equal(tapAt9.payoutStatus, "held");
+  assert.equal(transfers.length, 0);
+
+  // Lookup failure on stall_members fails closed (does NOT unlock early payout even with 10 real sales)
+  seed({ completedSales: 10 });
+  failNextMembersRead = true;
+  const tapMembersErr = await (await tapAllGood()).json();
+  assert.equal(tapMembersErr.payoutStatus, "held");
+  assert.equal(transfers.length, 0);
+
+  // Lookup failure on owner/co-owner email lookup fails closed (single + batch)
+  seed({ completedSales: 10 });
+  failNextAuthLookup = true;
+  const tapAuthErr = await (await tapAllGood()).json();
+  assert.equal(tapAuthErr.payoutStatus, "held");
+  assert.equal(transfers.length, 0);
+
+  failNextAuthLookup = true;
+  const batchAuthErr = await countCompletedStallSalesByStore(supabase, [STALL_ID]);
+  assert.equal(batchAuthErr.get(STALL_ID) ?? 0, 0);
 });

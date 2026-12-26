@@ -1,0 +1,393 @@
+import { beforeEach, describe, it, mock } from "node:test";
+import assert from "node:assert/strict";
+import { NextRequest } from "next/server";
+
+process.env.STALL_CHAT_SECRET ||= "unit-test-secret-unit-test-secret-1234";
+
+const STALL = "11111111-1111-4111-8111-111111111111";
+const ITEM = "44444444-4444-4444-8444-444444444444";
+const THREAD = "66666666-6666-4666-8666-666666666666";
+const OFFER = "77777777-7777-4777-8777-777777777777";
+const OWNER_ID = "owner-user-1";
+const CO_OWNER_ID = "co-owner-user-2";
+const REMOVED_CO_OWNER_ID = "removed-co-owner-3";
+const BUYER_ID = "normal-buyer-4";
+
+const OWNER_EMAIL = "owner@example.com";
+const CO_OWNER_EMAIL = "coowner@example.com";
+const BUYER_EMAIL = "buyer@example.com";
+
+const USERS_BY_ID: Record<string, { id: string; email: string }> = {
+  [OWNER_ID]: { id: OWNER_ID, email: OWNER_EMAIL },
+  [CO_OWNER_ID]: { id: CO_OWNER_ID, email: CO_OWNER_EMAIL },
+  [REMOVED_CO_OWNER_ID]: { id: REMOVED_CO_OWNER_ID, email: "former@example.com" },
+  [BUYER_ID]: { id: BUYER_ID, email: BUYER_EMAIL },
+};
+
+const PRODUCT = {
+  id: ITEM,
+  name: "Handmade Ceramic Mug",
+  price: 20,
+  compare_at_price: null,
+  category_id: null,
+  stock: 5,
+  status: "active",
+  item_type: "physical",
+  one_of_one: false,
+  postage_price: 4,
+  postage_service: null,
+  free_postage: false,
+  image_url: "https://img.test/mug.jpg",
+  digital_file_path: null,
+  product_option_groups: [],
+  product_variants: [],
+};
+
+const PRO25 = {
+  id: "disc-1",
+  store_id: STALL,
+  code: "PRO25",
+  description: null,
+  type: "percentage",
+  value: 25,
+  min_order_amount: 0,
+  max_uses: 5,
+  uses_count: 0,
+  starts_at: null,
+  expires_at: null,
+  is_active: true,
+};
+
+const state = {
+  sessionUser: null as { id: string; email: string } | null,
+  provenBuyerById: {} as Record<string, string>,
+  activeCoOwnerIds: [CO_OWNER_ID] as string[],
+  discount: null as Record<string, unknown> | null,
+  offer: null as Record<string, unknown> | null,
+  orderInserted: false,
+  offerReserved: false,
+  discountReserved: false,
+  stripeCreated: false,
+  authLookupError: false,
+};
+
+function admin() {
+  return {
+    rpc: async (fn: string) => {
+      if (fn === "stall_session_alive") return { data: true, error: null };
+      return { data: true, error: null };
+    },
+    auth: {
+      admin: {
+        getUserById: async (uid: string) => {
+          if (state.authLookupError) {
+            return { data: { user: null }, error: { message: "auth down" } };
+          }
+          const user = USERS_BY_ID[uid] ?? null;
+          return { data: { user }, error: null };
+        },
+      },
+    },
+    from(table: string) {
+      let patch: Record<string, unknown> | null = null;
+      const eqFilters: Record<string, unknown> = {};
+      const rows = (): unknown => {
+        if (table === "products") return [PRODUCT];
+        if (table === "stall_members") {
+          return state.activeCoOwnerIds.map((user_id) => ({ user_id }));
+        }
+        if (table === "stall_offers" && patch?.status === "reserved") {
+          state.offerReserved = true;
+          return [{ id: OFFER }];
+        }
+        return [];
+      };
+      const one = (): unknown => {
+        if (table === "stores") {
+          return {
+            id: STALL,
+            owner_id: OWNER_ID,
+            name: "Clay & Kiln",
+            subdomain: "clay",
+            lane: "stall",
+            branding: { kind: "stall" },
+            current_plan_name: "stall-pro",
+            public_status: "published",
+            country: "GB",
+            currency: "GBP",
+            stall_open: true,
+            stall_paused: false,
+            stall_closed_at: null,
+            stripe_account_id: "acct_test",
+            stripe_payouts_enabled: true,
+            stripe_charges_enabled: true,
+            buyer_protection_enabled: true,
+            seller_type: "private",
+            stall_shipping_config: null,
+            unlimited_items: false,
+          };
+        }
+        if (table === "stall_buyer_accounts") {
+          const uid = String(eqFilters.user_id ?? "");
+          return state.provenBuyerById[uid] ? { proven_email: state.provenBuyerById[uid] } : null;
+        }
+        if (table === "profiles") return { full_name: "Test Person" };
+        if (table === "stall_discounts") return state.discount;
+        if (table === "stall_offers") return state.offer;
+        return null;
+      };
+      const q: any = {
+        select: () => q,
+        eq: (col: string, val: unknown) => {
+          eqFilters[col] = val;
+          return q;
+        },
+        neq: () => q,
+        gt: () => q,
+        lt: () => q,
+        in: () => q,
+        order: () => q,
+        limit: () => q,
+        delete: () => q,
+        update: (p: Record<string, unknown>) => {
+          patch = p;
+          return q;
+        },
+        upsert: async () => ({ data: null, error: null }),
+        insert(row: Record<string, unknown>) {
+          if (table === "orders") state.orderInserted = true;
+          if (table === "stall_discount_redemptions") state.discountReserved = true;
+          void row;
+          return {
+            select: () => ({
+              single: async () => ({ data: { id: "order-1" }, error: null }),
+            }),
+            then: (r: (v: unknown) => void) => r({ data: null, error: null }),
+          };
+        },
+        maybeSingle: async () => ({ data: one(), error: null }),
+        single: async () => ({ data: one(), error: null }),
+        then: (r: (v: unknown) => void) => r({ data: rows(), error: null, count: 0 }),
+      };
+      return q;
+    },
+  };
+}
+
+mock.module("@/lib/supabase/server", {
+  namedExports: {
+    createServerSupabaseClient: async () => ({
+      auth: {
+        getSession: async () => ({ data: { session: null }, error: null }),
+        getUser: async () => ({ data: { user: state.sessionUser }, error: null }),
+      },
+    }),
+    createAdminClient: () => admin(),
+  },
+});
+
+mock.module("@/lib/stripe", {
+  namedExports: {
+    stripe: {
+      checkout: {
+        sessions: {
+          create: async () => {
+            state.stripeCreated = true;
+            return { id: "cs_test_1", url: "https://checkout.stripe.test/1" };
+          },
+        },
+      },
+    },
+  },
+});
+
+const checkout = await import("../app/api/stalls/[subdomain]/checkout/route");
+const { BUYER_COOKIE, buyerCookieValue } = await import("../lib/stalls/buyerTokens");
+const { chatToken } = await import("../lib/stalls/chatToken");
+const { STALL_SELF_BUY_ERROR, isSelfBuyMatch } = await import("../lib/stalls/selfBuy");
+
+async function postCheckout(
+  body: Record<string, unknown>,
+  options?: { cookies?: Record<string, string> }
+) {
+  const cookieHeader = options?.cookies
+    ? Object.entries(options.cookies)
+        .map(([k, v]) => `${k}=${v}`)
+        .join("; ")
+    : "";
+  const req = new NextRequest("http://localhost:3000/api/stalls/clay/checkout", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      ...(cookieHeader ? { cookie: cookieHeader } : {}),
+    },
+    body: JSON.stringify(body),
+  });
+  const res = await checkout.POST(req, { params: Promise.resolve({ subdomain: "clay" }) });
+  return { status: res.status, body: (await res.json()) as Record<string, unknown> };
+}
+
+function assertCleanSelfBuyRefusal(res: { status: number; body: Record<string, unknown> }) {
+  assert.equal(res.status, 403);
+  assert.equal(res.body.code, "SELF_BUY_BLOCKED");
+  assert.equal(res.body.error, STALL_SELF_BUY_ERROR);
+  const msg = String(res.body.error);
+  assert.match(msg, /\bstall\b/i);
+  assert.doesNotMatch(msg, /@|owner-user|co-owner-user|example\.com/i);
+  assert.equal(state.orderInserted, false, "must not insert an order on refusal");
+  assert.equal(state.offerReserved, false, "must not reserve an offer on refusal");
+  assert.equal(state.discountReserved, false, "must not reserve a discount on refusal");
+  assert.equal(state.stripeCreated, false, "must not create a Stripe session on refusal");
+}
+
+beforeEach(() => {
+  state.sessionUser = null;
+  state.provenBuyerById = {};
+  state.activeCoOwnerIds = [CO_OWNER_ID];
+  state.discount = null;
+  state.offer = null;
+  state.orderInserted = false;
+  state.offerReserved = false;
+  state.discountReserved = false;
+  state.stripeCreated = false;
+  state.authLookupError = false;
+});
+
+describe("stall checkout self-buying block", () => {
+  it("blocks the stall owner signed in by account (dashboard session)", async () => {
+    state.sessionUser = { id: OWNER_ID, email: "different-alias@example.com" };
+    const res = await postCheckout(
+      { items: [{ productId: ITEM, quantity: 1 }] },
+      { cookies: { "sb-test-auth-token": "1" } }
+    );
+    assertCleanSelfBuyRefusal(res);
+  });
+
+  it("blocks the stall owner signed in via stall buyer cookie", async () => {
+    state.provenBuyerById[OWNER_ID] = OWNER_EMAIL;
+    const res = await postCheckout(
+      { items: [{ productId: ITEM, quantity: 1 }] },
+      { cookies: { [BUYER_COOKIE]: buyerCookieValue(OWNER_ID, STALL, "sess-1") } }
+    );
+    assertCleanSelfBuyRefusal(res);
+  });
+
+  it("blocks an active co-owner signed in by account", async () => {
+    state.sessionUser = { id: CO_OWNER_ID, email: "other@example.com" };
+    const res = await postCheckout(
+      { items: [{ productId: ITEM, quantity: 1 }] },
+      { cookies: { "sb-test-auth-token": "1" } }
+    );
+    assertCleanSelfBuyRefusal(res);
+  });
+
+  it("blocks the owner by email as guest, trimmed and case-insensitively", async () => {
+    const res = await postCheckout({
+      items: [{ productId: ITEM, quantity: 1 }],
+      buyerEmail: "  OWNER@Example.COM  ",
+    });
+    assertCleanSelfBuyRefusal(res);
+  });
+
+  it("blocks a co-owner by email as guest, trimmed and case-insensitively", async () => {
+    const res = await postCheckout({
+      items: [{ productId: ITEM, quantity: 1 }],
+      buyerEmail: "  CoOwner@EXAMPLE.com ",
+    });
+    assertCleanSelfBuyRefusal(res);
+  });
+
+  it("blocks a discount-code checkout by the owner without holding the discount or creating an order", async () => {
+    state.discount = PRO25;
+    const res = await postCheckout({
+      items: [{ productId: ITEM, quantity: 1 }],
+      discountCode: "PRO25",
+      buyerEmail: OWNER_EMAIL.toUpperCase(),
+    });
+    assertCleanSelfBuyRefusal(res);
+  });
+
+  it("blocks an accepted-offer checkout when the offer thread belongs to the owner or co-owner email", async () => {
+    state.offer = {
+      id: OFFER,
+      amount_pence: 1500,
+      expires_at: new Date(Date.now() + 3_600_000).toISOString(),
+      variant_id: null,
+      stall_threads: {
+        store_id: STALL,
+        buyer_email: "  COOWNER@example.com ",
+        buyer_name: "Co",
+        token_version: 0,
+      },
+      thread_id: THREAD,
+    };
+    const res = await postCheckout({
+      items: [{ productId: ITEM, quantity: 1, offerToken: chatToken(THREAD, 0) }],
+    });
+    assertCleanSelfBuyRefusal(res);
+  });
+
+  it("allows a normal signed-in buyer to check out and creates the order and Stripe session", async () => {
+    state.provenBuyerById[BUYER_ID] = BUYER_EMAIL;
+    const res = await postCheckout(
+      { items: [{ productId: ITEM, quantity: 1 }] },
+      { cookies: { [BUYER_COOKIE]: buyerCookieValue(BUYER_ID, STALL, "sess-2") } }
+    );
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    assert.equal(state.orderInserted, true);
+    assert.equal(state.stripeCreated, true);
+  });
+
+  it("allows a normal guest buyer with a non-owner email to check out", async () => {
+    const res = await postCheckout({
+      items: [{ productId: ITEM, quantity: 1 }],
+      buyerEmail: "shopper@example.com",
+    });
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    assert.equal(state.orderInserted, true);
+    assert.equal(state.stripeCreated, true);
+  });
+
+  it("allows a former (non-active) co-owner to check out", async () => {
+    state.sessionUser = { id: REMOVED_CO_OWNER_ID, email: "former@example.com" };
+    const res = await postCheckout(
+      { items: [{ productId: ITEM, quantity: 1 }] },
+      { cookies: { "sb-test-auth-token": "1" } }
+    );
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    assert.equal(state.orderInserted, true);
+    assert.equal(state.stripeCreated, true);
+  });
+
+  it("fails closed if owner email lookup errors during an email check", async () => {
+    state.authLookupError = true;
+    const res = await postCheckout({
+      items: [{ productId: ITEM, quantity: 1 }],
+      buyerEmail: "someone@example.com",
+    });
+    assert.equal(res.status, 503);
+    assert.equal(state.orderInserted, false);
+    assert.equal(state.stripeCreated, false);
+  });
+
+  it("isSelfBuyMatch compares trimmed case-insensitive emails and exact IDs", () => {
+    assert.equal(
+      isSelfBuyMatch({
+        ownerUserIds: ["u1"],
+        ownerEmails: [" Owner@Example.com "],
+        buyerUserIds: ["u2"],
+        buyerEmails: ["owner@example.com"],
+      }),
+      true
+    );
+    assert.equal(
+      isSelfBuyMatch({
+        ownerUserIds: ["u1"],
+        ownerEmails: ["owner@example.com"],
+        buyerUserIds: ["u2"],
+        buyerEmails: ["buyer@example.com"],
+      }),
+      false
+    );
+  });
+});

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import type Stripe from "stripe";
-import { createAdminClient } from "@/lib/supabase/server";
+import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/server";
 import {
   buildStallCheckoutBranding,
   createStallCheckoutSession,
@@ -53,6 +53,7 @@ import {
   type ShippingCapOverride,
 } from "@/lib/stalls/shipping";
 import { getStallBuyer } from "@/lib/stalls/buyer";
+import { checkStallSelfBuy } from "@/lib/stalls/selfBuy";
 import { resolveStallLineVariant, STALL_VARIANT_SELECT, type StallLineVariant } from "@/lib/stalls/variants";
 
 interface CheckoutItemInput {
@@ -133,6 +134,34 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
   const rawItems = Array.isArray(body.items) ? body.items : [];
   if (rawItems.length === 0 || rawItems.length > 30) {
     return NextResponse.json({ error: "Your cart is empty." }, { status: 400 });
+  }
+
+  // Resolve server-side buyer identity early so self-buying is refused before any order,
+  // stock/offer/discount hold, or Stripe session is created.
+  const buyer = await getStallBuyer(admin, req, store.id).catch(() => null);
+  let sessionUser: { id: string; email: string | null } | null = null;
+  if (!buyer && req.cookies.getAll().some((c) => c.name.startsWith("sb-"))) {
+    const supabase = await createServerSupabaseClient().catch(() => null);
+    const authRes = supabase ? await supabase.auth.getUser().catch(() => null) : null;
+    if (authRes?.data?.user) {
+      sessionUser = { id: authRes.data.user.id, email: authRes.data.user.email ?? null };
+    }
+  }
+  const initialSelfBuy = await checkStallSelfBuy(admin, {
+    storeId: store.id,
+    ownerId: store.owner_id,
+    buyerUserIds: [buyer?.userId, sessionUser?.id],
+    buyerEmails: [
+      buyer?.email,
+      sessionUser?.email,
+      typeof body.buyerEmail === "string" ? body.buyerEmail : null,
+    ],
+  });
+  if (initialSelfBuy.blocked) {
+    return NextResponse.json(
+      { error: initialSelfBuy.error, code: initialSelfBuy.code },
+      { status: initialSelfBuy.status }
+    );
   }
 
   const shippingConfig = readStallShippingConfig(store.stall_shipping_config, store.country || "GB");
@@ -235,7 +264,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
 
   let hasDigital = false;
   let hasPhysical = false;
-  let acceptedOffer: { offerId: string; itemId: string } | null = null;
+  let acceptedOffer: { offerId: string; itemId: string; buyerEmail: string | null } | null = null;
   let appliedSaleId: string | null = null;
   const offerWarnings: string[] = [];
   const resolvedLines: Array<{
@@ -300,7 +329,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
         const applied = resolveOfferLinePricing(unitMinor, offer.pricePence);
         unitMinor = applied.unitMinor;
         qty = applied.quantity; // Accepted offer price applies to quantity 1 at min(offer, current item price).
-        acceptedOffer = { offerId: offer.offerId, itemId: product.id };
+        acceptedOffer = { offerId: offer.offerId, itemId: product.id, buyerEmail: offer.buyerEmail };
       } else {
         offerWarnings.push(
           `Your accepted offer for "${product.name}" has expired or is no longer valid — normal item price applied.`
@@ -473,9 +502,19 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
     );
   }
 
-  // A signed-in buyer gets their email filled in and the order saved to them. Guests are untouched, and a
-  // problem looking this up never stops a sale.
-  const buyer = await getStallBuyer(admin, req, store.id).catch(() => null);
+  if (acceptedOffer?.buyerEmail) {
+    const offerSelfBuy = await checkStallSelfBuy(admin, {
+      storeId: store.id,
+      ownerId: store.owner_id,
+      buyerEmails: [acceptedOffer.buyerEmail],
+    });
+    if (offerSelfBuy.blocked) {
+      return NextResponse.json(
+        { error: offerSelfBuy.error, code: offerSelfBuy.code },
+        { status: offerSelfBuy.status }
+      );
+    }
+  }
 
   const now = new Date().toISOString();
 

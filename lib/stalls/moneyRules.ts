@@ -65,6 +65,23 @@ export function addDays(base: Date, days: number): Date {
 }
 
 /**
+ * Add UTC working days (Mon-Fri), preserving the exact UTC time of day. The day of posting is not counted:
+ * Mon + 1 = Tue, Fri + 1 = Mon, Sat + 1 = Mon, Sun + 1 = Mon.
+ * Bank holidays are intentionally not excluded; this small gap is accepted.
+ */
+export function addWorkingDaysUtc(base: Date, workingDays: number): Date {
+  const count = Math.max(0, Math.round(workingDays));
+  let ms = base.getTime();
+  let remaining = count;
+  while (remaining > 0) {
+    ms += 24 * 60 * 60 * 1000;
+    const dow = new Date(ms).getUTCDay();
+    if (dow !== 0 && dow !== 6) remaining -= 1;
+  }
+  return new Date(ms);
+}
+
+/**
  * Extract the maximum expected delivery days from a carrier service label like "2–3 working days"
  * or "1 working day". Falls back to 2 (Express) or 5 (Standard).
  */
@@ -83,9 +100,9 @@ export function parseMaxDeliveryDays(
 
 /**
  * Payout auto-release schedule (no carrier-tracking API at launch; sellers can NEVER self-declare delivery):
- * - Digital-only: paidAt + DIGITAL_HOLD_DAYS (7 days)
- * - Tracked physical: shippedAt + expectedMaxDeliveryDays + TRACKED_AUTO_RELEASE_DAYS (7 days; requires tracking number on ship)
- * - Untracked physical: shippedAt + expectedMaxDeliveryDays + UNTRACKED_AUTO_RELEASE_DAYS (7 days)
+ * - Digital-only: paidAt + DIGITAL_HOLD_DAYS (7 calendar days)
+ * - Tracked physical: shippedAt + expectedMaxDeliveryDays (UTC working days, Mon-Fri, no bank holidays) + TRACKED_AUTO_RELEASE_DAYS (7 calendar days)
+ * - Untracked physical: shippedAt + expectedMaxDeliveryDays (UTC working days, Mon-Fri, no bank holidays) + UNTRACKED_AUTO_RELEASE_DAYS (7 calendar days)
  */
 export function computeStallReleaseAt(input: {
   isDigitalOnly: boolean;
@@ -106,7 +123,7 @@ export function computeStallReleaseAt(input: {
         ? Math.min(30, Math.round(input.expectedMaxDeliveryDays))
         : parseMaxDeliveryDays(null, input.speed);
     const holdDays = input.tracked ? TRACKED_AUTO_RELEASE_DAYS : UNTRACKED_AUTO_RELEASE_DAYS;
-    return addDays(input.shippedAt, maxDays + holdDays);
+    return addDays(addWorkingDaysUtc(input.shippedAt, maxDays), holdDays);
   }
   return null;
 }

@@ -364,7 +364,7 @@ export function StallItemPage({ item, moreItems, reviews: initialReviews = EMPTY
           {item.digital ? (
             <div className="pc-stall-digital-note">
               <span className="pc-stall-digital-badge">Includes digital download</span>
-              <span>Download link sent after purchase{isNoHoldStall(storeId) ? "" : `, held ${DIGITAL_HOLD_DAYS} days`}.</span>
+              <span>Download link sent after purchase.{isNoHoldStall(storeId) ? "" : ` We hold the seller's payment for up to ${DIGITAL_HOLD_DAYS} days.`}</span>
             </div>
           ) : null}
         </section>

@@ -113,7 +113,7 @@ mock.module("@/lib/supabase/server", {
 });
 
 const shipping = await import("../lib/stalls/shipping");
-const { computeStallReleaseAt, hashBuyerAccessToken } = await import("../lib/stalls/moneyRules");
+const { addWorkingDaysUtc, computeStallReleaseAt, hashBuyerAccessToken } = await import("../lib/stalls/moneyRules");
 const { issueDeadline } = await import("../lib/issues/rules");
 const { canReportProblem } = await import("../components/stalls/buyer/orderActions");
 const { handleStallCheckoutCompleted } = await import("../lib/stalls/webhooks");
@@ -248,10 +248,10 @@ test("constants and computeStallReleaseAt use 7-day hold for tracked, untracked 
     new Date(base.getTime() + 10 * DAY).toISOString()
   );
 
-  // Untracked with long service (10 days): dispatch + 10 + 7 = +17 days
+  // Untracked with long service (10 working days from Sun Dec 20 = Fri Jan 1, +7 = Jan 8 = +19 cal days)
   assert.equal(
     computeStallReleaseAt({ isDigitalOnly: false, tracked: false, shippedAt: base, expectedMaxDeliveryDays: 10 })?.toISOString(),
-    new Date(base.getTime() + 17 * DAY).toISOString()
+    "2027-01-08T12:00:00.000Z"
   );
 
   // Untracked fallback when expectedMaxDeliveryDays omitted: Express=2+7=9, Standard=5+7=12
@@ -427,7 +427,7 @@ test("ship route writes release_at and payout_hold_days together for tracked and
   const shipPatch1 = updateHistory.find((u) => u.table === "orders" && u.patch.fulfillment_status === "shipped")?.patch;
   assert.ok(shipPatch1?.release_at, "tracked ship must write release_at");
   assert.equal(shipPatch1?.payout_hold_days, 7, "tracked ship must write payout_hold_days=7 in same update");
-  assert.equal(Date.parse(shipPatch1.release_at) - Date.parse(shipPatch1.fulfilled_at), 10 * DAY);
+  assert.equal(shipPatch1.release_at, new Date(addWorkingDaysUtc(new Date(shipPatch1.fulfilled_at), 3).getTime() + 7 * DAY).toISOString());
   assert.ok(Date.parse(shipPatch1.fulfilled_at) >= tBefore - 5000);
 
   // Untracked long service (8-10 working days -> 10 + 7 = 17 days)
@@ -443,7 +443,7 @@ test("ship route writes release_at and payout_hold_days together for tracked and
   assert.ok(res2); assert.equal(res2.status, 200);
   const shipPatch2 = updateHistory.find((u) => u.table === "orders" && u.patch.fulfillment_status === "shipped")?.patch;
   assert.equal(shipPatch2?.payout_hold_days, 7);
-  assert.equal(Date.parse(shipPatch2!.release_at) - Date.parse(shipPatch2!.fulfilled_at), 17 * DAY);
+  assert.equal(shipPatch2!.release_at, new Date(addWorkingDaysUtc(new Date(shipPatch2!.fulfilled_at), 10).getTime() + 7 * DAY).toISOString());
 
   // No-hold stall: release_at untouched, payout_hold_days not set
   const paidAt = "2026-12-20T10:00:00.000Z";
@@ -573,4 +573,74 @@ test("daily payout job: holds just before release_at, releases just after, respe
   await runCron();
   assert.equal(db.orders[0].payout_status, "held");
   assert.equal(transfers.length, 0);
+});
+
+test("working-day delivery counting: Mon/Fri/Sat/Sun x 1/5/9/30 working days, fallbacks, time-of-day, month/year end, and issueDeadline never shorter", () => {
+  // Exact UTC time-of-day preserved across every calculation
+  const tod = "T15:42:19.123Z";
+  const mon = new Date("2026-12-21" + tod); // Monday
+  const fri = new Date("2026-12-25" + tod); // Friday
+  const sat = new Date("2026-12-26" + tod); // Saturday
+  const sun = new Date("2026-12-27" + tod); // Sunday
+
+  // Mon + 1/5/9/30 working days
+  assert.equal(addWorkingDaysUtc(mon, 1).toISOString(), "2026-12-22" + tod);
+  assert.equal(addWorkingDaysUtc(mon, 5).toISOString(), "2026-12-28" + tod);
+  assert.equal(addWorkingDaysUtc(mon, 9).toISOString(), "2027-01-01" + tod);
+  assert.equal(addWorkingDaysUtc(mon, 30).toISOString(), "2027-02-01" + tod);
+
+  // Fri + 1/5/9/30 working days
+  assert.equal(addWorkingDaysUtc(fri, 1).toISOString(), "2026-12-28" + tod);
+  assert.equal(addWorkingDaysUtc(fri, 5).toISOString(), "2027-01-01" + tod);
+  assert.equal(addWorkingDaysUtc(fri, 9).toISOString(), "2027-01-07" + tod);
+  assert.equal(addWorkingDaysUtc(fri, 30).toISOString(), "2027-02-05" + tod);
+
+  // Sat + 1/5/9/30 working days (posting day skipped; first working day is Mon)
+  assert.equal(addWorkingDaysUtc(sat, 1).toISOString(), "2026-12-28" + tod);
+  assert.equal(addWorkingDaysUtc(sat, 5).toISOString(), "2027-01-01" + tod);
+  assert.equal(addWorkingDaysUtc(sat, 9).toISOString(), "2027-01-07" + tod);
+  assert.equal(addWorkingDaysUtc(sat, 30).toISOString(), "2027-02-05" + tod);
+
+  // Sun + 1/5/9/30 working days (posting day skipped; first working day is Mon)
+  assert.equal(addWorkingDaysUtc(sun, 1).toISOString(), "2026-12-28" + tod);
+  assert.equal(addWorkingDaysUtc(sun, 5).toISOString(), "2027-01-01" + tod);
+  assert.equal(addWorkingDaysUtc(sun, 9).toISOString(), "2027-01-07" + tod);
+  assert.equal(addWorkingDaysUtc(sun, 30).toISOString(), "2027-02-05" + tod);
+
+  // Month end (Fri Jan 29, 2027 + 1 = Mon Feb 1, 2027) and year end (Thu Dec 31, 2026 + 1 = Fri Jan 1, 2027)
+  assert.equal(addWorkingDaysUtc(new Date("2027-01-29" + tod), 1).toISOString(), "2027-02-01" + tod);
+  assert.equal(addWorkingDaysUtc(new Date("2026-12-31" + tod), 1).toISOString(), "2027-01-01" + tod);
+
+  // Express (2 working days) & Standard (5 working days) fallbacks on Friday dispatch + 7 calendar hold days
+  assert.equal(
+    computeStallReleaseAt({ isDigitalOnly: false, tracked: true, shippedAt: fri, speed: "Express" })?.toISOString(),
+    "2027-01-05" + tod // Fri Dec 25 + 2 wd = Tue Dec 29 + 7 cal = Tue Jan 5
+  );
+  assert.equal(
+    computeStallReleaseAt({ isDigitalOnly: false, tracked: false, shippedAt: fri, speed: "Standard" })?.toISOString(),
+    "2027-01-08" + tod // Fri Dec 25 + 5 wd = Fri Jan 1 + 7 cal = Fri Jan 8
+  );
+
+  // Cap at 30 working days (50 -> 30 working days + 7 cal = 49 cal days max from Fri/Sat/Sun)
+  assert.equal(
+    computeStallReleaseAt({ isDigitalOnly: false, tracked: true, shippedAt: mon, expectedMaxDeliveryDays: 50 })?.toISOString(),
+    "2027-02-08" + tod // Mon Dec 21 + 30 wd = Mon Feb 1 + 7 cal = Mon Feb 8 (49 cal days)
+  );
+
+  // Digital stays calendar days (Fri + 7 cal = Fri Jan 1)
+  assert.equal(
+    computeStallReleaseAt({ isDigitalOnly: true, tracked: false, paidAt: fri })?.toISOString(),
+    "2027-01-01" + tod
+  );
+
+  // issueDeadline never gets shorter with working-day release_at (tracked or untracked)
+  for (const tracked of [true, false]) {
+    for (const wd of [1, 3, 5, 9]) {
+      const calRelease = new Date(fri.getTime() + (wd + 7) * DAY).toISOString();
+      const wdRelease = computeStallReleaseAt({ isDigitalOnly: false, tracked, shippedAt: fri, expectedMaxDeliveryDays: wd })!.toISOString();
+      const calDl = issueDeadline({ ...baseOrder, fulfilled_at: fri.toISOString(), shipping_tracked: tracked, release_at: calRelease, payout_hold_days: 7 }, "damaged", policy, 14)!;
+      const wdDl = issueDeadline({ ...baseOrder, fulfilled_at: fri.toISOString(), shipping_tracked: tracked, release_at: wdRelease, payout_hold_days: 7 }, "damaged", policy, 14)!;
+      assert.ok(wdDl.getTime() >= calDl.getTime(), `working-day deadline (${wdDl.toISOString()}) must be >= calendar deadline (${calDl.toISOString()}) for tracked=${tracked} wd=${wd}`);
+    }
+  }
 });

@@ -573,12 +573,27 @@ interface ThemeCartRule {
 }
 
 const THEME_CART_RULES: Record<string, ThemeCartRule> = {
+  "onyx-row": {
+    upsellHeading: { "complete your bag": "You may also like" },
+    freeDeliveryUnlockedMessage: { "you\u2019ve unlocked free delivery": "Free delivery unlocked" },
+    freeDeliveryRemainingMessage: { "add {amount} more for free delivery": "{amount} away from free delivery" },
+  },
   "beauty-klub": {
     upsellHeading: { "perfect pairings": "You may also like" },
   },
   glowing: {
     upsellHeading: { "complete the ritual": "You may also like" },
     sampleThresholds: [60],
+  },
+  lacelle: {
+    upsellHeading: { "complete your bag": "You may also like" },
+    freeDeliveryUnlockedMessage: {
+      "you\u2019ve unlocked free delivery": "Free delivery unlocked",
+      "you've unlocked free delivery": "Free delivery unlocked",
+    },
+    freeDeliveryRemainingMessage: {
+      "add {amount} more for free delivery": "{amount} away from free delivery",
+    },
   },
   morrowfen: {
     upsellHeading: { "complete the edit": "You may also like" },
@@ -642,6 +657,35 @@ const RETIRED_METADATA_DESCRIPTIONS = new Set([
  * until it is either mapped above or explicitly reviewed as safe neutral UI text.
  */
 export const SAFE_NEUTRAL_DEFAULTS: ReadonlySet<string> = new Set([
+  // Lacelle: plain interface words and neutral UI text (no product/origin/offer claims)
+  "shop the collection",
+  "questions",
+  "hair questions, answered",
+  "read all posts",
+  "buy now",
+  "length guide",
+  "this style is sold out.",
+  "select {option}",
+  "swipe",
+  "pairs with",
+  "no styles found",
+  "check back soon or try another category.",
+  "browse the collection to add styles to your bag.",
+  "going to checkout...",
+  "code",
+  "search products",
+  "type to search the collection.",
+  "no matching styles found.",
+  "cards accepted",
+  "no products here yet.",
+  "sign-ups open soon.",
+  "open bag",
+  "visa",
+  "mastercard",
+  "© {year} {store name}",
+  "shop all",
+  "could not load your saved items. please try again.",
+  "some saved items are no longer available.",
   // She Like: plain interface words and styling copy that make no claim (live-honest rule: shown on a live store)
   "wishlist",
   "collections",

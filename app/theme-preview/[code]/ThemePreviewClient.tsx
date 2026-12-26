@@ -67,13 +67,14 @@ function PreviewProductPage({ product }: { product: any }) {
 }
 
 function PreviewCartPage() {
-  const { currency } = useStorefront();
+  const { currency, themeDef } = useStorefront();
+  const bagWords = themeDef?.editableSections.some((s) => s.id === "cart_words") ? "cart_words" : undefined;
   const { items, total } = useCart();
   const getStoreLink = useStoreLink();
   const t = useUIStrings();
 
   return (
-    <div className="max-w-3xl mx-auto px-6 py-16 space-y-6">
+    <div className="max-w-3xl mx-auto px-6 py-16 space-y-6" data-editor-section={bagWords}>
       <h1 className="pc-heading text-2xl font-black uppercase tracking-tight text-[var(--pc-text)]">
         {t.shoppingCart}
       </h1>

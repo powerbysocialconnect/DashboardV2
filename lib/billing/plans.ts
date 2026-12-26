@@ -893,6 +893,11 @@ export const THEME_REQUIRED_TIER: Record<string, 0 | 1 | 2> = {
   kerbline: 0,
   // Free blush-pink Polaroid boutique theme (founder, 20 Dec 2026).
   "it-girl": 0,
+  // Hair themes: one free, one paid (founder, "1 free 1 paid"). Swap these together with each templates-row.sql.
+  // Onyx Row: paid, Premium Store and up.
+  "onyx-row": 2,
+  // Lacelle: free.
+  lacelle: 0,
   // Starter stall themes (founder, 19 Dec 2026).
   "replay-rack": 0,
   "static-fm": 0,
@@ -992,6 +997,8 @@ export const STORE_THEME_CODES: ReadonlySet<string> = new Set([
   "stillblock",
   "kerbline",
   "it-girl",
+  "onyx-row",
+  "lacelle",
 ]);
 
 /** Codes of the stall themes (third lane: Stall owners and admins only). */

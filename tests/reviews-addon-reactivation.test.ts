@@ -5,6 +5,7 @@ import type Stripe from "stripe";
 import {
   handleReviewsAddonCheckoutWebhook,
   handleReviewsAddonConfirmGet,
+  handleReviewsAddonSubscriptionWebhook,
   REVIEWS_ADDON_ENV,
 } from "../lib/billing/reviewsAddon";
 import { REVIEWS_ADDON_SLUG, storeHasReviews } from "../lib/reviews/plan";
@@ -39,7 +40,8 @@ function makeFakeClients(initialStore: StoreRow) {
         eq: (_col: string, val: unknown) => ({
           maybeSingle: async () => {
             if (table === "stores") {
-              return { data: val === store.id ? { ...store } : null, error: null };
+              const current = (store as unknown as Record<string, unknown>)[_col] ?? null;
+              return { data: current === val ? { ...store } : null, error: null };
             }
             if (table === "addon_purchases") {
               const found = addonPurchases.find((p) => p.stripe_session_id === val) ?? null;
@@ -644,6 +646,127 @@ test("webhook checkout.session.completed: refuses cancelled sub, keeps addon_pur
       );
       assert.equal(store.reviews_addon_active, false);
       assert.equal(addonPurchases.length, 0, "failed retryable webhook must not insert partial purchase");
+    }
+  });
+});
+
+test("subscription webhook: late active updated event after cancel must NOT reactivate Reviews", async () => {
+  await withStripeEnv(async () => {
+    const { store, updates, admin } = makeFakeClients({
+      id: "s1",
+      owner_id: "owner-1",
+      reviews_addon_active: false,
+      reviews_addon_subscription_id: null,
+      reviews_addon_subscription_item_id: null,
+      updated_at: "2026-12-26T09:05:00.000Z",
+    });
+
+    // Delayed/retried customer.subscription.updated carrying old "active" snapshot after cancel
+    const staleActiveEventSub = makeSub({ id: "sub_cancelled_old", status: "active" });
+    await handleReviewsAddonSubscriptionWebhook(
+      admin,
+      "customer.subscription.updated",
+      staleActiveEventSub,
+      {
+        retrieveSubscription: async () => makeSub({ id: "sub_cancelled_old", status: "canceled" }),
+      }
+    );
+
+    assert.equal(store.reviews_addon_active, false, "must not reactivate from stale active snapshot");
+    assert.equal(store.reviews_addon_subscription_id, null);
+    assert.equal(updates.length, 0);
+  });
+});
+
+test("subscription webhook: late deleted event for old subscription must NOT switch off newly bought subscription", async () => {
+  await withStripeEnv(async () => {
+    const { store, updates, admin } = makeFakeClients({
+      id: "s1",
+      owner_id: "owner-1",
+      reviews_addon_active: true,
+      reviews_addon_subscription_id: "sub_new_active_2",
+      reviews_addon_subscription_item_id: null,
+      updated_at: "2026-12-26T09:10:00.000Z",
+    });
+
+    const oldDeletedSub = makeSub({ id: "sub_old_cancelled_1", status: "canceled" });
+    await handleReviewsAddonSubscriptionWebhook(
+      admin,
+      "customer.subscription.deleted",
+      oldDeletedSub,
+      {
+        retrieveSubscription: async () => {
+          throw new Error("should not even need to call Stripe for unmatched deleted event");
+        },
+      }
+    );
+
+    assert.equal(store.reviews_addon_active, true, "must keep new active subscription on");
+    assert.equal(store.reviews_addon_subscription_id, "sub_new_active_2");
+    assert.equal(updates.length, 0);
+  });
+});
+
+test("subscription webhook: unmatched active event activates when live Stripe confirms active, never overwrites another active sub, and throws on transient Stripe error", async () => {
+  await withStripeEnv(async () => {
+    // 1. Live active standalone subscription activates cleanly
+    {
+      const { store, admin } = makeFakeClients({
+        id: "s1",
+        owner_id: "owner-1",
+        reviews_addon_active: false,
+        reviews_addon_subscription_id: null,
+      });
+
+      const sub = makeSub({ id: "sub_brand_new", status: "active" });
+      await handleReviewsAddonSubscriptionWebhook(admin, "customer.subscription.updated", sub, {
+        retrieveSubscription: async () => sub,
+      });
+
+      assert.equal(store.reviews_addon_active, true);
+      assert.equal(store.reviews_addon_subscription_id, "sub_brand_new");
+    }
+
+    // 2. Different active subscription already saved on store: never overwritten
+    {
+      const { store, updates, admin } = makeFakeClients({
+        id: "s1",
+        owner_id: "owner-1",
+        reviews_addon_active: true,
+        reviews_addon_subscription_id: "sub_current_active",
+      });
+
+      const otherSub = makeSub({ id: "sub_other_active", status: "active" });
+      await handleReviewsAddonSubscriptionWebhook(admin, "customer.subscription.updated", otherSub, {
+        retrieveSubscription: async () => otherSub,
+      });
+
+      assert.equal(store.reviews_addon_active, true);
+      assert.equal(store.reviews_addon_subscription_id, "sub_current_active");
+      assert.equal(updates.length, 0);
+    }
+
+    // 3. Transient Stripe read failure throws so webhook rolls back dedupe & Stripe retries
+    {
+      const { store, updates, admin } = makeFakeClients({
+        id: "s1",
+        owner_id: "owner-1",
+        reviews_addon_active: false,
+        reviews_addon_subscription_id: null,
+      });
+
+      const sub = makeSub({ id: "sub_transient", status: "active" });
+      await assert.rejects(
+        handleReviewsAddonSubscriptionWebhook(admin, "customer.subscription.updated", sub, {
+          retrieveSubscription: async () => {
+            throw new Error("Stripe 503 Service Unavailable");
+          },
+        }),
+        /Could not verify your Reviews subscription/
+      );
+
+      assert.equal(store.reviews_addon_active, false);
+      assert.equal(updates.length, 0);
     }
   });
 });

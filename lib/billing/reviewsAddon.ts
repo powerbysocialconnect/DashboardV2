@@ -458,6 +458,27 @@ export async function verifyReviewsAddonCheckoutSession(
     };
   }
 
+  return verifyLiveReviewsAddonSubscription(
+    stripeKey,
+    storeId,
+    subId,
+    session.invoice ?? null,
+    deps
+  );
+}
+
+/**
+ * Reads the live Stripe subscription and verifies it is active/trialing, belongs to
+ * storeId, still contains the Reviews add-on item, and its latest invoice is not
+ * fully refunded. Never writes to the database.
+ */
+export async function verifyLiveReviewsAddonSubscription(
+  stripeKey: string,
+  storeId: string,
+  subId: string,
+  fallbackInvoiceRef: string | Stripe.Invoice | null | undefined,
+  deps: ReviewsAddonDeps = {}
+): Promise<ReviewsAddonVerificationResult> {
   let sub: Stripe.Subscription;
   try {
     sub = deps.retrieveSubscription
@@ -532,7 +553,7 @@ export async function verifyReviewsAddonCheckoutSession(
     };
   }
 
-  const invoiceRef = sub.latest_invoice ?? session.invoice ?? null;
+  const invoiceRef = sub.latest_invoice ?? fallbackInvoiceRef ?? null;
   try {
     if (await isInvoiceFullyRefunded(stripeKey, invoiceRef, deps)) {
       return {
@@ -584,13 +605,12 @@ interface StoreReviewsAddonStateRow {
  * overwritten by a stale Stripe read, and an old link never clobbers a newer active
  * subscription.
  */
-async function activateVerifiedReviewsAddon(
+async function activateVerifiedReviewsAddonWithVerifier(
   admin: ReturnType<typeof createAdminClient>,
-  stripeKey: string,
   storeId: string,
-  session: Stripe.Checkout.Session,
-  deps: ReviewsAddonDeps = {},
-  initialStore?: StoreReviewsAddonStateRow
+  verify: () => Promise<ReviewsAddonVerificationResult>,
+  initialStore?: StoreReviewsAddonStateRow,
+  enableStorefrontReviews = true
 ): Promise<ReviewsAddonVerificationResult> {
   for (let attempt = 0; attempt < 2; attempt++) {
     let storeRow: StoreReviewsAddonStateRow | null =
@@ -621,7 +641,7 @@ async function activateVerifiedReviewsAddon(
       };
     }
 
-    const verification = await verifyReviewsAddonCheckoutSession(stripeKey, storeId, session, deps);
+    const verification = await verify();
     if (!verification.ok) {
       return verification;
     }
@@ -647,7 +667,9 @@ async function activateVerifiedReviewsAddon(
       currentSubId === verification.subscriptionId &&
       currentItemId === verification.subscriptionItemId
     ) {
-      await setStorefrontReviewsEnabled(admin, storeId, true, true);
+      if (enableStorefrontReviews) {
+        await setStorefrontReviewsEnabled(admin, storeId, true, true);
+      }
       return verification;
     }
 
@@ -683,7 +705,9 @@ async function activateVerifiedReviewsAddon(
     }
 
     if (updatedRow) {
-      await setStorefrontReviewsEnabled(admin, storeId, true, true);
+      if (enableStorefrontReviews) {
+        await setStorefrontReviewsEnabled(admin, storeId, true, true);
+      }
       return verification;
     }
 
@@ -698,6 +722,113 @@ async function activateVerifiedReviewsAddon(
     reason: "concurrent_update",
     message: "Store billing state changed while confirming. Please try again.",
   };
+}
+
+async function activateVerifiedReviewsAddon(
+  admin: ReturnType<typeof createAdminClient>,
+  stripeKey: string,
+  storeId: string,
+  session: Stripe.Checkout.Session,
+  deps: ReviewsAddonDeps = {},
+  initialStore?: StoreReviewsAddonStateRow
+): Promise<ReviewsAddonVerificationResult> {
+  return activateVerifiedReviewsAddonWithVerifier(
+    admin,
+    storeId,
+    () => verifyReviewsAddonCheckoutSession(stripeKey, storeId, session, deps),
+    initialStore,
+    true
+  );
+}
+
+/**
+ * Webhook handler for customer.subscription.updated / customer.subscription.deleted
+ * for the Reviews add-on.
+ * - When a store holds this subscription ID, resolves the update and writes guarded by that ID.
+ * - When no store holds this subscription ID:
+ *   * Ignores inactive/deleted events (so a late deleted event for an old subscription can never
+ *     switch off a newly bought subscription).
+ *   * For an active/trialing standalone subscription event, verifies the LIVE subscription in
+ *     Stripe (never trusts the event snapshot) and activates via the guarded CAS update (which
+ *     never overwrites a different active subscription ID). Throws on transient Stripe errors so
+ *     Stripe retries.
+ */
+export async function handleReviewsAddonSubscriptionWebhook(
+  admin: ReturnType<typeof createAdminClient>,
+  eventType: string,
+  subscription: Stripe.Subscription,
+  deps: ReviewsAddonDeps = {}
+): Promise<void> {
+  const reviewPriceIds = new Set(
+    [
+      process.env[REVIEWS_ADDON_ENV],
+      process.env[REVIEWS_ADDON_YEARLY_ENV],
+    ].filter((v): v is string => Boolean(v))
+  );
+
+  const { data: matchingStore } = await admin
+    .from("stores")
+    .select("id, reviews_addon_subscription_item_id")
+    .eq("reviews_addon_subscription_id", subscription.id)
+    .maybeSingle();
+
+  if (matchingStore) {
+    const resolved = resolveReviewsAddonSubscriptionUpdate({
+      eventType,
+      subscription,
+      matchingStore: {
+        id: matchingStore.id as string,
+        reviews_addon_subscription_item_id:
+          (matchingStore.reviews_addon_subscription_item_id as string | null) ?? null,
+      },
+      reviewPriceIds,
+    });
+    if (!resolved) return;
+
+    await admin
+      .from("stores")
+      .update({ ...resolved.update, updated_at: new Date().toISOString() })
+      .eq("id", resolved.storeId)
+      .eq("reviews_addon_subscription_id", subscription.id);
+    return;
+  }
+
+  // No store currently holds this subscription ID.
+  // Never deactivate a store for an ID it does not hold, and never trust a stale event snapshot.
+  const storeIdFromMeta = subscription.metadata?.storeId;
+  if (!isStandaloneReviewsSubscription(subscription) || !storeIdFromMeta) {
+    return;
+  }
+  if (
+    eventType === "customer.subscription.deleted" ||
+    (subscription.status !== "active" && subscription.status !== "trialing")
+  ) {
+    return;
+  }
+
+  const stripeKey = process.env.STRIPE_SECRET_KEY;
+  if (!stripeKey) {
+    throw new Error("STRIPE_SECRET_KEY missing while verifying Reviews add-on subscription webhook");
+  }
+
+  const result = await activateVerifiedReviewsAddonWithVerifier(
+    admin,
+    storeIdFromMeta,
+    () =>
+      verifyLiveReviewsAddonSubscription(
+        stripeKey,
+        storeIdFromMeta,
+        subscription.id,
+        null,
+        deps
+      ),
+    undefined,
+    false
+  );
+
+  if (!result.ok && result.retryable) {
+    throw new Error(result.message);
+  }
 }
 
 /**

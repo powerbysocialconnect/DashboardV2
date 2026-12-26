@@ -28,7 +28,7 @@ import { isIssueRefund } from "@/lib/issues/refund";
 import { sendNewOrderEmails, sendOrderRefundedEmail } from "@/lib/email/send";
 import {
   handleReviewsAddonCheckoutWebhook,
-  resolveReviewsAddonSubscriptionUpdate,
+  handleReviewsAddonSubscriptionWebhook,
 } from "@/lib/billing/reviewsAddon";
 import {
   handleBookingsAddonCheckout,
@@ -895,38 +895,9 @@ async function handleReviewsAddonSubscriptionChange(
   supabase: ReturnType<typeof createAdminClient>,
   event: Stripe.Event
 ) {
-  const subscription = event.data.object as Stripe.Subscription;
-  const reviewPriceIds = new Set(
-    [
-      process.env.STRIPE_ADDON_REVIEWS_MONTHLY,
-      process.env.STRIPE_ADDON_REVIEWS_YEARLY,
-    ].filter((v): v is string => Boolean(v))
+  await handleReviewsAddonSubscriptionWebhook(
+    supabase,
+    event.type,
+    event.data.object as Stripe.Subscription
   );
-
-  // Fallback / bundled lookup by subscription ID first so bundled item IDs are preserved accurately
-  const { data: matchingStore } = await supabase
-    .from("stores")
-    .select("id, reviews_addon_subscription_item_id")
-    .eq("reviews_addon_subscription_id", subscription.id)
-    .maybeSingle();
-
-  const resolved = resolveReviewsAddonSubscriptionUpdate({
-    eventType: event.type,
-    subscription,
-    matchingStore: matchingStore
-      ? {
-          id: matchingStore.id as string,
-          reviews_addon_subscription_item_id:
-            (matchingStore.reviews_addon_subscription_item_id as string | null) ?? null,
-        }
-      : null,
-    reviewPriceIds,
-  });
-
-  if (!resolved) return;
-
-  await supabase
-    .from("stores")
-    .update({ ...resolved.update, updated_at: new Date().toISOString() })
-    .eq("id", resolved.storeId);
 }

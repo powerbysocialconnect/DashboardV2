@@ -48,12 +48,13 @@ export interface AddonStoreRow {
   bookings_addon_interval: BookingsAddonInterval | null;
   bookings_addon_period_end: string | null;
   bookings_addon_cancel_at_period_end: boolean;
+  bookings_addon_checked_at?: string | null;
   bookings_addon_checkout_session_id: string | null;
   bookings_addon_admin_grant: boolean;
 }
 
 const STORE_COLUMNS =
-  "id, owner_id, lane, current_plan_name, branding, public_status, billing_status, bookings_addon_active, bookings_addon_status, bookings_addon_subscription_id, bookings_addon_interval, bookings_addon_period_end, bookings_addon_cancel_at_period_end, bookings_addon_checkout_session_id, bookings_addon_admin_grant";
+  "id, owner_id, lane, current_plan_name, branding, public_status, billing_status, bookings_addon_active, bookings_addon_status, bookings_addon_subscription_id, bookings_addon_interval, bookings_addon_period_end, bookings_addon_cancel_at_period_end, bookings_addon_checked_at, bookings_addon_checkout_session_id, bookings_addon_admin_grant";
 
 export function bookingsAddonPriceId(interval: BookingsAddonInterval): string | null {
   return process.env[BOOKINGS_ADDON_ENV[interval]]?.trim() || null;
@@ -680,20 +681,43 @@ function stripeSubDiffersFromStore(store: AddonStoreRow, sub: Stripe.Subscriptio
   const end =
     (sub as unknown as { current_period_end?: number }).current_period_end ??
     (item as unknown as { current_period_end?: number } | undefined)?.current_period_end;
-  const periodEndIso = end ? new Date(end * 1000).toISOString() : null;
-  if (periodEndIso && store.bookings_addon_period_end !== periodEndIso) return true;
+  const liveEndMs = end ? end * 1000 : NaN;
+  const savedEndMs = store.bookings_addon_period_end ? Date.parse(store.bookings_addon_period_end) : NaN;
+  if (!Number.isNaN(liveEndMs) && savedEndMs !== liveEndMs) return true;
   const recurring = item?.price?.recurring?.interval;
   const interval = recurring === "year" ? "yearly" : recurring === "month" ? "monthly" : null;
   if (interval && store.bookings_addon_interval !== interval) return true;
   return false;
 }
 
+function isRowLate(row: AddonStoreRow, nowMs: number): boolean {
+  return row.bookings_addon_period_end !== null && Date.parse(row.bookings_addon_period_end) < nowMs - 60 * 60 * 1000;
+}
+
+function needsSweepAction(row: AddonStoreRow, nowMs: number): boolean {
+  if (isRowLate(row, nowMs)) return true;
+  const allowed = mayKeepRenewing(row);
+  if (!allowed && !row.bookings_addon_cancel_at_period_end) return true;
+  if (allowed && row.bookings_addon_cancel_at_period_end) return true;
+  return false;
+}
+
+function compareOldestCheckedFirst(a: AddonStoreRow, b: AddonStoreRow): number {
+  const aMs = a.bookings_addon_checked_at ? Date.parse(a.bookings_addon_checked_at) : -Infinity;
+  const bMs = b.bookings_addon_checked_at ? Date.parse(b.bookings_addon_checked_at) : -Infinity;
+  const aVal = Number.isNaN(aMs) ? -Infinity : aMs;
+  const bVal = Number.isNaN(bMs) ? -Infinity : bMs;
+  if (aVal !== bVal) return aVal - bVal;
+  return a.id.localeCompare(b.id);
+}
+
 /**
  * Daily safety net. The website plan is changed by pixeocommerce.com too, so this also finds websites
- * that lost their plan there. Reconciles against Stripe's actual subscription state (never trusting only
- * saved cancel_at_period_end), enforces per-request Stripe timeouts with maxNetworkRetries=0, stops
- * timed-out work from starting any further Stripe call or DB write, and re-reads the website's current
- * plan/add-on state right before any renewal change.
+ * that lost their plan there. Processes action/late rows first so healthy websites cannot starve them,
+ * then drift-checks remaining rows oldest bookings_addon_checked_at first (saving on every successful
+ * read so the tail rotates across daily runs). Enforces per-request Stripe timeouts with
+ * maxNetworkRetries=0, stops timed-out work from starting any further Stripe call or DB write, and
+ * re-reads the website's current plan/add-on state right before any renewal change.
  */
 export async function sweepBookingsAddons(
   db: AddonDb,
@@ -716,7 +740,23 @@ export async function sweepBookingsAddons(
     console.error("[bookings-addon] sweep could not read websites:", error.message);
     return { ...result, failed: 1 };
   }
-  for (const row of (data ?? []) as unknown as AddonStoreRow[]) {
+
+  const sweepStartMs = nowFn();
+  const rows = (data ?? []) as unknown as AddonStoreRow[];
+  const actionRows: AddonStoreRow[] = [];
+  const driftRows: AddonStoreRow[] = [];
+  for (const row of rows) {
+    if (needsSweepAction(row, sweepStartMs)) actionRows.push(row);
+    else driftRows.push(row);
+  }
+  actionRows.sort(compareOldestCheckedFirst);
+  driftRows.sort(compareOldestCheckedFirst);
+  const orderedRows = [
+    ...actionRows.map((row) => ({ row, isAction: true })),
+    ...driftRows.map((row) => ({ row, isAction: false })),
+  ];
+
+  for (const { row, isAction } of orderedRows) {
     const remainingMs = deadlineMs !== undefined ? deadlineMs - nowFn() : undefined;
     if (remainingMs !== undefined && remainingMs <= 0) {
       timedOut = true;
@@ -735,16 +775,20 @@ export async function sweepBookingsAddons(
 
       // Always read Stripe's actual subscription state so an aborted prior update (which may have
       // reached Stripe before timing out) is detected and reconciled on both DB and Stripe.
-      const readCheckedAt = new Date().toISOString();
+      const readCheckedAt = new Date(nowFn()).toISOString();
       const sub = await readSubscription(stripe, id, ctx);
       if (!sub) {
-        await markGone(db, row.id, id, ctx);
+        if (isAction) {
+          await markGone(db, row.id, id, ctx);
+        } else {
+          // Do not mark healthy drift-check rows canceled on resource_missing (e.g. wrong Stripe account key).
+          console.error("[bookings-addon] sweep could not find subscription on Stripe for healthy website", row.id, id);
+          result.failed++;
+        }
         return;
       }
 
-      const late =
-        row.bookings_addon_period_end !== null &&
-        Date.parse(row.bookings_addon_period_end) < nowFn() - 60 * 60 * 1000;
+      const late = isRowLate(row, nowFn());
 
       // Re-read current website plan & add-on state right before any renewal decision/write.
       assertNotTimedOut(ctx);
@@ -775,10 +819,8 @@ export async function sweepBookingsAddons(
             result.stopped++;
             return;
           }
-          // Stripe already has cancel_at_period_end=true; sync DB if it drifted (e.g. prior aborted run).
-          if (late || stripeSubDiffersFromStore(freshStore, sub)) {
-            await save(db, freshStore.id, sub, readCheckedAt, ctx);
-          }
+          // Stripe already has cancel_at_period_end=true; save to advance checked_at and clear any DB drift.
+          await save(db, freshStore.id, sub, readCheckedAt, ctx);
           return;
         }
 
@@ -786,7 +828,7 @@ export async function sweepBookingsAddons(
           await endNow(stripe, id, ctx);
           const afterEnd = await readSubscription(stripe, id, ctx);
           if (afterEnd) {
-            await save(db, freshStore.id, afterEnd, new Date().toISOString(), ctx);
+            await save(db, freshStore.id, afterEnd, new Date(nowFn()).toISOString(), ctx);
           } else {
             await markGone(db, freshStore.id, id, ctx);
           }
@@ -794,15 +836,13 @@ export async function sweepBookingsAddons(
           return;
         }
 
-        if (late || stripeSubDiffersFromStore(freshStore, sub)) {
-          await save(db, freshStore.id, sub, readCheckedAt, ctx);
-        }
+        await save(db, freshStore.id, sub, readCheckedAt, ctx);
         return;
       }
 
       // Website may keep renewing: resume if Stripe has cancel_at_period_end=true with our CLOSED_MARK.
       if (PAID.has(sub.status) && sub.cancel_at_period_end && sub.metadata?.[CLOSED_MARK]) {
-        const updateCheckedAt = new Date().toISOString();
+        const updateCheckedAt = new Date(nowFn()).toISOString();
         const reqOpts = stripeRequestOptions(ctx);
         const params = { cancel_at_period_end: false, metadata: { [CLOSED_MARK]: "" } };
         const updated = reqOpts
@@ -813,8 +853,9 @@ export async function sweepBookingsAddons(
         return;
       }
 
-      // Sync DB if Stripe's live state differs from what we saved (e.g. canceled or drifted after timeout).
-      if (late || stripeSubDiffersFromStore(freshStore, sub)) {
+      // Always save after a successful Stripe read so bookings_addon_checked_at advances and
+      // drift-check rows rotate across daily runs (and any drift is synced).
+      if (!isAction || late || stripeSubDiffersFromStore(freshStore, sub)) {
         await save(db, freshStore.id, sub, readCheckedAt, ctx);
       }
     };

@@ -54,6 +54,7 @@ function makeFakeDb(initial: AddonStoreRow) {
           bookings_addon_cancel_at_period_end: Boolean(params.p_cancel_at_period_end),
           bookings_addon_period_end: (params.p_period_end as string | null) ?? state.bookings_addon_period_end,
         };
+        
         return { data: { outcome: "applied" }, error: null };
       }
       return { data: null, error: null };
@@ -446,4 +447,172 @@ test("StripeConnectionError timeout after update reached Stripe is reconciled on
   assert.equal(r2.stopped, 0);
   assert.equal(updateCount, 1, "Should not send redundant Stripe update when Stripe already matches");
   assert.equal(getState().bookings_addon_cancel_at_period_end, true, "DB synced to Stripe's actual state");
+});
+
+test("prioritizes action rows first and rotates healthy drift-check rows oldest-checked-first across runs", async () => {
+  const baseMs = Date.UTC(2026, 11, 26, 6, 0, 0);
+  let fakeNow = baseMs;
+  const periodEndIso = new Date(baseMs + 7 * 86_400_000).toISOString();
+  const periodEndSec = Math.floor((baseMs + 7 * 86_400_000) / 1000);
+
+  // Returned in unfavorable order: healthy rows first, action row (lost plan) last!
+  const stores = new Map<string, AddonStoreRow>([
+    [
+      "store-healthy-recent",
+      makeStore({
+        id: "store-healthy-recent",
+        bookings_addon_subscription_id: "sub_recent",
+        bookings_addon_period_end: periodEndIso,
+        bookings_addon_checked_at: new Date(baseMs - 1 * 3600_000).toISOString(),
+      }),
+    ],
+    [
+      "store-healthy-oldest",
+      makeStore({
+        id: "store-healthy-oldest",
+        bookings_addon_subscription_id: "sub_oldest",
+        bookings_addon_period_end: periodEndIso,
+        bookings_addon_checked_at: new Date(baseMs - 48 * 3600_000).toISOString(),
+      }),
+    ],
+    [
+      "store-healthy-mid",
+      makeStore({
+        id: "store-healthy-mid",
+        bookings_addon_subscription_id: "sub_mid",
+        bookings_addon_period_end: periodEndIso,
+        bookings_addon_checked_at: new Date(baseMs - 12 * 3600_000).toISOString(),
+      }),
+    ],
+    [
+      "store-action-lost-plan",
+      makeStore({
+        id: "store-action-lost-plan",
+        billing_status: "canceled",
+        bookings_addon_subscription_id: "sub_action",
+        bookings_addon_cancel_at_period_end: false,
+        bookings_addon_period_end: periodEndIso,
+        bookings_addon_checked_at: new Date(baseMs - 30 * 60_000).toISOString(),
+      }),
+    ],
+  ]);
+
+  const subs = new Map<string, ReturnType<typeof makeSub>>([
+    ["sub_recent", makeSub({ id: "sub_recent", current_period_end: periodEndSec, metadata: { pixeo_addon: "bookings", bookings_store_id: "store-healthy-recent" } })],
+    ["sub_oldest", makeSub({ id: "sub_oldest", current_period_end: periodEndSec, metadata: { pixeo_addon: "bookings", bookings_store_id: "store-healthy-oldest" } })],
+    ["sub_mid", makeSub({ id: "sub_mid", current_period_end: periodEndSec, metadata: { pixeo_addon: "bookings", bookings_store_id: "store-healthy-mid" } })],
+    ["sub_action", makeSub({ id: "sub_action", current_period_end: periodEndSec, metadata: { pixeo_addon: "bookings", bookings_store_id: "store-action-lost-plan" } })],
+  ]);
+
+  const db: any = {
+    from() {
+      let eqId: string | null = null;
+      const chain: any = {
+        select: () => chain,
+        not: () => chain,
+        neq: () => chain,
+        eq: (col: string, val: string) => {
+          if (col === "id") eqId = val;
+          return chain;
+        },
+        limit: async () => ({ data: Array.from(stores.values()).map((s) => ({ ...s })), error: null }),
+        maybeSingle: async () => ({ data: eqId && stores.has(eqId) ? { ...stores.get(eqId)! } : null, error: null }),
+      };
+      return chain;
+    },
+    rpc: async (fn: string, params: Record<string, unknown>) => {
+      if (fn === "sync_bookings_addon") {
+        const id = params.p_store_id as string;
+        const cur = stores.get(id)!;
+        stores.set(id, {
+          ...cur,
+          bookings_addon_status: params.p_status as string,
+          bookings_addon_active: params.p_status === "active" || params.p_status === "trialing",
+          bookings_addon_cancel_at_period_end: Boolean(params.p_cancel_at_period_end),
+          bookings_addon_checked_at: params.p_checked_at as string, /* advance clock below */
+        });
+        fakeNow += 500;
+        return { data: { outcome: "applied" }, error: null };
+      }
+      return { data: null, error: null };
+    },
+  };
+
+  const retrievedOrder: string[] = [];
+  const stripe: any = {
+    subscriptions: {
+      retrieve: async (id: string) => {
+        retrievedOrder.push(id);
+        fakeNow += 3_500; // Retrieve takes 3.5s; rpc save takes 0.5s -> 2 full stores fit in 8s
+        return { ...subs.get(id)! };
+      },
+      update: async (id: string, params: Record<string, unknown>) => {
+        const cur = subs.get(id)!;
+        const updated = {
+          ...cur,
+          cancel_at_period_end: Boolean(params.cancel_at_period_end),
+          metadata: { ...cur.metadata, ...(params.metadata as Record<string, string>) },
+        };
+        subs.set(id, updated);
+        return { ...updated };
+      },
+      cancel: async () => ({}),
+    },
+    checkout: { sessions: { expire: async () => ({}) } },
+    refunds: { create: async () => ({}) },
+    invoices: { retrieve: async () => ({}) },
+  };
+
+  // Run 1: budget fits 2 stores -> MUST process action row first, then oldest healthy row
+  const r1 = await sweepBookingsAddons(db, stripe, {
+    deadlineMs: fakeNow + 8_000,
+    now: () => fakeNow,
+    perStoreTimeoutMs: 5_000,
+  });
+  assert.equal(r1.stopped, 1);
+  assert.equal(r1.timedOut, true);
+  assert.deepEqual(retrievedOrder, ["sub_action", "sub_oldest"]);
+
+  // Run 2 (next day): action row is now already stopped and recently checked, oldest was just checked,
+  // so the previously skipped tail (mid, recent) is now checked first!
+  retrievedOrder.length = 0;
+  fakeNow += 60_000;
+  const r2 = await sweepBookingsAddons(db, stripe, {
+    deadlineMs: fakeNow + 8_000,
+    now: () => fakeNow,
+    perStoreTimeoutMs: 5_000,
+  });
+  assert.equal(r2.timedOut, true);
+  assert.deepEqual(retrievedOrder, ["sub_mid", "sub_recent"]);
+});
+
+test("resource_missing on a healthy drift-check row fails safely without calling markGone", async () => {
+  const { db, getState, rpcWrites } = makeFakeDb(
+    makeStore({
+      billing_status: "active",
+      bookings_addon_active: true,
+      bookings_addon_status: "active",
+      bookings_addon_cancel_at_period_end: false,
+    })
+  );
+
+  const stripe: any = {
+    subscriptions: {
+      retrieve: async () => {
+        const err = Object.assign(new Error("No such subscription: 'sub_1'"), { code: "resource_missing" });
+        throw err;
+      },
+      update: async () => ({}),
+      cancel: async () => ({}),
+    },
+    checkout: { sessions: { expire: async () => ({}) } },
+    refunds: { create: async () => ({}) },
+    invoices: { retrieve: async () => ({}) },
+  };
+
+  const res = await sweepBookingsAddons(db, stripe);
+  assert.equal(res.failed, 1);
+  assert.equal(rpcWrites.length, 0, "Must not call sync_bookings_addon / markGone on a healthy drift-check row");
+  assert.equal(getState().bookings_addon_active, true);
+  assert.equal(getState().bookings_addon_status, "active");
 });

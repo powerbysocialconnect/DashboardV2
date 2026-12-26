@@ -151,11 +151,8 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
     storeId: store.id,
     ownerId: store.owner_id,
     buyerUserIds: [buyer?.userId, sessionUser?.id],
-    buyerEmails: [
-      buyer?.email,
-      sessionUser?.email,
-      typeof body.buyerEmail === "string" ? body.buyerEmail : null,
-    ],
+    signedInEmails: [buyer?.email, sessionUser?.email],
+    buyerEmails: [typeof body.buyerEmail === "string" ? body.buyerEmail : null],
   });
   if (initialSelfBuy.blocked) {
     return NextResponse.json(

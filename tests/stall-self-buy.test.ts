@@ -204,7 +204,7 @@ mock.module("@/lib/stripe", {
 const checkout = await import("../app/api/stalls/[subdomain]/checkout/route");
 const { BUYER_COOKIE, buyerCookieValue } = await import("../lib/stalls/buyerTokens");
 const { chatToken } = await import("../lib/stalls/chatToken");
-const { STALL_SELF_BUY_ERROR, isSelfBuyMatch } = await import("../lib/stalls/selfBuy");
+const { STALL_SELF_BUY_ERROR, STALL_SELF_BUY_GUEST_ERROR, isSelfBuyMatch } = await import("../lib/stalls/selfBuy");
 
 async function postCheckout(
   body: Record<string, unknown>,
@@ -227,10 +227,13 @@ async function postCheckout(
   return { status: res.status, body: (await res.json()) as Record<string, unknown> };
 }
 
-function assertCleanSelfBuyRefusal(res: { status: number; body: Record<string, unknown> }) {
+function assertCleanSelfBuyRefusal(
+  res: { status: number; body: Record<string, unknown> },
+  expectedMessage: string = STALL_SELF_BUY_ERROR
+) {
   assert.equal(res.status, 403);
   assert.equal(res.body.code, "SELF_BUY_BLOCKED");
-  assert.equal(res.body.error, STALL_SELF_BUY_ERROR);
+  assert.equal(res.body.error, expectedMessage);
   const msg = String(res.body.error);
   assert.match(msg, /\bstall\b/i);
   assert.doesNotMatch(msg, /@|owner-user|co-owner-user|example\.com/i);
@@ -281,33 +284,33 @@ describe("stall checkout self-buying block", () => {
     assertCleanSelfBuyRefusal(res);
   });
 
-  it("blocks the owner by email as guest, trimmed and case-insensitively", async () => {
+  it("blocks the owner by email as guest with a neutral message, trimmed and case-insensitively", async () => {
     const res = await postCheckout({
       items: [{ productId: ITEM, quantity: 1 }],
       buyerEmail: "  OWNER@Example.COM  ",
     });
-    assertCleanSelfBuyRefusal(res);
+    assertCleanSelfBuyRefusal(res, STALL_SELF_BUY_GUEST_ERROR);
   });
 
-  it("blocks a co-owner by email as guest, trimmed and case-insensitively", async () => {
+  it("blocks a co-owner by email as guest with a neutral message, trimmed and case-insensitively", async () => {
     const res = await postCheckout({
       items: [{ productId: ITEM, quantity: 1 }],
       buyerEmail: "  CoOwner@EXAMPLE.com ",
     });
-    assertCleanSelfBuyRefusal(res);
+    assertCleanSelfBuyRefusal(res, STALL_SELF_BUY_GUEST_ERROR);
   });
 
-  it("blocks a discount-code checkout by the owner without holding the discount or creating an order", async () => {
+  it("blocks a discount-code checkout by the owner email with a neutral message and no holds", async () => {
     state.discount = PRO25;
     const res = await postCheckout({
       items: [{ productId: ITEM, quantity: 1 }],
       discountCode: "PRO25",
       buyerEmail: OWNER_EMAIL.toUpperCase(),
     });
-    assertCleanSelfBuyRefusal(res);
+    assertCleanSelfBuyRefusal(res, STALL_SELF_BUY_GUEST_ERROR);
   });
 
-  it("blocks an accepted-offer checkout when the offer thread belongs to the owner or co-owner email", async () => {
+  it("blocks an accepted-offer checkout with a neutral message when the offer email matches owner or co-owner", async () => {
     state.offer = {
       id: OFFER,
       amount_pence: 1500,
@@ -324,7 +327,16 @@ describe("stall checkout self-buying block", () => {
     const res = await postCheckout({
       items: [{ productId: ITEM, quantity: 1, offerToken: chatToken(THREAD, 0) }],
     });
-    assertCleanSelfBuyRefusal(res);
+    assertCleanSelfBuyRefusal(res, STALL_SELF_BUY_GUEST_ERROR);
+  });
+
+  it("uses the own-stall message when a signed-in user's account email matches the owner", async () => {
+    state.sessionUser = { id: "alt-account-id", email: OWNER_EMAIL.toUpperCase() };
+    const res = await postCheckout(
+      { items: [{ productId: ITEM, quantity: 1 }] },
+      { cookies: { "sb-test-auth-token": "1" } }
+    );
+    assertCleanSelfBuyRefusal(res, STALL_SELF_BUY_ERROR);
   });
 
   it("allows a normal signed-in buyer to check out and creates the order and Stripe session", async () => {

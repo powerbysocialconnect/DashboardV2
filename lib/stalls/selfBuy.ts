@@ -9,6 +9,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 export const STALL_SELF_BUY_ERROR = "You can't buy from your own stall.";
+export const STALL_SELF_BUY_GUEST_ERROR = "We can't take this order. Please contact the stall.";
 
 export function normalizeSelfBuyEmail(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
@@ -54,7 +55,7 @@ export function isSelfBuyMatch(input: {
 export async function loadStallOwnerAndCoOwnerIdentities(
   admin: SupabaseClient,
   store: { id: string; owner_id?: string | null },
-  options?: { includeEmails?: boolean }
+  options?: { includeEmails?: boolean; includePastCoOwners?: boolean }
 ): Promise<
   | { ok: true; userIds: Set<string>; emails: Set<string> }
   | { ok: false; error: string }
@@ -63,12 +64,15 @@ export async function loadStallOwnerAndCoOwnerIdentities(
   const ownerId = normalizeId(store.owner_id);
   if (ownerId) userIds.add(ownerId);
 
-  const { data: members, error: membersError } = await admin
+  let membersQuery = admin
     .from("stall_members")
     .select("user_id")
     .eq("store_id", store.id)
-    .eq("role", "co_owner")
-    .eq("status", "active");
+    .eq("role", "co_owner");
+  if (!options?.includePastCoOwners) {
+    membersQuery = membersQuery.eq("status", "active");
+  }
+  const { data: members, error: membersError } = await membersQuery;
 
   if (membersError) {
     return { ok: false, error: membersError.message || "Could not load stall team." };
@@ -115,6 +119,23 @@ export async function loadStallOwnerAndCoOwnerIdentities(
   return { ok: true, userIds, emails };
 }
 
+export function extractOrderBuyerEmail(address: unknown): string | null {
+  if (!address || typeof address !== "object") return null;
+  return normalizeSelfBuyEmail((address as { email?: unknown }).email);
+}
+
+export function isSelfBoughtStallOrder(
+  order: { buyer_user_id?: string | null; address?: unknown },
+  identities: { userIds: Iterable<string>; emails: Iterable<string> }
+): boolean {
+  return isSelfBuyMatch({
+    ownerUserIds: identities.userIds,
+    ownerEmails: identities.emails,
+    buyerUserIds: [order.buyer_user_id],
+    buyerEmails: [extractOrderBuyerEmail(order.address)],
+  });
+}
+
 export type SelfBuyCheckResult =
   | { blocked: false }
   | { blocked: true; status: 403; code: "SELF_BUY_BLOCKED"; error: string }
@@ -126,6 +147,7 @@ export async function checkStallSelfBuy(
     storeId: string;
     ownerId?: string | null;
     buyerUserIds?: Iterable<string | null | undefined>;
+    signedInEmails?: Iterable<string | null | undefined>;
     buyerEmails?: Iterable<string | null | undefined>;
   }
 ): Promise<SelfBuyCheckResult> {
@@ -135,13 +157,19 @@ export async function checkStallSelfBuy(
     if (clean) buyerUserIds.add(clean);
   }
 
-  const buyerEmails = new Set<string>();
-  for (const email of input.buyerEmails ?? []) {
+  const signedInEmails = new Set<string>();
+  for (const email of input.signedInEmails ?? []) {
     const clean = normalizeSelfBuyEmail(email);
-    if (clean) buyerEmails.add(clean);
+    if (clean) signedInEmails.add(clean);
   }
 
-  if (buyerUserIds.size === 0 && buyerEmails.size === 0) {
+  const guestEmails = new Set<string>();
+  for (const email of input.buyerEmails ?? []) {
+    const clean = normalizeSelfBuyEmail(email);
+    if (clean) guestEmails.add(clean);
+  }
+
+  if (buyerUserIds.size === 0 && signedInEmails.size === 0 && guestEmails.size === 0) {
     return { blocked: false };
   }
 
@@ -158,7 +186,7 @@ export async function checkStallSelfBuy(
   const identities = await loadStallOwnerAndCoOwnerIdentities(
     admin,
     { id: input.storeId, owner_id: cleanOwnerId },
-    { includeEmails: buyerEmails.size > 0 }
+    { includeEmails: signedInEmails.size > 0 || guestEmails.size > 0 }
   );
 
   if (!identities.ok) {
@@ -171,12 +199,13 @@ export async function checkStallSelfBuy(
     };
   }
 
+  // Only reveal "your own stall" when the authenticated account itself matches.
   if (
     isSelfBuyMatch({
       ownerUserIds: identities.userIds,
       ownerEmails: identities.emails,
       buyerUserIds,
-      buyerEmails,
+      buyerEmails: signedInEmails,
     })
   ) {
     return {
@@ -184,6 +213,25 @@ export async function checkStallSelfBuy(
       status: 403,
       code: "SELF_BUY_BLOCKED",
       error: STALL_SELF_BUY_ERROR,
+    };
+  }
+
+  // When only a guest-supplied or offer email matches, return a neutral message so
+  // anonymous callers cannot probe whether an email belongs to the stall owner or co-owner.
+  if (
+    guestEmails.size > 0 &&
+    isSelfBuyMatch({
+      ownerUserIds: [],
+      ownerEmails: identities.emails,
+      buyerUserIds: [],
+      buyerEmails: guestEmails,
+    })
+  ) {
+    return {
+      blocked: true,
+      status: 403,
+      code: "SELF_BUY_BLOCKED",
+      error: STALL_SELF_BUY_GUEST_ERROR,
     };
   }
 

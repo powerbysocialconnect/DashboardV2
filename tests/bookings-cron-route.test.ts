@@ -357,3 +357,60 @@ test("GET /api/cron/bookings enforces shared deadline so slow Stripe in addon sw
     Date.now = realNow;
   }
 });
+
+
+test("sweepBookingsAddons per-store timeout prevents a hung Stripe call from consuming the whole cron budget", async () => {
+  const { sweepBookingsAddons } = await import("../lib/billing/bookingsAddon");
+  const storeRow = {
+    id: "store-hung-1",
+    owner_id: "owner-hung-1",
+    lane: "website",
+    current_plan_name: "pro-site",
+    branding: null,
+    public_status: "active",
+    billing_status: "canceled",
+    bookings_addon_active: true,
+    bookings_addon_status: "active",
+    bookings_addon_subscription_id: "sub_hung_1",
+    bookings_addon_customer_id: "cus_hung_1",
+    bookings_addon_price_id: "price_monthly",
+    bookings_addon_interval: "monthly",
+    bookings_addon_period_end: new Date(Date.now() + 7 * 864e5).toISOString(),
+    bookings_addon_cancel_at_period_end: false,
+    bookings_addon_checkout_session_id: null,
+    bookings_addon_admin_grant: false,
+  };
+  const db: any = {
+    from() {
+      const chain: any = {
+        select: () => chain,
+        not: () => chain,
+        neq: () => chain,
+        eq: () => chain,
+        limit: async () => ({ data: [storeRow], error: null }),
+        maybeSingle: async () => ({ data: storeRow, error: null }),
+      };
+      return chain;
+    },
+    rpc: async () => ({ data: [{ outcome: "updated" }], error: null }),
+  };
+  const hungStripe: any = {
+    subscriptions: {
+      retrieve: () => new Promise(() => {}), // hangs forever
+      update: () => new Promise(() => {}),
+      cancel: () => new Promise(() => {}),
+    },
+    checkout: { sessions: { expire: async () => ({}) } },
+    refunds: { create: async () => ({}) },
+    invoices: { retrieve: async () => ({}) },
+  };
+  const started = Date.now();
+  const res = await sweepBookingsAddons(db, hungStripe, {
+    deadlineMs: started + 80,
+    perStoreTimeoutMs: 40,
+  });
+  const elapsed = Date.now() - started;
+  assert.equal(res.timedOut, true);
+  assert.equal(res.failed, 1);
+  assert.ok(elapsed < 1000, `expected fast timeout, took ${elapsed}ms`);
+});

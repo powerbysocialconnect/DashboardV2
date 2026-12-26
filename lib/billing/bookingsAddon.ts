@@ -594,10 +594,11 @@ export async function resumeBookingsAddon(db: AddonDb, stripe: AddonStripe, stor
 export async function sweepBookingsAddons(
   db: AddonDb,
   stripe: AddonStripe,
-  opts?: { deadlineMs?: number; now?: () => number }
+  opts?: { deadlineMs?: number; now?: () => number; perStoreTimeoutMs?: number }
 ): Promise<{ stopped: number; resumed: number; failed: number; timedOut?: boolean }> {
   const nowFn = opts?.now ?? Date.now;
   const deadlineMs = opts?.deadlineMs;
+  const maxPerStoreMs = opts?.perStoreTimeoutMs ?? 10_000;
   const result = { stopped: 0, resumed: 0, failed: 0 };
   let timedOut = false;
   const { data, error } = await db
@@ -612,13 +613,14 @@ export async function sweepBookingsAddons(
     return { ...result, failed: 1 };
   }
   for (const row of (data ?? []) as unknown as AddonStoreRow[]) {
-    if (deadlineMs !== undefined && nowFn() >= deadlineMs) {
+    const remainingMs = deadlineMs !== undefined ? deadlineMs - nowFn() : undefined;
+    if (remainingMs !== undefined && remainingMs <= 0) {
       timedOut = true;
       break;
     }
-    try {
+    const processStore = async () => {
       // A renewal date in the past means that we missed Stripe's message.
-      const late = row.bookings_addon_period_end !== null && Date.parse(row.bookings_addon_period_end) < Date.now() - 60 * 60 * 1000;
+      const late = row.bookings_addon_period_end !== null && Date.parse(row.bookings_addon_period_end) < nowFn() - 60 * 60 * 1000;
       const store = late ? await refreshStoreAddon(db, stripe, row) : row;
       if (!mayKeepRenewing(store)) {
         if (!store.bookings_addon_cancel_at_period_end && (await stopBookingsAddon(db, stripe, store.id, "trash")) !== "none") {
@@ -627,9 +629,34 @@ export async function sweepBookingsAddons(
       } else if (store.bookings_addon_cancel_at_period_end && (await resumeBookingsAddon(db, stripe, store.id))) {
         result.resumed++;
       }
+    };
+    try {
+      if (remainingMs !== undefined) {
+        const timeoutMs = Math.max(1, Math.min(maxPerStoreMs, remainingMs));
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        try {
+          await Promise.race([
+            processStore(),
+            new Promise<never>((_, reject) => {
+              timer = setTimeout(() => reject(new Error("addon_sweep_store_timeout")), timeoutMs);
+            }),
+          ]);
+        } finally {
+          if (timer !== undefined) clearTimeout(timer);
+        }
+      } else {
+        await processStore();
+      }
     } catch (err) {
-      result.failed++;
-      console.error("[bookings-addon] sweep failed for", row.id, err instanceof Error ? err.message : err);
+      if (err instanceof Error && err.message === "addon_sweep_store_timeout") {
+        timedOut = true;
+        result.failed++;
+        console.error("[bookings-addon] sweep timed out for", row.id);
+        if (deadlineMs !== undefined && nowFn() >= deadlineMs) break;
+      } else {
+        result.failed++;
+        console.error("[bookings-addon] sweep failed for", row.id, err instanceof Error ? err.message : err);
+      }
     }
   }
   return timedOut ? { ...result, timedOut: true } : result;

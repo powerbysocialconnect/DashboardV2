@@ -698,6 +698,7 @@ export async function sweepPendingBookingWork(
       | {
           status: string;
           retryable: boolean;
+          outcome_unknown?: boolean | null;
           attempts: number;
           next_retry_at: string | null;
           lease_until: string | null;
@@ -709,7 +710,14 @@ export async function sweepPendingBookingWork(
     if (!existing) return true;
     if (existing.status === "sent") return false;
     if (existing.status === "failed") {
-      // Known provider failure: eligible for next-day retry even past 23h (up to 5 attempts).
+      // Sticky unknown outcome stays strictly inside Resend's 23h idempotency window.
+      if (
+        existing.outcome_unknown &&
+        existing.created_at &&
+        nowMs - Date.parse(existing.created_at) >= NOTIFICATION_CLAIM_WINDOW_MS
+      ) {
+        return false;
+      }
       if (!existing.retryable || existing.attempts >= 5) return false;
       if (existing.next_retry_at && Date.parse(existing.next_retry_at) > nowMs) return false;
       return true;
@@ -739,7 +747,7 @@ export async function sweepPendingBookingWork(
     const ids = withEmail.map((b) => b.id);
     const { data: existingNotifs, error: notifErr } = await supabase
       .from("booking_notifications")
-      .select("booking_id, status, retryable, attempts, next_retry_at, lease_until, created_at")
+      .select("booking_id, status, retryable, outcome_unknown, attempts, next_retry_at, lease_until, created_at")
       .in("booking_id", ids)
       .eq("channel", "email")
       .eq("notification_type", "client_request_expired");
@@ -755,6 +763,7 @@ export async function sweepPendingBookingWork(
         booking_id: string;
         status: string;
         retryable: boolean;
+        outcome_unknown?: boolean | null;
         attempts: number;
         next_retry_at: string | null;
         lease_until: string | null;
@@ -765,6 +774,7 @@ export async function sweepPendingBookingWork(
       booking_id: string;
       status: string;
       retryable: boolean;
+      outcome_unknown?: boolean | null;
       attempts: number;
       next_retry_at: string | null;
       lease_until: string | null;

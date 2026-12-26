@@ -304,6 +304,9 @@ export async function sendBookingEmailOnce(opts: {
   };
 
   let result: ResendSendResult = await sender(emailPayload);
+  const isResultUnknown = (r: ResendSendResult) =>
+    !r.ok && (Boolean(r.outcomeUnknown) || (typeof r.status === "number" && r.status >= 500));
+  let everOutcomeUnknown = isResultUnknown(result);
 
   // Short in-run retry for temporary provider errors only, reusing the exact same
   // notificationId lease and Resend Idempotency-Key so it cannot double-send.
@@ -314,6 +317,9 @@ export async function sendBookingEmailOnce(opts: {
       await sleepFn(delayMs);
     }
     result = await sender(emailPayload);
+    if (isResultUnknown(result)) {
+      everOutcomeUnknown = true;
+    }
   }
 
   if (result.ok) {
@@ -337,14 +343,15 @@ export async function sendBookingEmailOnce(opts: {
     ? new Date(Date.now() + backoffMins * 60_000).toISOString()
     : null;
 
-  if (result.outcomeUnknown) {
-    // Delivery outcome is unknown (timeout / dropped connection): keep status = "pending"
-    // so retries stay strictly inside Resend's 23h idempotency window and never double-send later.
+  if (everOutcomeUnknown) {
+    // Once ANY attempt had an unknown outcome (timeout / network error / 5xx), latch outcome_unknown = true
+    // and keep status = "pending" so retries stay strictly inside Resend's 23h idempotency window.
     await opts.supabase
       .from("booking_notifications")
       .update({
         status: "pending",
         retryable: true,
+        outcome_unknown: true,
         lease_until: nextRetryAt ?? new Date(Date.now() + 2 * 60_000).toISOString(),
         next_retry_at: nextRetryAt,
         last_error: result.error ?? "Email send outcome unknown",
@@ -352,6 +359,7 @@ export async function sendBookingEmailOnce(opts: {
       })
       .eq("id", notificationId);
   } else {
+    // Deliberately omit outcome_unknown so a sticky true from an earlier run is never cleared.
     await opts.supabase
       .from("booking_notifications")
       .update({

@@ -230,7 +230,7 @@ export function CartProvider({ children, subdomain, storeId }: { children: React
         setDiscount(data.discount);
         return { success: true, message: 'Discount applied!' };
       } else {
-        return { success: false, message: data.error || 'Invalid discount code' };
+        return { success: false, message: (typeof data.error === 'string' && data.error) || 'Invalid discount code' };
       }
     } catch (err) {
       return { success: false, message: 'Failed to validate discount' };

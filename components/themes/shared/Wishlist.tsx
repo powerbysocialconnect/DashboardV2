@@ -76,9 +76,17 @@ export function WishlistButton({
 export function WishlistLink({
   display = "icon",
   className,
+  icon,
+  countClassName,
+  onClick,
 }: {
   display?: "icon" | "text";
   className?: string;
+  /** The theme's own heart, in place of the standard one. */
+  icon?: React.ReactNode;
+  /** The theme's own look for the saved count. */
+  countClassName?: string;
+  onClick?: () => void;
 }) {
   const { enabled, storeId } = useWishlistContext();
   const wishlist = useWishlist(storeId);
@@ -93,6 +101,7 @@ export function WishlistLink({
       href={getStoreLink("/wishlist")}
       data-pc-wishlist-link={display}
       aria-label={label}
+      onClick={onClick}
       className={cn(
         "relative inline-flex min-h-11 shrink-0 items-center justify-center text-[var(--pc-text)] transition-opacity [@media(hover:hover)]:hover:opacity-60",
         display === "icon" ? "w-11" : "whitespace-nowrap text-[15px]",
@@ -106,11 +115,14 @@ export function WishlistLink({
         </span>
       ) : (
         <>
-          <Heart aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} />
+          {icon ?? <Heart aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} />}
           {wishlist.count > 0 ? (
             <span
               data-pc-wishlist-count
-              className="absolute right-0.5 top-1 min-w-[18px] rounded-full bg-[var(--pc-accent)] px-1 text-center text-[10px] font-bold leading-[18px] text-[var(--pc-accent-text)] tabular-nums"
+              className={
+                countClassName ??
+                "absolute right-0.5 top-1 min-w-[18px] rounded-full bg-[var(--pc-accent)] px-1 text-center text-[10px] font-bold leading-[18px] text-[var(--pc-accent-text)] tabular-nums"
+              }
             >
               {wishlist.count}
             </span>

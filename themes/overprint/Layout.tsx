@@ -6,7 +6,6 @@ import OverprintHeader from "@/components/themes/overprint-kit/Header";
 import OverprintFooter from "@/components/themes/overprint-kit/Footer";
 import OverprintCartDrawer from "@/components/themes/overprint-kit/CartDrawer";
 import OverprintSearch from "@/components/themes/overprint-kit/InstantSearch";
-import PromoPopup from "@/components/themes/overprint-kit/PromoPopup";
 import { renderOverprintSection } from "@/components/themes/overprint-kit/sections";
 import { overprintViews } from "@/components/themes/overprint-kit/views";
 import type { ThemeLayoutProps } from "@/components/themes/shared/ThemeFrame";
@@ -26,7 +25,7 @@ export default function OverprintThemeLayout(props: ThemeLayoutProps) {
       set("--op-ann-text", colours.annText);
       set("--op-nav-bg", colours.navBg);
       set("--op-nav-text", colours.navText);
-      set("--op-nav-border", colours.navBorder);
+      set("--op-nav-line", colours.navBorder);
       set("--op-btn-bg", colours.btnBg);
       set("--op-btn-text", colours.btnText);
       set("--op-btn-edge", colours.btnEdge);
@@ -63,6 +62,7 @@ export default function OverprintThemeLayout(props: ThemeLayoutProps) {
           "overprint_colours",
           "product_cards",
           "collection_page",
+          "wishlist_page",
           "search_overlay",
         ]}
         views={overprintViews}
@@ -70,7 +70,6 @@ export default function OverprintThemeLayout(props: ThemeLayoutProps) {
         searchPanel={OverprintSearch}
       >
         {props.children}
-        <PromoPopup />
       </ShopKitLayout>
     </div>
   );

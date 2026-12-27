@@ -1,45 +1,55 @@
 "use client";
 
-import React, { useRef } from "react";
+import React from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { editable, kitHref, list, str, type KitSection } from "@/components/themes/shop-kit/shared";
 import { sliderProducts } from "@/components/themes/shop-kit/sections";
+import Icon from "./icons";
 import OverprintProductCard from "./ProductCard";
+import { useRowScroll } from "./useRowScroll";
 
-function pickSectionProducts(s: KitSection, products: any[], sectionKey: string, fallbackLimit: number): any[] {
-  const picked = sliderProducts(s, products);
-  if (Array.isArray(s.products) && s.products.length > 0) return picked;
-  const tagged = products.filter((p) => p?.custom_content?.section === sectionKey);
-  if (tagged.length > 0) return tagged.slice(0, Number(s.limit) || fallbackLimit);
-  return products.slice(0, Number(s.limit) || fallbackLimit);
+/** The owner's own picks, else products tagged for this section, else the newest ones. */
+function sectionProducts(s: KitSection, products: any[], key: string, fallbackLimit: number): any[] {
+  if (Array.isArray(s.products) && s.products.length > 0) return sliderProducts(s, products);
+  const limit = Number(s.limit) || fallbackLimit;
+  const tagged = products.filter((p) => p?.custom_content?.section === key);
+  return (tagged.length > 0 ? tagged : products).slice(0, limit);
+}
+
+function StampLink({ s, labelKey, linkKey, fallback }: { s: KitSection; labelKey: string; linkKey: string; fallback: string }) {
+  const { isPreview } = useStorefront();
+  const getStoreLink = useStoreLink();
+  const label = str(s[labelKey]).trim();
+  if (!label) return null;
+  return (
+    <Link href={kitHref(s[linkKey] || fallback, getStoreLink)} className="op-btn-stamp">
+      <span {...editable(isPreview, labelKey)}>{label}</span>
+    </Link>
+  );
+}
+
+function Heading({ s, as: Tag = "h2" }: { s: KitSection; as?: "h1" | "h2" }) {
+  const { isPreview } = useStorefront();
+  const heading = str(s.heading).trim();
+  return heading ? (
+    <Tag className="op-heading-outline" {...editable(isPreview, "heading")}>
+      {heading}
+    </Tag>
+  ) : null;
 }
 
 function DropsGrid({ s }: { s: KitSection }) {
-  const { products, isPreview } = useStorefront();
-  const getStoreLink = useStoreLink();
-  const shown = pickSectionProducts(s, products, "drops", 8);
-  const href = kitHref(s.link || "/collections/all", getStoreLink);
-
+  const { products } = useStorefront();
+  const shown = sectionProducts(s, products, "drops", 8);
   return (
     <section className="op-section op-section--drops">
       <div className="op-wrap">
         <div className="op-section-head">
-          {str(s.heading) ? (
-            <h1 className="op-heading-outline" {...editable(isPreview, "heading")}>
-              {str(s.heading)}
-            </h1>
-          ) : (
-            <span />
-          )}
-          {href && str(s.linkLabel) ? (
-            <Link href={href} className="op-btn">
-              <span {...editable(isPreview, "linkLabel")}>{str(s.linkLabel)}</span>
-            </Link>
-          ) : null}
+          <Heading s={s} as="h1" />
+          <StampLink s={s} labelKey="linkLabel" linkKey="link" fallback="/collections/all" />
         </div>
-        <div className="op-grid-4">
+        <div className="op-product-grid">
           {shown.map((p: any) => (
             <OverprintProductCard key={p.id} product={p} />
           ))}
@@ -50,106 +60,58 @@ function DropsGrid({ s }: { s: KitSection }) {
 }
 
 function CollectionTiles({ s }: { s: KitSection }) {
-  const { isPreview } = useStorefront();
   const getStoreLink = useStoreLink();
-  const tiles = list(s.tiles).filter((t) => str(t.title).trim() || str(t.image).trim());
+  const tiles = list(s.tiles).filter((tile) => str(tile.title).trim() || str(tile.image).trim());
   if (tiles.length === 0) return null;
-
   return (
     <section className="op-section op-section--collections">
       <div className="op-wrap">
         <div className="op-collection-grid">
-          {tiles.map((tile, i) => {
-            const href = kitHref(tile.link || "/collections/all", getStoreLink);
-            return (
-              <Link key={`${str(tile.title)}-${i}`} href={href} className="op-collection-tile">
-                {str(tile.image) ? (
-                  <img
-                    src={str(tile.image)}
-                    alt={str(tile.alt) || str(tile.title)}
-                    style={{ objectPosition: str(tile.focus, "center 22%") }}
-                    loading="lazy"
-                  />
-                ) : null}
-                {str(tile.title) ? <span className="op-collection-tile-title">{str(tile.title)}</span> : null}
-                <span className="op-collection-tile-arrow" aria-hidden="true">
-                  <ArrowUpRight size={18} strokeWidth={2} />
-                </span>
-              </Link>
-            );
-          })}
+          {tiles.map((tile, i) => (
+            <Link key={`${str(tile.title)}-${i}`} href={kitHref(tile.link || "/collections/all", getStoreLink)} className="op-collection-tile">
+              {str(tile.image) ? <img src={str(tile.image)} alt={str(tile.alt)} style={{ objectPosition: str(tile.focus) || "center 22%" }} loading="lazy" /> : null}
+              {str(tile.title) ? <span className="op-collection-tile__title">{str(tile.title)}</span> : null}
+              <span className="op-collection-tile__arrow" aria-hidden="true">
+                <Icon name="up-right" />
+              </span>
+            </Link>
+          ))}
         </div>
       </div>
     </section>
   );
 }
 
-function ProductCarousel({
-  s,
-  sectionKey,
-  centered = false,
-  className = "",
-}: {
-  s: KitSection;
-  sectionKey: string;
-  centered?: boolean;
-  className?: string;
-}) {
-  const { products, isPreview } = useStorefront();
-  const getStoreLink = useStoreLink();
-  const trackRef = useRef<HTMLDivElement>(null);
-  const shown = pickSectionProducts(s, products, sectionKey, 5);
-  const href = kitHref(s.link || "/collections/all", getStoreLink);
-
-  const scrollTrack = (dir: -1 | 1) => {
-    const el = trackRef.current;
-    if (!el) return;
-    const card = el.querySelector<HTMLElement>(".op-card");
-    const step = card ? card.offsetWidth + 20 : 320;
-    el.scrollBy({ left: dir * step, behavior: "smooth" });
-  };
-
+function ProductCarousel({ s, sectionKey, className, centered = false }: { s: KitSection; sectionKey: string; className: string; centered?: boolean }) {
+  const { products } = useStorefront();
+  const { ref: rowRef, ...row } = useRowScroll<HTMLDivElement>(".op-product-card", 20);
+  const shown = sectionProducts(s, products, sectionKey, 5);
   if (shown.length === 0) return null;
-
+  const button = <StampLink s={s} labelKey="linkLabel" linkKey="link" fallback="/collections/all" />;
   return (
     <section className={`op-section ${className}`}>
       <div className="op-wrap">
         <div className={`op-section-head${centered ? " op-section-head--center" : ""}`}>
-          {str(s.heading) ? (
-            <h2 className="op-heading-outline" {...editable(isPreview, "heading")}>
-              {str(s.heading)}
-            </h2>
-          ) : (
-            <span />
-          )}
-          {!centered && href && str(s.linkLabel) ? (
-            <Link href={href} className="op-btn">
-              <span {...editable(isPreview, "linkLabel")}>{str(s.linkLabel)}</span>
-            </Link>
-          ) : null}
+          <Heading s={s} />
+          {centered ? null : button}
         </div>
-
         <div className="op-carousel-wrap">
-          <button type="button" className="op-carousel-arrow op-carousel-arrow--prev" onClick={() => scrollTrack(-1)} aria-label="Scroll left">
-            <ArrowLeft size={18} aria-hidden="true" />
+          <button type="button" className="op-carousel-arrow op-carousel-arrow--prev" hidden={row.start} onClick={() => row.move(-1)} aria-label="Previous products">
+            <Icon name="left" />
           </button>
-          <div className="op-product-row" ref={trackRef}>
+          <div className="op-product-row" ref={rowRef}>
             {shown.map((p: any) => (
               <OverprintProductCard key={p.id} product={p} />
             ))}
           </div>
-          <button type="button" className="op-carousel-arrow op-carousel-arrow--next" onClick={() => scrollTrack(1)} aria-label="Scroll right">
-            <ArrowRight size={18} aria-hidden="true" />
+          <button type="button" className="op-carousel-arrow op-carousel-arrow--next" hidden={row.end} onClick={() => row.move(1)} aria-label="More products">
+            <Icon name="right" />
           </button>
-        </div>
-
-        {centered && href && str(s.linkLabel) ? (
-          <div className="op-section-foot-center">
-            <Link href={href} className="op-btn">
-              <span {...editable(isPreview, "linkLabel")}>{str(s.linkLabel)}</span>
-            </Link>
+          <div className="op-row-progress" aria-hidden="true">
+            <span className="op-row-progress__bar" style={row.bar} />
           </div>
-        ) : null}
+        </div>
+        {centered ? <div className="op-section-foot-center">{button}</div> : null}
       </div>
     </section>
   );
@@ -158,37 +120,48 @@ function ProductCarousel({
 function BrandStory({ s }: { s: KitSection }) {
   const { isPreview } = useStorefront();
   const getStoreLink = useStoreLink();
-  const href = kitHref(s.link || "/about", getStoreLink);
   const desktop = str(s.image);
   const mobile = str(s.mobileImage) || desktop;
-
+  const text = str(s.text).trim();
+  // The first sentence is set bold on its own line, as in the design.
+  const [, lead = text, rest = ""] = text.match(/^(.+?[.!?])\s+([\s\S]+)$/) ?? [];
+  const label = str(s.buttonLabel).trim();
   return (
     <section className="op-story">
       {desktop || mobile ? (
-        <picture className="op-story-media">
+        <picture className="op-story__media">
           <source media="(max-width: 767px)" srcSet={mobile} />
           <img src={desktop || mobile} alt={str(s.imageAlt)} loading="lazy" />
         </picture>
       ) : null}
-      <div className="op-story-scrim" aria-hidden="true" />
-      <div className="op-wrap op-story-content">
-        <h2 className="op-story-heading">
-          {str(s.headingLine1) ? <span {...editable(isPreview, "headingLine1")}>{str(s.headingLine1)}</span> : null}
+      <div className="op-story__scrim" aria-hidden="true" />
+      <div className="op-wrap op-story__content">
+        <h2 className="op-story__heading">
+          <span {...editable(isPreview, "headingLine1")}>{str(s.headingLine1)}</span>
           {str(s.headingLine2) ? (
-            <span className="op-story-accent" {...editable(isPreview, "headingLine2")}>
-              {str(s.headingLine2)}
-            </span>
+            <>
+              {" "}
+              <span className="op-story__heading-accent" {...editable(isPreview, "headingLine2")}>
+                {str(s.headingLine2)}
+              </span>
+            </>
           ) : null}
         </h2>
-        {str(s.text) ? (
-          <p className="op-story-copy" {...editable(isPreview, "text")}>
-            {str(s.text)}
+        {text ? (
+          <p className="op-story__copy" {...editable(isPreview, "text")}>
+            <strong>{lead}</strong>
+            {rest ? (
+              <>
+                <br />
+                {rest}
+              </>
+            ) : null}
           </p>
         ) : null}
-        {href && str(s.buttonLabel) ? (
-          <Link href={href} className="op-btn op-btn--on-dark">
-            <span {...editable(isPreview, "buttonLabel")}>{str(s.buttonLabel)}</span>
-            <ArrowRight size={16} aria-hidden="true" />
+        {label ? (
+          <Link href={kitHref(s.link || "/about", getStoreLink)} className="op-btn-stamp op-btn-stamp--on-dark">
+            <span {...editable(isPreview, "buttonLabel")}>{label}</span>
+            <Icon name="right" className="op-btn-arrow" />
           </Link>
         ) : null}
       </div>
@@ -196,45 +169,33 @@ function BrandStory({ s }: { s: KitSection }) {
   );
 }
 
-function LogoStrip({ s }: { s: KitSection }) {
+/** Scrolling marks; also closes the product and wishlist pages. Hidden until the owner adds a logo. */
+export function LogoStrip({ s, marked = false }: { s: KitSection; marked?: boolean }) {
   const { isPreview } = useStorefront();
   const getStoreLink = useStoreLink();
   const logos = list(s.logos).filter((row) => str(row.image).trim() || str(row.name).trim());
-  // Live stores hide the logo strip until the owner supplies real marks
-  if (logos.length === 0) return null;
+  if (!s.type || s.enabled === false || logos.length === 0) return null;
   const scroll = s.scroll !== false;
-
-  const renderGroup = (ariaHidden?: boolean) => (
-    <div className="op-marquee-group op-logo-group" aria-hidden={ariaHidden || undefined}>
-      {logos.map((logo, i) => {
-        const href = kitHref(logo.link, getStoreLink);
-        const content = str(logo.image) ? (
-          <img src={str(logo.image)} alt={ariaHidden ? "" : str(logo.name)} />
-        ) : (
-          <span className="op-logo-mark-text">{str(logo.name)}</span>
-        );
-        return href && !ariaHidden ? (
-          <Link key={`${str(logo.name)}-${i}`} href={href} className="op-logo-item" aria-label={str(logo.name)}>
-            {content}
-          </Link>
-        ) : (
-          <span key={`${str(logo.name)}-${i}`} className="op-logo-item">
-            {content}
-          </span>
-        );
-      })}
-    </div>
-  );
-
   return (
-    <section
-      className={`op-logo-strip${scroll ? " is-scrolling" : ""}`}
-      aria-label="Partner marks"
-      data-editor-section={isPreview ? "overprint_logos" : undefined}
-    >
-      <div className="op-marquee-track" tabIndex={scroll ? 0 : undefined}>
-        {renderGroup(false)}
-        {scroll ? renderGroup(true) : null}
+    <section className={`op-logo-strip${scroll ? "" : " is-still"}`} aria-label={str(s.label, "Logos")} data-editor-section={marked && isPreview ? "overprint_logos" : undefined}>
+      <div className="op-marquee-track op-logo-strip__track">
+        {(scroll ? [0, 1, 2, 3] : [0]).map((group) => (
+          <div key={group} className="op-marquee-group op-logo-strip__group" aria-hidden={group > 0 || undefined}>
+            {logos.map((logo, i) => {
+              const href = group === 0 ? kitHref(logo.link, getStoreLink) : "";
+              const mark = str(logo.image) ? <img src={str(logo.image)} alt={group > 0 ? "" : str(logo.name)} /> : <span className="op-logo-mark-text">{str(logo.name)}</span>;
+              return href ? (
+                <Link key={i} href={href} className="op-logo-strip__item">
+                  {mark}
+                </Link>
+              ) : (
+                <span key={i} className="op-logo-strip__item">
+                  {mark}
+                </span>
+              );
+            })}
+          </div>
+        ))}
       </div>
     </section>
   );
@@ -254,13 +215,14 @@ export function renderOverprintSection(section: KitSection): React.ReactNode {
       return <ProductCarousel s={section} sectionKey="classics" centered className="op-section--classics" />;
     case "overprint_logos":
       return <LogoStrip s={section} />;
+    // Settings and pages that are drawn elsewhere (popup, search, cards, page views), never as a homepage block.
     case "overprint_promo_popup":
     case "overprint_lookbook":
     case "overprint_colours":
     case "search_overlay":
     case "product_cards":
     case "collection_page":
-      return null;
+    case "wishlist_page":
     default:
       return null;
   }

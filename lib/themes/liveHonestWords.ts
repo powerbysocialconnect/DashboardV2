@@ -606,6 +606,11 @@ const THEME_CART_RULES: Record<string, ThemeCartRule> = {
   motion: {
     upsellHeading: { "complete the edit": "You may also like" },
   },
+  overprint: {
+    freeDeliveryUnlockedMessage: { "free uk delivery unlocked": "Free delivery unlocked" },
+    freeDeliveryRemainingMessage: { "{amount} to free uk delivery": "{amount} away from free delivery" },
+    sampleThresholds: [75],
+  },
   rosethimble: {
     upsellHeading: { "complete the edit": "You may also like" },
   },
@@ -657,6 +662,27 @@ const RETIRED_METADATA_DESCRIPTIONS = new Set([
  * until it is either mapped above or explicitly reviewed as safe neutral UI text.
  */
 export const SAFE_NEUTRAL_DEFAULTS: ReadonlySet<string> = new Set([
+  // Overprint: button, hint and count words.
+  "copied",
+  "save {amount}",
+  "one size",
+  "select a size",
+  "please select a size first.",
+  "selected size {size}",
+  "{size} is sold out.",
+  "out of stock in {size}",
+  "save to wishlist",
+  "saved to wishlist",
+  "quick search",
+  "{count} result",
+  "{count} results",
+  "view all products",
+  "no products found for “{query}”.",
+  "your wishlist",
+  "{count} saved item",
+  "{count} saved items",
+  "nothing saved yet",
+  "save a piece to find it here later.",
   // Lacelle: plain interface words and neutral UI text (no product/origin/offer claims)
   "shop the collection",
   "questions",

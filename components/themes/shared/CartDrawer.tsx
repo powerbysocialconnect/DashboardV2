@@ -46,6 +46,10 @@ export interface CartDrawerLook {
   modal?: boolean;
   /** Delivery choices sit with the bag lines, above the discount code, not in the foot. */
   deliveryBeforeDiscount?: boolean;
+  /** The discount code sits at the top of the foot, not under the bag lines. */
+  discountInFoot?: boolean;
+  /** Delivery choices fold under one row with this heading. It opens by itself when the shopper has to choose. */
+  deliveryToggle?: { label: string; icon?: React.ReactNode; openIcon: React.ReactNode; closedIcon: React.ReactNode };
 }
 
 export function CartDrawer(props: CartDrawerProps = {}) {
@@ -78,6 +82,7 @@ export function CartDrawer(props: CartDrawerProps = {}) {
   usePriceCheckOnOpen(isCartOpen);
   const look = props.look;
   const [discountOpen, setDiscountOpen] = useState(false);
+  const [deliveryOpen, setDeliveryOpen] = useState(false);
 
   const [couponInput, setCouponInput] = useState("");
   const [isApplying, setIsApplying] = useState(false);
@@ -140,6 +145,10 @@ export function CartDrawer(props: CartDrawerProps = {}) {
     orderNoteOn: cartConfig.orderNoteEnabled,
   });
   const shippingQuote = checkout.quote;
+  const deliveryNeedsShopper = checkout.mustChoose || checkout.postcodeMissing || Boolean(shippingQuote.error);
+  useEffect(() => {
+    if (deliveryNeedsShopper) setDeliveryOpen(true);
+  }, [deliveryNeedsShopper]);
 
   if (ctx?.isSiteMode || isSiteModeStore(ctx?.store) || cartConfig.cartType === "page") {
     return null;
@@ -157,8 +166,98 @@ export function CartDrawer(props: CartDrawerProps = {}) {
   const progressPercent = freeBar.percent;
   const deliveryStatusText = freeBar.message;
 
+  // Digital-only bags, and stores with nothing to pick from, have no delivery row at all.
+  const deliveryToFold =
+    !shippingQuote.nothingToShip &&
+    (!shippingQuote.settled || Boolean(shippingQuote.error) || checkout.options.length > 0 || shippingQuote.countries.length > 1 || checkout.needsPostcode);
+
   const awaitingDelivery = Boolean(look?.chooseDeliveryButton) && !ctx?.isPreview && checkout.mustChoose;
   const discountShown = !look?.discountCollapsed || discountOpen || Boolean(discount) || Boolean(couponError);
+
+  const discountBox = (
+    <div data-pc-bag="discount" className="pt-4 md:pt-5 border-t border-[var(--pc-border)]">
+      {look?.discountCollapsed ? (
+        <button
+          type="button"
+          data-pc-bag="discount-toggle"
+          onClick={() => setDiscountOpen((prev) => !prev)}
+          aria-expanded={discountShown}
+          className="w-full min-h-[44px] flex items-center justify-between text-left text-[var(--pc-text)]"
+        >
+          <span>{t.discountCode}</span>
+          {discountShown ? <Minus className="w-4 h-4" aria-hidden /> : <Plus className="w-4 h-4" aria-hidden />}
+        </button>
+      ) : (
+        <p className="text-[10px] uppercase font-bold tracking-widest text-[var(--pc-text)] mb-2.5 text-left">
+          {t.discountCode}
+        </p>
+      )}
+
+      {!discountShown ? null : discount ? (
+        <div data-pc-bag="discount-applied" className="flex items-center justify-between bg-[color-mix(in_srgb,var(--pc-text)_2%,transparent)] border border-[var(--pc-border)] p-3.5 rounded-[var(--pc-radius)]">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-8 h-8 rounded-full bg-[var(--pc-accent)] flex items-center justify-center shrink-0">
+              <Ticket className="w-4 h-4 text-[var(--pc-accent-text)]" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold uppercase tracking-wider truncate">{discount.code}</p>
+              {discountApplies ? (
+                <p className="text-[10px] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] uppercase font-bold">
+                  {Number(discount.value) <= 0
+                    ? t.freeDelivery
+                    : discount.type === "percentage"
+                    ? `${discount.value}% ${t.offSuffix}`
+                    : `${formatPrice(discount.value, currency)} ${t.offSuffix}`}
+                </p>
+              ) : null}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={removeDiscount}
+            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center px-2 text-[10px] font-bold uppercase tracking-widest text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] hover:text-[var(--pc-text)] transition-colors shrink-0"
+          >
+            {t.remove}
+          </button>
+        </div>
+      ) : (
+        <>
+          <div className="flex gap-2">
+            <input
+              type="text"
+              aria-label={t.discountCode}
+              placeholder={t.discountCodePlaceholder}
+              className={cn(
+                "flex-1 min-w-0 h-11 border px-3.5 text-[11px] uppercase tracking-wider bg-transparent text-[var(--pc-text)] placeholder:text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] focus:outline-none transition-colors rounded-[var(--pc-radius)]",
+                couponError
+                  ? "border-[var(--pc-accent)]"
+                  : "border-[color-mix(in_srgb,var(--pc-text)_10%,transparent)] focus:border-[var(--pc-text)]"
+              )}
+              value={couponInput}
+              onChange={(e) => {
+                setCouponInput(e.target.value);
+                setCouponError(null);
+              }}
+              onKeyDown={(e) => e.key === "Enter" && handleApplyCoupon()}
+            />
+            <button
+              type="button"
+              onClick={handleApplyCoupon}
+              disabled={isApplying || !couponInput.trim()}
+              className="min-h-[44px] min-w-[44px] px-5 h-11 bg-[var(--pc-surface)] border border-[var(--pc-accent)] text-[var(--pc-text)] rounded-[var(--pc-radius)] text-[11px] font-bold uppercase transition-colors hover:bg-[var(--pc-accent)] hover:text-[var(--pc-accent-text)] shrink-0 disabled:text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] disabled:cursor-not-allowed"
+            >
+              {isApplying ? t.applying : t.apply}
+            </button>
+          </div>
+          {couponError && (
+            <p data-pc-bag="discount-error" className="mt-2 text-[10px] font-bold text-[var(--pc-accent)] uppercase tracking-wider">
+              {couponError}
+            </p>
+          )}
+        </>
+      )}
+    </div>
+  );
 
   return (
     <>
@@ -204,7 +303,7 @@ export function CartDrawer(props: CartDrawerProps = {}) {
           </div>
 
           {showFreeDelivery && (
-            <div className="px-4 md:px-8 py-3 shrink-0 border-b border-[var(--pc-border)] bg-[var(--pc-bg)] space-y-2">
+            <div data-pc-bag="ship" className="px-4 md:px-8 py-3 shrink-0 border-b border-[var(--pc-border)] bg-[var(--pc-bg)] space-y-2">
               <p className="text-[11px] font-medium text-[var(--pc-text)]">{deliveryStatusText}</p>
               <div className="w-full h-1.5 bg-[color-mix(in_srgb,var(--pc-text)_12%,transparent)] rounded-[var(--pc-radius)] overflow-hidden">
                 <div
@@ -299,7 +398,7 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                 )}
 
                 {upsellProducts.length > 0 && (
-                  <div className="pt-4 md:pt-5 border-t border-[var(--pc-border)] space-y-3">
+                  <div data-pc-bag="upsell" className="pt-4 md:pt-5 border-t border-[var(--pc-border)] space-y-3">
                     <p className="text-[10px] uppercase font-bold tracking-widest text-[var(--pc-text)]">
                       {cartConfig.upsellHeading || "Complete the edit"}
                     </p>
@@ -310,6 +409,7 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                         return (
                           <div
                             key={upsell.id}
+                            data-pc-bag="upsell-row"
                             className="flex items-center gap-3 p-2.5 border border-[var(--pc-border)] rounded-[var(--pc-radius)] bg-[var(--pc-bg)]"
                           >
                             <div className="w-12 h-14 bg-[color-mix(in_srgb,var(--pc-text)_4%,transparent)] rounded-[var(--pc-radius)] overflow-hidden shrink-0">
@@ -352,88 +452,7 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                   </div>
                 )}
 
-                <div data-pc-bag="discount" className="pt-4 md:pt-5 border-t border-[var(--pc-border)]">
-                  {look?.discountCollapsed ? (
-                    <button
-                      type="button"
-                      data-pc-bag="discount-toggle"
-                      onClick={() => setDiscountOpen((prev) => !prev)}
-                      aria-expanded={discountShown}
-                      className="w-full min-h-[44px] flex items-center justify-between text-left text-[var(--pc-text)]"
-                    >
-                      <span>{t.discountCode}</span>
-                      {discountShown ? <Minus className="w-4 h-4" aria-hidden /> : <Plus className="w-4 h-4" aria-hidden />}
-                    </button>
-                  ) : (
-                    <p className="text-[10px] uppercase font-bold tracking-widest text-[var(--pc-text)] mb-2.5 text-left">
-                      {t.discountCode}
-                    </p>
-                  )}
-
-                  {!discountShown ? null : discount ? (
-                    <div className="flex items-center justify-between bg-[color-mix(in_srgb,var(--pc-text)_2%,transparent)] border border-[var(--pc-border)] p-3.5 rounded-[var(--pc-radius)]">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-8 h-8 rounded-full bg-[var(--pc-accent)] flex items-center justify-center shrink-0">
-                          <Ticket className="w-4 h-4 text-[var(--pc-accent-text)]" />
-                        </div>
-                        <div className="min-w-0">
-                          <p className="text-[11px] font-bold uppercase tracking-wider truncate">{discount.code}</p>
-                          {discountApplies ? (
-                            <p className="text-[10px] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] uppercase font-bold">
-                              {Number(discount.value) <= 0
-                                ? t.freeDelivery
-                                : discount.type === "percentage"
-                                ? `${discount.value}% ${t.offSuffix}`
-                                : `${formatPrice(discount.value, currency)} ${t.offSuffix}`}
-                            </p>
-                          ) : null}
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={removeDiscount}
-                        className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center px-2 text-[10px] font-bold uppercase tracking-widest text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] hover:text-[var(--pc-text)] transition-colors shrink-0"
-                      >
-                        {t.remove}
-                      </button>
-                    </div>
-                  ) : (
-                    <>
-                      <div className="flex gap-2">
-                        <input
-                          type="text"
-                          aria-label={t.discountCode}
-                          placeholder={t.discountCodePlaceholder}
-                          className={cn(
-                            "flex-1 min-w-0 h-11 border px-3.5 text-[11px] uppercase tracking-wider bg-transparent text-[var(--pc-text)] placeholder:text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] focus:outline-none transition-colors rounded-[var(--pc-radius)]",
-                            couponError
-                              ? "border-[var(--pc-accent)]"
-                              : "border-[color-mix(in_srgb,var(--pc-text)_10%,transparent)] focus:border-[var(--pc-text)]"
-                          )}
-                          value={couponInput}
-                          onChange={(e) => {
-                            setCouponInput(e.target.value);
-                            setCouponError(null);
-                          }}
-                          onKeyDown={(e) => e.key === "Enter" && handleApplyCoupon()}
-                        />
-                        <button
-                          type="button"
-                          onClick={handleApplyCoupon}
-                          disabled={isApplying || !couponInput.trim()}
-                          className="min-h-[44px] min-w-[44px] px-5 h-11 bg-[var(--pc-surface)] border border-[var(--pc-accent)] text-[var(--pc-text)] rounded-[var(--pc-radius)] text-[11px] font-bold uppercase transition-colors hover:bg-[var(--pc-accent)] hover:text-[var(--pc-accent-text)] shrink-0 disabled:text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] disabled:cursor-not-allowed"
-                        >
-                          {isApplying ? t.applying : t.apply}
-                        </button>
-                      </div>
-                      {couponError && (
-                        <p className="mt-2 text-[10px] font-bold text-[var(--pc-accent)] uppercase tracking-wider">
-                          {couponError}
-                        </p>
-                      )}
-                    </>
-                  )}
-                </div>
+                {look?.discountInFoot ? null : discountBox}
               </div>
             ) : look?.empty ? (
               look.empty(closeCart)
@@ -462,8 +481,27 @@ export function CartDrawer(props: CartDrawerProps = {}) {
 
           {items.length > 0 && (
             <div data-pc-bag="foot" className="shrink-0 max-h-[62vh] overflow-y-auto p-4 md:px-8 md:py-6 bg-[var(--pc-surface)] border-t border-[var(--pc-border)] space-y-3 md:space-y-4">
+              {look?.discountInFoot ? discountBox : null}
               {isCartOpen && <PriceCheckNotice currency={currency} />}
-              {!ctx?.isPreview && !look?.deliveryBeforeDiscount && <DeliveryPicker checkout={checkout} money={(n) => formatPrice(n, currency)} />}
+              {ctx?.isPreview || look?.deliveryBeforeDiscount ? null : look?.deliveryToggle ? (
+                deliveryToFold ? (
+                  <div data-pc-bag="delivery-fold" data-open={deliveryOpen || undefined}>
+                    <button type="button" data-pc-bag="delivery-toggle" aria-expanded={deliveryOpen} onClick={() => setDeliveryOpen((prev) => !prev)}>
+                      {look.deliveryToggle.icon}
+                      <span>{look.deliveryToggle.label}</span>
+                      {!deliveryOpen && checkout.selected ? (
+                        <b className="tabular-nums">{checkout.selected.amount > 0 ? formatPrice(checkout.selected.amount, currency) : "Free"}</b>
+                      ) : null}
+                      {deliveryOpen ? look.deliveryToggle.openIcon : look.deliveryToggle.closedIcon}
+                    </button>
+                    {deliveryOpen ? (
+                      <DeliveryPicker checkout={checkout} money={(n) => formatPrice(n, currency)} hideChooseNote={Boolean(look.chooseDeliveryButton)} />
+                    ) : null}
+                  </div>
+                ) : null
+              ) : (
+                <DeliveryPicker checkout={checkout} money={(n) => formatPrice(n, currency)} />
+              )}
               <div className="space-y-2">
                 <div data-pc-bag="subtotal" className="flex justify-between items-center text-xs">
                   <span className="uppercase font-bold tracking-[0.15em] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)]">

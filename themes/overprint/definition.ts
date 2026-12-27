@@ -29,7 +29,7 @@ const base = createShopKitTheme({
     buttonStyle: "solid",
   },
   content: {
-    announcement: "Second Pass collection out now",
+    announcement: "Second Pass Collection Out Now",
     logoText: "DEAD REGISTER",
     heroPanels: [],
     slider: { eyebrow: "", heading: "SHOP NEW DROPS", linkLabel: "View all" },
@@ -225,14 +225,15 @@ const overprintPromoPopup = section(
   "First-order offer popup and bottom-right corner tab. Stays hidden on live stores until a real active discount code is set.",
   [
     bool("showTab", "Show bottom-right corner tab on product pages", true),
-    sample(text("tabLabel", "Corner tab words", "OFFER"), "Offer"),
-    sample(text("eyebrow", "Eyebrow", "SPECIAL OFFER"), "SPECIAL OFFER"),
+    sample(text("tabLabel", "Corner tab words", "Offer"), "Offer"),
+    sample(text("eyebrow", "Eyebrow", "First print"), "Your offer"),
     sample(text("headline", "Headline", "SPECIAL OFFER"), "SPECIAL OFFER"),
-    sample(text("copy", "Short line", "Enter your discount code at checkout."), "Use your code at checkout."),
-    sample(text("code", "Discount code (must match an active code)", ""), ""),
+    sample(text("copy", "Short line", "Use this code in your cart."), "Use this code in your cart."),
+    text("code", "Discount code (must match an active code)", ""),
     sample(text("buttonLabel", "Button words", "Shop the drop"), "Shop now"),
     link("buttonLink", "Button link", "/collections/all"),
-    sample(text("dismissLabel", "Dismiss link words", "No thanks"), "Close"),
+    sample(text("dismissLabel", "Dismiss link words", "No thanks"), "No thanks"),
+    text("copiedLabel", "Words after copying the code", "COPIED"),
     { key: "delaySeconds", label: "Auto-open delay (seconds, 0 = manual only)", type: "number", defaultValue: 4, min: 0, max: 30 },
     shown(image("image", "Desktop background art", `${IMG}/promo/promo-art-610.svg`)),
     shown(image("mobileImage", "Phone background art", `${IMG}/promo/promo-art-350.svg`)),
@@ -303,6 +304,7 @@ const overprintColours = section(
 
 const productCards = section("product_cards", "Product cards", "Sale badge and hover CTA wording", [
   text("saleLabel", "Sale badge", "Sale"),
+  text("soldOutLabel", "Sold out badge", "Sold out"),
   text("hoverCtaLabel", "Hover button words", "View product"),
 ]);
 
@@ -314,6 +316,25 @@ const collectionPage = section("collection_page", "Catalog page", "Heading, prod
   text("countMany", "Several products ({count})", "{count} items"),
   text("emptyText", "Nothing to show", "No pieces match these filters."),
 ]);
+
+const wishlistPage = section("wishlist_page", "Wishlist page", "Heading, saved count and the words shown when nothing is saved", [
+  text("title", "Heading", "YOUR WISHLIST"),
+  text("countOne", "One product ({count})", "{count} saved item"),
+  text("countMany", "Several products ({count})", "{count} saved items"),
+  text("emptyTitle", "Empty: heading", "Nothing saved yet"),
+  text("emptyText", "Empty: line", "Save a piece to find it here later."),
+  sample(text("emptyButton", "Empty: button words", "Shop New Drops"), "Shop all"),
+  link("emptyLink", "Empty: button link", "/collections/all"),
+]);
+
+const SEARCH_FIELDS: ThemeFieldDefinition[] = [
+  text("placeholder", "Search box hint", "Search products"),
+  text("popularHeading", "Popular searches heading", "Quick search"),
+  text("resultOne", "One result ({count})", "{count} result"),
+  text("resultMany", "Several results ({count})", "{count} results"),
+  text("allLabel", "Button under the results", "View all products"),
+  text("emptyText", "Nothing found ({query})", "No products found for “{query}”."),
+];
 
 const CART_WORDS: Record<string, string> = {
   title: "CART",
@@ -328,7 +349,17 @@ const CART_WORDS: Record<string, string> = {
 const PRODUCT_FIELDS: ThemeFieldDefinition[] = [
   text("colourName", "Colour heading", "Colour"),
   text("sizeName", "Size heading", "Size"),
-  text("outOfStockLabel", "Out of stock badge", "Out of stock"),
+  sample(text("crumbLabel", "Breadcrumb: shop link", "New drops"), "Shop"),
+  text("saveLabel", "Saving tag ({amount})", "SAVE {amount}"),
+  text("oneSizeLabel", "One size words", "One size"),
+  text("selectSizeLabel", "Line under the sizes", "Select a size"),
+  text("missingSizeLabel", "When no size is picked", "Please select a size first."),
+  text("selectedSizeLabel", "Picked size ({size})", "Selected size {size}"),
+  text("soldOutHint", "Sold out size ({size})", "{size} is sold out."),
+  text("outOfStockInLabel", "Button for a sold out size ({size})", "OUT OF STOCK IN {size}"),
+  text("outOfStockLabel", "Out of stock words", "Out of stock"),
+  text("saveWishLabel", "Save to wishlist words", "Save to wishlist"),
+  text("savedWishLabel", "Saved words", "Saved to wishlist"),
   sample(text("trust1", "Trust row item 1", "Heavyweight cotton"), ""),
   sample(text("trust2", "Trust row item 2", "Screen printed"), ""),
   sample(text("trust3", "Trust row item 3", "Tracked delivery"), ""),
@@ -342,15 +373,18 @@ const PRODUCT_FIELDS: ThemeFieldDefinition[] = [
 ];
 
 const ANNOUNCEMENT_EXTRA: ThemeFieldDefinition[] = [
-  sample(text("secondMessage", "Second scrolling message", ""), ""),
+  text("marqueeSecondText", "Second scrolling message (opens the offer popup)", ""),
   bool("scroll", "Scroll announcement bar", true),
 ];
 
 const HEADER_FIELDS: ThemeFieldDefinition[] = [
+  text("menuHeading", "Heading inside the menu", "Shop"),
   bool("showWishlist", "Show wishlist", true),
 ];
 
 const FOOTER_FIELDS: ThemeFieldDefinition[] = [
+  text("shopHeading", "First links heading", "Shop"),
+  text("helpHeading", "Second links heading", "Help"),
   {
     key: "shopLinks",
     label: "Shop links column",
@@ -386,7 +420,7 @@ function adapt(s: ThemeSectionDefinition): ThemeSectionDefinition[] {
       ...s,
       defaultEnabled: true,
       fields: [
-        ...s.fields.map((f) => (f.key === "message" ? sample({ ...f, defaultValue: "Second Pass collection out now" }, "") : f)),
+        ...s.fields.map((f) => (f.key === "text" ? sample(f) : f)),
         ...ANNOUNCEMENT_EXTRA,
       ],
     }];
@@ -416,6 +450,8 @@ function adapt(s: ThemeSectionDefinition): ThemeSectionDefinition[] {
         ? FOOTER_FIELDS
         : s.type === "product_page"
           ? PRODUCT_FIELDS
+          : s.id === "search_overlay"
+            ? SEARCH_FIELDS
           : s.type === "size_guide"
             ? [shown(text("intro", "Line above the table", "Garment measurements in centimetres."))]
             : [];
@@ -432,6 +468,9 @@ const kit: ThemeDefinition = {
     orderNoteEnabled: false,
     freeDeliveryEnabled: true,
     upsellEnabled: true,
+    upsellHeading: "You may also like",
+    freeDeliveryRemainingMessage: "{amount} to free UK delivery",
+    freeDeliveryUnlockedMessage: "Free UK delivery unlocked",
   },
   editableSections: (() => {
     const adapted = base.editableSections.flatMap(adapt);
@@ -448,6 +487,7 @@ const kit: ThemeDefinition = {
       ...adapted,
       productCards,
       collectionPage,
+      wishlistPage,
     ];
   })(),
 };
@@ -458,6 +498,7 @@ const productPageDefaults = Object.fromEntries(
 
 export const theme: ThemeDefinition = {
   ...kit,
+  ownsAnnouncementBar: true,
   productPage: {
     ...productPageDefaults,
     showQuantity: false,

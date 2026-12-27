@@ -65,7 +65,7 @@ function options(
 
 const colour = (...values: string[]): Group => ({ name: "Colour", values });
 const sizeGroup: Group = { name: "Size", values: SIZES };
-const file = (name: string) => `${IMG}/${name}.png`;
+const file = (name: string) => `${IMG}/${name}.webp`;
 
 const items: Array<{
   slug: string;
@@ -114,11 +114,24 @@ const items: Array<{
   { slug: "crosshair-cap", name: "Crosshair Cap", price: 32, photos: ["crosshair-cap"], category: 4, groups: [colour("Charcoal", "Black")], oneSize: true, section: "classics" },
 ];
 
+/** The demo's "Pairs well" row, in its order. */
+const PAIRS = ["proof-cap", "frequency-hoodie", "plate-cargo-short", "orbit-work-pant"];
+
 const all = "/collections/all";
 
 export const showcase: ThemeShowcase = {
   byDefault: true,
-  storeName: "DEAD REGISTER",
+  storeName: "Dead Register",
+  // The demo shop really runs this offer; a new store starts without one.
+  sections: {
+    announcement_bar: { marqueeSecondText: "20% Off Your First Order With FIRSTPASS" },
+    overprint_promo_popup: {
+      tabLabel: "20% OFF",
+      headline: "20% OFF",
+      copy: "Take 20% off your first order.",
+      code: "FIRSTPASS",
+    },
+  },
   categories: [
     { name: "Tees", image: file("target-tee") },
     { name: "Hoodies & Fleece", image: file("frequency-hoodie") },
@@ -140,6 +153,8 @@ export const showcase: ThemeShowcase = {
         swatches: HEX,
         section: item.section,
         one_size: Boolean(item.oneSize),
+        small: ["proof-cap", "crosshair-cap"].includes(item.slug) || undefined,
+        pair: PAIRS.indexOf(item.slug) + 1 || undefined,
         back_image: item.photos[1] ? file(item.photos[1]) : undefined,
       },
     },
@@ -160,7 +175,7 @@ export const showcase: ThemeShowcase = {
     ],
     contact: [{ id: "op-contact-form", type: "contact_form", form_heading: "Get in touch." }],
   },
-  socialLinks: { instagram: "https://www.instagram.com/" },
+  socialLinks: { instagram: "https://www.instagram.com/", youtube: "https://www.youtube.com/" },
   headerPages: [
     {
       title: "Collections",

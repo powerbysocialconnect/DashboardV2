@@ -1,420 +1,567 @@
 "use client";
 
-import React, { useMemo, useRef, useState } from "react";
+/** The product page: photo stage with thumbnails, colour and size, notes, reviews, more pieces and the lookbook. */
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Check, Crosshair, Grid, Heart, Minus, Plus, Ruler, Truck, X } from "lucide-react";
+import ProductActions from "@/app/store/[subdomain]/product/[id]/ProductActions";
 import type { PageViewData } from "@/components/themes/shared/pageViews";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
-import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
-import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
-import { useWishlist } from "@/lib/wishlist/useWishlist";
 import { useProductPageExtras } from "@/components/themes/shared/productPageExtras";
-import { csv, editable, kitHref, list, str, useKitSection } from "@/components/themes/shop-kit/shared";
-import { getCardPrice, resolveImage } from "@/lib/commerce/productUtils";
+import { ProductReviewsPanel } from "@/components/themes/shared/ProductReviewsSlot";
+import { useDialogKeys } from "@/components/themes/shared/useDialogKeys";
+import { editable, kitHref, list, str, useKitSection } from "@/components/themes/shop-kit/shared";
+import { resolveProductContentFields, resolveProductPageConfig } from "@/lib/themes/storefrontConfig";
+import { defaultStoreTabs, resolveProductTabs, themeTabTitles } from "@/lib/products/resolveTabs";
+import { looksLikeHtml, sanitizeProductHtml } from "@/lib/products/sanitizeProductHtml";
+import { getProductReviews } from "@/lib/reviews/getProductReviews";
+import type { Review, ReviewSummary } from "@/lib/reviews/types";
+import {
+  buildProductGallery,
+  getActiveVariants,
+  getCardPrice,
+  isSoldOut,
+  pickDefaultVariant,
+  resolveCompareAtPrice,
+  resolveInventory,
+  resolvePrice,
+} from "@/lib/commerce/productUtils";
 import { formatPrice } from "@/lib/currency";
+import Icon from "./icons";
 import OverprintProductCard from "./ProductCard";
+import { PromoTab } from "./PromoPopup";
+import WishButton from "./WishButton";
+import { LogoStrip } from "./sections";
+import { useRowScroll } from "./useRowScroll";
+import { bagImage, isColourGroup, optionGroups, variantsWith, type OptionGroup } from "./options";
+import { swatchColour } from "./swatches";
 
-export default function OverprintProductView({ product }: PageViewData["product"]) {
-  const { currency, isPreview, products = [], store } = useStorefront();
+type Props = PageViewData["product"];
+
+const fill = (template: string, key: string, value: string | number) => template.replace(`{${key}}`, String(value));
+const isSizeGroup = (group: OptionGroup) => /size/i.test(group.name);
+
+/** Pale chips need a dark tick and an outline to be seen. */
+function isLight(hex: string): boolean {
+  const full = hex.length === 4 ? hex.replace(/[0-9a-f]/gi, "$&$&") : hex;
+  const n = parseInt(full.slice(1, 7), 16);
+  if (Number.isNaN(n)) return false;
+  return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 170;
+}
+
+/** Colour comes picked; a size is the shopper's own choice. */
+function firstChoice(product: any, groups: OptionGroup[]): Record<string, string> {
+  const variant = pickDefaultVariant(product);
+  const own: string[] = (variant?.product_variant_options ?? []).map((o: any) => String(o.option_value_id));
+  return Object.fromEntries(
+    groups.flatMap((g) => {
+      if (g.values.length === 1) return [[g.id, g.values[0].id]];
+      if (isSizeGroup(g)) return [];
+      return [[g.id, (g.values.find((v) => own.includes(v.id)) ?? g.values[0]).id]];
+    })
+  );
+}
+
+function Gallery({ name, images }: { name: string; images: string[] }) {
+  const words = useProductPageExtras()?.words;
+  const [active, setActive] = useState(0);
+  const alt = (i: number) => (words?.imageAlt ? fill(fill(words.imageAlt, "product", name), "number", i + 1) : i === 0 ? name : `${name}, photo ${i + 1}`);
+  const two = (n: number) => String(n).padStart(2, "0");
+  const shown = images[active] ?? images[0];
+  return (
+    <div className="op-pdp-gallery">
+      <div className="op-pdp-stage">{shown ? <img src={shown} alt={alt(active)} /> : null}</div>
+      {images.length > 1 ? (
+        <div className="op-pdp-thumbs">
+          {images.map((src, i) => (
+            <button key={src} type="button" className="op-pdp-thumb" aria-current={i === active} aria-label={alt(i)} onClick={() => setActive(i)}>
+              <img src={src} alt="" />
+            </button>
+          ))}
+          <span className="op-pdp-thumb-count" aria-hidden="true">
+            {two(active + 1)} / {two(images.length)}
+          </span>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+type Guide = { columns: string[]; rows: string[][] };
+
+function SizeGuide({ guide, product, picked, title, intro, note, closeLabel, onClose }: { guide: Guide; product: string; picked: string; title: string; intro: string; note: string; closeLabel: string; onClose: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  useDialogKeys(true, ref, onClose);
+  return (
+    <div className="op-sg-overlay" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+      <div className="op-sg-backdrop" onClick={onClose} aria-hidden="true" />
+      <div className="op-sg-dialog" ref={ref} tabIndex={-1}>
+        <button type="button" className="op-sg-close" onClick={onClose} aria-label={closeLabel}>
+          <Icon name="close" />
+        </button>
+        <div className="op-sg-eyebrow">{product}</div>
+        <h2 className="op-sg-title" id={titleId}>
+          {title}
+        </h2>
+        {intro ? <p className="op-sg-lead">{intro}</p> : null}
+        <div className="op-sg-scroll">
+          <table className="op-sg-table">
+            <thead>
+              <tr>
+                {guide.columns.map((column, i) => (
+                  <th key={i} scope="col">
+                    {column}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {guide.rows.map((row, i) => (
+                <tr key={i} className={row[0]?.trim().toLowerCase() === (picked || "M").toLowerCase() ? "is-highlighted" : undefined}>
+                  {row.map((cell, j) => (
+                    <td key={j}>{cell}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {note ? <p className="op-sg-note">{note}</p> : null}
+      </div>
+    </div>
+  );
+}
+
+type Note = { id: string; label: string; body: React.ReactNode };
+
+function Accordions({ notes }: { notes: Note[] }) {
+  const [open, setOpen] = useState<string[]>([]);
+  const base = useId();
+  if (notes.length === 0) return null;
+  return (
+    <div className="op-pdp-accordions">
+      {notes.map((note) => {
+        const shown = open.includes(note.id);
+        const panelId = `${base}-${note.id}`;
+        return (
+          <div key={note.id} className="op-acc-item">
+            <button type="button" className="op-acc-trigger" aria-expanded={shown} aria-controls={panelId} onClick={() => setOpen(shown ? open.filter((id) => id !== note.id) : [...open, note.id])}>
+              <span>{note.label}</span>
+              <Icon name="plus" className="op-acc-plus" />
+              <Icon name="minus" className="op-acc-minus" />
+            </button>
+            <div className="op-acc-panel" id={panelId} hidden={!shown}>
+              {note.body}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function Lookbook() {
+  const s = useKitSection("overprint_lookbook");
+  const { isPreview } = useStorefront();
   const getStoreLink = useStoreLink();
-  const { addItem } = useCart();
-  const { openCart } = useUI();
-  const wishlist = useWishlist(store?.id);
+  const { ref: rowRef, ...row } = useRowScroll<HTMLDivElement>(".op-lookbook-tile", 14);
+  const photos = list(s.photos).filter((photo) => str(photo.image).trim());
+  if (!s.type || s.enabled === false || photos.length === 0) return null;
+  const movable = row.share < 0.999;
+  return (
+    <section className="op-pdp-lookbook" data-editor-section={isPreview ? "overprint_lookbook" : undefined}>
+      <div className="op-wrap">
+        <div className="op-lookbook-head">
+          {str(s.heading) ? (
+            <h2 className="op-heading-outline" {...editable(isPreview, "heading")}>
+              {str(s.heading)}
+            </h2>
+          ) : null}
+          {movable ? (
+            <div className="op-lookbook-controls">
+              <button type="button" className="op-lookbook-arrow" onClick={() => row.move(1, true)} aria-label={row.end ? "Back to the first photo" : "More photos"}>
+                <Icon name="right" stroke={1.7} />
+              </button>
+            </div>
+          ) : null}
+        </div>
+        <div className="op-lookbook-track" ref={rowRef}>
+          {photos.map((photo, i) => {
+            const href = kitHref(photo.link, getStoreLink);
+            const img = <img src={str(photo.image)} alt={str(photo.alt)} loading="lazy" />;
+            return href ? (
+              <Link key={i} href={href} className="op-lookbook-tile">
+                {img}
+              </Link>
+            ) : (
+              <div key={i} className="op-lookbook-tile">
+                {img}
+              </div>
+            );
+          })}
+        </div>
+        {movable ? (
+          <div className="op-lookbook-progress" aria-hidden="true">
+            <div className="op-lookbook-progress__bar" style={row.bar} />
+          </div>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
+function Reviews({ product, store }: { product: any; store: any }) {
+  const { reviewsEnabled, isPreview } = useStorefront();
+  const [reviews, setReviews] = useState<Review[]>([]);
+  const [summary, setSummary] = useState<ReviewSummary | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    if (!reviewsEnabled || !store?.id || !product?.id) return;
+    getProductReviews({ storeId: store.id, productId: product.id, enabled: true }).then((result) => {
+      if (!active) return;
+      setReviews(result.reviews);
+      setSummary(result.summary);
+    });
+    return () => {
+      active = false;
+    };
+  }, [reviewsEnabled, store?.id, product?.id]);
+
+  if (!reviewsEnabled) return null;
+  return (
+    <div className="op-pdp-reviews op-wrap">
+      <ProductReviewsPanel
+        enabled={reviewsEnabled}
+        summary={summary}
+        reviews={reviews}
+        storeId={store?.id}
+        productId={product?.id}
+        storeName={store?.name}
+        productName={product?.name}
+        isPreview={Boolean(isPreview)}
+        onReviewSubmitted={(review, status) => {
+          if (status !== "published") return;
+          const next = [review, ...reviews];
+          setReviews(next);
+          setSummary({ average: Math.round((next.reduce((sum, r) => sum + r.rating, 0) / next.length) * 10) / 10, count: next.length });
+        }}
+      />
+    </div>
+  );
+}
+
+export default function OverprintProductView({ product, store, storeCustomContent, storeTabs }: Props) {
+  const { currency: siteCurrency, products, themeDef, settings, isPreview } = useStorefront();
+  const getStoreLink = useStoreLink();
   const extras = useProductPageExtras();
-  const pdpSection = useKitSection("product_page");
-  const sizeGuideSection = useKitSection("size_guide");
-  const lookbookSection = useKitSection("overprint_lookbook");
+  const buy = useKitSection("product_page");
+  const sizing = useKitSection("size_guide");
+  const cards = useKitSection("product_cards");
+  const page = useKitSection("collection_page");
+  const logos = useKitSection("overprint_logos");
+  // pc-allow: platform GBP currency fallback
+  const currency = store?.currency || siteCurrency || "GBP";
 
-  const images = useMemo<string[]>(() => {
-    const raw = Array.isArray(product?.image_urls) ? product.image_urls : Array.isArray(product?.images) ? product.images : [];
-    const listUrls = raw.map((u: any) => resolveImage(u)).filter(Boolean);
-    if (listUrls.length === 0 && product?.card_image) listUrls.push(String(product.card_image));
-    return listUrls;
-  }, [product]);
+  const config = useMemo(() => resolveProductPageConfig(themeDef, settings, product), [themeDef, settings, product]);
+  const content = useMemo(() => resolveProductContentFields(product, storeCustomContent, ""), [product, storeCustomContent]);
+  const groups = useMemo(() => optionGroups(product), [product]);
+  const [picked, setPicked] = useState<Record<string, string>>(() => firstChoice(product, groups));
+  const [asked, setAsked] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const closeGuide = useCallback(() => setGuideOpen(false), []);
+  const missingRef = useRef<HTMLDivElement>(null);
 
-  const optionGroups = Array.isArray(product?.product_option_groups) ? product.product_option_groups : [];
-  const variants = Array.isArray(product?.product_variants) ? product.product_variants : [];
-  const colourGroup = optionGroups.find((g: any) => /colou?r/i.test(String(g?.name ?? "")));
-  const sizeGroup = optionGroups.find((g: any) => /size/i.test(String(g?.name ?? "")));
-  const isOneSize = Boolean(product?.custom_content?.one_size || (!sizeGroup && optionGroups.length <= 1));
+  const hasOptions = getActiveVariants(product).length > 0 && groups.length > 0;
+  const missing = hasOptions ? groups.find((g) => !picked[g.id]) : undefined;
+  const matching = hasOptions ? variantsWith(product, picked) : [];
+  const variant = !hasOptions ? pickDefaultVariant(product) : !missing ? matching[0] ?? null : null;
+  // While a choice is open, the colour already picked decides the price and photo.
+  const shownVariant = variant ?? matching.find((v: any) => v.image_url) ?? matching[0] ?? null;
+  const cardPrice = getCardPrice(product);
+  const price = shownVariant ? resolvePrice(product, shownVariant) : cardPrice.price;
+  const wasPrice = shownVariant ? resolveCompareAtPrice(product, shownVariant) : cardPrice.wasPrice;
+  const onSale = Boolean(wasPrice && wasPrice > price);
+  const saving = onSale ? formatPrice((wasPrice as number) - price, currency).replace(/\.00$/, "") : "";
 
-  const swatchMap: Record<string, string> = product?.custom_content?.swatches ?? {};
-  const defaultColour = colourGroup?.product_option_values?.[0]?.value ?? "";
-  const [selectedColour, setSelectedColour] = useState<string>(defaultColour);
-  const [selectedSize, setSelectedSize] = useState<string>(isOneSize ? "One size" : "");
-  const [activeImg, setActiveImg] = useState(0);
-  const [sizeHint, setSizeHint] = useState("");
-  const [sgOpen, setSgOpen] = useState(false);
-  const [openAcc, setOpenAcc] = useState<string | null>(null);
-  const lookbookRef = useRef<HTMLDivElement>(null);
+  const noneLeft = matching.length > 0 && matching.every((v: any) => isSoldOut(product, v));
+  const soldOut = noneLeft || (!missing && isSoldOut(product, variant));
+  const sizeGroup = hasOptions ? groups.find(isSizeGroup) : undefined;
+  const pickedSize = sizeGroup?.values.find((v) => v.id === picked[sizeGroup.id])?.value ?? "";
+  const cartVariant =
+    variant && hasOptions
+      ? { ...variant, optionDisplayValues: Object.fromEntries(groups.map((g) => [g.name, g.values.find((v) => v.id === picked[g.id])?.value ?? ""])) }
+      : variant;
 
-  const activeVariant = useMemo(() => {
-    if (variants.length === 0) return null;
-    const match = variants.find((v: any) => {
-      const opts = Array.isArray(v?.product_variant_options) ? v.product_variant_options : [];
-      const colOk = !colourGroup || !selectedColour || opts.some((o: any) => o?.product_option_values?.value === selectedColour);
-      const sizeOk = isOneSize || !sizeGroup || !selectedSize || opts.some((o: any) => o?.product_option_values?.value === selectedSize);
-      return colOk && sizeOk;
-    });
-    return match ?? variants[0];
-  }, [variants, colourGroup, sizeGroup, selectedColour, selectedSize, isOneSize]);
+  const images = useMemo(() => {
+    const back = str(product.custom_content?.back_image);
+    const all = [...buildProductGallery(product, shownVariant), back].filter(Boolean);
+    return all.length > 0 ? [...new Set(all)] : [str(product.card_image)].filter(Boolean);
+  }, [product, shownVariant]);
 
-  const isSizeSoldOut = (sz: string) => {
-    const match = variants.find((v: any) => {
-      const opts = Array.isArray(v?.product_variant_options) ? v.product_variant_options : [];
-      const colOk = !colourGroup || !selectedColour || opts.some((o: any) => o?.product_option_values?.value === selectedColour);
-      const sizeOk = opts.some((o: any) => o?.product_option_values?.value === sz);
-      return colOk && sizeOk;
-    });
-    return match ? Number(match.stock ?? 0) <= 0 : false;
+  const description = str(product.description).trim();
+  const descriptionHtml = useMemo(() => (looksLikeHtml(description) ? sanitizeProductHtml(description) : ""), [description]);
+
+  const oneSize = !sizeGroup && Boolean(product.custom_content?.one_size) ? str(buy.oneSizeLabel).trim() : "";
+  const guide: Guide | null = sizeGroup ? content.sizeGuide ?? extras?.sizeGuide ?? null : null;
+  // The lines around the table describe the theme's own table, not one the owner wrote for a product.
+  const ownTable = !content.sizeGuide;
+
+  const trust = [
+    { key: "trust1", icon: "fabric" as const, words: str(buy.trust1).trim() },
+    { key: "trust2", icon: "registration" as const, words: str(buy.trust2).trim() },
+    { key: "trust3", icon: "truck" as const, words: str(buy.trust3).trim() },
+  ].filter((item) => item.words);
+
+  const notes = useMemo<Note[]>(() => {
+    const tabs = resolveProductTabs(
+      storeTabs?.length ? (storeTabs as any) : defaultStoreTabs(),
+      Array.isArray(product.product_tab_overrides) ? product.product_tab_overrides : [],
+      {
+        fallbacks: {
+          details: content.detailsBullets.length || content.detailsIntro ? [content.detailsIntro, ...content.detailsBullets].filter(Boolean).join("\n\n") : "",
+          materials: content.materials,
+          size_fit: content.sizeFit,
+          shipping_returns: content.shippingReturns,
+        },
+        themeTitles: themeTabTitles(config.infoBlockLabels),
+      }
+    );
+    const fromTab = (tab: { key: string; title: string; html: string }): Note => ({ id: tab.key, label: tab.title, body: <div dangerouslySetInnerHTML={{ __html: tab.html }} /> });
+    // The owner's own product tab wins over the theme's standard line for the same subject.
+    const either = (key: string, heading: unknown, text: unknown): Note[] => {
+      const own = tabs.filter((tab) => tab.key === key).map(fromTab);
+      if (own.length > 0) return own;
+      const label = str(heading).trim();
+      const body = str(text).trim();
+      return label && body ? [{ id: key, label, body }] : [];
+    };
+    const known = ["details", "materials", "size_fit", "shipping_returns"];
+    return [
+      ...tabs.filter((tab) => tab.key === "details").map(fromTab),
+      ...either("materials", buy.fabricHeading, buy.fabricDefault),
+      ...either("size_fit", buy.fitHeading, buy.fitDefault),
+      ...either("shipping_returns", buy.deliveryHeading, buy.deliveryDefault),
+      ...tabs.filter((tab) => !known.includes(tab.key)).map(fromTab),
+    ];
+  }, [storeTabs, product, content, config.infoBlockLabels, buy]);
+
+  const related = useMemo(() => {
+    const others = products.filter((p: any) => p && p.id !== product.id && p.active !== false);
+    const chosen = [...(content.relatedMode === "manual" ? content.relatedIds : []), ...(Array.isArray(buy.lookProducts) ? buy.lookProducts : [])]
+      .map((id) => others.find((p: any) => p.id === id))
+      .filter(Boolean);
+    if (chosen.length > 0) return [...new Set(chosen)].slice(0, 4);
+    const paired = others.filter((p: any) => p.custom_content?.pair).sort((a: any, b: any) => a.custom_content.pair - b.custom_content.pair);
+    return [...paired, ...others.filter((p: any) => !paired.includes(p))].slice(0, 4);
+  }, [products, product.id, buy.lookProducts, content]);
+
+  const choose = (groupId: string, valueId: string) => {
+    setPicked((old) => ({ ...old, [groupId]: valueId }));
+    setAsked(false);
+  };
+  const askForChoice = () => {
+    setAsked(true);
+    missingRef.current?.querySelector<HTMLButtonElement>("[role=group] button")?.focus();
   };
 
-  const priceInfo = getCardPrice(product);
-  const currentPrice = activeVariant?.price != null ? Number(activeVariant.price) : priceInfo.price;
-  const comparePrice = activeVariant?.compare_at_price != null ? Number(activeVariant.compare_at_price) : priceInfo.wasPrice;
-  const onSale = Boolean(comparePrice && comparePrice > currentPrice);
-  const selectedSoldOut = !isOneSize && Boolean(selectedSize) && isSizeSoldOut(selectedSize);
-
-  const saved = Boolean(wishlist?.has(product?.id));
-  const sizeRows = list(sizeGuideSection.rows);
-  const showSizeGuide = !isOneSize && sizeGuideSection.enabled !== false && sizeRows.length > 0;
-
-  const handleAdd = () => {
-    if (!isOneSize && sizeGroup && !selectedSize) {
-      setSizeHint("Please select a size first.");
-      return;
-    }
-    if (selectedSoldOut) return;
-    addItem({
-      productId: product.id,
-      variantId: activeVariant?.id ?? undefined,
-      name: product.name,
-      price: currentPrice,
-      compareAtPrice: onSale ? (comparePrice as number) : undefined,
-      quantity: 1,
-      image: images[0] || "",
-      variantTitle: [selectedColour, isOneSize ? "One size" : selectedSize].filter(Boolean).join(" / "),
-    });
-    openCart();
+  const labelFor = (group: OptionGroup) => (isColourGroup(group.name) ? str(buy.colourName) || group.name : isSizeGroup(group) ? str(buy.sizeName) || group.name : group.name);
+  const hintFor = (group: OptionGroup) => {
+    const value = group.values.find((v) => v.id === picked[group.id])?.value;
+    if (value && soldOut && !missing) return { text: fill(str(buy.soldOutHint, "{size} is sold out."), "size", value), tone: "is-sold" };
+    if (value) return { text: fill(str(buy.selectedSizeLabel, "Selected size {size}"), "size", value), tone: "" };
+    return asked ? { text: str(buy.missingSizeLabel, "Please select a size first."), tone: "is-error" } : { text: str(buy.selectSizeLabel, "Select a size"), tone: "" };
   };
+  const addLabel = str(buy.addToCartLabel) || "Add to cart";
+  const stockLabel = str(buy.outOfStockLabel, "Out of stock");
+  const crumb = str(buy.crumbLabel) || str(page.shopLabel, "Shop");
 
-  const relatedList = useMemo(() => {
-    const pickedIds = Array.isArray(pdpSection.lookProducts) ? pdpSection.lookProducts : [];
-    if (pickedIds.length > 0) {
-      const picked = pickedIds.map((id: any) => products.find((p: any) => p.id === id)).filter(Boolean);
-      if (picked.length > 0) return picked.slice(0, 4);
-    }
-    return products.filter((p: any) => p.id !== product?.id).slice(0, 4);
-  }, [products, product?.id, pdpSection.lookProducts]);
-
-  const lookbookPhotos = list(lookbookSection.photos).filter((p) => str(p.image).trim());
-  const showLookbook = lookbookSection.enabled !== false && lookbookPhotos.length > 0;
-
-  const scrollLookbook = () => {
-    const el = lookbookRef.current;
-    if (!el) return;
-    const tile = el.querySelector<HTMLElement>(".op-lookbook-tile");
-    el.scrollBy({ left: tile ? tile.offsetWidth + 14 : 210, behavior: "smooth" });
+  const renderGroup = (group: OptionGroup) => {
+    const colour = isColourGroup(group.name);
+    const sized = isSizeGroup(group);
+    const current = group.values.find((v) => v.id === picked[group.id])?.value ?? "";
+    const hint = sized ? hintFor(group) : null;
+    const label = labelFor(group);
+    return (
+      <div key={group.id} className="op-pdp-option" ref={group === missing ? missingRef : undefined}>
+        <div className="op-pdp-option__head">
+          <div className="op-pdp-option__meta">
+            <span className="op-pdp-label">{label}</span>
+            <span className="op-pdp-selected-val">{current}</span>
+          </div>
+          {sized && guide ? (
+            <button type="button" className="op-pdp-size-guide-btn" aria-haspopup="dialog" onClick={() => setGuideOpen(true)}>
+              <Icon name="ruler" stroke={1.65} />
+              <span {...editable(isPreview, "sizeGuideLabel")}>{extras?.sizeGuideLabel || "Size guide"}</span>
+            </button>
+          ) : null}
+        </div>
+        <div className={colour ? "op-pdp-swatches" : "op-pdp-sizes"} role="group" aria-label={label}>
+          {group.values.map((value) => {
+            const hex = colour ? swatchColour(value.value, cards.swatches, content.swatches) : "";
+            const on = picked[group.id] === value.id;
+            if (hex) {
+              return (
+                <button key={value.id} type="button" className={`op-pdp-swatch${isLight(hex) ? " is-light" : ""}`} aria-pressed={on} aria-label={value.value} title={value.value} onClick={() => choose(group.id, value.id)}>
+                  <span className="op-pdp-swatch__chip" style={{ background: hex }}>
+                    <Icon name="tick" stroke={2.4} className="op-pdp-swatch__tick" />
+                  </span>
+                </button>
+              );
+            }
+            const gone = !variantsWith(product, { ...picked, [group.id]: value.id }).some((v: any) => !isSoldOut(product, v));
+            return (
+              <button key={value.id} type="button" className={`op-pdp-size-btn${gone ? " is-sold-out" : ""}`} aria-pressed={on} aria-label={gone ? `${value.value}, ${stockLabel.toLowerCase()}` : undefined} onClick={() => choose(group.id, value.id)}>
+                {value.value}
+              </button>
+            );
+          })}
+        </div>
+        {hint ? (
+          <div className={`op-pdp-size-hint ${hint.tone}`} aria-live="polite">
+            {hint.text}
+          </div>
+        ) : null}
+      </div>
+    );
   };
-
-  const fabricText = str(product?.custom_content?.fabric_care) || str(pdpSection.fabricDefault);
-  const fitText = str(product?.custom_content?.fit_notes) || str(pdpSection.fitDefault);
-  const deliveryText = str(pdpSection.deliveryDefault);
-
-  const accordions = [
-    { id: "fabric", title: str(pdpSection.fabricHeading, "Fabric & care"), body: fabricText },
-    { id: "fit", title: str(pdpSection.fitHeading, "Fit & measurements"), body: fitText },
-    { id: "delivery", title: str(pdpSection.deliveryHeading, "Shipping & returns"), body: deliveryText },
-  ].filter((a) => a.body);
 
   return (
     <>
       <section className="op-pdp-section" data-editor-section={isPreview ? "product_page" : undefined}>
         <div className="op-wrap">
           <nav className="op-breadcrumb" aria-label="Breadcrumb">
-            <Link href={getStoreLink("/")}>{extras?.homeLabel || "Home"}</Link>
-            <span>/</span>
-            <Link href={getStoreLink("/collections/all")}>{extras?.shopLabel || "New drops"}</Link>
-            <span>/</span>
-            <span aria-current="page">{product?.name}</span>
+            <Link href={getStoreLink("/")}>{str(page.homeLabel, "Home")}</Link>
+            <span className="op-breadcrumb__sep" aria-hidden="true">
+              /
+            </span>
+            <Link href={getStoreLink("/collections/all")} {...editable(isPreview, "crumbLabel")}>
+              {crumb}
+            </Link>
+            <span className="op-breadcrumb__sep" aria-hidden="true">
+              /
+            </span>
+            <span aria-current="page">{product.name}</span>
           </nav>
-
           <div className="op-pdp-grid">
-            <div className="op-pdp-gallery">
-              <div className="op-pdp-stage">
-                {images[activeImg] ? <img src={images[activeImg]} alt={product?.name} /> : null}
-              </div>
-              {images.length > 1 ? (
-                <div className="op-pdp-thumbs">
-                  {images.map((src, i) => (
-                    <button
-                      key={`${src}-${i}`}
-                      type="button"
-                      className="op-pdp-thumb"
-                      aria-current={i === activeImg ? "true" : undefined}
-                      onClick={() => setActiveImg(i)}
-                      aria-label={`View photo ${i + 1} of ${images.length}`}
-                    >
-                      <img src={src} alt="" />
-                    </button>
-                  ))}
-                  <span className="op-pdp-thumb-count">
-                    {String(activeImg + 1).padStart(2, "0")} / {String(images.length).padStart(2, "0")}
-                  </span>
-                </div>
-              ) : null}
-            </div>
-
+            <Gallery key={images[0]} name={product.name} images={images} />
             <div className="op-pdp-buy">
-              <h1 className="op-pdp-title">{product?.name}</h1>
+              <h1 className="op-pdp-title">{product.name}</h1>
               <div className="op-pdp-price-row">
-                <span className="op-pdp-price">{formatPrice(currentPrice, currency)}</span>
+                <span className="op-pdp-price">{formatPrice(price, currency)}</span>
                 {onSale ? (
                   <>
-                    <span className="op-pdp-compare">{formatPrice(comparePrice as number, currency)}</span>
-                    <span className="op-save-tag">SAVE {formatPrice((comparePrice as number) - currentPrice, currency).replace(/\.00$/, "")}</span>
+                    <s className="op-pdp-compare">{formatPrice(wasPrice as number, currency)}</s>
+                    <span className="op-pdp-save-tag">{fill(str(buy.saveLabel, "SAVE {amount}"), "amount", saving)}</span>
                   </>
                 ) : null}
               </div>
-
-              {colourGroup?.product_option_values?.length > 0 ? (
+              {hasOptions ? groups.filter((g) => !(oneSize && isSizeGroup(g))).map(renderGroup) : null}
+              {oneSize ? (
                 <div className="op-pdp-option">
-                  <div className="op-pdp-option-head">
-                    <div className="op-pdp-option-meta">
-                      <span className="op-pdp-label">{str(pdpSection.colourName, "Colour")}</span>
-                      <span className="op-pdp-selected-val">{selectedColour}</span>
+                  <div className="op-pdp-option__head">
+                    <div className="op-pdp-option__meta">
+                      <span className="op-pdp-label">{str(buy.sizeName) || "Size"}</span>
+                      <span className="op-pdp-selected-val">{oneSize}</span>
                     </div>
                   </div>
-                  <div className="op-pdp-swatches" role="radiogroup" aria-label={str(pdpSection.colourName, "Colour")}>
-                    {colourGroup.product_option_values.map((opt: any) => {
-                      const val = String(opt?.value ?? "");
-                      const hex = swatchMap[val] || "var(--op-text)";
-                      const isLight = /^#(e|f|d)/i.test(hex);
-                      const checked = val === selectedColour;
-                      return (
-                        <button
-                          key={val}
-                          type="button"
-                          role="radio"
-                          aria-checked={checked}
-                          aria-label={val}
-                          className={`op-pdp-swatch${isLight ? " is-light" : ""}`}
-                          onClick={() => setSelectedColour(val)}
-                        >
-                          <span className="op-pdp-swatch-chip" style={{ background: hex }}>
-                            {checked ? <Check size={16} strokeWidth={2.4} aria-hidden="true" /> : null}
-                          </span>
-                        </button>
-                      );
-                    })}
+                  <div className="op-pdp-sizes is-one-size">
+                    <span className="op-pdp-size-btn" aria-hidden="true" data-on="true">
+                      {oneSize}
+                    </span>
                   </div>
                 </div>
               ) : null}
-
-              <div className="op-pdp-option">
-                <div className="op-pdp-option-head">
-                  <div className="op-pdp-option-meta">
-                    <span className="op-pdp-label">{str(pdpSection.sizeName, "Size")}</span>
-                    <span className="op-pdp-selected-val">{isOneSize ? "One size" : selectedSize}</span>
-                  </div>
-                  {showSizeGuide ? (
-                    <button type="button" className="op-size-guide-btn" onClick={() => setSgOpen(true)}>
-                      <Ruler size={16} strokeWidth={1.7} aria-hidden="true" />
-                      <span>{str(sizeGuideSection.title, "Size guide")}</span>
-                    </button>
-                  ) : null}
-                </div>
-
-                {isOneSize ? (
-                  <div className="op-pdp-sizes op-pdp-sizes--one">
-                    <button type="button" className="op-size-btn" aria-pressed="true">
-                      One size
-                    </button>
-                  </div>
-                ) : sizeGroup?.product_option_values?.length > 0 ? (
-                  <>
-                    <div className="op-pdp-sizes" role="group" aria-label="Size">
-                      {sizeGroup.product_option_values.map((opt: any) => {
-                        const sz = String(opt?.value ?? "");
-                        const sold = isSizeSoldOut(sz);
-                        const active = sz === selectedSize;
-                        return (
-                          <button
-                            key={sz}
-                            type="button"
-                            className={`op-size-btn${sold ? " is-sold-out" : ""}`}
-                            aria-pressed={active}
-                            aria-label={`Size ${sz}${sold ? ", sold out" : ""}`}
-                            onClick={() => {
-                              setSelectedSize(sz);
-                              setSizeHint("");
-                            }}
-                          >
-                            {sz}
-                          </button>
-                        );
-                      })}
-                    </div>
-                    <div className={`op-size-hint${selectedSoldOut ? " is-sold" : sizeHint ? " is-error" : ""}`} aria-live="polite">
-                      {sizeHint || (selectedSoldOut ? `${selectedSize} is sold out.` : selectedSize ? `Selected size ${selectedSize}` : "Select a size")}
-                    </div>
-                  </>
-                ) : null}
-              </div>
 
               <div className="op-pdp-actions">
-                <button
-                  type="button"
-                  className={`op-btn op-pdp-atc${selectedSoldOut ? " is-sold-out" : ""}`}
-                  disabled={selectedSoldOut}
-                  onClick={handleAdd}
-                >
-                  {selectedSoldOut ? (
-                    <span>{str(pdpSection.outOfStockLabel, "OUT OF STOCK IN")} {selectedSize}</span>
-                  ) : (
-                    <>
-                      <span>{str(pdpSection.addToCartLabel, "Add to cart")}</span>
-                      <ArrowRight size={17} aria-hidden="true" />
-                    </>
-                  )}
-                </button>
-                {wishlist ? (
-                  <button
-                    type="button"
-                    className="op-pdp-wish"
-                    aria-pressed={saved}
-                    onClick={() => wishlist.toggle(product.id)}
-                  >
-                    <Heart size={18} strokeWidth={1.7} fill={saved ? "currentColor" : "none"} aria-hidden="true" />
-                    <span>{saved ? "Saved to wishlist" : "Save to wishlist"}</span>
+                {missing && !noneLeft ? (
+                  <button type="button" className="op-btn-stamp op-pdp-atc-btn" onClick={askForChoice}>
+                    <span {...editable(isPreview, "addToCartLabel")}>{addLabel}</span>
+                    <Icon name="right" className="op-btn-arrow" />
                   </button>
-                ) : null}
+                ) : soldOut ? (
+                  <button type="button" className="op-btn-stamp op-pdp-atc-btn is-sold-out" disabled>
+                    <span>{pickedSize ? fill(str(buy.outOfStockInLabel, "OUT OF STOCK IN {size}"), "size", pickedSize) : stockLabel}</span>
+                  </button>
+                ) : (
+                  <ProductActions
+                    product={product}
+                    selectedVariant={cartVariant}
+                    currentPrice={price}
+                    currentStock={resolveInventory(product, variant)}
+                    isSoldOut={soldOut}
+                    isUnavailable={hasOptions && !variant}
+                    currency={currency}
+                    addToCartLabel={addLabel}
+                    showPriceInButton={config.showPriceInButton}
+                    showQuantity={config.showQuantity}
+                    showBuyNow={config.showBuyNow}
+                    showLowStockNote={config.showLowStockNote}
+                    lowStockThreshold={config.lowStockThreshold}
+                    lowStockTemplate={config.lowStockTemplate}
+                    buttonIcon={<Icon name="right" className="op-btn-arrow" />}
+                    cartImage={bagImage(product, cartVariant)}
+                  />
+                )}
+                <WishButton product={product} className="op-pdp-wish-btn">
+                  {(saved) => <span>{saved ? str(buy.savedWishLabel, "Saved to wishlist") : str(buy.saveWishLabel, "Save to wishlist")}</span>}
+                </WishButton>
               </div>
 
-              {product?.description ? <p className="op-pdp-desc">{product.description}</p> : null}
+              {descriptionHtml ? <div className="op-pdp-desc" dangerouslySetInnerHTML={{ __html: descriptionHtml }} /> : description ? <p className="op-pdp-desc">{description}</p> : null}
 
-              <div className="op-pdp-trust">
-                <div className="op-pdp-trust-item">
-                  <Grid size={19} strokeWidth={1.6} aria-hidden="true" />
-                  <span>{str(pdpSection.trust1, "Heavyweight cotton")}</span>
-                </div>
-                <div className="op-pdp-trust-item">
-                  <Crosshair size={19} strokeWidth={1.6} aria-hidden="true" />
-                  <span>{str(pdpSection.trust2, "Screen printed")}</span>
-                </div>
-                <div className="op-pdp-trust-item">
-                  <Truck size={19} strokeWidth={1.6} aria-hidden="true" />
-                  <span>{str(pdpSection.trust3, "Tracked delivery")}</span>
-                </div>
-              </div>
-
-              {accordions.length > 0 ? (
-                <div className="op-accordions">
-                  {accordions.map((acc) => {
-                    const isOpen = openAcc === acc.id;
-                    return (
-                      <div key={acc.id} className="op-acc-item">
-                        <button
-                          type="button"
-                          className="op-acc-trigger"
-                          aria-expanded={isOpen}
-                          onClick={() => setOpenAcc((v) => (v === acc.id ? null : acc.id))}
-                        >
-                          <span>{acc.title}</span>
-                          {isOpen ? <Minus size={18} aria-hidden="true" /> : <Plus size={18} aria-hidden="true" />}
-                        </button>
-                        {isOpen ? <div className="op-acc-panel">{acc.body}</div> : null}
-                      </div>
-                    );
-                  })}
-                </div>
+              {trust.length > 0 ? (
+                <ul className="op-pdp-trust">
+                  {trust.map((item) => (
+                    <li key={item.key} className="op-pdp-trust__item">
+                      <Icon name={item.icon} stroke={1.6} />
+                      <span {...editable(isPreview, item.key)}>{item.words}</span>
+                    </li>
+                  ))}
+                </ul>
               ) : null}
+              <Accordions key={product.id} notes={notes} />
             </div>
           </div>
         </div>
       </section>
 
-      {relatedList.length > 0 ? (
-        <section className="op-pdp-related">
+      <Reviews product={product} store={store} />
+
+      {config.showRelatedProducts && related.length > 0 ? (
+        <section className="op-pdp-related" data-editor-section={isPreview ? "product_page" : undefined}>
           <div className="op-wrap">
-            <div className="op-section-head op-section-head--center">
-              <h2 className="op-heading-outline" {...editable(isPreview, "relatedHeading")}>
-                {str(pdpSection.relatedHeading, "ADD THESE TO THE FIT")}
-              </h2>
-            </div>
-            <div className="op-grid-4">
-              {relatedList.map((p: any) => (
-                <OverprintProductCard key={p.id} product={p} />
+            {str(buy.relatedHeading) ? (
+              <div className="op-section-head op-section-head--center">
+                <h2 className="op-heading-outline" {...editable(isPreview, "relatedHeading")}>
+                  {str(buy.relatedHeading)}
+                </h2>
+              </div>
+            ) : null}
+            <div className="op-product-grid">
+              {related.map((item: any) => (
+                <OverprintProductCard key={item.id} product={item} />
               ))}
             </div>
           </div>
         </section>
       ) : null}
 
-      {showLookbook ? (
-        <section className="op-pdp-lookbook" data-editor-section={isPreview ? "overprint_lookbook" : undefined}>
-          <div className="op-wrap">
-            <div className="op-lookbook-head">
-              <h2 className="op-heading-outline" {...editable(isPreview, "heading")}>
-                {str(lookbookSection.heading, "IN THE LOOKBOOK")}
-              </h2>
-              <button type="button" className="op-lookbook-arrow" onClick={scrollLookbook} aria-label="Scroll lookbook right">
-                <ArrowRight size={19} aria-hidden="true" />
-              </button>
-            </div>
-            <div className="op-lookbook-track" ref={lookbookRef}>
-              {lookbookPhotos.map((item, i) => {
-                const href = kitHref(item.link, getStoreLink);
-                const img = <img src={str(item.image)} alt={str(item.alt) || "Lookbook photo"} loading="lazy" />;
-                return href ? (
-                  <Link key={`${str(item.image)}-${i}`} href={href} className="op-lookbook-tile">
-                    {img}
-                  </Link>
-                ) : (
-                  <div key={`${str(item.image)}-${i}`} className="op-lookbook-tile">
-                    {img}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-      ) : null}
+      <Lookbook />
+      <LogoStrip s={logos} marked />
+      <PromoTab />
 
-      {sgOpen ? (
-        <div className="op-sg-overlay" role="dialog" aria-modal="true" aria-labelledby="op-sg-title">
-          <div className="op-sg-backdrop" onClick={() => setSgOpen(false)} aria-hidden="true" />
-          <div className="op-sg-dialog" tabIndex={-1}>
-            <button type="button" className="op-sg-close" onClick={() => setSgOpen(false)} aria-label="Close size guide">
-              <X size={20} aria-hidden="true" />
-            </button>
-            <div className="op-sg-eyebrow">{product?.name}</div>
-            <h2 className="op-sg-title" id="op-sg-title">
-              {str(sizeGuideSection.title, "Size guide")}
-            </h2>
-            {str(sizeGuideSection.intro) ? <p className="op-sg-lead">{str(sizeGuideSection.intro)}</p> : null}
-            <table className="op-sg-table">
-              <thead>
-                <tr>
-                  {csv(sizeGuideSection.columns || "Size, Chest, Length, Sleeve").map((col) => (
-                    <th key={col}>{col}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {sizeRows.map((row, idx) => (
-                  <tr key={`${str(row.size)}-${idx}`} className={str(row.size) === (selectedSize || "M") ? "is-highlighted" : undefined}>
-                    <td>{str(row.size)}</td>
-                    {csv(row.values).map((val, j) => (
-                      <td key={`${val}-${j}`}>{val}</td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {str(sizeGuideSection.fitNotes) ? <p className="op-sg-note">{str(sizeGuideSection.fitNotes)}</p> : null}
-          </div>
-        </div>
+      {guideOpen && guide ? (
+        <SizeGuide
+          guide={guide}
+          product={product.name}
+          picked={pickedSize}
+          title={str(sizing.title) || "Size guide"}
+          intro={ownTable ? str(sizing.intro) : ""}
+          note={ownTable ? str(sizing.fitNotes) : ""}
+          closeLabel={extras?.closeLabel || "Close"}
+          onClose={closeGuide}
+        />
       ) : null}
     </>
   );

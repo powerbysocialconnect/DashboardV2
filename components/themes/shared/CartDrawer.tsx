@@ -11,7 +11,7 @@ import { selectUpsellProducts } from "@/lib/commerce/upsell";
 import { formatPrice } from "@/lib/currency";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import OrderNoteField from "./OrderNoteField";
-import { useCart, usePriceCheckOnOpen } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
+import { useCart, usePriceCheckOnOpen, type CartItem } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import PriceCheckNotice from "@/components/themes/shared/PriceCheckNotice";
 import { useStorefrontOptional, useStoreLink, useUIStrings } from "./ThemeFrame";
 import { useDrawerCheckout } from "@/lib/commerce/useDrawerCheckout";
@@ -46,6 +46,16 @@ export interface CartDrawerLook {
   modal?: boolean;
   /** Delivery choices sit with the bag lines, above the discount code, not in the foot. */
   deliveryBeforeDiscount?: boolean;
+  /** Heading over the delivery choices. */
+  deliveryHeading?: string;
+  /** Words inside the open order note box, which is then three lines tall. */
+  notePlaceholder?: string;
+  /** The line under a product's name, when the plain choice ("M") is not enough. */
+  variantText?: (item: CartItem) => string;
+  /** The minus button stops at one; Remove is the way to take a line out. */
+  minOne?: boolean;
+  /** Small words after "Total", such as the currency. */
+  totalNote?: React.ReactNode;
 }
 
 export function CartDrawer(props: CartDrawerProps = {}) {
@@ -237,8 +247,8 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                             {formatPrice(item.price * item.quantity, currency)}
                           </span>
                         </div>
-                        <p data-pc-bag="variant" className="text-[11px] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] mt-1">
-                          {item.variant_name || t.defaultVariant}
+                        <p data-pc-bag="variant" className="empty:hidden text-[11px] text-[color-mix(in_srgb,var(--pc-text)_78%,transparent)] mt-1">
+                          {look?.variantText ? look.variantText(item) : item.variant_name || t.defaultVariant}
                         </p>
                       </div>
                       <div className="flex items-center justify-between mt-2">
@@ -246,6 +256,7 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                           <button
                             type="button"
                             aria-label="Decrease quantity"
+                            disabled={Boolean(look?.minOne) && item.quantity <= 1}
                             onClick={() => updateQuantity(item.id, item.quantity - 1)}
                             className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center hover:opacity-50"
                           >
@@ -288,7 +299,8 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                     {noteOpen && (
                       <OrderNoteField
                         className="mt-2"
-                        rows={2}
+                        rows={look?.notePlaceholder ? 3 : 2}
+                        placeholder={look?.notePlaceholder || undefined}
                         hideLabel
                         label={cartConfig.orderNoteLabel || "Order note"}
                         value={orderNote}
@@ -348,7 +360,7 @@ export function CartDrawer(props: CartDrawerProps = {}) {
 
                 {look?.deliveryBeforeDiscount && !ctx?.isPreview && (
                   <div data-pc-bag="delivery" className="pt-4 md:pt-5 border-t border-[var(--pc-border)] empty:hidden">
-                    <DeliveryPicker checkout={checkout} money={(n) => formatPrice(n, currency)} hideChooseNote={Boolean(look.chooseDeliveryButton)} />
+                    <DeliveryPicker checkout={checkout} money={(n) => formatPrice(n, currency)} hideChooseNote={Boolean(look.chooseDeliveryButton)} heading={look.deliveryHeading} />
                   </div>
                 )}
 
@@ -505,6 +517,7 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                   <span className="uppercase font-bold tracking-[0.15em] text-[var(--pc-text)]">
                     {/* "Total before delivery" by default */}
                     {checkout.totalBeforeDelivery ? t.totalBeforeDelivery : t.total}
+                    {look?.totalNote}
                   </span>
                   <span className="font-bold text-[var(--pc-text)] tabular-nums text-lg" data-testid="drawer-total">
                     {!shippingQuote.settled && !ctx?.isPreview

@@ -62,10 +62,23 @@ export const showcase: ThemeShowcase = {
       ...(category === "accessories" ? {} : sizes(slug)),
     },
   })),
-  // With no menu pages, the header lists the categories.
-  headerPages: [],
+  headerPages: [
+    ...CATEGORIES.map((title) => ({ title, slug: "", href: `/collections/${title.toLowerCase()}` })),
+    { title: "FAQ & Contact", slug: "faq", href: "/faq" },
+  ],
+  socialLinks: {
+    youtube: "https://www.youtube.com",
+    instagram: "https://www.instagram.com",
+    x: "https://x.com",
+  },
   sections: {
     header: { logoImage: img("cutshift-wordmark.svg") },
+    footer: {
+      links: [
+        { label: "Terms of Service", link: "/terms" },
+        { label: "Refund policy", link: "/refund-policy" },
+      ],
+    },
   },
   byDefault: true,
 };

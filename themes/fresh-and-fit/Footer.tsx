@@ -45,7 +45,7 @@ export default function Footer() {
 
   const name = str(s.brandName) || str(store?.name);
   const hidden = s.enabled === false;
-  const copyright = str(s.copyrightText) || (name ? `© ${name}` : "");
+  const copyright = str(s.copyrightText) || (name ? `Copyright © ${new Date().getFullYear()}, ${name}.` : "");
   // Links to the blog only show where the plan has one.
   const blog = store?.current_plan_name ? planHasBlog(store.current_plan_name) : Boolean(isPreview);
 

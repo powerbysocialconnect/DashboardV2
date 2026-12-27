@@ -172,6 +172,12 @@ const search: ThemeSectionDefinition = {
   ],
 };
 
+const cartBase = reword("cart_words", { title: "Cart", emptyTitle: "Your cart is empty.", emptyText: "", discountPlaceholder: "Enter code" });
+const cartWords: ThemeSectionDefinition = {
+  ...cartBase,
+  fields: [...cartBase.fields, text("deliveryHeading", "Delivery choices heading", "Delivery options"), text("notePlaceholder", "Words inside the order note box", "Add a note to your order")],
+};
+
 const footerBase = byType("footer");
 const footer: ThemeSectionDefinition = {
   ...footerBase,
@@ -223,7 +229,7 @@ export const theme: ThemeDefinition = {
     productPage,
     sizeGuide,
     byType("product_specs"),
-    reword("cart_words", { title: "Cart", emptyTitle: "Your cart is empty.", emptyText: "", discountPlaceholder: "Enter code" }),
+    cartWords,
     search,
     footer,
   ],

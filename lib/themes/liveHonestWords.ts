@@ -670,6 +670,7 @@ export const SAFE_NEUTRAL_DEFAULTS: ReadonlySet<string> = new Set([
   "{size} is out of stock.",
   "type a product name.",
   "accepted cards",
+  "delivery options", "add a note to your order",
   // Lacelle: plain interface words and neutral UI text (no product/origin/offer claims)
   "shop the collection",
   "questions",

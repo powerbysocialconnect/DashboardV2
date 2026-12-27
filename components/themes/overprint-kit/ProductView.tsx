@@ -88,12 +88,12 @@ function Gallery({ name, images }: { name: string; images: string[] }) {
 
 type Guide = { columns: string[]; rows: string[][] };
 
-function SizeGuide({ guide, product, picked, title, intro, note, closeLabel, onClose }: { guide: Guide; product: string; picked: string; title: string; intro: string; note: string; closeLabel: string; onClose: () => void }) {
+function SizeGuide({ guide, product, picked, title, intro, note, closeLabel, isPreview, onClose }: { guide: Guide; product: string; picked: string; title: string; intro: string; note: string; closeLabel: string; isPreview?: boolean; onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const titleId = useId();
   useDialogKeys(true, ref, onClose);
   return (
-    <div className="op-sg-overlay" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+    <div className="op-sg-overlay" role="dialog" aria-modal="true" aria-labelledby={titleId} data-editor-section={isPreview ? "size_guide" : undefined}>
       <div className="op-sg-backdrop" onClick={onClose} aria-hidden="true" />
       <div className="op-sg-dialog" ref={ref} tabIndex={-1}>
         <button type="button" className="op-sg-close" onClick={onClose} aria-label={closeLabel}>
@@ -560,6 +560,7 @@ export default function OverprintProductView({ product, store, storeCustomConten
           intro={ownTable ? str(sizing.intro) : ""}
           note={ownTable ? str(sizing.fitNotes) : ""}
           closeLabel={extras?.closeLabel || "Close"}
+          isPreview={isPreview}
           onClose={closeGuide}
         />
       ) : null}

@@ -3,12 +3,13 @@
 import React, { useMemo } from "react";
 import Link from "next/link";
 import { CartDrawer, type CartDrawerLook } from "@/components/themes/shared/CartDrawer";
-import { useStoreLink, useUIStrings } from "@/components/themes/shared/ThemeFrame";
+import { useStorefront, useStoreLink, useUIStrings } from "@/components/themes/shared/ThemeFrame";
 import { str, useKitSection } from "@/components/themes/shop-kit/shared";
 import Icon from "./icons";
 import PromoPopup from "./PromoPopup";
 
 export default function OverprintCartDrawer() {
+  const { isPreview } = useStorefront();
   const t = useUIStrings();
   const getStoreLink = useStoreLink();
   const words = useKitSection("cart_words");
@@ -45,7 +46,7 @@ export default function OverprintCartDrawer() {
 
   return (
     <>
-      <div className="op-bag">
+      <div className="op-bag" data-editor-section={isPreview ? "cart_words" : undefined}>
         <CartDrawer look={look} />
       </div>
       <PromoPopup />

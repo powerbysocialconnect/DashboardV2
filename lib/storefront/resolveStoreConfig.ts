@@ -61,10 +61,10 @@ export async function resolveStorefront(supabase: SupabaseClient, storeId: strin
   const config = await getStoreConfig(supabase, storeId);
   if (!config) return null;
 
-  // REPVALE cards show colour dots and ask for a size before adding, so they need the options too.
+  // REPVALE, Peg & Gable and Overprint cards show colour dots, so they need the options too.
   // Stall cards show "From" and the item pages switch photo and price per colour.
   const cardTheme = String(config.themeConfig?.theme_code);
-  const cardsNeedOptions = ["repvale", "pegandgable"].includes(cardTheme) || STALL_THEME_CODES.has(cardTheme);
+  const cardsNeedOptions = ["repvale", "pegandgable", "overprint"].includes(cardTheme) || STALL_THEME_CODES.has(cardTheme);
   const productColumns: string = cardsNeedOptions
     ? "*, product_categories(category_id), product_modifiers(id), product_option_groups(id, name, position, product_option_values(id, value, position)), product_variants(id, stock, active, is_default, price, compare_at_price, sale_price, image_url, position, product_variant_options(option_value_id, product_option_values(id, value, option_group_id)))"
     : "*, product_categories(category_id), product_variants(id, stock, active, is_default, price, compare_at_price, sale_price)";

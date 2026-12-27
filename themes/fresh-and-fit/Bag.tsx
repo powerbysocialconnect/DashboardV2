@@ -4,15 +4,18 @@
 import React from "react";
 import { CartDrawer } from "@/components/themes/shared/CartDrawer";
 import { useUIStrings } from "@/components/themes/shared/ThemeFrame";
+import { str, useKitSection } from "@/components/themes/shop-kit/shared";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { PaymentCards } from "./Footer";
 
 function Empty({ close }: { close: () => void }) {
   const t = useUIStrings();
+  // The second line shows only when the owner writes one.
+  const note = str(useKitSection("cart_words").emptyText);
   return (
     <div className="empty">
       <p>{t.cartEmptyTitle}</p>
-      {t.cartEmptyDescription ? <p className="empty-note">{t.cartEmptyDescription}</p> : null}
+      {note ? <p className="empty-note">{note}</p> : null}
       <button type="button" className="button" onClick={close}>
         {t.continueShopping}
       </button>

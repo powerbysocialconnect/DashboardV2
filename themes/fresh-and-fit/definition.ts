@@ -205,7 +205,8 @@ const footer: ThemeSectionDefinition = {
 
 export const theme: ThemeDefinition = {
   ...base,
-  typography: "editorial",
+  // Not the kit's editorial preset: it would undo this theme's capitals and compact cart.
+  typography: undefined,
   supportsWishlist: true,
   uiStrings: { ...base.uiStrings, addToWishlist: "Save to wishlist", savedToWishlist: "Saved to wishlist" },
   productPage: {

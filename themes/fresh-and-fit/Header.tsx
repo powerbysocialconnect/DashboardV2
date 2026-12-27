@@ -27,7 +27,7 @@ interface NavItem {
 
 export default function Header() {
   const h = useKitSection("header");
-  const { store, headerPages = [], categories = [], products = [], isPreview, isSiteMode, cartDrawerConfig } = useStorefront();
+  const { store, headerPages = [], categories = [], isPreview, isSiteMode, cartDrawerConfig } = useStorefront();
   const getStoreLink = useStoreLink();
   const pathname = bare(usePathname() ?? "/");
   const account = useShopperAccount(h);
@@ -47,12 +47,13 @@ export default function Header() {
       return { key: String(page.id ?? page.href ?? page.title), label: String(page.title), href: link.href, newTab: link.openInNewTab };
     })
     .filter((item: NavItem) => bare(item.href) !== bare(getStoreLink("/")));
-  // A shop with no menu yet still lists the categories that have products.
+  // A shop with no menu yet lists its categories. Not filtered by `products`: a category page
+  // only loads its own products, so the menu would lose every other category there.
   const groups: NavItem[] =
     pages.length > 0 || isSiteMode
       ? pages
       : categories
-          .filter((c: any) => c.slug && products.some((p: any) => p.category_id === c.id || p.product_categories?.some((row: any) => row.category_id === c.id)))
+          .filter((c: any) => c.slug && c.active !== false)
           .map((c: any) => ({ key: String(c.id), label: String(c.name), href: getStoreLink(`/collections/${c.slug}`) }));
   const home: NavItem = { key: "home", label: str(h.allLabel), href: getStoreLink("/") };
   const items = home.label ? [home, ...groups] : groups;

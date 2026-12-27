@@ -27,13 +27,14 @@ export function PaymentCards() {
   if (s.showPayments === false || !(store?.stripe_connected ?? isPreview) || cards.length === 0) return null;
 
   return (
-    <ul className="payments" aria-label={str(s.paymentsLabel)}>
+    // Spans, not a list: the cart shows this inside a paragraph.
+    <span className="payments" role="list" aria-label={str(s.paymentsLabel)}>
       {cards.map((card) => (
-        <li key={card.file}>
+        <span role="listitem" key={card.file}>
           <img src={`/themes/fresh-and-fit/payments/${card.file}.svg`} width={29} height={22} alt={card.name} />
-        </li>
+        </span>
       ))}
-    </ul>
+    </span>
   );
 }
 

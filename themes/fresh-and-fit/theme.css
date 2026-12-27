@@ -96,7 +96,7 @@
 [data-pc-theme="fresh-and-fit"] .social { letter-spacing: .03em; text-transform: uppercase; }
 [data-pc-theme="fresh-and-fit"] .ff-footer p { margin: 20px 0 0; }
 [data-pc-theme="fresh-and-fit"] .payments { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; margin-top: 10px; }
-[data-pc-theme="fresh-and-fit"] .payments li { display: flex; }
+[data-pc-theme="fresh-and-fit"] .payments > span { display: flex; }
 [data-pc-theme="fresh-and-fit"] .payments img { width: 29px; height: 22px; object-fit: contain; }
 [data-pc-theme="fresh-and-fit"] .ff-footer .credit { margin-top: 12px; color: var(--section-fg, var(--pc-muted)); }
 [data-pc-theme="fresh-and-fit"] .credit a { position: relative; display: inline-block; }
@@ -127,9 +127,9 @@
 /* Quantity and buttons from the shared add-to-cart control */
 [data-pc-theme="fresh-and-fit"] .buy { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-items: end; }
 [data-pc-theme="fresh-and-fit"] .buy[data-wishlist] { grid-template-columns: minmax(0, 1fr) 48px; }
-[data-pc-theme="fresh-and-fit"] .buy span.text-xs { font-size: 13px; font-weight: 650; letter-spacing: normal; text-transform: none; color: var(--pc-text); }
+[data-pc-theme="fresh-and-fit"] .buy .flex-col > div:first-child > span:first-child { font-size: 13px; font-weight: 650; letter-spacing: normal; text-transform: none; color: var(--pc-text); }
 [data-pc-theme="fresh-and-fit"] .buy [class*="max-w-"] { width: max-content; max-width: none; height: auto; display: grid; grid-template-columns: 44px minmax(31px, auto) 44px; align-items: stretch; border: 1px solid var(--ff-control); border-radius: 0; background: var(--pc-bg); }
-[data-pc-theme="fresh-and-fit"] .buy [class*="max-w-"] button { width: 44px; min-height: 44px; display: grid; place-items: center; }
+[data-pc-theme="fresh-and-fit"] .buy [class*="max-w-"] button { width: 44px; min-height: 44px; display: grid; place-items: center; border: 0; }
 [data-pc-theme="fresh-and-fit"] .buy [class*="max-w-"] span { display: grid; place-items: center; font-size: 13px; font-weight: 400; font-variant-numeric: tabular-nums; }
 [data-pc-theme="fresh-and-fit"] .buy [class*="max-w-"] ~ *, [data-pc-theme="fresh-and-fit"] .buy [class*="space-y-2"] > button { border-radius: 0; }
 [data-pc-theme="fresh-and-fit"] .buy [class*="space-y-2.5"] > button { min-height: 48px; height: auto; padding: 8px 16px; border: 1px solid var(--pc-bc-bg); background: var(--pc-bc-bg); color: var(--pc-bc-fg); font-size: 13px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; box-shadow: none; }
@@ -215,6 +215,22 @@
 [data-pc-theme="fresh-and-fit"] aside[data-pc-bag="panel"] .empty p { font-size: 16px; }
 [data-pc-theme="fresh-and-fit"] aside[data-pc-bag="panel"] .empty .empty-note { font-size: 13px; color: var(--pc-muted); }
 [data-pc-theme="fresh-and-fit"] aside[data-pc-bag="panel"] .empty .button { width: min(100%, 240px); }
+
+/* The drawer's own sizes */
+[data-pc-theme="fresh-and-fit"] aside[data-pc-bag="panel"] > .pc-body { background: var(--pc-bg); }
+[data-pc-theme="fresh-and-fit"] [data-pc-bag="panel"] [data-pc-bag="head"] { height: 65px; flex: none; }
+[data-pc-theme="fresh-and-fit"] [data-pc-bag="panel"] [data-pc-bag="head"] [data-pc-bag="title"] { font-size: 20px !important; }
+[data-pc-theme="fresh-and-fit"] [data-pc-bag="line"] a:has([data-pc-bag="name"]) { margin: -13px 0; }
+[data-pc-theme="fresh-and-fit"] aside[data-pc-bag="panel"] [data-pc-bag="discount"][data-pc-bag] > p { font-size: 13px !important; line-height: 19px; }
+[data-pc-theme="fresh-and-fit"] [data-pc-bag="foot"] [data-pc-bag="pay"] { height: 48px; }
+/* The delivery country list: our own arrow, not the browser's. */
+[data-pc-theme="fresh-and-fit"] aside[data-pc-bag="panel"] select {
+  appearance: none;
+  padding-right: 40px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23111111' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+}
 
 @media (max-width: 1023px) {
   [data-pc-theme="fresh-and-fit"] .catalog, [data-pc-theme="fresh-and-fit"] .catalog.four { --cols: 3 !important; gap: 28px 20px; }

@@ -9,8 +9,25 @@ import { useRef, useState } from "react";
 const LOADED_LIMIT = 200;
 const PER_REQUEST = 100;
 
-const asProduct = (row: any) => ({
+/** The list names each variant's choices; the size filter reads them as option groups. */
+const sizeGroups = (variants: any[]) => {
+  const groups = new Map<string, { name: string; values: Set<string> }>();
+  for (const variant of variants) {
+    for (const [name, value] of Object.entries(variant.option_values ?? {})) {
+      // Each name arrives twice, as written and in lower case.
+      const key = name.toLowerCase().trim();
+      if (!/size/.test(key)) continue;
+      const group = groups.get(key) ?? { name, values: new Set<string>() };
+      group.values.add(String(value));
+      groups.set(key, group);
+    }
+  }
+  return [...groups.values()].map((g) => ({ name: g.name, product_option_values: [...g.values].map((value) => ({ value })) }));
+};
+
+export const asProduct = (row: any) => ({
   ...row,
+  product_option_groups: sizeGroups(row.variants ?? []),
   active: true,
   // The list only says whether a product with options has any stock at all.
   stock: row.has_variants ? (row.in_stock ? 1 : 0) : row.stock,

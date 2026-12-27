@@ -13,7 +13,7 @@ export default function WishlistView({ products, ready }: PageViewData["wishlist
   const getStoreLink = useStoreLink();
 
   return (
-    <section data-pc-wishlist-page className="sub">
+    <section data-pc-wishlist-page data-editor-section={isPreview ? "catalog_grid" : undefined} className="sub">
       <h1 {...editable(isPreview, "wishlistHeading")}>{str(s.wishlistHeading)}</h1>
       {!ready ? (
         <div className="empty" aria-busy="true" data-pc-wishlist-loading />

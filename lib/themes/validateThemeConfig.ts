@@ -392,11 +392,12 @@ function validateSections(
       }
 
       // Silently drop retired La Famous keys so existing saved stalls never fail validation.
+      // Only where the theme no longer declares the field: other themes still offer it.
       const RETIRED_SECTION_KEYS: Record<string, Set<string>> = {
         announcement_bar: new Set(["linkLabel", "linkUrl"]),
         irl_looks: new Set(["look1ProductId", "look2ProductId", "look3ProductId", "look4ProductId"]),
       };
-      if (RETIRED_SECTION_KEYS[sectionId]?.has(key)) {
+      if (!fieldKeySet.has(key) && RETIRED_SECTION_KEYS[sectionId]?.has(key)) {
         continue;
       }
 

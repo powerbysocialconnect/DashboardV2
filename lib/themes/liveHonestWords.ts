@@ -663,6 +663,10 @@ const RETIRED_METADATA_DESCRIPTIONS = new Set([
  */
 export const SAFE_NEUTRAL_DEFAULTS: ReadonlySet<string> = new Set([
   // Overprint: button, hint and count words.
+  "delivery options",
+  "choose delivery",
+  "pick a delivery option to see your total.",
+  "secure checkout by stripe",
   "copied",
   "save {amount}",
   "one size",

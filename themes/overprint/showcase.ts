@@ -125,6 +125,13 @@ export const showcase: ThemeShowcase = {
   // The demo shop really runs this offer; a new store starts without one.
   sections: {
     announcement_bar: { marqueeSecondText: "20% Off Your First Order With FIRSTPASS" },
+    overprint_collections: {
+      tiles: [
+        { title: "Press Room", image: "/themes/overprint/collections/press-room.jpg", alt: "Press Room streetwear portrait in print shop", link: "/collections/all", focus: "center 22%" },
+        { title: "Concrete Club", image: "/themes/overprint/collections/concrete-club.jpg", alt: "Concrete Club heavyweight hoodie under concrete bridge", link: "/collections/all", focus: "center 22%" },
+        { title: "After Hours", image: "/themes/overprint/collections/after-hours.jpg", alt: "After Hours tee on night transit stairwell", link: "/collections/all", focus: "center 22%" },
+      ],
+    },
     overprint_promo_popup: {
       tabLabel: "20% OFF",
       headline: "20% OFF",

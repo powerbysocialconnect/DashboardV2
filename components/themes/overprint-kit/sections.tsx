@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { editable, kitHref, list, str, type KitSection } from "@/components/themes/shop-kit/shared";
 import { sliderProducts } from "@/components/themes/shop-kit/sections";
+import { isUnpublishedPageLink } from "@/lib/themes/pageLinks";
 import Icon from "./icons";
 import OverprintProductCard from "./ProductCard";
 import { useRowScroll } from "./useRowScroll";
@@ -40,20 +41,27 @@ function Heading({ s, as: Tag = "h2" }: { s: KitSection; as?: "h1" | "h2" }) {
 }
 
 function DropsGrid({ s }: { s: KitSection }) {
-  const { products } = useStorefront();
+  const { products, isPreview } = useStorefront();
   const shown = sectionProducts(s, products, "drops", 8);
+  const empty = shown.length === 0;
   return (
-    <section className="op-section op-section--drops">
+    <section className={`op-section op-section--drops${empty ? " is-empty" : ""}`}>
       <div className="op-wrap">
         <div className="op-section-head">
           <Heading s={s} as="h1" />
-          <StampLink s={s} labelKey="linkLabel" linkKey="link" fallback="/collections/all" />
+          {empty ? null : <StampLink s={s} labelKey="linkLabel" linkKey="link" fallback="/collections/all" />}
         </div>
-        <div className="op-product-grid">
-          {shown.map((p: any) => (
-            <OverprintProductCard key={p.id} product={p} />
-          ))}
-        </div>
+        {empty ? (
+          <p className="op-collection-empty" {...editable(isPreview, "emptyText")}>
+            {str(s.emptyText)}
+          </p>
+        ) : (
+          <div className="op-product-grid">
+            {shown.map((p: any) => (
+              <OverprintProductCard key={p.id} product={p} />
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );
@@ -118,14 +126,16 @@ function ProductCarousel({ s, sectionKey, className, centered = false }: { s: Ki
 }
 
 function BrandStory({ s }: { s: KitSection }) {
-  const { isPreview } = useStorefront();
+  const { isPreview, settings } = useStorefront();
   const getStoreLink = useStoreLink();
   const desktop = str(s.image);
   const mobile = str(s.mobileImage) || desktop;
   const text = str(s.text).trim();
   // The first sentence is set bold on its own line, as in the design.
   const [, lead = text, rest = ""] = text.match(/^(.+?[.!?])\s+([\s\S]+)$/) ?? [];
-  const label = str(s.buttonLabel).trim();
+  const link = s.link || "/about";
+  // A shop without a published About page gets no dead button.
+  const label = isPreview || !isUnpublishedPageLink(link, settings?.publishedPageSlugs) ? str(s.buttonLabel).trim() : "";
   return (
     <section className="op-story">
       {desktop || mobile ? (
@@ -159,7 +169,7 @@ function BrandStory({ s }: { s: KitSection }) {
           </p>
         ) : null}
         {label ? (
-          <Link href={kitHref(s.link || "/about", getStoreLink)} className="op-btn-stamp op-btn-stamp--on-dark">
+          <Link href={kitHref(link, getStoreLink)} className="op-btn-stamp op-btn-stamp--on-dark">
             <span {...editable(isPreview, "buttonLabel")}>{label}</span>
             <Icon name="right" className="op-btn-arrow" />
           </Link>

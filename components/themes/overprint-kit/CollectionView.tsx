@@ -33,7 +33,7 @@ export default function OverprintCollectionView({ products, title }: PageViewDat
           ) : null}
         </div>
         {count === 0 ? (
-          <p className="op-collection-empty">{str(words.emptyText, "Nothing to show here yet.")}</p>
+          <p className="op-collection-empty">{str(words.emptyText, "No products here yet.")}</p>
         ) : (
           <div className="op-product-grid">
             {products.map((product: any) => (

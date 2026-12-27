@@ -4,28 +4,30 @@ import React, { useMemo } from "react";
 import Link from "next/link";
 import { CartDrawer, type CartDrawerLook } from "@/components/themes/shared/CartDrawer";
 import { useStoreLink, useUIStrings } from "@/components/themes/shared/ThemeFrame";
+import { str, useKitSection } from "@/components/themes/shop-kit/shared";
 import Icon from "./icons";
 import PromoPopup from "./PromoPopup";
 
 export default function OverprintCartDrawer() {
   const t = useUIStrings();
   const getStoreLink = useStoreLink();
+  const words = useKitSection("cart_words");
   const look = useMemo<CartDrawerLook>(
     () => ({
       modal: true,
       deliveryToggle: {
-        label: "Delivery options",
+        label: str(words.deliveryLabel, "Delivery options"),
         icon: <Icon name="truck" />,
         openIcon: <Icon name="up" />,
         closedIcon: <Icon name="down" />,
       },
-      chooseDeliveryButton: "Choose delivery",
-      chooseDeliveryText: "Pick a delivery option to see your total.",
+      chooseDeliveryButton: str(words.chooseDeliveryButton, "Choose delivery"),
+      chooseDeliveryText: str(words.chooseDeliveryText),
       deliveryBeforeDiscount: false,
       discountCollapsed: false,
       discountInFoot: true,
       actionIcon: <Icon name="right" className="op-btn-arrow" />,
-      footNote: <span className="op-stripe-note">Secure checkout by Stripe</span>,
+      footNote: str(words.secureLabel) ? <span className="op-stripe-note">{str(words.secureLabel)}</span> : null,
       empty: (close) => (
         <div data-pc-bag="empty" className="op-cart-empty">
           <img src="/themes/overprint/empty/empty-cart.svg" alt="" width={174} height={152} className="op-cart-empty__art" />
@@ -38,7 +40,7 @@ export default function OverprintCartDrawer() {
         </div>
       ),
     }),
-    [t, getStoreLink]
+    [t, getStoreLink, words]
   );
 
   return (

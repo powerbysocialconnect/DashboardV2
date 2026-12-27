@@ -111,6 +111,7 @@ const overprintDrops = section(
     link("link", "Button link", "/collections/all"),
     { key: "limit", label: "Products shown", type: "number", defaultValue: 8, min: 2, max: 16 },
     { key: "products", label: "Hand-picked products (empty shows latest)", type: "product_multi", defaultValue: [] },
+    text("emptyText", "Words before you add products", "No products here yet."),
   ],
   block
 );
@@ -134,9 +135,9 @@ const overprintCollections = section(
         focus("focus", "Keep in view", "center 22%"),
       ],
       defaultValue: [
-        { title: "Press Room", image: `${IMG}/collections/press-room.jpg`, alt: "Press Room streetwear portrait in print shop", link: "/collections/all", focus: "center 22%" },
-        { title: "Concrete Club", image: `${IMG}/collections/concrete-club.jpg`, alt: "Concrete Club heavyweight hoodie under concrete bridge", link: "/collections/all", focus: "center 22%" },
-        { title: "After Hours", image: `${IMG}/collections/after-hours.jpg`, alt: "After Hours tee on night transit stairwell", link: "/collections/all", focus: "center 22%" },
+        { title: "The collection", image: `${IMG}/collections/press-room.jpg`, alt: "Person in a printed T-shirt in a print shop", link: "/collections/all", focus: "center 22%" },
+        { title: "Shop all", image: `${IMG}/collections/concrete-club.jpg`, alt: "Person in a hoodie under a concrete bridge", link: "/collections/all", focus: "center 22%" },
+        { title: "Take a look", image: `${IMG}/collections/after-hours.jpg`, alt: "Person in a cap and T-shirt on a stairwell at night", link: "/collections/all", focus: "center 22%" },
       ],
     },
   ],
@@ -167,7 +168,7 @@ const overprintStory = section(
     shown(text("imageAlt", "Photo description", "Printmaker pulling ink across a screen inside the studio")),
     sample(text("headingLine1", "Heading line 1", "BUILT ON"), "OUR"),
     sample(text("headingLine2", "Heading line 2 (accent)", "THE PRESS."), "STORY."),
-    sample(area("text", "Short story", "From first pull to final pass. A look inside our print room."), "Small-batch pieces made with care."),
+    sample(area("text", "Short story", "From first pull to final pass. A look inside our print room."), "A look behind the brand."),
     sample(text("buttonLabel", "Button words", "Inside the studio"), "Learn more"),
     link("link", "Button link", "/about"),
   ],
@@ -222,7 +223,7 @@ const overprintLogos = section(
 const overprintPromoPopup = section(
   "overprint_promo_popup",
   "Promo popup & tab",
-  "First-order offer popup and bottom-right corner tab. Stays hidden on live stores until a real active discount code is set.",
+  "First-order offer popup and bottom-right corner tab. Stays hidden on live stores until you type a discount code. Use one that is active in your discounts.",
   [
     bool("showTab", "Show bottom-right corner tab on product pages", true),
     sample(text("tabLabel", "Corner tab words", "Offer"), "Offer"),
@@ -314,7 +315,7 @@ const collectionPage = section("collection_page", "Catalog page", "Heading, prod
   sample(text("title", "Heading of the whole catalogue", "ALL DROPS"), "Shop all"),
   text("countOne", "One product ({count})", "{count} item"),
   text("countMany", "Several products ({count})", "{count} items"),
-  text("emptyText", "Nothing to show", "No pieces match these filters."),
+  text("emptyText", "Nothing to show", "No products here yet."),
 ]);
 
 const wishlistPage = section("wishlist_page", "Wishlist page", "Heading, saved count and the words shown when nothing is saved", [
@@ -413,6 +414,13 @@ const FOOTER_FIELDS: ThemeFieldDefinition[] = [
   },
 ];
 
+const CART_FIELDS: ThemeFieldDefinition[] = [
+  text("deliveryLabel", "Delivery row", "Delivery options"),
+  text("chooseDeliveryButton", "Checkout button before delivery is chosen", "Choose delivery"),
+  text("chooseDeliveryText", "Before a delivery option is chosen", "Pick a delivery option to see your total."),
+  text("secureLabel", "Line under the checkout button", "Secure checkout by Stripe"),
+];
+
 function adapt(s: ThemeSectionDefinition): ThemeSectionDefinition[] {
   if (["split_hero", "collection_grid", "product_slider", "product_specs", "newsletter"].includes(s.id)) return [];
   if (s.id === "announcement_bar") {
@@ -452,6 +460,8 @@ function adapt(s: ThemeSectionDefinition): ThemeSectionDefinition[] {
           ? PRODUCT_FIELDS
           : s.id === "search_overlay"
             ? SEARCH_FIELDS
+          : s.id === "cart_words"
+            ? CART_FIELDS
           : s.type === "size_guide"
             ? [shown(text("intro", "Line above the table", "Garment measurements in centimetres."))]
             : [];

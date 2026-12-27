@@ -117,7 +117,7 @@ function SizeGuide({ guide, product, picked, title, intro, note, closeLabel, onC
             </thead>
             <tbody>
               {guide.rows.map((row, i) => (
-                <tr key={i} className={row[0]?.trim().toLowerCase() === (picked || "M").toLowerCase() ? "is-highlighted" : undefined}>
+                <tr key={i} className={picked && row[0]?.trim().toLowerCase() === picked.toLowerCase() ? "is-highlighted" : undefined}>
                   {row.map((cell, j) => (
                     <td key={j}>{cell}</td>
                   ))}

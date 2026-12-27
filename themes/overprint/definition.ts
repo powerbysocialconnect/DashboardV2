@@ -428,7 +428,9 @@ function adapt(s: ThemeSectionDefinition): ThemeSectionDefinition[] {
       ...s,
       defaultEnabled: true,
       fields: [
-        ...s.fields.map((f) => (f.key === "text" ? sample(f) : f)),
+        ...s.fields
+          .filter((f) => !["linkLabel", "backgroundColor", "textColor"].includes(f.key))
+          .map((f) => (f.key === "text" ? sample(f) : f)),
         ...ANNOUNCEMENT_EXTRA,
       ],
     }];
@@ -437,6 +439,23 @@ function adapt(s: ThemeSectionDefinition): ThemeSectionDefinition[] {
   const fields = s.fields
     .filter((f) => s.id !== "header" || !["ctaLabel", "ctaLink", "iconStyle", "menuPanels"].includes(f.key))
     .filter((f) => s.id !== "footer" || !["style", "linksHeading", "followHeading", "contactHeading", "email", "phone", "brandDescription", "address"].includes(f.key))
+    .filter(
+      (f) =>
+        s.type !== "product_page" ||
+        ![
+          "unavailableLabel",
+          "buyNowLabel",
+          "addingLabel",
+          "quantityLabel",
+          "skuLabel",
+          "lowStockText",
+          "lowStockOptionText",
+          "categoriesLabel",
+          "newBadgeLabel",
+          "relatedLinkLabel",
+          "deliveryLines",
+        ].includes(f.key)
+    )
     .map((f): ThemeFieldDefinition => {
       if (s.id === "header" && f.key === "bagLabel") return { ...f, defaultValue: "Cart" };
       if (s.id === "footer" && f.key === "brandName") return { ...f, defaultValue: "" };

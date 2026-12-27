@@ -685,6 +685,16 @@
   .op-root .op-pdp-actions .space-y-2\.5 > button:nth-child(2):hover, .op-root .op-pdp-actions .pc-action-btn:nth-child(2):hover { background: var(--op-surface-panel); }
 }
 
+/* Shared quantity stepper and low stock line (shown only when the owner switches them on) */
+.op-root .op-pdp-actions .space-y-3 > .justify-between { gap: 12px; min-height: 20px; }
+.op-root .op-pdp-actions .space-y-3 > .justify-between > span:first-child { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--op-section-text); }
+.op-root .op-pdp-actions .space-y-3 > .justify-between > span + span { font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--op-text-muted); text-align: right; }
+.op-root .op-pdp-actions div:has(> button[aria-label="Decrease quantity"]) { display: grid; grid-template-columns: 44px minmax(48px, 1fr) 44px; width: 148px; max-width: none; height: 44px; min-height: 44px; border: 0; border-radius: var(--op-radius-btn); background: var(--op-section-bg); box-shadow: inset 0 0 0 1px var(--op-section-text); }
+.op-root .op-pdp-actions div:has(> button[aria-label="Decrease quantity"]) > button { min-width: 44px; height: 44px; border: 0; border-radius: 0; color: var(--op-section-text); background: transparent; }
+.op-root .op-pdp-actions div:has(> button[aria-label="Decrease quantity"]) > button svg { width: 15px; height: 15px; stroke-width: 1.7; color: currentColor; }
+.op-root .op-pdp-actions div:has(> button[aria-label="Decrease quantity"]) > span { display: flex; align-items: center; justify-content: center; height: 44px; border-inline: 1px solid var(--op-section-text); font-size: 14px; font-weight: 650; color: var(--op-section-text); }
+.op-root .op-pdp-actions div:has(> button[aria-label="Decrease quantity"]) > button:focus:not(:focus-visible) { outline: none; }
+
 /* Collection, search and wishlist states */
 .op-root .op-collection-page .op-product-grid { margin-top: 28px; }
 .op-root .op-collection-empty { margin-top: 28px; color: var(--op-text-muted); }

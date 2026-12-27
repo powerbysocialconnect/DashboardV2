@@ -443,11 +443,7 @@ function adapt(s: ThemeSectionDefinition): ThemeSectionDefinition[] {
       (f) =>
         s.type !== "product_page" ||
         ![
-          "buyNowLabel",
-          "quantityLabel",
           "skuLabel",
-          "lowStockText",
-          "lowStockOptionText",
           "categoriesLabel",
           "newBadgeLabel",
           "relatedLinkLabel",

@@ -657,6 +657,18 @@ const RETIRED_METADATA_DESCRIPTIONS = new Set([
  * until it is either mapped above or explicitly reviewed as safe neutral UI text.
  */
 export const SAFE_NEUTRAL_DEFAULTS: ReadonlySet<string> = new Set([
+  // Fresh and Fit: plain interface words only
+  "all products",
+  "show more",
+  "loading...",
+  "could not load more products. try again.",
+  "was",
+  "now",
+  "no products match. try removing a filter.",
+  "choose a {option}.",
+  "{size} is out of stock.",
+  "type a product name.",
+  "accepted cards",
   // Lacelle: plain interface words and neutral UI text (no product/origin/offer claims)
   "shop the collection",
   "questions",

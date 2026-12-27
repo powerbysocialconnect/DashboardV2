@@ -658,6 +658,7 @@ const RETIRED_METADATA_DESCRIPTIONS = new Set([
  */
 export const SAFE_NEUTRAL_DEFAULTS: ReadonlySet<string> = new Set([
   // Fresh and Fit: plain interface words only
+  "description",
   "all products",
   "show more",
   "loading...",

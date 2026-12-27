@@ -233,7 +233,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
         product_data: {
           name: line.name,
           ...(line.modifiers.length ? { description: describeModifiers(line.modifiers).slice(0, 1000) } : {}),
-          images: line.image ? [line.image] : [],
+          images: line.image && /^https:\/\//i.test(line.image) ? [line.image] : [],
           metadata: {
             supabase_product_id: line.productId,
             supabase_variant_id: line.variantId || "",

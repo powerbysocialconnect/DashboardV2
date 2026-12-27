@@ -891,6 +891,8 @@ export const THEME_REQUIRED_TIER: Record<string, 0 | 1 | 2> = {
   // Free streetwear themes (founder, 17 Dec 2026).
   stillblock: 0,
   kerbline: 0,
+  // Free black-and-white screen-print streetwear theme (founder, 27 Dec 2026).
+  overprint: 0,
   // Free blush-pink Polaroid boutique theme (founder, 20 Dec 2026).
   "it-girl": 0,
   // Hair themes: one free, one paid (founder, "1 free 1 paid"). Swap these together with each templates-row.sql.
@@ -996,6 +998,7 @@ export const STORE_THEME_CODES: ReadonlySet<string> = new Set([
   "she-like",
   "stillblock",
   "kerbline",
+  "overprint",
   "it-girl",
   "onyx-row",
   "lacelle",

@@ -17,4 +17,11 @@ export const STREETWEAR_TEMPLATES = [
     intro: "A bold, drop-led streetwear theme pairing campaign storytelling with sharp studio product grids and electric-lime accents.",
     tags: ["Streetwear", "Editorial", "Drops", "Free"],
   },
+  {
+    code: "overprint",
+    name: "Overprint",
+    tagline: "Loud streetwear storefront with scrolling announcements, drop grids and a quick cart drawer.",
+    intro: "Overprint starts with a clean white canvas, then prints over it in solid black ink: outlined headings with an off-register edge, halftone texture and chunky stamped buttons.",
+    tags: ["Streetwear", "Apparel", "Drop Store", "Free Theme"],
+  },
 ] as const;

@@ -11,6 +11,7 @@ const OWN_PAGE_VIEWS: Record<string, readonly (keyof PageViewData)[]> = {
   "she-like": ["collection", "product"],
   stillblock: ["collection", "product"],
   kerbline: ["collection", "product", "journal", "post"],
+  overprint: ["collection", "product", "wishlist"],
   "it-girl": ["product"],
   "onyx-row": ["collection", "product", "journal", "wishlist"],
   lacelle: ["collection", "product", "wishlist", "journal", "post"],

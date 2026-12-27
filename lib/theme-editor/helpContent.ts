@@ -69,6 +69,15 @@ export type ThemeEditorHelpKey =
   | "section.kerbline_hero"
   | "section.kerbline_featured"
   | "section.kerbline_categories"
+  | "section.overprint_drops"
+  | "section.overprint_collections"
+  | "section.overprint_second_pass"
+  | "section.overprint_story"
+  | "section.overprint_classics"
+  | "section.overprint_logos"
+  | "section.overprint_promo_popup"
+  | "section.overprint_lookbook"
+  | "section.overprint_colours"
   | "section.search_overlay"
   | "section.marquee_strip"
   | "section.category_tiles"
@@ -580,6 +589,42 @@ export const THEME_EDITOR_HELP: Record<ThemeEditorHelpKey, ThemeEditorHelpConten
   "section.kerbline_categories": {
     title: "Shop by category",
     text: "Add up to eight category links to help shoppers jump straight to outerwear, tees, bottoms or accessories.",
+  },
+  "section.overprint_drops": {
+    title: "Drop grid",
+    text: "Your opening four-column drop grid. Pick specific products or leave empty to show your newest drops automatically.",
+  },
+  "section.overprint_collections": {
+    title: "Collection tiles",
+    text: "Three rounded editorial tiles with corner arrows. Replace each photo, title and link with your own collections.",
+  },
+  "section.overprint_second_pass": {
+    title: "Second Pass row",
+    text: "Horizontal sliding product row with square desktop arrows. Pick products or show your latest catalogue.",
+  },
+  "section.overprint_story": {
+    title: "Brand story banner",
+    text: "Full-width photo with a two-tone heading, short story and button. Add a phone photo so faces stay clearly framed.",
+  },
+  "section.overprint_classics": {
+    title: "Classics row",
+    text: "Curved overlapping product row with a centred outlined heading and View all button.",
+  },
+  "section.overprint_logos": {
+    title: "Logo strip",
+    text: "Scrolling strip of partner or stockist marks. Stays hidden on live stores until you add real logos.",
+  },
+  "section.overprint_promo_popup": {
+    title: "Promo popup & tab",
+    text: "First-order offer popup and bottom-right corner tab. Stays hidden on live stores until a real active discount code is set.",
+  },
+  "section.overprint_lookbook": {
+    title: "Product lookbook strip",
+    text: "Rounded square editorial lookbook gallery shown at the bottom of product pages.",
+  },
+  "section.overprint_colours": {
+    title: "Colours by area",
+    text: "Customise colours for the announcement bar, header, buttons, badges, cart drawer, popup and footer.",
   },
   "section.story": {
     title: "Our story",

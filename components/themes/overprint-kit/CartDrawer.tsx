@@ -22,12 +22,12 @@ export default function OverprintCartDrawer() {
         closedIcon: <Icon name="down" />,
       },
       chooseDeliveryButton: str(words.chooseDeliveryButton, "Choose delivery"),
-      chooseDeliveryText: str(words.chooseDeliveryText),
+      chooseDeliveryText: str(words.chooseDeliveryText, "Pick a delivery option to see your total."),
       deliveryBeforeDiscount: false,
       discountCollapsed: false,
       discountInFoot: true,
       actionIcon: <Icon name="right" className="op-btn-arrow" />,
-      footNote: str(words.secureLabel) ? <span className="op-stripe-note">{str(words.secureLabel)}</span> : null,
+      footNote: <span className="op-stripe-note">{str(words.secureLabel, "Secure checkout by Stripe")}</span>,
       empty: (close) => (
         <div data-pc-bag="empty" className="op-cart-empty">
           <img src="/themes/overprint/empty/empty-cart.svg" alt="" width={174} height={152} className="op-cart-empty__art" />

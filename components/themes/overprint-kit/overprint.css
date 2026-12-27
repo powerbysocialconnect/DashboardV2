@@ -140,6 +140,7 @@
   .op-root .op-header-menu-btn__label { display: none; }
   .op-root .op-site-logo img { height: 38px; width: 76px; }
   .op-root .op-site-header__right { gap: 0; }
+  .op-root .op-account-btn { display: none; }
 }
 .op-root .op-overlay-backdrop { position: absolute; top: 100%; left: 0; right: 0; height: 100vh; background: var(--op-menu-shade); z-index: 48; }
 .op-root .op-overlay-backdrop[hidden] { display: none; }

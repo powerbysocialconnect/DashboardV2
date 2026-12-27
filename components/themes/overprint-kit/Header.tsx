@@ -10,6 +10,7 @@ import { useWishlist } from "@/lib/wishlist/useWishlist";
 import { resolveNavPageLink } from "@/lib/menus/navPageHelpers";
 import type { NavPage } from "@/components/themes/shared/NavSidebar";
 import { WishlistLink } from "@/components/themes/shared/Wishlist";
+import { useShopperAccount } from "@/components/themes/shared/useShopperAccount";
 import { useDialogKeys } from "@/components/themes/shared/useDialogKeys";
 import { editable, kitHref, str, useKitDefault, useKitSection } from "@/components/themes/shop-kit/shared";
 import Icon from "./icons";
@@ -120,6 +121,7 @@ export default function OverprintHeader() {
   const sampleName = useKitDefault("header", "logoText");
   const brandName = (typed && typed !== sampleName ? typed : str(store?.name)) || typed || "DEAD REGISTER";
   const showWishlist = !isSiteMode && wishlistEnabled && h.showWishlist !== false;
+  const account = useShopperAccount(h);
   const saved = showWishlist ? wishlist.count : 0;
   const wishWord = t.wishlist || "Wishlist";
 
@@ -173,6 +175,11 @@ export default function OverprintHeader() {
                   <Icon name="search" />
                 </button>
                 {showWishlist ? <WishlistLink className="op-icon-btn op-wishlist-btn" icon={<Icon name="heart" />} countClassName="op-count-badge" onClick={closeMenu} /> : null}
+                {account ? (
+                  <a href={account.href} className="op-icon-btn op-account-btn" aria-label={account.label} onClick={closeMenu}>
+                    <Icon name="account" />
+                  </a>
+                ) : null}
                 <button
                   type="button"
                   className="op-icon-btn"
@@ -230,14 +237,24 @@ export default function OverprintHeader() {
                     );
                   })}
                 </ul>
-                {showWishlist ? (
+                {showWishlist || account ? (
                   <div className="op-nav-drawer__mobile-foot">
-                    <Link href={getStoreLink("/wishlist")} className="op-nav-row op-nav-row--wishlist" onClick={closeMenu}>
-                      <span className="op-nav-wishlist-label">
-                        <Icon name="heart" />
-                        <span>{saved > 0 ? `${wishWord} (${saved})` : wishWord}</span>
-                      </span>
-                    </Link>
+                    {showWishlist ? (
+                      <Link href={getStoreLink("/wishlist")} className="op-nav-row op-nav-row--wishlist" onClick={closeMenu}>
+                        <span className="op-nav-wishlist-label">
+                          <Icon name="heart" />
+                          <span>{saved > 0 ? `${wishWord} (${saved})` : wishWord}</span>
+                        </span>
+                      </Link>
+                    ) : null}
+                    {account ? (
+                      <a href={account.href} className="op-nav-row op-nav-row--account" onClick={closeMenu}>
+                        <span className="op-nav-wishlist-label">
+                          <Icon name="account" />
+                          <span>{account.label}</span>
+                        </span>
+                      </a>
+                    ) : null}
                   </div>
                 ) : null}
               </div>

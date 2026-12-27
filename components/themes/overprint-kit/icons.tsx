@@ -3,6 +3,7 @@ import React from "react";
 const PATHS = {
   menu: <path d="M3 6h18M3 12h18M3 18h18" />,
   bag: <path d="M4.5 8.5h15l1.1 12H3.4zM8.2 9V6.6a3.8 3.8 0 0 1 7.6 0V9" />,
+  account: <><circle cx="12" cy="8.5" r="3.75" /><path d="M4.5 19.75c1.15-3.4 3.95-5.25 7.5-5.25s6.35 1.85 7.5 5.25" /></>,
   heart: <path className="op-heart-fill" d="M12 20.2 4.2 12.5A4.6 4.6 0 0 1 12 7.6a4.6 4.6 0 0 1 7.8 4.9Z" />,
   right: <path d="M3 12h17m-6-6 6 6-6 6" />,
   left: <path d="M21 12H4m6 6-6-6 6-6" />,

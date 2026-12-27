@@ -557,6 +557,7 @@
   .op-root .op-lookbook-arrow:hover { background: var(--op-btn-bg); color: var(--op-btn-text); }
 }
 .op-root .op-lookbook-track { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 70px) / 6); gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; scrollbar-width: none; }
+.op-root .op-lookbook-track--grid { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: repeat(6, minmax(0, 1fr)); overflow-x: visible; scroll-snap-type: none; }
 .op-root .op-lookbook-track::-webkit-scrollbar { display: none; }
 .op-root .op-lookbook-tile { aspect-ratio: 1; border-radius: var(--op-radius-photo); overflow: hidden; background: var(--op-surface-panel); scroll-snap-align: start; }
 .op-root .op-lookbook-tile img { display: block; width: 100%; height: 100%; object-fit: cover; }
@@ -619,6 +620,7 @@
   .op-root .op-pdp-buy { padding-top: 32px; }
   .op-root .op-pdp-title { font-size: 47px; }
   .op-root .op-lookbook-track { grid-auto-columns: calc((100% - 42px) / 4); }
+  .op-root .op-lookbook-track--grid { grid-auto-columns: auto; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 @media (max-width: 767px) {
   .op-root .op-pdp-section { padding-top: 9px; }
@@ -638,6 +640,7 @@
   .op-root .op-pdp-lookbook .op-heading-outline { margin: -2px 0 23px; font-size: clamp(24px, 7.45vw, 29px); }
   .op-root .op-lookbook-controls { display: none; }
   .op-root .op-lookbook-track { grid-auto-columns: 43.8%; gap: 9px; }
+  .op-root .op-lookbook-track--grid { grid-auto-columns: auto; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
   .op-root .op-lookbook-progress { display: block; }
   .op-root .op-sg-dialog { min-height: min(531px, 100%); padding-inline: 17px; }
   .op-root .op-sg-title { font-size: 35px; }

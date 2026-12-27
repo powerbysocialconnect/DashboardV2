@@ -167,7 +167,8 @@ function Lookbook() {
   const { ref: rowRef, ...row } = useRowScroll<HTMLDivElement>(".op-lookbook-tile", 14);
   const photos = list(s.photos).filter((photo) => str(photo.image).trim());
   if (!s.type || s.enabled === false || photos.length === 0) return null;
-  const movable = row.share < 0.999;
+  const scroll = s.scroll !== false;
+  const movable = scroll && row.share < 0.999;
   return (
     <section className="op-pdp-lookbook" data-editor-section={isPreview ? "overprint_lookbook" : undefined}>
       <div className="op-wrap">
@@ -185,7 +186,7 @@ function Lookbook() {
             </div>
           ) : null}
         </div>
-        <div className="op-lookbook-track" ref={rowRef}>
+        <div className={scroll ? "op-lookbook-track" : "op-lookbook-track op-lookbook-track--grid"} ref={rowRef}>
           {photos.map((photo, i) => {
             const href = kitHref(photo.link, getStoreLink);
             const img = <img src={str(photo.image)} alt={str(photo.alt)} loading="lazy" />;

@@ -900,6 +900,7 @@ export const THEME_REQUIRED_TIER: Record<string, 0 | 1 | 2> = {
   "onyx-row": 2,
   // Lacelle: free.
   lacelle: 0,
+  "fresh-and-fit": 0,
   // Starter stall themes (founder, 19 Dec 2026).
   "replay-rack": 0,
   "static-fm": 0,
@@ -1002,6 +1003,7 @@ export const STORE_THEME_CODES: ReadonlySet<string> = new Set([
   "it-girl",
   "onyx-row",
   "lacelle",
+  "fresh-and-fit",
 ]);
 
 /** Codes of the stall themes (third lane: Stall owners and admins only). */

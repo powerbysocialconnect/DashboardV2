@@ -19,12 +19,14 @@ export default function DeliveryPicker({
   money,
   className = "",
   hideChooseNote = false,
+  heading,
 }: {
   checkout: DrawerCheckout;
   money: (n: number) => string;
   className?: string;
   /** The bag already says it on the checkout button. */
   hideChooseNote?: boolean;
+  heading?: string;
 }) {
   const uid = useId();
   const { quote, options, selected, mustChoose, country, needsPostcode, postcode, postcodeMissing } = checkout;
@@ -51,7 +53,7 @@ export default function DeliveryPicker({
   } else if (options.length > 1) {
     body = (
       <fieldset className="space-y-2 min-w-0" data-testid="delivery-options">
-        <legend className={`text-[11px] font-bold uppercase tracking-[0.15em] mb-2 ${SOFT}`}>Delivery</legend>
+        <legend className={`text-[11px] font-bold uppercase tracking-[0.15em] mb-2 ${SOFT}`}>{heading || "Delivery"}</legend>
         {options.map((o) => {
           const checked = selected?.rateId === o.rateId;
           return (

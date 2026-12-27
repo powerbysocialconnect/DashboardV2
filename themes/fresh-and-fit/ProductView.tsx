@@ -200,6 +200,8 @@ export default function ProductView({ product, store, storeCustomContent, storeT
   const lines = list(buy.deliveryLines).map((r) => str(r.text).trim()).filter(Boolean);
   const rows = specs.enabled !== false ? specRowsFor(list(specs.rows), product) : [];
   const sizeSectionOn = sizeSection.enabled !== false;
+  // Two editor fields name this fold: the size guide's own title wins once the owner changes it.
+  const ownSizeTitle = str(sizeSection.title) !== "Size guide" ? str(sizeSection.title) : "";
   const guide = content.sizeGuide ?? (sizeSectionOn ? extras?.sizeGuide : null) ?? null;
   const fitNotes = content.sizeGuide || !sizeSectionOn ? "" : str(sizeSection.fitNotes).trim();
 
@@ -344,8 +346,9 @@ export default function ProductView({ product, store, storeCustomContent, storeT
                   </dl>
                 </Fold>
               ) : null}
-              {sizeGroup && (guide || fitNotes) ? (
-                <Fold title={extras?.sizeGuideLabel || str(sizeSection.title)} section="size_guide">
+              {/* The editor preview loads no options, so show the fold there for owners to check and click. */}
+              {(sizeGroup || isPreview) && (guide || fitNotes) ? (
+                <Fold title={ownSizeTitle || extras?.sizeGuideLabel || str(sizeSection.title)} section="size_guide">
                   {guide ? (
                     <div className="table-scroll">
                       <table>
@@ -370,6 +373,7 @@ export default function ProductView({ product, store, storeCustomContent, storeT
                       </table>
                     </div>
                   ) : null}
+                  {fitNotes && str(sizeSection.fitHeading) ? <h3 {...editable(Boolean(isPreview), "fitHeading")}>{str(sizeSection.fitHeading)}</h3> : null}
                   {fitNotes ? <p>{fitNotes}</p> : null}
                 </Fold>
               ) : null}

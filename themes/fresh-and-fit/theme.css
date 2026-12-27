@@ -155,6 +155,7 @@
 [data-pc-theme="fresh-and-fit"] .disclosure-body { color: var(--ff-soft); padding: 0 12px 15px 0; overflow-wrap: anywhere; }
 [data-pc-theme="fresh-and-fit"] .disclosure:not([open]) > .disclosure-body { display: none; }
 [data-pc-theme="fresh-and-fit"] .disclosure-body p, [data-pc-theme="fresh-and-fit"] .disclosure-body dl { margin: 0 0 8px; }
+[data-pc-theme="fresh-and-fit"] .disclosure-body h3 { margin: 12px 0 4px; font-size: 13px; font-weight: 650; }
 [data-pc-theme="fresh-and-fit"] .disclosure-body > :last-child, [data-pc-theme="fresh-and-fit"] .disclosure-body > :last-child > :last-child { margin-bottom: 0; }
 [data-pc-theme="fresh-and-fit"] .disclosure-body .pre { white-space: pre-line; }
 [data-pc-theme="fresh-and-fit"] .disclosure-body ul { list-style: disc; padding-left: 18px; }

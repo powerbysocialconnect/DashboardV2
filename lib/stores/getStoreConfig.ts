@@ -170,15 +170,17 @@ export async function getStoreConfig(
   );
   // A stall never shows a paid theme it has no right to (refunded or disputed): shoppers see the starter theme
   // and the saved design is kept.
-  const renderCode = await stallRenderThemeCode(
-    adminClient,
-    { id: storeId, lane: (adminStoreMeta as { lane?: string | null } | null)?.lane, current_plan_name: adminStoreMeta?.current_plan_name },
-    baseThemeConfig.theme_code
-  );
+  const renderCode = baseThemeConfig
+    ? await stallRenderThemeCode(
+        adminClient,
+        { id: storeId, lane: (adminStoreMeta as { lane?: string | null } | null)?.lane, current_plan_name: adminStoreMeta?.current_plan_name },
+        baseThemeConfig.theme_code
+      )
+    : null;
   const themeConfig =
-    renderCode === baseThemeConfig.theme_code
-      ? baseThemeConfig
-      : { ...baseThemeConfig, theme_code: renderCode, theme_settings: { themeCode: renderCode, version: 1, tokens: {}, sections: {} } };
+    baseThemeConfig && renderCode && renderCode !== baseThemeConfig.theme_code
+      ? { ...baseThemeConfig, theme_code: renderCode, theme_settings: { themeCode: renderCode, version: 1, tokens: {}, sections: {} } }
+      : baseThemeConfig;
   const storeBranding = (adminStoreMeta?.branding ?? (store as any).branding ?? {}) as Record<string, unknown>;
   const siteMode = isSiteModeStore({
     ...(store as Record<string, unknown>),
@@ -210,24 +212,27 @@ export async function getStoreConfig(
   // Start section overrides read in parallel with theme link resolution and public stall read.
   let overridesPromise: PromiseLike<StoreSectionOverride[]> = Promise.resolve([]);
   if (storedThemeConfig) {
-    overridesPromise = supabase
-      .from("store_section_overrides")
-      .select("*")
-      .eq("store_id", storeId)
-      .eq("theme_code", themeConfig.theme_code)
-      .eq("is_draft", false)
-      .then(({ data: overrides }) => {
-        let list = (overrides || []) as StoreSectionOverride[];
-        const stallMeta = {
-          lane: (adminStoreMeta as { lane?: string | null } | null)?.lane,
-          current_plan_name: adminStoreMeta?.current_plan_name ?? null,
-          branding: storeBranding,
-        };
-        if (isStallStore(stallMeta) && !stallHasFeature(stallMeta.current_plan_name, "announcementBar")) {
-          list = list.filter((ov) => ov.section_type !== "announcement_bar");
-        }
-        return list;
-      });
+    const overrideThemeCode = themeConfig?.theme_code;
+    if (overrideThemeCode) {
+      overridesPromise = supabase
+        .from("store_section_overrides")
+        .select("*")
+        .eq("store_id", storeId)
+        .eq("theme_code", overrideThemeCode)
+        .eq("is_draft", false)
+        .then(({ data: overrides }) => {
+          let list = (overrides || []) as StoreSectionOverride[];
+          const stallMeta = {
+            lane: (adminStoreMeta as { lane?: string | null } | null)?.lane,
+            current_plan_name: adminStoreMeta?.current_plan_name ?? null,
+            branding: storeBranding,
+          };
+          if (isStallStore(stallMeta) && !stallHasFeature(stallMeta.current_plan_name, "announcementBar")) {
+            list = list.filter((ov) => ov.section_type !== "announcement_bar");
+          }
+          return list;
+        });
+    }
   }
 
   if (themeConfig) {

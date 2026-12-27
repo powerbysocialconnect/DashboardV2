@@ -5,6 +5,20 @@ import os from "node:os";
 import path from "node:path";
 import dotenv from "dotenv";
 
+const CONFIRM_FLAG = "--confirm-copy-live-to-test";
+
+// Refuse immediately, before reading any env file, key, or opening any connection.
+if (process.env.NODE_TEST_CONTEXT) {
+  console.error("[preview:copy-live] REFUSING TO RUN inside Node's test runner (NODE_TEST_CONTEXT is set).");
+  process.exit(1);
+}
+if (!process.argv.slice(2).includes(CONFIRM_FLAG)) {
+  console.error(
+    `[preview:copy-live] REFUSING TO RUN without explicit flag ${CONFIRM_FLAG}. Use \`npm run preview:copy-live\` only when intentionally replacing the test database.`
+  );
+  process.exit(1);
+}
+
 const LIVE_REF = "lsfyeemzwegsakcosmxa";
 const TEST_REF = "cxxejzrxeqydygwxpalz";
 const SHARED_TEST_PASSWORD = process.env.PREVIEW_TEST_PASSWORD || "PixeoLocalTest!2026";

@@ -267,6 +267,12 @@ export function StallAddItemForm({
   const pinsFull = pinsUsed >= limits.maxPinnedItems;
   const addingCategory = form.category === NEW_CATEGORY;
   const creatingPreset = form.category === PRESET_CATEGORY && canCreatePreset;
+  const savedCategoryMissing =
+    categoryTree.length > 0 &&
+    form.category !== "" &&
+    form.category !== NEW_CATEGORY &&
+    form.category !== PRESET_CATEGORY &&
+    !categoryTree.some((n) => n.name === form.category || n.id === form.category);
   const selectedMainNode = categoryTree.find((n) => n.name === form.category || n.id === form.category) ?? null;
   const selectedSubNode =
     selectedMainNode && form.subcategoryId
@@ -408,7 +414,11 @@ export function StallAddItemForm({
                     { value: NO_CHOICE, label: "No category" },
                     ...(canCreatePreset ? [{ value: PRESET_CATEGORY, label: `Create ${preset.category}` }] : []),
                     ...(categoryTree.length > 0
-                      ? categoryTree.map((node) => ({ value: node.name, label: node.name }))
+                      ? [
+                          ...categoryTree.map((node) => ({ value: node.name, label: node.name })),
+                          // A saved category that no longer exists still shows, so the owner sees what is set.
+                          ...(savedCategoryMissing ? [{ value: form.category, label: form.category }] : []),
+                        ]
                       : [...new Set([...categories, ...(item?.category ? [item.category] : [])])].map((name) => ({ value: name, label: name }))),
                     { value: NEW_CATEGORY, label: "+ New category" },
                   ]}
@@ -488,10 +498,10 @@ export function StallAddItemForm({
                   <label htmlFor="stall-item-condition">Condition</label>
                   <StallFieldSelect
                     id="stall-item-condition"
-                    value={form.condition}
+                    value={form.condition || NO_CHOICE}
                     placeholder="Choose"
-                    onValueChange={(value) => update({ condition: value })}
-                    options={STALL_ITEM_CONDITIONS.map((c) => ({ value: c, label: c }))}
+                    onValueChange={(value) => update({ condition: value === NO_CHOICE ? "" : value })}
+                    options={[{ value: NO_CHOICE, label: "Choose" }, ...STALL_ITEM_CONDITIONS.map((c) => ({ value: c, label: c }))]}
                   />
                 </div>
                 {factFields.map((label) => (

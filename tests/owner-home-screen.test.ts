@@ -199,6 +199,7 @@ test("pages with their own back control hide the Back bar, and only those", () =
     "app/dashboard/stall/messages/page.tsx",
     "components/dashboard/pages/PageEditor.tsx",
     "components/dashboard/blog/PostEditor.tsx",
+    "components/bookings/OwnerBookingParts.tsx",
     "components/stalls/StallDashboardShell.tsx",
     "components/theme-editor/ThemeEditor.tsx",
   ]) {
@@ -210,4 +211,30 @@ test("pages with their own back control hide the Back bar, and only those", () =
   }
   // Public pages and previews never carry the marker.
   assert.deepEqual(marked.filter((file) => /^app\/(store|theme-preview|buying|stalls|login|register)\//.test(file)), []);
+});
+
+test("the bookings back button hides the Back bar, so there are not two", () => {
+  const parts = readFileSync("components/bookings/OwnerBookingParts.tsx", "utf8");
+  assert.match(parts, /className="ob-back" data-own-back/);
+});
+
+test("stall messages: the Back bar returns from 768px, where its own Back to inbox is hidden", () => {
+  const css = readFileSync("components/dashboard/home-screen/home-screen.css", "utf8");
+  assert.match(css, /@media \(min-width: 768px\)\s*\{\s*\*:has\(> #main-content \.pc-owner-back\.is-inbox\) > \.pc-hs-back\s*\{\s*display: flex;/);
+  // The own control really is hidden on wide screens, which is why the bar must come back.
+  const stall = readFileSync("components/stalls/stall-admin.css", "utf8");
+  assert.match(stall, /\.pc-owner-back\.is-inbox\s*\{\s*display: none;/);
+});
+
+test("stall Add item: Condition can be cleared with Choose, and a missing saved category still shows", () => {
+  const form = readFileSync("components/stalls/StallAddItemForm.tsx", "utf8");
+  assert.match(form, /value=\{form\.condition \|\| NO_CHOICE\}/);
+  assert.match(form, /update\(\{ condition: value === NO_CHOICE \? "" : value \}\)/);
+  assert.match(form, /\{ value: NO_CHOICE, label: "Choose" \}, \.\.\.STALL_ITEM_CONDITIONS/);
+  // The placeholder value is never sent: the request body still reads form.condition.
+  assert.match(form, /condition: form\.condition,/);
+  assert.match(form, /savedCategoryMissing \? \[\{ value: form\.category, label: form\.category \}\]/);
+  // Publishing without a condition is still refused by the server.
+  const input = readFileSync("lib/stalls/itemInput.ts", "utf8");
+  assert.match(input, /body\.condition === "" && body\.status !== "draft"\) return fail\("Choose the condition of your item\."\)/);
 });

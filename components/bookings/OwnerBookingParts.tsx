@@ -256,7 +256,7 @@ export function OwnerPageHead({
     <div className={`ob-header${actionsBeside ? " is-beside" : ""}`}>
       <div>
         {back && (
-          <button type="button" className="ob-back" onClick={back.onClick}>
+          <button type="button" className="ob-back" data-own-back onClick={back.onClick}>
             <ObIcon name="left" />
             {back.label}
           </button>

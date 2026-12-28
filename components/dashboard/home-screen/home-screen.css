@@ -307,6 +307,14 @@
   display: none;
 }
 
+/* Stall messages: from 768px the inbox sits beside the open thread and its own "Back to inbox" is hidden,
+   so the Back bar returns there. */
+@media (min-width: 768px) {
+  *:has(> #main-content .pc-owner-back.is-inbox) > .pc-hs-back {
+    display: flex;
+  }
+}
+
 /* The Back bar is sticky, so page headers that stick to the top must stop under it, not behind it.
    Headers inside their own scroll areas (tables, drawers, dialogs) keep their own top. */
 .pc-hs-back[data-variant="store"] ~ #main-content:not(:has([data-own-back]))

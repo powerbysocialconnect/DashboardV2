@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import {
+  afterInstallPrompt,
   OWNER_APPLE_ICON_HREF,
   OWNER_MANIFEST_HREF,
   backTarget,
@@ -136,4 +137,29 @@ test("no service worker, and nothing is cached offline", () => {
     assert.doesNotMatch(readFileSync(file, "utf8"), /serviceWorker\.register|caches\.open/, file);
   }
   assert.equal(readdirSync("public").some((file) => /^(sw|service-worker)\.js$/.test(file)), false);
+});
+
+test("saying no to Android's install prompt shows nothing, and the steps note is true either way", () => {
+  assert.equal(afterInstallPrompt("dismissed"), "nothing");
+  assert.equal(afterInstallPrompt("accepted"), "installed");
+  const provider = readFileSync("components/dashboard/home-screen/HomeScreenProvider.tsx", "utf8");
+  assert.match(provider, /afterInstallPrompt\(choice\.outcome\)/);
+  // After a "no" the provider must not open the sheet; only a refused prompt() call may.
+  assert.equal((provider.match(/setSheet\(\{ variant \}\)/g) ?? []).length, 2, "one for no prompt, one for a refused prompt");
+  const sheet = readFileSync("components/dashboard/home-screen/HomeScreenSheet.tsx", "utf8");
+  assert.doesNotMatch(sheet, /didn't offer/);
+  assert.match(sheet, /You can also add it from your browser's menu\./);
+});
+
+test("scope stays /dashboard: buyer pages and previews share the dashboard's origin and must not open inside the owner app", () => {
+  const manifest = JSON.parse(readFileSync("public/owner-app.webmanifest", "utf8"));
+  assert.equal(manifest.scope, "/dashboard");
+  assert.equal(manifest.id, "/dashboard");
+  assert.equal(manifest.start_url, "/dashboard");
+  // The reason: these customer-facing routes live on the same origin as the dashboard.
+  for (const dir of ["app/buying", "app/stall-order", "app/stall-chat", "app/theme-preview"]) {
+    assert.ok(readdirSync(dir).length > 0, dir);
+  }
+  // Public sites are the other origin: the platform host sends /store/<name> to <name>.<root domain>.
+  assert.match(readFileSync("proxy.ts", "utf8"), /pathname\.startsWith\("\/store\/"\)[\s\S]*NextResponse\.redirect/);
 });

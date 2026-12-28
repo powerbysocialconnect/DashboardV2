@@ -7,6 +7,7 @@ import {
   OWNER_APP_NAME,
   OWNER_MANIFEST_HREF,
   OWNER_THEME_COLOR,
+  afterInstallPrompt,
   installMode,
   type InstallMode,
 } from "@/lib/dashboard/homeScreen";
@@ -139,14 +140,14 @@ export function HomeScreenProvider({ children }: { children: ReactNode }) {
     (variant: HomeScreenVariant) => {
       const event = promptRef.current;
       if (event) {
-        // One prompt per event. If the owner says no, the steps sheet is the way to try again.
+        // One prompt per event. A "no" from the owner shows nothing; tapping again later opens the steps.
         promptRef.current = null;
         setHasPrompt(false);
         event.prompt().then(
           (choice) => {
-            if (choice.outcome === "accepted") setInstalled(true);
-            else setSheet({ variant });
+            if (afterInstallPrompt(choice.outcome) === "installed") setInstalled(true);
           },
+          // The browser refused to show it: the steps are the only way left.
           () => setSheet({ variant })
         );
         return;

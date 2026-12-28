@@ -76,3 +76,8 @@ export function installMode(input: {
 export function backTarget(historyLength: number, pathname: string): "history" | string {
   return historyLength > 1 ? "history" : ownerHomeFor(pathname);
 }
+
+/** What happens after Android's own install prompt closes. A "no" shows nothing: the owner just said it. */
+export function afterInstallPrompt(outcome: "accepted" | "dismissed"): "installed" | "nothing" {
+  return outcome === "accepted" ? "installed" : "nothing";
+}

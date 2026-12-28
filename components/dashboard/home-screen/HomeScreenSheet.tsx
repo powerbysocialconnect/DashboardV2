@@ -52,7 +52,7 @@ function stepsFor(mode: InstallMode): { steps: Step[]; note?: string } {
       { key: "add", text: <>Tap <strong>Add to Home screen</strong> or <strong>Install app</strong>.</> },
       { key: "confirm", text: <>Confirm. PixeoCommerce now opens full screen from your home screen.</> },
     ],
-    note: "Your browser didn't offer the one tap install, so use its menu instead.",
+    note: "You can also add it from your browser's menu.",
   };
 }
 

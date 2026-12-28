@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import type { StallItemData } from "@/lib/stalls/item";
+import { isSamplePinned, type StallItemData } from "@/lib/stalls/item";
 import { stallCardPostageMajor } from "@/lib/stalls/shipping";
 import {
   assignSampleSubcategories,
@@ -169,12 +169,12 @@ export function FoilHome({ preset, items, sections, sec, pick, header, link, ite
     href: sampleHref,
     sample: real,
   };
-  const pinnedCards = !pinnedOn ? [] : isSample ? [demoPinned] : realPinned.map(card);
+  const pinnedCards = !pinnedOn ? [] : isSample ? [demoPinned] : realPinned.map((i) => (isSamplePinned(i, sample) ? { ...card(i), meta: sample.pinnedMeta } : card(i)));
 
   const DEFAULT_DETAIL = "/themes/foil-pop/pinned/foil-detail.webp";
   const ownDetail = image(pinned.secondaryImage, DEFAULT_DETAIL);
   const detailFor = (index: number) => {
-    if (isSample) return ownDetail;
+    if (isSample || isSamplePinned(realPinned[index], sample)) return ownDetail;
     if (index === 0 && ownDetail && ownDetail !== DEFAULT_DETAIL) return ownDetail;
     return realPinned[index]?.photos[1] ?? "";
   };

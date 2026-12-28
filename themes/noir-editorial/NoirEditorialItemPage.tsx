@@ -209,7 +209,7 @@ export function NoirEditorialItemPage({
   };
 
   return (
-    <div className={`ne-page ne-item-page${isSample ? " is-sample" : ""}`}>
+    <div className={`ne-page ne-item-page${isSample || item.isDemo ? " is-sample" : ""}`}>
       <NoirEditorialHeader
         categories={categories}
         activeCategory={item.category || "All"}

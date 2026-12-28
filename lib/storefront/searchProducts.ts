@@ -1,8 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { withDemoImages } from "@/lib/products/demoImages";
 import { nameFilter, rankMatches, searchWords, wordFilter } from "@/lib/storefront/searchText";
 
 export const SEARCH_SELECT =
-  "id, name, handle, brand, price, compare_at_price, sale_price, sale_starts_at, sale_ends_at, image_url, image_urls, category_id, stock, custom_content, product_categories(category_id), product_modifiers(id), product_option_groups(id, name, position, product_option_values(id, value)), product_variants(id, price, stock, active, is_default, compare_at_price, sale_price, image_url, product_variant_options(option_value_id))";
+  "id, name, handle, brand, price, compare_at_price, sale_price, sale_starts_at, sale_ends_at, image_url, image_urls, category_id, stock, is_demo, custom_content, product_categories(category_id), product_modifiers(id), product_option_groups(id, name, position, product_option_values(id, value)), product_variants(id, price, stock, active, is_default, compare_at_price, sale_price, image_url, product_variant_options(option_value_id))";
 
 export const SEARCH_MAX_LIMIT = 24;
 const MAX_OFFSET = 5000;
@@ -104,6 +105,6 @@ async function searchWithCategories(
   if (pageIds.length === 0) return { products: [], total };
   const { data, error } = await scope(client.from("products").select(SEARCH_SELECT), storeId).in("id", pageIds);
   if (error) return null;
-  const byId = new Map((data ?? []).map((p: any) => [String(p.id), p]));
+  const byId = new Map((data ?? []).map((p: any) => [String(p.id), withDemoImages(p)]));
   return { products: pageIds.map((id) => byId.get(id)).filter(Boolean) as any[], total };
 }

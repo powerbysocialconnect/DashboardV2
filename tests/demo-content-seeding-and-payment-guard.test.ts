@@ -344,7 +344,7 @@ const NOT_NULL: Record<string, string[]> = {
   products: ["name", "price", "active", "visibility", "status", "custom_content", "item_type", "one_of_one", "accept_offers", "pinned", "postage_price", "item_facts", "is_demo"],
   categories: ["name", "slug", "is_demo"],
   store_pages: ["title", "slug", "content_json", "is_published", "is_demo"],
-  blog_posts: ["title", "slug", "summary", "body_html", "cover_url", "cover_alt", "tags", "status", "published_at", "is_demo"],
+  blog_posts: ["title", "slug", "summary", "body_html", "cover_url", "cover_alt", "tags", "status", "published_at", "author_name", "is_demo"],
 };
 
 test("every theme's sample rows pass the database's own rules, so no shop or stall ends up empty", async () => {
@@ -379,6 +379,135 @@ test("every theme's sample rows pass the database's own rules, so no shop or sta
       }
     }
   }
+});
+
+test("Fresh and Fit's FAQ & Contact menu link opens a real page", async () => {
+  const payload = await loadThemeDemoPayload("fresh-and-fit");
+  assert.ok(payload?.headerPages.some((p) => p.href === "/faq"));
+  assert.ok(payload?.pages.some((p) => p.slug === "faq" && p.contentJson.length > 0));
+});
+
+/** Runs the seeder against a recording client. `reads` answers a table's reads. */
+async function recordSeed(code: string, mode: "create" | "switch" = "create", reads: Record<string, any[]> = {}) {
+  const writes: Array<{ table: string; op: string; row?: any; filters: Record<string, unknown> }> = [];
+  const admin: any = {
+    from(table: string) {
+      let head = false;
+      let op = "";
+      const filters: Record<string, unknown> = {};
+      const q: any = {
+        select: (_: string, o?: any) => { head = Boolean(o?.head); return q; },
+        eq: (k: string, v: unknown) => { filters[k] = v; return q; },
+        delete: () => { op = "delete"; writes.push({ table, op, filters }); return q; },
+        update: () => q,
+        insert: () => q,
+        upsert: (list: any[]) => { for (const row of list) writes.push({ table, op: "upsert", row, filters }); return q; },
+        single: async () => ({ data: { id: "row-1" }, error: null }),
+        maybeSingle: async () => ({ data: null, error: null }),
+        then: (done: any) => {
+          const rows = op ? [] : (reads[head ? `${table}:count` : table] ?? []).filter((r) => !head || Object.entries(filters).every(([k, v]) => !(k in r) || r[k] === v));
+          return done({ data: rows, count: rows.length, error: null });
+        },
+      };
+      return q;
+    },
+    rpc: async () => ({ data: null, error: null }),
+  };
+  await seedThemeDemoContent(admin, "s1", code, { mode });
+  return writes;
+}
+
+test("footer help pages: marked for the footer only in the themes whose demo footer lists pages", async () => {
+  const footerOf = async (code: string) =>
+    (await recordSeed(code)).filter((w) => w.table === "store_pages" && w.row.show_in_footer).sort((a, b) => a.row.footer_order - b.row.footer_order).map((w) => w.row.slug);
+  assert.deepEqual(await footerOf("core"), ["about", "faq", "contact"]);
+  for (const code of ["morrowfen", "sableacre", "velune"]) {
+    assert.deepEqual(await footerOf(code), ["about", "faq", "contact", "delivery-returns"], code);
+  }
+  assert.deepEqual(await footerOf("beauty-klub"), [], "Beauty Klub keeps its three footer columns");
+});
+
+test("Beauty Klub's sample footer links open the pages it was seeded with", async () => {
+  const { liveLinkTarget } = await import("../themes/beauty-klub/homeAnchors");
+  const pages = (await recordSeed("beauty-klub")).filter((w) => w.table === "store_pages").map((w) => ({ title: w.row.slug.replace(/-/g, " "), slug: w.row.slug }));
+  for (const label of ["Delivery", "Return Policy", "Gift Card", "Loyalty Program", "About Us", "Reviews", "Contacts", "Stores"]) {
+    assert.ok(liveLinkTarget({ label, url: "/#footer" }, { anchors: null, pages, hasSale: null }), label);
+  }
+  assert.equal(liveLinkTarget({ label: "Privacy Policy", url: "/#footer" }, { anchors: null, pages, hasSale: null }), null);
+});
+
+test("pinned stall item: main photo and price are the ones on the demo's pinned card", async () => {
+  for (const theme of getAllThemes()) {
+    const payload = theme.code === "la-famous-boutique" ? null : await loadThemeDemoPayload(theme.code);
+    if (!payload?.pinnedProduct) continue;
+    const sample = theme.stallSample as any;
+    assert.equal(payload.pinnedProduct.image, sample.pinnedImage, theme.code);
+    assert.equal(payload.pinnedProduct.price, sample.pinnedPrice, theme.code);
+    assert.ok(!payload.pinnedProduct.gallery?.includes(payload.pinnedProduct.image), theme.code);
+  }
+});
+
+test("pinned stall item: the demo's own line shows only while the item is an untouched sample", async () => {
+  const { toStallItem, isSamplePinned } = await import("../lib/stalls/item");
+  const sample = { pinnedTitle: "Zip Set", pinnedSize: "S", pinnedCondition: "New in" };
+  const row = { id: "1", name: "Zip Set", price: 46, size_label: "S", condition: "New in", is_demo: true };
+  assert.equal(isSamplePinned(toStallItem(row), sample), true);
+  assert.equal(isSamplePinned(toStallItem({ ...row, is_demo: false }), sample), false);
+  assert.equal(isSamplePinned(toStallItem({ ...row, size_label: "M" }), sample), false);
+  assert.equal(isSamplePinned(undefined, sample), false);
+});
+
+test("pinned stall item is not listed twice, and only untouched samples follow the demo list", async () => {
+  const { withoutPinned, sampleRowIndex } = await import("../lib/stalls/item");
+  const items = [{ id: "a" }, { id: "b" }];
+  assert.deepEqual(withoutPinned(items, "b"), [{ id: "a" }]);
+  assert.deepEqual(withoutPinned(items, null), items);
+  assert.deepEqual(withoutPinned([{ id: "b" }], "b"), [{ id: "b" }], "a pinned only item stays in the list");
+  const rows = [{ title: "One" }, { title: "Two" }];
+  assert.equal(sampleRowIndex({ isDemo: true, title: "Two" }, rows), 1);
+  assert.equal(sampleRowIndex({ isDemo: false, title: "Two" }, rows), -1);
+  assert.equal(sampleRowIndex({ isDemo: true, title: "Mine" }, rows), -1);
+});
+
+test("theme spacing rules reach a section in the demo page's marker too", async () => {
+  const { readFileSync } = await import("node:fs");
+  for (const code of ["morrowfen", "motion", "sableacre"]) {
+    const css = readFileSync(`themes/${code}/theme.css`, "utf8");
+    assert.doesNotMatch(css, /"\] \[data-pc-section="[a-z_]+"\] > section/, code);
+  }
+});
+
+test("sample card photos show only while the product is an untouched sample", async () => {
+  const { withDemoImages } = await import("../lib/products/demoImages");
+  const rows = (await recordSeed("kerbline")).filter((w) => w.table === "products").map((w) => w.row);
+  const shown = withDemoImages(rows[0]) as any;
+  assert.ok(shown.card_image);
+  assert.equal((withDemoImages({ ...rows[0], is_demo: false }) as any).card_image, undefined);
+  const plain = { id: "x", is_demo: true, custom_content: {} };
+  assert.equal(withDemoImages(plain), plain);
+});
+
+test("sample posts keep the demo's dates and categories, never a future date or the demo's brand as author", async () => {
+  const cats = [{ id: "c1", name: "Guides", slug: "guides" }];
+  const rows = (await recordSeed("lacelle", "create", { blog_categories: cats })).filter((w) => w.table === "blog_posts").map((w) => w.row);
+  assert.ok(rows.length > 0);
+  assert.ok(rows.some((r) => r.category_id === "c1"));
+  for (const r of rows) assert.ok(Date.parse(r.published_at) <= Date.now());
+  for (const w of await recordSeed("onyx-row")) if (w.table === "blog_posts") assert.equal(w.row.author_name, "");
+});
+
+test("theme switch removes only the last demo's own empty blog categories", async () => {
+  const writes = await recordSeed("core", "switch", {
+    blog_posts: [{ demo_seed_key: "lacelle:post:x" }],
+    blog_categories: [
+      { id: "demo", name: "Guides", slug: "guides" },
+      { id: "renamed", name: "My care tips", slug: "care" },
+      { id: "in-use", name: "Notes", slug: "notes" },
+      { id: "own", name: "News", slug: "news" },
+    ],
+    "blog_posts:count": [{ category_id: "in-use" }],
+  });
+  assert.deepEqual(writes.filter((w) => w.table === "blog_categories" && w.op === "delete").map((w) => w.filters.id), ["demo"]);
 });
 
 test("static wiring: stall checkout, sitemap, product limits, exports, menu edits, and demo-products route all enforce is_demo rules", () => {

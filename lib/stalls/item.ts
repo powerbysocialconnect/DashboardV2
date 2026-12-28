@@ -52,6 +52,35 @@ export interface StallItemData {
   careNotes?: string;
   photos: string[];
   createdAt?: string;
+  /** Still the theme's sample item. */
+  isDemo?: boolean;
+}
+
+/** The pinned item is still the theme's own untouched sample, so the demo's own line and photos fit it. */
+export function isSamplePinned(
+  item: Pick<StallItemData, "isDemo" | "title" | "size" | "condition"> | null | undefined,
+  sample: { pinnedTitle?: string; pinnedSize?: string; pinnedCondition?: string }
+): boolean {
+  return Boolean(
+    item?.isDemo &&
+      item.title === text(sample.pinnedTitle) &&
+      item.size === text(sample.pinnedSize) &&
+      item.condition === text(sample.pinnedCondition)
+  );
+}
+
+/** The list under the pinned card: the pinned item is not shown a second time, unless it is the only item. */
+export function withoutPinned<T extends { id: string }>(items: T[], pinnedId: string | null | undefined): T[] {
+  if (!pinnedId || items.length < 2) return items;
+  return items.filter((i) => i.id !== pinnedId);
+}
+
+/** Where an untouched sample item sits in the theme's own demo list, or -1 for the owner's items. */
+export function sampleRowIndex(
+  item: Pick<StallItemData, "isDemo" | "title">,
+  rows: ReadonlyArray<{ title?: unknown }>
+): number {
+  return item.isDemo ? rows.findIndex((r) => text(r.title) === item.title) : -1;
 }
 
 type Row = Record<string, unknown>;
@@ -148,6 +177,7 @@ export function toStallItem(
     acceptOffers: p.accept_offers === true,
     digital: p.item_type === "digital",
     pinned: p.pinned === true,
+    ...(p.is_demo === true ? { isDemo: true } : {}),
     // The old lists had no stock of their own; variants replace them.
     sizes: hasVariants ? [] : list(p.sizes),
     colours: hasVariants ? [] : list(p.colors),

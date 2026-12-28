@@ -103,7 +103,7 @@ function NoirEditorialInner({ look, props }: { look: StallLook; props: ThemeLayo
   const avatar =
     ownAvatar && ownAvatar !== sample.avatarImage
       ? ownAvatar
-      : (stall ? str(store.logo_url) : "") || (isSample ? sample.avatarImage : "");
+      : (stall ? str(store.logo_url) : "") || (isSample || ownAvatar === sample.avatarImage ? sample.avatarImage : "");
 
   const previewHref = (view: string, id?: string) => {
     const params = new URLSearchParams(search?.toString() ?? "");

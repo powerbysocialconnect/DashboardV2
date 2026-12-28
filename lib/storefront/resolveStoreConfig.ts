@@ -6,6 +6,7 @@ import { STALL_THEME_CODES } from "@/lib/billing/plans";
 import { getStoreConfig } from "@/lib/stores/getStoreConfig";
 import { loadResolvedStoreMenus } from "@/lib/menus/resolveStoreMenus";
 import { menuItemsToNavPages, type NavPage } from "@/lib/menus/navPageHelpers";
+import { withDemoImages } from "@/lib/products/demoImages";
 import { applyLiveMenuLinks } from "@/lib/storefront/liveMenus";
 import { beautyKlubProductList } from "@/lib/storefront/beautyKlubProductList";
 import {
@@ -92,7 +93,7 @@ export async function resolveStorefront(supabase: SupabaseClient, storeId: strin
   const failedRead = [productsRes, categoriesRes].find((result) => result.error);
   if (failedRead?.error) throw failedRead.error;
 
-  const loadedProducts = (productsRes.data || []) as unknown as Product[];
+  const loadedProducts = ((productsRes.data || []) as unknown as Product[]).map(withDemoImages);
   const categoryCounts =
     loadedProducts.length >= STOREFRONT_PRODUCT_LIMIT
       ? await countAllStorefrontCategoryProducts(supabase, config.store.id)

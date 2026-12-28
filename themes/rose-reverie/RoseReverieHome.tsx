@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import type { StallItemData } from "@/lib/stalls/item";
+import { isSamplePinned, withoutPinned, type StallItemData } from "@/lib/stalls/item";
 import { stallCardPostageMajor } from "@/lib/stalls/shipping";
 import {
   assignSampleSubcategories,
@@ -205,7 +205,13 @@ export function RoseReverieHome({
     [isSample, isLiveEmpty, allCards, categoryTree]
   );
   const trimmedQuery = searchQuery.trim().toLowerCase();
-  const shownCards = displayCards.filter((c) => {
+  // The pinned item has its own card above, so "All" does not list it again. A search still finds it.
+  const pinnedId =
+    !isSample && !isLiveEmpty && sec("pinned_item").enabled !== false && activeCategory === "All" && !trimmedQuery
+      ? items.find((i) => i.pinned)?.id
+      : null;
+  const listCards = withoutPinned(displayCards.map((c) => ({ ...c, id: c.key })), pinnedId);
+  const shownCards = listCards.filter((c) => {
     const matchCat =
       activeCategory === "All" ||
       stallItemMatchesCategoryFilter(c, activeCategory, categoryTree);
@@ -234,12 +240,16 @@ export function RoseReverieHome({
     : realPinned
       ? {
           title: realPinned.title,
-          meta: [realPinned.size, realPinned.condition].filter(Boolean).join(" / "),
+          meta: isSamplePinned(realPinned, sample)
+            ? sample.pinnedMeta
+            : [realPinned.size, realPinned.condition].filter(Boolean).join(" / "),
           price: realPinned.pricePounds,
           postage: stallCardPostageMajor(realPinned, postage ?? stall?.shipping),
           image: realPinned.photos[0] ?? "",
           secondaryImage:
-            realPinned.photos[1] ??
+            (isSamplePinned(realPinned, sample)
+              ? str(pinnedSec.secondaryImage) || "/themes/rose-reverie/editorial/staircase.webp"
+              : realPinned.photos[1]) ??
             str(pinnedSec.secondaryImage) ??
             "/themes/rose-reverie/editorial/staircase.webp",
           kicker: `Pinned by ${sellerName}`,

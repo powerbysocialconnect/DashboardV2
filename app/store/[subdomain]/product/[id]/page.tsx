@@ -1,3 +1,4 @@
+import { withDemoImages } from "@/lib/products/demoImages";
 import type { PublicStallInfo } from "@/lib/stalls/publicStall";
 import { Metadata } from "next";
 import { headers } from "next/headers";
@@ -249,7 +250,7 @@ export default async function ProductPage(props: PageProps) {
       posts={posts}
     >
       <ProductDetailView
-        product={product}
+        product={withDemoImages(product)}
         store={store}
         subdomain={params.subdomain}
         storeCustomContent={storeCustomContent}

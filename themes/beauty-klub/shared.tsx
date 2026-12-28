@@ -99,16 +99,22 @@ export function useBkHref(): (value: unknown) => string {
  */
 export function useBkLink(): (link: { label?: unknown; url?: unknown }) => string | null {
   const href = useBkHref();
-  const { headerPages, footerPages, isPreview } = useStorefront();
+  const { headerPages, footerPages, isPreview, settings } = useStorefront();
   const { anchors, hasSale } = useBk();
+  const published = settings?.publishedPageSlugs as string[] | undefined;
   return useCallback(
     (link) => {
-      const pages = [...(footerPages ?? []), ...(headerPages ?? [])];
+      // Published pages count too, so a footer link finds its page without the owner adding it to a menu.
+      const pages = [
+        ...(footerPages ?? []),
+        ...(headerPages ?? []),
+        ...(published ?? []).map((slug) => ({ title: slug.replace(/-/g, " "), slug })),
+      ];
       if (isPreview) return href(resolveSampleLink({ label: str(link.label), url: str(link.url) }, pages));
       const target = liveLinkTarget(link, { anchors: anchors ?? null, pages, hasSale: hasSale ?? null });
       return target === null ? null : href(target);
     },
-    [href, headerPages, footerPages, isPreview, anchors, hasSale]
+    [href, headerPages, footerPages, published, isPreview, anchors, hasSale]
   );
 }
 

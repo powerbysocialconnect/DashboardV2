@@ -9,6 +9,7 @@ import PriceCheckNotice from "@/components/themes/shared/PriceCheckNotice";
 import OrderNoteField from "@/components/themes/shared/OrderNoteField";
 import { useCart, usePriceCheckOnOpen } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useDrawerCheckout } from "@/lib/commerce/useDrawerCheckout";
+import { withDemoImages } from "@/lib/products/demoImages";
 import { useWishlist } from "@/lib/wishlist/useWishlist";
 import { DEFAULT_CART_DRAWER_CONFIG } from "@/lib/themes/storefrontConfig";
 import { resolveFreeBar } from "@/lib/shipping/freeBar";
@@ -80,7 +81,7 @@ export default function CartPage() {
       .eq("store_id", ctx.store?.id ?? "")
       .in("id", missing)
       .then(({ data }) => {
-        if (live && data?.length) setFetched((now) => [...now, ...data.filter((d: any) => !now.some((n) => n.id === d.id))]);
+        if (live && data?.length) setFetched((now) => [...now, ...data.filter((d: any) => !now.some((n) => n.id === d.id)).map(withDemoImages)]);
       });
     return () => {
       live = false;

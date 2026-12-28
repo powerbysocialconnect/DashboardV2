@@ -1774,7 +1774,8 @@
     font-size: 40px;
   }
 
-  .ne-root .is-sample .ne-pinned-wrap {
+  .ne-root .is-sample .ne-pinned-wrap,
+  .ne-root .ne-pinned-wrap.is-sample {
     max-width: 1024px;
   }
 
@@ -1826,6 +1827,7 @@
   }
 
   .ne-root .is-sample .ne-hero,
+  .ne-root .ne-hero.is-sample,
   .ne-root .is-sample .ne-promo-copy {
     background: #c8c8cc;
   }

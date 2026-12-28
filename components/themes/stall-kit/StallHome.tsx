@@ -2,7 +2,7 @@
 
 import type { StallSaleMark } from "@/lib/stalls/saleDisplay";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { StallItemData } from "@/lib/stalls/item";
+import { isSamplePinned, type StallItemData } from "@/lib/stalls/item";
 import { stallCardPostageMajor } from "@/lib/stalls/shipping";
 import {
   assignSampleSubcategories,
@@ -610,7 +610,9 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
     if (!isSample && !isLiveEmpty && pinned.length === 0) return null;
     const first: StallItemData | undefined = pinned[0];
     const title = first ? first.title : isLiveEmpty ? "Your item" : str(s.title) || sample.pinnedTitle;
-    const meta = first
+    const meta = isSamplePinned(first, sample)
+      ? sample.pinnedMeta
+      : first
       ? [first.size ? `Size ${first.size}` : "", first.condition].filter(Boolean).join(" · ")
       : isLiveEmpty ? "" : str(s.meta) || sample.pinnedMeta;
     const image = first ? (first.photos[0] ?? "") : str(s.image) || sample.pinnedImage;

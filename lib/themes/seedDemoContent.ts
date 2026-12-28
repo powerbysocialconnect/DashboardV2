@@ -14,6 +14,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { getThemeByCode, resolveThemeCode } from "./registry";
 import type { ThemeShowcase, ShowcaseProduct, ShowcaseCategory } from "./showcase";
 import type { NavPage } from "@/components/themes/shared/NavSidebar";
+import { demoImagesFrom } from "@/lib/products/demoImages";
 import { createStoreMenu, replaceStoreMenuAtomic, type NormalizedMenuItemInput } from "@/lib/menus/menuService";
 
 const EXEMPT_THEMES = new Set(["la-famous-boutique"]);
@@ -65,6 +66,16 @@ const FOOTER_INFO_PAGES: Record<string, Array<{ slug: string; title: string; con
       contentJson: [{ type: "contact_form", form_heading: "Get in touch" }],
     },
   ],
+  "fresh-and-fit": [
+    {
+      slug: "faq",
+      title: "FAQ & Contact",
+      contentJson: [
+        { type: "paragraph", text: "Answers to common questions about sizing, orders and support." },
+        { type: "contact_form", form_heading: "Contact" },
+      ],
+    },
+  ],
   motion: [
     {
       slug: "contact",
@@ -87,6 +98,17 @@ const FOOTER_INFO_PAGES: Record<string, Array<{ slug: string; title: string; con
     },
   ],
 };
+
+/** These demo footers link to a delivery page from a column. */
+const DELIVERY_PAGE = {
+  slug: "delivery-returns",
+  title: "Delivery & returns",
+  contentJson: [{ type: "paragraph", text: "Delivery options, prices and returns details are shown at checkout. Edit this page in your dashboard to add your own policies." }],
+};
+for (const code of ["morrowfen", "sableacre", "velune"]) FOOTER_INFO_PAGES[code] = [DELIVERY_PAGE];
+
+/** The demo footer lists these pages in this order (themes without a header menu of their own). */
+const FOOTER_PAGE_ORDER = ["about", "faq", "contact", "shipping", "delivery-returns"];
 
 /** Recursively replaces `showcase-cat-N` and `showcase-prod-N` placeholders with real seeded UUIDs. */
 export function remapShowcaseIds(
@@ -133,6 +155,9 @@ export interface DemoContentPayload {
     coverUrl?: string;
     coverAlt?: string;
     tags?: string[];
+    publishedAt?: string;
+    authorName?: string;
+    category?: { name: string; slug: string } | null;
   }>;
   pages: Array<{
     slug: string;
@@ -194,6 +219,10 @@ export async function loadThemeDemoPayload(rawThemeCode: string): Promise<DemoCo
       coverUrl: p.coverUrl ?? undefined,
       coverAlt: p.coverAlt ?? p.title,
       tags: Array.isArray((p as any).tags) ? ((p as any).tags as string[]) : [],
+      publishedAt: p.publishedAt ?? undefined,
+      // The demo's own brand name is never shown as an author on somebody else's store.
+      authorName: p.authorName && p.authorName !== showcase.storeName ? p.authorName : "",
+      category: p.category ? { name: p.category.name, slug: p.category.slug } : null,
     }));
     // Never seed legal pages (privacy/terms/refund); owners write their own legal text
     const pages = Object.entries(showcase.demoPages ?? {})
@@ -329,8 +358,9 @@ export async function loadThemeDemoPayload(rawThemeCode: string): Promise<DemoCo
       const pinGallery = Array.isArray(stallSample.pinnedGallery)
         ? (stallSample.pinnedGallery as unknown[]).map((g) => String(g ?? "").trim()).filter(Boolean)
         : [];
-      const pinImg = pinGallery[0] || String(stallSample.pinnedImage ?? "").trim();
-      const pinPrice = Number(stallSample.itemPage?.price ?? stallSample.pinnedPrice ?? 0) || 18;
+      // The demo's pinned card shows `pinnedImage` and `pinnedPrice`; the other photos follow.
+      const pinImg = String(stallSample.pinnedImage ?? "").trim() || pinGallery[0] || "";
+      const pinPrice = Number(stallSample.pinnedPrice ?? stallSample.itemPage?.price ?? 0) || 18;
       const pinDesc = String(stallSample.pinnedDescription ?? "").trim() || pinTitle;
       const pinSize = String(stallSample.pinnedSize ?? "").trim() || null;
       const pinCondition = String(stallSample.pinnedCondition ?? "").trim() || null;
@@ -346,7 +376,7 @@ export async function loadThemeDemoPayload(rawThemeCode: string): Promise<DemoCo
           name: pinTitle,
           price: pinPrice,
           image: pinImg,
-          gallery: pinGallery.slice(1),
+          gallery: pinGallery.filter((photo) => photo !== pinImg),
           description: pinDesc,
           extra: {
             categoryName: pinnedCategory,
@@ -509,6 +539,52 @@ async function seedProductOptionsAndVariants(
   return variantsCreated;
 }
 
+/** Creates the demo's blog categories (existing ones with the same address are kept) and returns slug -> id. */
+async function seedBlogCategories(
+  admin: SupabaseClient,
+  storeId: string,
+  posts: DemoContentPayload["posts"]
+): Promise<Map<string, string>> {
+  const bySlug = new Map<string, string>();
+  for (const post of posts) if (post.category) bySlug.set(post.category.slug, post.category.name);
+  if (bySlug.size === 0) return new Map();
+  const { error } = await admin.from("blog_categories").upsert(
+    [...bySlug].map(([slug, name], position) => ({ store_id: storeId, name, slug, position })),
+    { onConflict: "store_id,slug", ignoreDuplicates: true }
+  );
+  if (error) console.error("[seedDemoContent] blog_categories upsert failed:", error.message);
+  const { data } = await admin.from("blog_categories").select("id, slug").eq("store_id", storeId);
+  return new Map(((data ?? []) as Array<{ id: string; slug: string }>).map((c) => [c.slug, c.id]));
+}
+
+/**
+ * Removes the blog categories that came with the last theme's sample posts. A category with another
+ * name, or with any post left in it, is the owner's and stays.
+ */
+async function removeOldDemoBlogCategories(
+  admin: SupabaseClient,
+  storeId: string,
+  oldPosts: Array<{ demo_seed_key: string | null }>
+): Promise<void> {
+  const codes = new Set(oldPosts.map((p) => String(p.demo_seed_key ?? "").split(":post:")[0]).filter(Boolean));
+  for (const oldCode of codes) {
+    const old = await loadThemeDemoPayload(oldCode);
+    const names = new Map((old?.posts ?? []).flatMap((p) => (p.category ? [[p.category.slug, p.category.name] as const] : [])));
+    if (names.size === 0) continue;
+    const { data } = await admin.from("blog_categories").select("id, name, slug").eq("store_id", storeId);
+    for (const cat of (data ?? []) as Array<{ id: string; name: string; slug: string }>) {
+      if (names.get(cat.slug) !== cat.name) continue;
+      const { count, error } = await admin
+        .from("blog_posts")
+        .select("id", { count: "exact", head: true })
+        .eq("store_id", storeId)
+        .eq("category_id", cat.id);
+      if (error || (count ?? 0) > 0) continue;
+      await admin.from("blog_categories").delete().eq("id", cat.id).eq("store_id", storeId);
+    }
+  }
+}
+
 /**
  * Seeds a theme's full demo content into a store as real, editable `is_demo = true` records.
  * - Safe to retry: unique `(store_id, demo_seed_key)` / `(store_id, slug)` prevents duplicates.
@@ -561,6 +637,11 @@ export async function seedThemeDemoContent(
   // On theme switch (with zero owner products), replace ONLY untouched demo records (`is_demo = true`)
   // and replace ONLY an untouched seeded demo header menu (`is_demo = true`) so owner-edited menus are never lost.
   if (options.mode === "switch") {
+    const { data: oldPosts } = await admin
+      .from("blog_posts")
+      .select("demo_seed_key")
+      .eq("store_id", storeId)
+      .eq("is_demo", true);
     const [dProd, dCat, dPost, dPage, dMenu] = await Promise.all([
       admin.from("products").delete().eq("store_id", storeId).eq("is_demo", true),
       admin.from("categories").delete().eq("store_id", storeId).eq("is_demo", true),
@@ -580,6 +661,7 @@ export async function seedThemeDemoContent(
         errors.push(`${label}: ${res.error.message}`);
       }
     }
+    await removeOldDemoBlogCategories(admin, storeId, (oldPosts ?? []) as Array<{ demo_seed_key: string | null }>);
   }
 
   // 1. Seed categories (deduped by slug; canonical first occurrence wins so no serum-2 / serum-3 clutter)
@@ -718,7 +800,7 @@ export async function seedThemeDemoContent(
         sizes: Array.isArray(extra.sizes) ? extra.sizes : [],
         colors: Array.isArray(extra.colors) ? extra.colors : [],
         variants: extra.variants ?? [],
-        custom_content: extra.custom_content ?? {},
+        custom_content: { ...((extra.custom_content as Record<string, unknown>) ?? {}), ...demoImagesFrom(extra) },
         size_label: typeof extra.size_label === "string" ? extra.size_label : null,
         condition: typeof extra.condition === "string" ? extra.condition : null,
         postage_price: typeof extra.postage_price === "number" ? extra.postage_price : 0,
@@ -770,7 +852,10 @@ export async function seedThemeDemoContent(
       if (prodId && extra.custom_content && typeof extra.custom_content === "object") {
         const rawJson = JSON.stringify(extra.custom_content);
         if (rawJson.includes("showcase-prod-") || rawJson.includes("showcase-cat-")) {
-          const remapped = remapShowcaseIds(extra.custom_content, catIdByIndex, prodIdByIndex);
+          const remapped = {
+            ...(remapShowcaseIds(extra.custom_content, catIdByIndex, prodIdByIndex) as Record<string, unknown>),
+            ...demoImagesFrom(extra),
+          };
           await admin
             .from("products")
             .update({ custom_content: remapped })
@@ -826,6 +911,13 @@ export async function seedThemeDemoContent(
         contentJson: [{ type: "paragraph", text: "Answers to common questions about sizing, orders and support." }],
       });
     }
+    if (!existingSlugs.has("contact")) {
+      pagesToSeed.push({
+        slug: "contact",
+        title: "Contact",
+        contentJson: [{ type: "contact_form", form_heading: "Contact" }],
+      });
+    }
   }
 
   if (pagesToSeed.length > 0) {
@@ -842,6 +934,9 @@ export async function seedThemeDemoContent(
         slug: p.slug,
         content_json: p.contentJson,
         is_published: true,
+        // The demo footer of these themes lists its pages, so the live footer needs them marked.
+        show_in_footer: needsDefaultStoreMenu && FOOTER_PAGE_ORDER.includes(p.slug),
+        footer_order: Math.max(0, FOOTER_PAGE_ORDER.indexOf(p.slug)),
         is_demo: true,
         demo_seed_key: `${code}:page:${p.slug}`,
       }));
@@ -861,6 +956,7 @@ export async function seedThemeDemoContent(
   let postsSeeded = 0;
   if (payload.posts.length > 0) {
     const nowIso = new Date().toISOString();
+    const categoryIds = await seedBlogCategories(admin, storeId, payload.posts);
     const seenPostSlugs = new Set<string>();
     const postRows = payload.posts
       .filter((p) => {
@@ -878,7 +974,10 @@ export async function seedThemeDemoContent(
         cover_alt: p.coverAlt ?? p.title,
         tags: p.tags ?? [],
         status: "published",
-        published_at: nowIso,
+        // The demo's own dates, but never a date in the future.
+        published_at: p.publishedAt && Date.parse(p.publishedAt) < Date.parse(nowIso) ? p.publishedAt : nowIso,
+        author_name: p.authorName ?? "",
+        category_id: (p.category && categoryIds.get(p.category.slug)) || null,
         is_demo: true,
         demo_seed_key: `${code}:post:${p.slug}`,
       }));

@@ -28,7 +28,7 @@
 
 [data-pc-theme="groundwork"] .pf .page{background:var(--pc-bg);margin:var(--frame);min-height:calc(100vh - 2*var(--frame));padding:0 var(--pad);position:relative}
 [data-pc-theme="groundwork"] .pf .page>main,[data-pc-theme="groundwork"] .pf .page>.pf-main,[data-pc-theme="groundwork"] .pf .page>header,[data-pc-theme="groundwork"] .pf .page>footer{max-width:1229px;margin-inline:auto}
-[data-pc-theme="groundwork"] .pf .page>main>.band,[data-pc-theme="groundwork"] .pf .page>.pf-main>.band{margin-inline:calc(-1*var(--pad));max-width:none}
+[data-pc-theme="groundwork"] .pf .page>main>.band,[data-pc-theme="groundwork"] .pf .page>.pf-main>.band,[data-pc-theme="groundwork"] .pf .page>:is(main,.pf-main)>[data-pc-section-marker]>.band{margin-inline:calc(-1*var(--pad));max-width:none}
 
 [data-pc-theme="groundwork"] .pf .label{overflow-wrap:anywhere;font:800 12px/1.2 var(--pc-font-body),system-ui,sans-serif;letter-spacing:.02em;text-transform:uppercase;color:var(--label)}
 [data-pc-theme="groundwork"] .pf .label-dark{color:var(--pc-accent-text)}[data-pc-theme="groundwork"] .pf .label-lime{color:var(--pc-accent)}

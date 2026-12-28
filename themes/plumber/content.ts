@@ -36,17 +36,27 @@ export function resolveContent(
     // Replace legacy saved demo/claim trust & review items (from pre-28-Dec sites) at render time with safe neutral defaults
     if (content.trust && Array.isArray(content.trust.items) && Array.isArray(demo.trust?.items)) {
       content.trust.items = content.trust.items.map((item: Section, idx: number) => {
+        if (!item) return item;
+        if (String(item.title ?? "").trim() === "Fixed prices agreed first") {
+          return { ...item, title: "Clear quotes explained first" };
+        }
         const isLegacy =
-          item &&
-          (item.claim === true ||
-            item.claim === "true" ||
-            /000000\s*\(demo\)|demo availability|sample rating|same-day call-outs/i.test(
-              `${item.title ?? ""} ${item.subtitle ?? ""}`
-            ));
+          item.claim === true ||
+          item.claim === "true" ||
+          /000000\s*\(demo\)|demo availability|sample rating|same-day call-outs/i.test(
+            `${item.title ?? ""} ${item.subtitle ?? ""}`
+          );
         return isLegacy
           ? (demo.trust.items[idx] ?? { icon: "check", title: "Clear quotes", subtitle: "Explained before starting", claim: false })
           : item;
       });
+    }
+    if (
+      content.service_detail &&
+      typeof content.service_detail.availabilityNote === "string" &&
+      /same-day call-outs|\(demo\)/i.test(content.service_detail.availabilityNote)
+    ) {
+      content.service_detail.availabilityNote = demo.service_detail?.availabilityNote ?? "Call to check availability";
     }
     if (content.reviews_quote && Array.isArray(content.reviews_quote.items) && Array.isArray(demo.reviews_quote?.items)) {
       const hadLegacy = content.reviews_quote.items.some(

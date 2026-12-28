@@ -295,7 +295,7 @@ export const theme: ThemeDefinition = {
       text("callPhone", "Call phone number", "01632 960 214"),
       text("quoteLabel", "Quote button label", "Get a quote"),
       url("quoteUrl", "Quote button link", "/contact"),
-      text("availabilityNote", "Availability note (hidden on live until edited)", "Same-day call-outs (demo)"),
+      text("availabilityNote", "Availability note", "Call to check availability"),
       text("hoursNote", "Opening hours note (hidden on live until edited)", "Mon–Fri · 8 am–5 pm"),
       text("recentHeading", "Recent jobs heading", "Recent repairs"),
       list("recentItems", "Recent job cards", [

@@ -13,7 +13,7 @@ import {
   type BookingStripeClient,
 } from "@/lib/bookings/payments";
 import type { BookingRecord, BookingRefundRecord } from "@/lib/bookings/types";
-import { deriveManageToken, hashManageToken } from "@/lib/bookings/rules";
+import { deriveManageToken, hashManageToken } from "@/lib/bookings/rules.server";
 
 function makeBooking(overrides: Partial<BookingRecord> = {}): BookingRecord {
   const id = overrides.id ?? crypto.randomUUID();

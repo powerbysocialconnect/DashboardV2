@@ -3,12 +3,8 @@ import crypto from "node:crypto";
 import { z } from "zod";
 import { bookingErrorResponse, BookingApiError, requireBookingDashboardStore } from "@/lib/bookings/serverAuth";
 import { findOrCreateClientSafe, getOrCreateBookingSettings } from "@/lib/bookings/db";
-import {
-  calculateBookingPriceAndDeposit,
-  deriveManageToken,
-  generateBookingReference,
-  hashManageToken,
-} from "@/lib/bookings/rules";
+import { calculateBookingPriceAndDeposit } from "@/lib/bookings/rules";
+import { deriveManageToken, generateBookingReference, hashManageToken } from "@/lib/bookings/rules.server";
 import { sendBookingEmailOnce } from "@/lib/bookings/emails";
 import type { BookingRecord } from "@/lib/bookings/types";
 

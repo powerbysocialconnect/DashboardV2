@@ -2,15 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { storeHasBookingsAddon } from "@/lib/bookings/addon";
 import { PLANS } from "@/lib/billing/plans";
-import {
-  calculateBookingPriceAndDeposit,
-  deriveManageToken,
-  evaluateClientCancellation,
-  evaluateClientReschedule,
-  hashManageToken,
-  shouldShowRefundOwedBanner,
-  verifyManageTokenHash,
-} from "@/lib/bookings/rules";
+import { calculateBookingPriceAndDeposit, evaluateClientCancellation, evaluateClientReschedule, shouldShowRefundOwedBanner } from "@/lib/bookings/rules";
+import { deriveManageToken, hashManageToken, verifyManageTokenHash } from "@/lib/bookings/rules.server";
 
 test("bookings is an add-on: no plan includes it, and only websites can have it", () => {
   const website = { lane: "website", branding: {}, bookings_addon_active: false, bookings_addon_admin_grant: false };
@@ -213,4 +206,14 @@ test("Sage review: Refund owed banner only shows when refund_not_started was rec
     }),
     false
   );
+});
+
+test("lib/bookings/rules.ts stays free of node:crypto, so browser components can import it", async () => {
+  const { readFileSync, readdirSync } = await import("node:fs");
+  assert.doesNotMatch(readFileSync("lib/bookings/rules.ts", "utf8"), /node:crypto|from "crypto"/);
+  assert.match(readFileSync("lib/bookings/rules.server.ts", "utf8"), /import crypto from "node:crypto"/);
+  for (const file of readdirSync("components/bookings")) {
+    if (!file.endsWith(".tsx")) continue;
+    assert.doesNotMatch(readFileSync(`components/bookings/${file}`, "utf8"), /bookings\/rules\.server/, file);
+  }
 });

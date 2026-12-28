@@ -20,7 +20,7 @@ import type { CartDrawerConfig, ProductPageConfig } from "./storefrontConfig";
 import type { ThemeDefinition } from "./types";
 import { applyDemoFields } from "./demoFields";
 import { withoutSampleContacts } from "./sampleContact";
-import { isConfirmationHonoured } from "./sampleClaims";
+import { isConfirmationHonoured, isSettingsConfirmationHonoured } from "./sampleClaims";
 
 export * from "./sampleClaims";
 
@@ -223,6 +223,7 @@ export function resolveLiveFieldValue(
   if (!key) return raw;
 
   const code = normalizeThemeCode(themeCode);
+  if (EXEMPT_LEGACY_THEMES.has(code)) return raw;
 
   // 1. Brand-identity fallback
   const brandRules = BRAND_FALLBACK_RULES[code];
@@ -305,6 +306,44 @@ const STRING_FIELDS_TO_CHECK = [
   "deliveryNote",
 ] as const;
 
+/** The live section rules exempt themes had before 28 Dec: empty rows go, and a section with nothing to show is hidden. */
+function sanitizeLegacySection(code: string, section: Record<string, any>): Record<string, any> {
+  const sectionType = String(section.type ?? "");
+  const kept = (key: string, value?: unknown) => isConfirmationHonoured(sectionType, section, key, value);
+  const next: Record<string, any> = { ...applyDemoFields(getThemeByCode(code), section, kept) };
+  const has = (value: unknown) => Boolean(normalizeSampleText(value));
+  const rows = (key: string): any[] => (Array.isArray(next[key]) ? next[key] : []);
+  const onlyFilled = (key: string, filled: (row: any) => boolean) => {
+    if (kept(key)) return next;
+    const list = rows(key).filter(filled);
+    return { ...next, [key]: list, ...(list.length === 0 ? { enabled: false } : {}) };
+  };
+
+  switch (sectionType) {
+    case "announcement_bar":
+      if (next.text === undefined && next.marqueeSecondText === undefined) return next;
+      if (has(next.text)) return next;
+      return has(next.marqueeSecondText)
+        ? { ...next, text: String(next.marqueeSecondText), marqueeSecondText: "" }
+        : { ...next, text: "", marqueeSecondText: "", enabled: false };
+    case "service_features":
+      return onlyFilled("items", (item) => has(item?.title));
+    case "logo_cloud":
+      return onlyFilled("logos", (logo) => has(logo?.name) || Boolean(String(logo?.image ?? "").trim()));
+    case "bk_brand_strip":
+      return onlyFilled("items", (item) => has(item?.text) || Boolean(String(item?.logo ?? "").trim()));
+    case "bk_category_circles":
+      if (kept("items") || !Array.isArray(next.items)) return next;
+      return { ...next, items: next.items.filter((item: any) => has(item?.label)) };
+    case "brand_statement":
+      return has(next.heading) || has(next.body) ? next : { ...next, enabled: false };
+    case "social_gallery":
+      return Array.from({ length: 12 }, (_, k) => next[`image${k + 1}`]).some(Boolean) ? next : { ...next, enabled: false };
+    default:
+      return next;
+  }
+}
+
 function sanitizeSectionForLive(
   themeCode: string,
   section: Record<string, any>
@@ -315,21 +354,7 @@ function sanitizeSectionForLive(
   const sectionId = String(section.id ?? sectionType);
 
   // Exempt themes (e.g. la-famous-boutique) keep exact pre-28-Dec live behavior untouched.
-  if (EXEMPT_LEGACY_THEMES.has(code)) {
-    let legacyNext: Record<string, any> = {
-      ...applyDemoFields(getThemeByCode(code), section, (key, value) => isConfirmationHonoured(sectionType, section, key, value)),
-    };
-    if (sectionType === "announcement_bar" && (legacyNext.text !== undefined || legacyNext.marqueeSecondText !== undefined)) {
-      const hasPrimary = Boolean(normalizeSampleText(legacyNext.text));
-      const hasSecondary = Boolean(normalizeSampleText(legacyNext.marqueeSecondText));
-      if (!hasPrimary && !hasSecondary) {
-        legacyNext = { ...legacyNext, text: "", marqueeSecondText: "", enabled: false };
-      } else if (!hasPrimary && hasSecondary) {
-        legacyNext = { ...legacyNext, text: String(legacyNext.marqueeSecondText), marqueeSecondText: "" };
-      }
-    }
-    return legacyNext;
-  }
+  if (EXEMPT_LEGACY_THEMES.has(code)) return sanitizeLegacySection(code, section);
 
   // 0. Brand-name fallbacks & preview-only stall socials (Rule 6)
   let next: Record<string, any> = {
@@ -452,6 +477,17 @@ function sanitizeSectionForLive(
   return next;
 }
 
+/**
+ * Exempt themes keep the rule they had before 28 Dec: the two untouched default lines
+ * ("Complimentary Delivery", "Easy Returns") are left out, not replaced. Any other list is the owner's.
+ */
+function legacyTrustRowItems<T extends { label?: string; icon?: string }>(items: T[], pdp: Record<string, any>): T[] {
+  if (isSettingsConfirmationHonoured("productPage", pdp, "trustRowItems")) return items;
+  const labels = items.map((item) => (String(item?.icon ?? "").trim() ? "" : normalizeSampleText(item?.label)));
+  const untouched = items.length === 2 && labels.includes("complimentary delivery") && labels.includes("easy returns");
+  return untouched ? [] : items;
+}
+
 function replaceRetiredTrustRowItems(
   items: Array<{ label?: string; icon?: string }>
 ): Array<{ label?: string; icon?: string }> {
@@ -500,15 +536,18 @@ export function applyLiveHonestCartConfig(
 /**
  * Sanitizes a resolved ProductPageConfig for a live store (no-op in preview/demo).
  * Rule 5: replaces retired promise trust-row items with safe lines; keeps trustRowEnabled as configured.
+ * Exempt themes leave the untouched default lines out instead.
  */
 export function applyLiveHonestProductPageConfig(
   config: ProductPageConfig,
   isPreview: boolean,
-  _themeCode?: string
+  themeCode?: string
 ): ProductPageConfig {
   if (isPreview) return config;
   const items = Array.isArray(config.trustRowItems) ? config.trustRowItems : [];
-  const nextItems = replaceRetiredTrustRowItems(items) as ProductPageConfig["trustRowItems"];
+  const nextItems = EXEMPT_LEGACY_THEMES.has(normalizeThemeCode(themeCode))
+    ? legacyTrustRowItems(items, config)
+    : (replaceRetiredTrustRowItems(items) as ProductPageConfig["trustRowItems"]);
   return {
     ...config,
     trustRowItems: nextItems,
@@ -558,6 +597,13 @@ export function applyLiveHonestWords(input: {
   const pdpItems = hasStoredTrust
     ? (rawPdp.trustRowItems as Array<{ label?: string; icon?: string }>)
     : (((themeDef?.productPage as any)?.trustRowItems ?? []) as Array<{ label?: string; icon?: string }>);
+
+  if (EXEMPT_LEGACY_THEMES.has(code)) {
+    const ownTrust = legacyTrustRowItems(pdpItems, rawPdp);
+    const productPage = { ...rawPdp, trustRowItems: ownTrust, ...(ownTrust.length === 0 ? { trustRowEnabled: false } : {}) };
+    return { sections: nextSections, settings: { ...settings, productPage } };
+  }
+
   const safeTrust = replaceRetiredTrustRowItems(pdpItems);
 
   const nextSettings: Record<string, unknown> = {

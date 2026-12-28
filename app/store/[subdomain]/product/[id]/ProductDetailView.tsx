@@ -109,6 +109,8 @@ function DefaultProductDetailView({
     };
   }, [reviewsEnabled, store?.id, product?.id]);
 
+  // La Famous Boutique's live pages stay exactly as they were: its options keep the order they arrive in.
+  const keepsStoredOrder = ctx?.themeDef?.code === "la-famous-boutique";
   const optionGroups = useMemo(() => {
     return (product.product_option_groups || [])
       .slice()
@@ -116,12 +118,12 @@ function DefaultProductDetailView({
       .map((og: any) => ({
         id: og.id,
         name: og.name,
-        values: valuesInOrder<any>(og.product_option_values).map((ov) => ({
+        values: (keepsStoredOrder ? og.product_option_values || [] : valuesInOrder<any>(og.product_option_values)).map((ov: any) => ({
           id: ov.id,
           value: ov.value,
         })),
       }));
-  }, [product.product_option_groups]);
+  }, [product.product_option_groups, keepsStoredOrder]);
 
   const variants = useMemo(() => {
     return (product.product_variants || [])

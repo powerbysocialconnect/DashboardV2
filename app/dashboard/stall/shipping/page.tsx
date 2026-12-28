@@ -346,11 +346,11 @@ export default function StallShippingPage() {
               placeholder={`${sym}50.00`}
               value={freeOverMajor && /^\d/.test(freeOverMajor) ? `${sym}${freeOverMajor}` : freeOverMajor}
               disabled={!freeOffers}
-              aria-describedby={freeOffers ? undefined : "free-postage-hint"}
+              aria-describedby={freeOffers || stall.itemRoom ? undefined : "free-postage-hint"}
               onChange={(e) => setFreeOverMajor(e.target.value.replace(sym, ""))}
             />
           </label>
-          {freeOffers ? null : (
+          {freeOffers || stall.itemRoom ? null : (
             <p id="free-postage-hint" className="pc-owner-ship-hint">
               <Link href="/dashboard/stall/plan">Free postage offers come with Plus and Pro</Link>
               {freeOverMajor ? ". Your saved amount comes back when you upgrade." : null}

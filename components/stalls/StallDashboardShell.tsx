@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -30,7 +30,7 @@ import {
 import { SignOutConfirmDialog } from "@/components/auth/SignOutConfirmDialog";
 import { DashIcon } from "@/components/stalls/StallIcon";
 import { siteWords } from "@/lib/stalls/siteWords";
-import { useStallSay } from "@/components/stalls/useActiveStall";
+import { ActiveStallContext, useStallSay } from "@/components/stalls/useActiveStall";
 import {
   ADMIN_ICON,
   AdminMenu,
@@ -505,15 +505,18 @@ export function StallMessage({ message }: { message: { ok: boolean; text: string
 
 /** Lock and plan name next to a control the plan does not include. */
 export function PlanBadge({ plan }: { plan: "Plus" | "Pro" }) {
+  // A co-owner of a store that was a stall has no stall plan to move to, so none is named.
+  const noStallPlans = Boolean(useContext(ActiveStallContext)?.itemRoom);
   return (
     <span className="pc-sd-lock-label">
       <DashIcon name="lock" />
-      <span className="pc-sd-badge">{plan}</span>
+      {noStallPlans ? <span className="sr-only">Locked</span> : <span className="pc-sd-badge">{plan}</span>}
     </span>
   );
 }
 
 export function UpgradeLink({ plan }: { plan: "Plus" | "Pro" }) {
+  if (useContext(ActiveStallContext)?.itemRoom) return null;
   return (
     <Link href={`/dashboard/stall/plan?plan=${plan.toLowerCase()}`} prefetch={false} className="pc-sd-btn is-text">
       Upgrade to {plan}

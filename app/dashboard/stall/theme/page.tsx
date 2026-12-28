@@ -168,7 +168,7 @@ export default function StallThemePage() {
       <StallPageHead title="Theme" badge={`${stall.name} · ${limits.shortLabel}`} />
       <StallMessage message={message} />
       {!shop || !branding ? (
-        <StallLoadState error={shopError || error} onRetry={() => void Promise.all([reload(), loadShop()])} />
+        <StallLoadState error={say(shopError || error || "") || null} onRetry={() => void Promise.all([reload(), loadShop()])} />
       ) : (
         <div className="pc-sd-plans">
           {themes.map((theme) => {

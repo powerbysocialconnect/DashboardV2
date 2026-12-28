@@ -1386,7 +1386,8 @@
 }
 
 .pc-owner-tag.is-payout-frozen,
-.pc-owner-tag.is-payout-disputed {
+.pc-owner-tag.is-payout-disputed,
+.pc-owner-tag.is-payout-dispute_lost {
   background: #f2ece9;
   color: #754f42;
 }
@@ -2546,6 +2547,7 @@ body:has(.pc-owner-page) .pc-fs-item { min-height: 36px; font-size: 13px; font-w
 .pc-owner-page .pc-owner-shape-sample[data-shape="outline"] { border-color: currentColor; border-radius: 50%; background: none; }
 .pc-owner .pc-owner-page .pc-sd-shapes .pc-sd-btn[aria-pressed="true"] { border-color: #dddce2; background: #f5f6f8; color: #222124; box-shadow: none; font-weight: 700; }
 .pc-owner-page .pc-sd-shape-lock { display: inline-flex; align-items: center; gap: 3px; margin-left: auto; font-size: 11px; color: #615e65; background: none; position: static; }
+@media (max-width: 480px) { .pc-owner-page .pc-sd-shapes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .pc-owner-page .pc-sd-modes { display: flex; gap: 37px; margin-top: 12px; border-bottom: 1px solid #e8e8ec; }
 .pc-owner .pc-owner-page .pc-sd-modes .pc-sd-btn { min-height: 34px; padding: 6px 0 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; box-shadow: none; color: #615e65; }
 .pc-owner .pc-owner-page .pc-sd-modes .pc-sd-btn[aria-pressed="true"] { border-bottom-color: #984a39; color: #222124; }

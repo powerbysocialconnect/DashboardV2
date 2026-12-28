@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type CSSProperties } from "react";
+import { useContext, useMemo, useState, type CSSProperties } from "react";
 import * as Popover from "@radix-ui/react-popover";
 import { Check, ChevronDown, Plus, X } from "lucide-react";
 import { DashIcon } from "@/components/stalls/StallIcon";
@@ -10,7 +10,7 @@ import { useDraft } from "@/components/stalls/useDraft";
 import { moveInList, useReorder } from "@/components/stalls/useReorder";
 import { getStallPlanLimits } from "@/lib/stalls/plans";
 import type { StallSocialConfig, StallSocialNetwork, StallSocialShape } from "@/lib/stalls/social";
-import { useStallSay } from "@/components/stalls/useActiveStall";
+import { ActiveStallContext, useStallSay } from "@/components/stalls/useActiveStall";
 
 const DEFAULT_BG = "#E8EDFF";
 const DEFAULT_FG = "#183B9C";
@@ -151,6 +151,7 @@ export function StallSocialIconsEditor({
   initialConfig: StallSocialConfig;
 }) {
   const say = useStallSay();
+  const itemRoom = useContext(ActiveStallContext)?.itemRoom;
   const limits = getStallPlanLimits(planName);
   const canColour = limits.allowSocialIconColours;
   const allowedShapes = limits.allowedSocialShapes;
@@ -311,7 +312,7 @@ export function StallSocialIconsEditor({
           <section className="pc-sd-card">
             <div className="pc-sd-feature-head">
               <h2>Icon shape</h2>
-              {canAllShapes ? null : <span className="pc-sd-badge is-neutral">Basic: 2 free</span>}
+              {canAllShapes || itemRoom ? null : <span className="pc-sd-badge is-neutral">Basic: 2 free</span>}
             </div>
             <div className="pc-sd-shapes">
               {SHAPES.map((shape) => {
@@ -341,7 +342,7 @@ export function StallSocialIconsEditor({
                     {locked ? (
                       <span className="pc-sd-shape-lock">
                         <LockIcon />
-                        <span>{isPreviewed ? "Preview" : "Plus"}</span>
+                        {itemRoom ? <span className="sr-only">Locked</span> : <span>{isPreviewed ? "Preview" : "Plus"}</span>}
                       </span>
                     ) : null}
                   </button>
@@ -351,14 +352,14 @@ export function StallSocialIconsEditor({
             {previewShape ? (
               <div className="pc-sd-lock-note" role="status">
                 <span>
-                  Previewing <strong>{SHAPES.find((s) => s.value === previewShape)?.label}</strong> shape. It is Plus only, so it is not saved.
+                  Previewing <strong>{SHAPES.find((s) => s.value === previewShape)?.label}</strong> shape. It is {itemRoom ? "locked" : "Plus only"}, so it is not saved.
                 </span>
                 <button type="button" className="pc-sd-btn is-text" onClick={() => setPreviewShape(null)}>
                   Reset preview
                 </button>
               </div>
             ) : !canAllShapes ? (
-              <p className="pc-sd-hint">{say("Tap Plain or Outline to preview them. Upgrade to Plus to save them on your stall.")}</p>
+              <p className="pc-sd-hint">{itemRoom ? "Tap Plain or Outline to preview them." : say("Tap Plain or Outline to preview them. Upgrade to Plus to save them on your stall.")}</p>
             ) : null}
           </section>
 
@@ -369,7 +370,7 @@ export function StallSocialIconsEditor({
             </div>
             {canColour ? null : (
               <p className="pc-sd-lock-note">
-                {say("Basic uses your stall's theme colours.")} Upgrade to Plus to choose background and logo colours.
+                {say("Basic uses your stall's theme colours.")}{itemRoom ? null : " Upgrade to Plus to choose background and logo colours."}
               </p>
             )}
             <div className="pc-sd-modes">

@@ -258,7 +258,13 @@ function ItemsScreen() {
             loading={!data}
           />
         </div>
-        {stall.coOwner && atLimit ? null : (
+        {stall.itemRoom && atLimit ? (
+          // No stall plan to move to here: only the owner can make room, with a bigger Store plan.
+          <button type="button" className="pc-owner-btn is-primary" disabled aria-describedby="items-full">
+            <Plus {...ADMIN_ICON} aria-hidden="true" />
+            <span>Add item</span>
+          </button>
+        ) : stall.coOwner && atLimit ? null : (
           <Link
             href={atLimit ? "/dashboard/stall/plan" : "/dashboard/stall/items/new"}
             className="pc-owner-btn is-primary"
@@ -275,6 +281,12 @@ function ItemsScreen() {
         )}
       </div>
       <StallMessage message={message} />
+      {stall.itemRoom && atLimit ? (
+        <p id="items-full" className="pc-sd-message is-error">
+          {say("Your stall is full")} ({limits.maxItems} items). Delete an item or ask the store owner to move up a
+          Store plan to add more.
+        </p>
+      ) : null}
       {!data ? (
         <StallLoadState error={error} onRetry={reload} />
       ) : data.items.length === 0 ? (
@@ -288,7 +300,7 @@ function ItemsScreen() {
             <p className="pc-owner-note" role="status">
               All {limits.maxPinnedItems} pins used. Unpin an item to pin another.
             </p>
-          ) : limits.maxPinnedItems <= 0 ? (
+          ) : limits.maxPinnedItems <= 0 && !stall.itemRoom ? (
             <p className="pc-owner-note">Pins come with Plus.</p>
           ) : null}
           <section className="pc-owner-card pc-owner-table-card" aria-label="Items">

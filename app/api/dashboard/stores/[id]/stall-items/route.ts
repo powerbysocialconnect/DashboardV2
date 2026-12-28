@@ -4,12 +4,14 @@ import { getStallPlanLimits, isStallStore, stallHasFeature, stallItemCap, valida
 import { validateStallDigitalFilePath } from "@/lib/stalls/moneyRules";
 import {
   DIGITAL_NOT_READY,
+  CONDITION_NEEDED,
   parseStallItemInput,
   stallItemColumns,
   stallItemPlanFacts,
 } from "@/lib/stalls/itemInput";
 import { readStallVariants, STALL_VARIANT_SELECT } from "@/lib/stalls/variants";
 import type { StallVariantInput } from "@/lib/stalls/itemInput";
+import { stallVariantsChange } from "@/lib/stalls/variantForm";
 import { handleFromName, isUuid } from "@/lib/products/handle";
 import { hasReachedSetupItemCap, STALL_SETUP_ITEM_CAP_ERROR } from "@/lib/stalls/setupService";
 import {
@@ -20,7 +22,7 @@ import {
 type Props = { params: Promise<{ id: string }> };
 
 const ITEM_COLUMNS =
-  "id, name, handle, price, compare_at_price, category, category_id, description, care_notes, image_url, image_urls, stock, status, active, is_demo, condition, size_label, sizes, colors, item_type, one_of_one, accept_offers, pinned, postage_price, postage_service, free_postage, created_at, updated_at, updated_by, item_preset, item_facts, item_option_photos, " +
+  "id, name, handle, price, compare_at_price, sale_price, product_type, requires_shipping, demo_seed_key, category, category_id, description, care_notes, image_url, image_urls, stock, status, active, is_demo, condition, size_label, sizes, colors, item_type, one_of_one, accept_offers, pinned, postage_price, postage_service, free_postage, created_at, updated_at, updated_by, item_preset, item_facts, item_option_photos, " +
   STALL_VARIANT_SELECT;
 
 const fail = (error: string, status: number, code?: string) =>
@@ -47,7 +49,7 @@ function itemColumns(item: Parameters<typeof stallItemColumns>[0], planName: str
 
 type Admin = Extract<Awaited<ReturnType<typeof openStall>>, { store: unknown }>["access"]["admin"];
 
-import { shouldClearDemoFlag } from "@/lib/commerce/demoGuard";
+import { claimSampleProduct, CLAIMED_SAMPLE_COLUMNS, shouldClearDemoFlag } from "@/lib/commerce/demoGuard";
 
 async function countItems(admin: Admin, storeId: string) {
   const [all, pinned] = await Promise.all([
@@ -269,7 +271,7 @@ export async function PATCH(request: NextRequest, props: Props) {
     .eq("id", itemId)
     .eq("store_id", storeId)
     .maybeSingle();
-  const current = currentRow as unknown as { stock: number; pinned: boolean | null; item_type: string | null } | null;
+  const current = currentRow as unknown as { stock: number; pinned: boolean | null; item_type: string | null; condition: string | null; is_demo: boolean | null; demo_seed_key: string | null } | null;
   if (!current) return fail("Item not found.", 404);
 
   const counts = await countItems(access.admin, storeId);
@@ -277,6 +279,7 @@ export async function PATCH(request: NextRequest, props: Props) {
 
   const hasVariants = readStallVariants(current).variants.length > 0;
   let patch: Record<string, unknown>;
+  let undoClaim: (() => Promise<void>) | null = null;
   if (typeof body?.action === "string") {
     const action = body.action;
     if (!QUICK_ACTIONS.has(action)) return fail("Unknown action.", 400);
@@ -328,7 +331,7 @@ export async function PATCH(request: NextRequest, props: Props) {
       const pathCheck = validateStallDigitalFilePath(storeId, rawDigitalPath);
       if (!pathCheck.ok) return fail(pathCheck.error, 400, "INVALID_DIGITAL_PATH");
     }
-    const parsed = parseStallItemInput(body);
+    const parsed = parseStallItemInput(body, current.condition ?? (current.is_demo ? "" : null));
     if (!parsed.ok) return fail(parsed.error, 400);
     const { item } = parsed;
     const check = validateStallItemForPlan({
@@ -345,12 +348,32 @@ export async function PATCH(request: NextRequest, props: Props) {
     const category = await saveCategory(access.admin, storeId, item.category, body?.categoryId);
     if (!category.ok) return fail("We could not save the category. Please try again.", 500);
     patch = { ...itemColumns(item, store.current_plan_name), category: category.name ?? item.category, category_id: category.id };
-    if (shouldClearDemoFlag(currentRow as any, patch as any)) {
-      patch.is_demo = false;
-      patch.demo_seed_key = null;
+    let sample: "untouched" | "claimed" | null = null;
+    const { is_demo, demo_seed_key } = current;
+    if (current.is_demo === true) {
+      if (shouldClearDemoFlag(current, patch, item.variants ? [stallVariantsChange(current, item.variants)] : [])) {
+        if (item.itemType === "physical" && !item.condition && !item.draft) return fail(CONDITION_NEEDED, 400);
+        // Before the options are saved: a full plan must stop the whole edit, not half of it.
+        const claim = await claimSampleProduct(access.admin, itemId);
+        if (claim.error) {
+          return saveError(claim.quota ? { message: "QUOTA_EXCEEDED" } : null, store.current_plan_name);
+        }
+        patch = { ...patch, ...CLAIMED_SAMPLE_COLUMNS };
+        sample = "claimed";
+        undoClaim = async () => {
+          await access.admin.from("products").update({ is_demo, demo_seed_key }).eq("id", itemId).eq("store_id", storeId);
+        };
+      } else {
+        // Nothing about the sample changed, so only where it shows is saved.
+        patch = { status: patch.status, visibility: patch.visibility, pinned: patch.pinned };
+        sample = "untouched";
+      }
     }
-    if (item.variants && (item.variants.variants.length > 0 || hasVariants)) {
-      if (!(await saveVariants(access.admin, itemId, item.variants))) return fail(VARIANTS_NOT_SAVED, 500);
+    if (sample !== "untouched" && item.variants && (item.variants.variants.length > 0 || hasVariants)) {
+      if (!(await saveVariants(access.admin, itemId, item.variants))) {
+        await undoClaim?.();
+        return fail(VARIANTS_NOT_SAVED, 500);
+      }
     }
     // The database keeps the total of an item with variants.
     if (item.variants ? item.variants.variants.length > 0 : hasVariants) delete patch.stock;
@@ -363,7 +386,10 @@ export async function PATCH(request: NextRequest, props: Props) {
     .eq("store_id", storeId)
     .select(ITEM_COLUMNS)
     .single();
-  if (error || !data) return saveError(error, store.current_plan_name);
+  if (error || !data) {
+    await undoClaim?.();
+    return saveError(error, store.current_plan_name);
+  }
   return access.logSaved(NextResponse.json({ item: data }));
 }
 

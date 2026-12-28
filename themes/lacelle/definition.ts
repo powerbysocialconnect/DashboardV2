@@ -103,7 +103,7 @@ const SAMPLE_FAQ = [
 const SAMPLE_PRODUCT_ROWS = [
   {
     rowTitle: "Hair details",
-    rowText: "Product details and specifications are shown here.",
+    rowText: "Read the description on this page for the details of this piece.",
     rowSource: true,
     rowOpen: false,
   },
@@ -121,7 +121,7 @@ const SAMPLE_PRODUCT_ROWS = [
   },
   {
     rowTitle: "Delivery and returns",
-    rowText: "Delivery times and returns terms are set by the store before launch.",
+    rowText: "Delivery options and prices are shown at checkout.",
     rowSource: true,
     rowOpen: false,
   },

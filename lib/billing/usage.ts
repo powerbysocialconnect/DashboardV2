@@ -249,7 +249,8 @@ export async function getStoreUsage(
   const planSlug = resolveStorePlan(store).slug ?? "none";
 
   const [productsRes, pagesRes, storageMb, dailyRes, creditsRes] = await Promise.all([
-    admin.from("products").select("id", { count: "exact", head: true }).eq("store_id", storeId),
+    // Untouched samples are not on the plan.
+    admin.from("products").select("id", { count: "exact", head: true }).eq("store_id", storeId).eq("is_demo", false),
     admin.from("store_pages").select("id", { count: "exact", head: true }).eq("store_id", storeId),
     getStoreStorageUsedMb(admin, storeId),
     admin

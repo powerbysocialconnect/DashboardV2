@@ -164,8 +164,8 @@ const productPage: ThemeSectionDefinition = {
   fields: [
     ...fieldsOf("product_page", buyWords).map((f) => {
       if (f.key === "relatedLinkLabel") return { ...f, defaultValue: "" };
-      // Sample only: a live store shows nothing here until the owner writes it.
-      if (f.key === "deliveryLines") return { ...f, isDemo: true, isSample: true, defaultValue: [{ text: "Sample line: add your delivery times and returns policy here." }] };
+      // Ready to keep: it promises nothing, and the owner can add their own delivery and returns lines.
+      if (f.key === "deliveryLines") return { ...f, isDemo: true, isSample: true, defaultValue: [{ text: "Delivery options and prices are shown at checkout." }] };
       return f;
     }),
     text("catalogLabel", "Catalogue word in the path line", "Catalog"),

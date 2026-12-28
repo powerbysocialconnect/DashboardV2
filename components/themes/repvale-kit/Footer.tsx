@@ -8,6 +8,9 @@ import { editable, kitHref, list, str, useKitSection } from "@/components/themes
 import { planHasBlog } from "@/lib/blog/plan";
 import { isUnpublishedPageLink } from "@/lib/themes/pageLinks";
 import { resolveNavPageLink } from "@/lib/menus/navPageHelpers";
+import { useHasSale } from "@/lib/storefront/useHasSale";
+import { isOnSale } from "@/themes/beauty-klub/homeAnchors";
+import { hasSaleLink, liveSaleLinks } from "@/lib/menus/saleLinks";
 import { SocialRow, useRepvaleSocial } from "./Header";
 
 interface FooterLink {
@@ -19,7 +22,7 @@ interface FooterLink {
 export default function RepvaleFooter() {
   const s = useKitSection("footer");
   const header = useKitSection("header");
-  const { store, footerPages = [], isPreview, showPlatformBadge, settings } = useStorefront();
+  const { store, products = [], footerPages = [], isPreview, showPlatformBadge, settings } = useStorefront();
   const getStoreLink = useStoreLink();
   const social = useRepvaleSocial(header.pinterestLink);
 
@@ -27,10 +30,15 @@ export default function RepvaleFooter() {
   const hidden = s.enabled === false;
   const minimal = hidden || s.style === "minimal";
   const copyright = str(s.copyrightText) || (name ? `© ${name}` : "");
+  // A Sale link only shows while something is really reduced. The whole catalogue decides; if it
+  // cannot be asked, the products on this page do.
+  const asksSale = !isPreview && [s.shopLinks, s.helpLinks, s.aboutLinks].some((rows) => hasSaleLink(list(rows)));
+  const askedSale = useHasSale(str(store?.subdomain), !asksSale);
+  const hasSale = askedSale === null ? products.some((product) => isOnSale(product)) : askedSale === true;
   // Links to the blog only show where the plan has one.
   const blog = store?.current_plan_name ? planHasBlog(store.current_plan_name) : Boolean(isPreview);
   const links = (value: unknown): FooterLink[] =>
-    list(value)
+    (isPreview ? list(value) : liveSaleLinks(list(value), hasSale))
       .filter((row) => str(row.label).trim() && (blog || !/^\/blog(\/|$)/.test(str(row.link).trim())))
       // A link to a page that is not published would be a 404 for visitors.
       .filter((row) => isPreview || !isUnpublishedPageLink(row.link, settings?.publishedPageSlugs))

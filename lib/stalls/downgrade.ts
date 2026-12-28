@@ -5,6 +5,9 @@
  * drafts), and pins over the new limit are unpinned. Moving back up does not bring them back by itself:
  * the seller publishes what they want again, which the normal item limits check. Extra photos on an item
  * are kept; the seller trims them when they next edit it.
+ *
+ * Untouched samples are left out of all of this: they are not on the plan, so they never take the place
+ * of an item or a pin of the seller.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
@@ -22,6 +25,7 @@ interface ItemRow {
   item_type: string | null;
   pinned: boolean | null;
   created_at: string | null;
+  is_demo?: boolean | null;
 }
 
 export interface DowngradeResult {
@@ -32,8 +36,9 @@ export interface DowngradeResult {
 }
 
 /** Plain decision for the rows, so it can be tested without a database. */
-export function planDowngrade(items: readonly ItemRow[], tier: StallPlanTier, opts: { unlimitedItems?: boolean } = {}) {
+export function planDowngrade(rows: readonly ItemRow[], tier: StallPlanTier, opts: { unlimitedItems?: boolean } = {}) {
   const limits = STALL_PLAN_LIMITS[tier];
+  const items = rows.filter((row) => row.is_demo !== true);
   const byAge = [...items].sort((a, b) => (a.created_at ?? "").localeCompare(b.created_at ?? ""));
   const hide = new Set<string>();
   let kept = 0;
@@ -63,7 +68,7 @@ export async function applyPlanDowngrade(
 ): Promise<DowngradeResult> {
   const { data, error } = await admin
     .from("products")
-    .select("id, status, item_type, pinned, created_at")
+    .select("id, status, item_type, pinned, created_at, is_demo")
     .eq("store_id", storeId);
   if (error) throw new Error(`Could not read items to apply the plan limits: ${error.code ?? "unknown"}`);
   const { hide, unpin } = planDowngrade((data ?? []) as ItemRow[], tier, {

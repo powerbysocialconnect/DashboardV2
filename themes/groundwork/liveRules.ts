@@ -310,19 +310,19 @@ export const PORTFOLIO_LIVE_RULES: Record<string, Record<string, Record<string, 
       "email": "Email"
     },
     "email": {
-      "hello@ninacalder.example": "hello@ninacalder.example"
+      "hello@ninacalder.example": ""
     },
     "phoneLabel": {
       "phone": "Phone"
     },
     "phone": {
-      "0113 496 0184": "0113 496 0184"
+      "0113 496 0184": ""
     },
     "locationLabel": {
       "location": "Location"
     },
     "location": {
-      "leeds, united kingdom": "Leeds, United Kingdom"
+      "leeds, united kingdom": ""
     },
     "photoAlt": {
       "design desk": "Design desk"

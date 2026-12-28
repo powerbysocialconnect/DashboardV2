@@ -157,3 +157,29 @@ test("gift expiry flip only touches a still-expired admin gift and skips one ren
   assert.equal(result.expiredCount, 0);
   assert.equal(log.some((q) => q.table === "stall_admin_audit_log"), false, "no audit row for a renewed gift");
 });
+
+test("a gift that ends counts only the seller's own items: 6 samples and 8 own items all stay on Basic", async () => {
+  const expired = { id: "s1", name: "Stall", owner_id: "o1", current_plan_name: "stall-plus", gifted_until: "2026-12-01T00:00:00.000Z" };
+  const products = [
+    ...Array.from({ length: 6 }, (_, i) => ({ id: `sample${i}`, is_demo: true })),
+    ...Array.from({ length: 8 }, (_, i) => ({ id: `own${i}`, is_demo: false })),
+  ];
+  const { admin, log } = fakeAdmin((q) => {
+    if (q.table === "stores" && q.op === "select") {
+      const isWarn = q.filters.some(([m, col]) => m === "is" && col === "gift_expiry_warned_at");
+      const [from, to] = q.range ?? [0, 49];
+      return { data: (isWarn ? [] : [expired]).slice(from, to + 1), error: null };
+    }
+    if (q.table === "stores") return { data: [{ id: "s1" }], error: null };
+    if (q.table === "products" && q.op === "select") {
+      const demo = q.filters.find(([m, col]) => m === "eq" && col === "is_demo");
+      return { data: products.filter((p) => !demo || p.is_demo === demo[2]), error: null };
+    }
+    return { data: [], error: null };
+  });
+  await processStallGiftLifecycle(admin);
+  const writes = log.filter((q) => q.table === "products" && q.op === "update");
+  assert.ok(log.some((q) => q.table === "products" && q.op === "select"), "the items were read");
+  assert.deepEqual(writes.filter((q) => (q.payload as any).pinned === undefined), [], "nothing is hidden");
+  assert.ok(writes.every((q) => q.filters.some(([m, col, v]) => m === "eq" && col === "is_demo" && v === false)), "samples are left alone");
+});

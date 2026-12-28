@@ -1,4 +1,35 @@
--- Rollback for 20261229000000_demo_content_flag.sql
+-- Rollback for supabase/migrations/20261229000000_demo_content_flag.sql
+--
+-- ORDER: put the old code back FIRST, then run this file straight away. The new code reads these
+-- columns, so running the SQL first would break every store page.
+-- The old code does not know what a sample is and would sell it. To leave no gap, also run STEP 1 by
+-- itself just before the old code goes back. STEP 1 is safe to run more than once.
+--
+-- Only rows still marked as untouched samples are removed or hidden. An owner's own products, and
+-- samples the owner edited (is_demo = false), are never touched. Sample pages, categories, posts and
+-- menus stay as ordinary content.
+
+BEGIN;
+
+-- STEP 1. Deal with the sample products while the flag still says which ones they are.
+DO $$
+DECLARE
+  v_id uuid;
+BEGIN
+  FOR v_id IN SELECT id FROM public.products WHERE is_demo IS TRUE LOOP
+    BEGIN
+      DELETE FROM public.products WHERE id = v_id AND is_demo IS TRUE;
+    EXCEPTION WHEN foreign_key_violation OR restrict_violation THEN
+      -- Something still points at it, so it stays, hidden and with nothing to sell.
+      UPDATE public.product_variants SET stock = 0, active = false WHERE product_id = v_id;
+      UPDATE public.products
+        SET status = 'draft', active = false, visibility = 'hidden', stock = 0
+        WHERE id = v_id AND is_demo IS TRUE;
+    END;
+  END LOOP;
+END $$;
+
+-- STEP 2. Remove the flag and put the old plan checks back.
 
 DROP TRIGGER IF EXISTS trg_clear_demo_flag_categories ON public.categories;
 DROP TRIGGER IF EXISTS trg_clear_demo_flag_store_pages ON public.store_pages;
@@ -92,3 +123,5 @@ ALTER TABLE public.blog_posts DROP COLUMN IF EXISTS demo_seed_key, DROP COLUMN I
 ALTER TABLE public.store_pages DROP COLUMN IF EXISTS demo_seed_key, DROP COLUMN IF EXISTS is_demo;
 ALTER TABLE public.categories DROP COLUMN IF EXISTS demo_seed_key, DROP COLUMN IF EXISTS is_demo;
 ALTER TABLE public.products DROP COLUMN IF EXISTS demo_seed_key, DROP COLUMN IF EXISTS is_demo;
+
+COMMIT;

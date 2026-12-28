@@ -499,7 +499,7 @@ function adapt(section: ThemeSectionDefinition): ThemeSectionDefinition {
         ...section,
         fields: [
           ...section.fields.map((f) => {
-            if (f.key in FOOTER_SAMPLES) return sample({ ...f, defaultValue: FOOTER_SAMPLES[f.key] });
+            if (f.key in FOOTER_SAMPLES) return sample({ ...f, defaultValue: FOOTER_SAMPLES[f.key], ...(f.key === "address" ? { sampleContact: true } : {}) });
             if (f.key in FOOTER_WORDS) return { ...f, defaultValue: FOOTER_WORDS[f.key] };
             return f;
           }),

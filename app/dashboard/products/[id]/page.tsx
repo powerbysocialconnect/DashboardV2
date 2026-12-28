@@ -56,15 +56,26 @@ import {
   ProductSearchListingCard,
   ProductShippingCard,
   validateProductShipping,
-  shippingFromRow,
   isHandleConflict,
   productFieldsFormShape,
   validateProductFields,
 } from "@/components/dashboard/products/ProductFieldsCards";
-import { fromProductRow, toProductColumns } from "@/lib/products/productFields";
 import { loadProductCost, saveProductCost } from "@/lib/products/productCost";
 import { getPrimaryStoreOrigin } from "@/lib/stores/origin";
-import { shouldClearDemoFlag } from "@/lib/commerce/demoGuard";
+import {
+  CLAIMED_SAMPLE_COLUMNS,
+  isQuotaError,
+  SAMPLE_CLAIM_QUOTA_MESSAGE,
+} from "@/lib/commerce/demoGuard";
+import {
+  NOTHING_RELATED,
+  productColumnsFromForm,
+  productFormFromRow,
+  productImageUrl,
+  productWasChanged,
+  relatedToProduct,
+  type ProductRelated,
+} from "@/components/dashboard/products/productRelated";
 import { toast } from "sonner";
 import RichTextField from "@/components/dashboard/RichTextField";
 import { MAX_PRODUCT_HTML_BYTES } from "@/lib/products/sanitizeProductHtml";
@@ -107,7 +118,7 @@ const productSchema = z.object({
   stock_quantity: z.coerce.number().int().min(0, "Stock must be non-negative"),
   category_id: z.string().optional().or(z.literal("")),
   category_ids: z.array(z.string()).default([]),
-  images: z.array(z.object({ url: z.string().url("Must be a valid URL") })),
+  images: z.array(z.object({ url: productImageUrl })),
   ...productFieldsFormShape,
 });
 
@@ -195,6 +206,8 @@ export default function EditProductPage() {
   const [productTabs, setProductTabs] = useState<ProductTabsState>(EMPTY_PRODUCT_TABS);
   const [enabledTabKeys, setEnabledTabKeys] = useState<string[]>([]);
   const [tabsLoadFailed, setTabsLoadFailed] = useState(false);
+  // What was loaded next to the product row, to see whether a sample was really changed.
+  const [savedRelated, setSavedRelated] = useState<Omit<ProductRelated, "enabledTabKeys" | "content">>(NOTHING_RELATED);
 
   const {
     fields: imageFields,
@@ -263,37 +276,32 @@ export default function EditProductPage() {
       const prod = productResult.data as any;
       setProduct(prod);
 
-      const linkedCategoryIds = (prod.product_categories || []).map(
+      const linkedCategoryIds: string[] = (prod.product_categories || []).map(
         (pc: any) => pc.category_id
       );
+      const loaded = { ...NOTHING_RELATED };
       try {
         const loadedVariants = await loadVariantsState(supabase, prod.id);
         setVariants(loadedVariants);
+        loaded.variants = loadedVariants;
         setHadVariants(loadedVariants.groups.length > 0 || loadedVariants.rows.length > 0);
       } catch {
         setVariantsLoadFailed(true);
         toast.error("Could not load this product's variants");
       }
       try {
-        setProductTabs(await loadProductTabs(supabase, prod.id));
+        loaded.tabs = await loadProductTabs(supabase, prod.id);
+        setProductTabs(loaded.tabs);
       } catch {
         setTabsLoadFailed(true);
         toast.error("Could not load this product's tabs");
       }
 
       const cost = await loadProductCost(supabase, prod.id);
-      form.reset({
-        ...(fromProductRow(prod, cost) as any),
-        ...shippingFromRow(prod),
-        name: prod.name,
-        description: prod.description || "",
-        price: prod.price,
-        compare_at_price: prod.compare_at_price ?? undefined,
-        stock_quantity: prod.stock,
-        category_id: prod.category_id || "",
-        category_ids: linkedCategoryIds.length > 0 ? linkedCategoryIds : (prod.category_id ? [prod.category_id] : []),
-        images: (prod.image_urls || []).map((url: string) => ({ url })),
-      });
+      loaded.cost = cost ?? null;
+      loaded.categoryIds = linkedCategoryIds.length > 0 ? linkedCategoryIds : prod.category_id ? [prod.category_id] : [];
+      setSavedRelated(loaded);
+      form.reset(productFormFromRow(prod, cost, loaded.categoryIds) as any);
 
       setLoading(false);
     }
@@ -318,44 +326,29 @@ export default function EditProductPage() {
 
     try {
       // 1. Update Product Basic Info
-      const nextImageUrls = values.images.map((img) => img.url);
-      const nextImageUrl = values.images?.[0]?.url || null;
+      const columns = productColumnsFromForm(values, fields, shippingColumns);
+      const nextRelated = relatedToProduct({
+        variants,
+        tabs: productTabs,
+        enabledTabKeys,
+        cost: fields.cost_per_item ?? null,
+        categoryIds: values.category_ids ?? [],
+        content: customContent.value,
+      });
       const clearDemo =
         (product as any).is_demo === true &&
-        shouldClearDemoFlag(
-          {
-            name: product.name,
-            price: product.price,
-            description: product.description,
-            image_url: (product as any).image_url ?? product.image_urls?.[0] ?? null,
-            image_urls: product.image_urls,
-            stock: (product as any).stock,
-            category_id: (product as any).category_id,
-          },
-          {
-            name: values.name,
-            price: values.price,
-            description: values.description || null,
-            image_url: nextImageUrl,
-            image_urls: nextImageUrls,
-            stock: values.stock_quantity,
-            category_id: values.category_ids?.[0] || null,
-          }
+        productWasChanged(
+          product,
+          columns,
+          // The page content loads by itself. Until then there is nothing to compare.
+          relatedToProduct({ ...savedRelated, enabledTabKeys, content: customContent.saved }),
+          nextRelated
         );
       const { error: updateError } = await supabase
         .from("products")
         .update({
-          name: values.name,
-          description: values.description || null,
-          price: values.price,
-          compare_at_price: values.compare_at_price || null,
-          stock: values.stock_quantity,
-          category_id: values.category_ids?.[0] || null,
-          image_url: nextImageUrl,
-          image_urls: nextImageUrls,
-          ...(clearDemo ? { is_demo: false, demo_seed_key: null } : {}),
-          ...toProductColumns(fields),
-          ...shippingColumns,
+          ...columns,
+          ...(clearDemo ? CLAIMED_SAMPLE_COLUMNS : {}),
           variants: null, // Clear legacy JSON variants
         })
         .eq("id", product.id)
@@ -366,6 +359,11 @@ export default function EditProductPage() {
           form.setError("handle", { type: "validate", message: HANDLE_TAKEN_MESSAGE });
           toast.error(HANDLE_TAKEN_MESSAGE);
           setSubmitting(false);
+          return;
+        }
+        if (clearDemo && isQuotaError(updateError)) {
+          setError(SAMPLE_CLAIM_QUOTA_MESSAGE);
+          toast.error(SAMPLE_CLAIM_QUOTA_MESSAGE);
           return;
         }
         throw updateError;

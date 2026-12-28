@@ -11,7 +11,7 @@
  *    "Free UK delivery on orders over £75") show the new safe line at render time,
  *    not the old promise and not a blank. No DB rewrite. Owner-written text is untouched.
  * 5. Kept safeguards: brand name falls back to store name, dead links hidden,
- *    sale badges only on real discounts, free-delivery progress only from real
+ *    made-up contact details left out (./sampleContact), sale badges only on real discounts, free-delivery progress only from real
  *    shipping rates, stall Pro plan limits, stall sample socials preview-only,
  *    and sections with no image at all stay hidden.
  */
@@ -19,6 +19,7 @@ import { getThemeByCode } from "./registry";
 import type { CartDrawerConfig, ProductPageConfig } from "./storefrontConfig";
 import type { ThemeDefinition } from "./types";
 import { applyDemoFields } from "./demoFields";
+import { withoutSampleContacts } from "./sampleContact";
 import { isConfirmationHonoured } from "./sampleClaims";
 
 export * from "./sampleClaims";
@@ -141,6 +142,17 @@ const RETIRED_DELIVERY_LINE_REPLACEMENTS: ReadonlyMap<string, string> = new Map(
     "standard delivery (2–4 working days) and express options at checkout.",
     "Delivery options are shown at checkout.",
   ],
+  ["sample line: add your delivery times and returns policy here.", "Delivery options and prices are shown at checkout."],
+]);
+
+/** Notes to the owner that shipped as sample drop-down text (Onyx Row, Lacelle), and the lines buyers read instead. */
+const RETIRED_ROW_TEXT_REPLACEMENTS: ReadonlyMap<string, string> = new Map([
+  ["sample text. say what the hair is, how it is finished and what comes in the box.", "Read the description on this page for the details of this piece."],
+  ["product details and specifications are shown here.", "Read the description on this page for the details of this piece."],
+  ["sample text. lengths are measured from the root to the tip with the hair pulled straight.", "Lengths are measured from the root to the tip with the hair pulled straight."],
+  ["sample text. wash gently, use little heat and store it brushed.", "Wash gently, use little heat and store it brushed."],
+  ["sample text. add your delivery times, prices and returns rules here.", "Delivery options and prices are shown at checkout."],
+  ["delivery times and returns terms are set by the store before launch.", "Delivery options and prices are shown at checkout."],
 ]);
 
 /** Safe replacement for retired promise items in productPage.trustRowItems. */
@@ -331,7 +343,7 @@ function sanitizeSectionForLive(
 
   // 0. Brand-name fallbacks & preview-only stall socials (Rule 6)
   let next: Record<string, any> = {
-    ...applyDemoFields(getThemeByCode(code), section),
+    ...withoutSampleContacts(getThemeByCode(code), applyDemoFields(getThemeByCode(code), section)),
   };
 
   // 1. Brand-name fallbacks & Rule 5 retired promise replacements (never blanks, never disables)
@@ -342,6 +354,17 @@ function sanitizeSectionForLive(
         next[fieldKey] = resolved;
       }
     }
+  }
+
+  // Drop-down text that was a note to the owner becomes a line buyers can read.
+  if (Array.isArray(next.rows) && next.rows.some((row: any) => RETIRED_ROW_TEXT_REPLACEMENTS.has(normalizeSampleText(row?.rowText)))) {
+    next = {
+      ...next,
+      rows: next.rows.map((row: any) => {
+        const rowText = RETIRED_ROW_TEXT_REPLACEMENTS.get(normalizeSampleText(row?.rowText));
+        return rowText ? { ...row, rowText } : row;
+      }),
+    };
   }
 
   // 2. Repeater retired-promise replacements & image-less section safeguard

@@ -396,7 +396,7 @@ export const theme: ThemeDefinition = {
       text("phoneLabel", "Phone label", "Phone"),
       text("phone", "Phone number", "0113 496 0184"),
       text("locationLabel", "Location label", "Location"),
-      text("location", "Location", "Leeds, United Kingdom"),
+      text("location", "Location", "Leeds, United Kingdom", { sampleContact: true }),
       img("photo", "Photo", `${IMG}/contact-desk.jpg`, { helpText: "Recommended: 1130×580px" }),
       text("photoAlt", "Photo description", "Design desk"),
       text("formTitle", "Form heading", "Project enquiry"),

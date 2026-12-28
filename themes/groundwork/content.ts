@@ -3,11 +3,12 @@
  * sample data, so a new owner edits real-looking sections instead of filling empty ones. The demo,
  * the editor preview and a fresh live site therefore show the same sample words, items and photos.
  * Two things stay real: the sample designer's name gives way to the website's own name, and the
- * contact email shows the owner's own address once there is one, so the sample designer's address
- * is never offered to visitors.
+ * made-up contact details stay in the demo and the editor. The contact email is the owner's own
+ * address, or nothing until there is one; the phone number and the place wait for the owner's.
  */
 import theme from "./definition";
 import { swapOldSamples, type OldSamples } from "../../lib/themes/oldSamples";
+import { blankSampleContacts } from "../../lib/themes/sampleContact";
 
 export type Section = Record<string, any>;
 export type Content = Record<string, Section>;
@@ -97,5 +98,6 @@ export function resolveContent(
   if (!isPreview && email && content.contact_page && content.contact_page.email === demo.contact_page.email) {
     content.contact_page.email = email;
   }
+  if (!isPreview) blankSampleContacts(theme, content);
   return content;
 }

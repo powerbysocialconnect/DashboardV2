@@ -198,7 +198,7 @@ const contactPage = section("contact_words", "Contact page", "Form words and the
   text("cardHeading", "Card heading", "Customer care"),
   sample(text("careEmail", "Customer care email", "care@store.example")),
   sample(text("careHours", "Opening hours", "Monday to Friday, 9 am–5 pm UK time")),
-  sample(text("careLocation", "Location", "London, United Kingdom")),
+  sample({ ...text("careLocation", "Location", "London, United Kingdom"), sampleContact: true }),
   text("deliveryLabel", "Delivery link words", "Delivery"),
   link("deliveryLink", "Delivery page (empty hides the link)", "/delivery"),
   text("returnsLabel", "Returns link words", "Returns"),
@@ -396,7 +396,7 @@ function adapt(s: ThemeSectionDefinition): ThemeSectionDefinition[] {
       if (s.id === "footer" && f.key === "brandDescription")
         return sample({ ...f, defaultValue: "Functional activewear with a studio point of view." });
       if (s.id === "footer" && f.key === "linksHeading") return { ...f, defaultValue: "Quick links" };
-      if (s.id === "footer" && f.key === "address") return sample({ ...f, defaultValue: "London, UK" });
+      if (s.id === "footer" && f.key === "address") return sample({ ...f, defaultValue: "London, UK", sampleContact: true });
       if (s.type === "size_guide" && f.key === "title") return { ...f, defaultValue: "Size guide" };
       if (s.type === "product_page" && f.key === "addToCartLabel") return { ...f, defaultValue: "Add to cart" };
       if (s.type === "product_page" && f.key === "relatedHeading") return { ...f, defaultValue: "Complete the look" };

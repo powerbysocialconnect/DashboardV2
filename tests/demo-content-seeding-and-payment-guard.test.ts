@@ -9,7 +9,6 @@ import {
   DEMO_ITEM_ERROR_CODE,
   DEMO_ITEM_PURCHASE_ERROR,
   hasDemoItem,
-  shouldClearDemoFlag,
 } from "../lib/commerce/demoGuard";
 import { loadThemeDemoPayload, remapShowcaseIds, seedThemeDemoContent } from "../lib/themes/seedDemoContent";
 import { assertCanOffer } from "../lib/stalls/messaging";
@@ -132,26 +131,7 @@ test("server offer guard: assertCanOffer blocks demo stall items with 'This is a
   );
 });
 
-test("shouldClearDemoFlag: only clears when owner changes name, price, description, or images", () => {
-  const existing = {
-    name: "Sample Tee",
-    price: 35,
-    description: "Demo description",
-    image_url: "/themes/motion/card-1.webp",
-    image_urls: ["/themes/motion/card-1.webp"],
-  };
-
-  assert.equal(shouldClearDemoFlag(existing, { ...existing }), false, "unchanged save keeps is_demo");
-  assert.equal(shouldClearDemoFlag(existing, { ...existing, name: "My Own Tee" }), true);
-  assert.equal(shouldClearDemoFlag(existing, { ...existing, price: 40 }), true);
-  assert.equal(shouldClearDemoFlag(existing, { ...existing, description: "Organic cotton tee" }), true);
-  assert.equal(
-    shouldClearDemoFlag(existing, { ...existing, image_urls: ["https://cdn.example.com/mine.jpg"] }),
-    true
-  );
-  assert.equal(shouldClearDemoFlag({ ...existing, stock: 10 }, { ...existing, stock: 25 }), true, "stock-only edit clears is_demo");
-  assert.equal(shouldClearDemoFlag({ ...existing, category_id: "cat-1" }, { ...existing, category_id: "cat-2" }), true, "category-only edit clears is_demo");
-  assert.equal(shouldClearDemoFlag({ ...existing, sizes: ["S", "M"] }, { ...existing, sizes: ["S", "M", "L"] }), true, "variant/size-only edit clears is_demo");
+test("hasDemoItem finds a sample in a basket", () => {
   assert.equal(hasDemoItem([{ is_demo: false }, { is_demo: true }]), true);
   assert.equal(hasDemoItem([{ is_demo: false }]), false);
 });

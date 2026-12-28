@@ -19,6 +19,8 @@ export const MAX_VARIANT_OPTIONS = 3;
 export const DIGITAL_NOT_READY =
   "Digital delivery opens with stall checkout. Save this item as a draft for now and publish it then.";
 
+export const CONDITION_NEEDED = "Choose the condition of your item.";
+
 export interface StallItemInput {
   name: string;
   price: number;
@@ -36,8 +38,9 @@ export interface StallItemInput {
   pinned: boolean;
   draft: boolean;
   photos: string[];
-  sizes: string[];
-  colours: string[];
+  /** Undefined: the form did not send them, so the saved lists stay. */
+  sizes?: string[];
+  colours?: string[];
   postagePrice: number;
   postageService: string | null;
   /** Undefined: the form did not send it, so the saved setting stays. */
@@ -155,7 +158,12 @@ function isSavedPhoto(url: string): boolean {
   return isAllowedStallAssetUrl(url);
 }
 
-export function parseStallItemInput(raw: unknown): StallItemParse {
+/**
+ * `savedCondition`: the condition the item already has. Seeded items can have one that is not in the
+ * list, such as "New in"; saving the item unchanged keeps it. "" is for a sample that never had one:
+ * the caller then asks for it once the sample is edited (CONDITION_NEEDED).
+ */
+export function parseStallItemInput(raw: unknown, savedCondition?: string | null): StallItemParse {
   const body = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
 
   const name = text(body.title ?? body.name, 140);
@@ -204,7 +212,7 @@ export function parseStallItemInput(raw: unknown): StallItemParse {
   }
 
   const condition = text(body.condition, 40);
-  if (!digital && body.condition === "" && body.status !== "draft") return fail("Choose the condition of your item.");
+  if (!digital && body.condition === "" && savedCondition !== "" && body.status !== "draft") return fail(CONDITION_NEEDED);
   return {
     ok: true,
     item: {
@@ -219,7 +227,7 @@ export function parseStallItemInput(raw: unknown): StallItemParse {
           ? { careNotes: text(body.careNotes, 2000) || null }
           : {}),
       itemType: digital ? "digital" : "physical",
-      condition: (STALL_ITEM_CONDITIONS as readonly string[]).includes(condition) ? condition : body.condition === "" ? "" : "Very good",
+      condition: (STALL_ITEM_CONDITIONS as readonly string[]).includes(condition) || (condition && condition === savedCondition?.trim()) ? condition : body.condition === "" ? "" : "Very good",
       sizeLabel: text(body.size, 40) || null,
       oneOfOne,
       stock: hasVariants
@@ -232,8 +240,8 @@ export function parseStallItemInput(raw: unknown): StallItemParse {
       draft: body.status === "draft",
       photos,
       // Variants replace the old lists, which had no stock of their own.
-      sizes: hasVariants ? [] : options(body.sizeOptions),
-      colours: hasVariants ? [] : options(body.colourOptions),
+      ...(variants || body.sizeOptions !== undefined ? { sizes: hasVariants ? [] : options(body.sizeOptions) } : {}),
+      ...(variants || body.colourOptions !== undefined ? { colours: hasVariants ? [] : options(body.colourOptions) } : {}),
       postagePrice: digital ? 0 : postage ?? 0,
       postageService: digital ? null : text(body.postageService, 80) || null,
       ...(digital ? { freePostage: false } : typeof body.freePostage === "boolean" ? { freePostage: body.freePostage } : {}),
@@ -251,7 +259,7 @@ export function stallItemPlanFacts(
   return {
     photoCount: item.photos.length,
     itemType: item.itemType,
-    hasSizeOrColourOptions: item.sizes.length > 0 || item.colours.length > 0 || Boolean(item.variants?.variants.length),
+    hasSizeOrColourOptions: Boolean(item.sizes?.length || item.colours?.length) || Boolean(item.variants?.variants.length),
     hasSalePrice: item.wasPrice !== null,
     pinned: item.pinned,
   };
@@ -274,8 +282,8 @@ export function stallItemColumns(item: StallItemInput) {
     visibility: item.draft ? "hidden" : "visible",
     condition: digital ? null : item.condition || null,
     size_label: item.sizeLabel,
-    sizes: item.sizes.length > 0 ? item.sizes : null,
-    colors: item.colours.length > 0 ? item.colours : null,
+    ...(item.sizes ? { sizes: item.sizes.length > 0 ? item.sizes : null } : {}),
+    ...(item.colours ? { colors: item.colours.length > 0 ? item.colours : null } : {}),
     item_type: item.itemType,
     product_type: item.itemType,
     requires_shipping: !digital,

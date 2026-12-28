@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getStoreEntitlements } from "@/lib/billing/enforcement";
 import { resolveStorePlan } from "@/lib/billing/resolveStorePlan";
+import { CLAIMED_SAMPLE_COLUMNS, isQuotaError, SAMPLE_CLAIM_QUOTA_MESSAGE, shouldClearDemoFlag } from "@/lib/commerce/demoGuard";
 import { slugifyHandle } from "./parsers";
 import { deleteImportedImages, rehostImportImage } from "./imageRehost";
 import type {
@@ -65,6 +66,13 @@ export function buildImportProductUpdateFields(prod: NormalizedImportProduct) {
     meta_title: prod.metaTitle ?? null,
     meta_description: prod.metaDescription ?? null,
   };
+}
+
+/** The update for a row that already exists. A sample the file really changes becomes the owner's own product. */
+export function importUpdateForRow(existing: Record<string, unknown>, prod: NormalizedImportProduct) {
+  const fields = buildImportProductUpdateFields(prod);
+  const claims = existing.is_demo === true && shouldClearDemoFlag(existing, fields);
+  return { fields: claims ? { ...fields, ...CLAIMED_SAMPLE_COLUMNS } : fields, claims };
 }
 
 /**
@@ -621,7 +629,14 @@ export async function runStoreImportStep(
       let finalHandle: string | null = prod.handle ?? null;
 
       if (isUpdatingExisting && existingId) {
-        const updateFields = buildImportProductUpdateFields(prod);
+        const { data: existing, error: readErr } = await admin
+          .from("products")
+          .select("*")
+          .eq("id", existingId)
+          .eq("store_id", opts.storeId)
+          .single();
+        if (readErr || !existing) throw new Error(readErr?.message || "Failed to update product.");
+        const { fields: updateFields, claims } = importUpdateForRow(existing, prod);
         const { data: updated, error: updErr } = await admin
           .from("products")
           .update(updateFields)
@@ -629,6 +644,7 @@ export async function runStoreImportStep(
           .eq("store_id", opts.storeId)
           .select("id, handle")
           .single();
+        if (claims && isQuotaError(updErr)) throw new Error(SAMPLE_CLAIM_QUOTA_MESSAGE);
         if (updErr || !updated) throw new Error(updErr?.message || "Failed to update product.");
         productId = updated.id;
         finalHandle = updated.handle ?? finalHandle;

@@ -18,7 +18,7 @@ function renderPainterPage(element: React.ReactElement, opts: { isPreview?: bool
   const store = {
     id: isPreview ? "fixture-painter" : "live-painter",
     name: "Yorkshire Brushwork",
-    contact_email: "hello@yorkshirebrush.example",
+    contact_email: "hello@yorkshirebrush.test",
     current_plan_name: "Website + Blog",
     logo_url: null,
     social_links: {},
@@ -96,7 +96,7 @@ describe("Painter theme pages", () => {
 
     const liveFooter = renderPainterPage(React.createElement(Footer), { isPreview: false });
     assert.match(liveFooter, /Yorkshire Brushwork/);
-    assert.match(liveFooter, /hello@yorkshirebrush\.example/);
+    assert.match(liveFooter, /hello@yorkshirebrush\.test/);
     assert.doesNotMatch(liveFooter, /Alder &amp; Ochre|Alder & Ochre/);
     assert.doesNotMatch(liveFooter, /alder-ochre\.example/);
 

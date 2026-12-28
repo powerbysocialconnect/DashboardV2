@@ -21,6 +21,8 @@ import type { NavPage } from "@/components/themes/shared/NavSidebar";
 import { demoImagesFrom } from "@/lib/products/demoImages";
 import { samplePinnedFacts } from "@/lib/stalls/item";
 import { SAMPLE_SUBCATEGORIES_BY_THEME } from "@/lib/stalls/categories";
+import { isSampleSaleLink } from "@/lib/menus/saleLinks";
+import { BK_SALE_PATH } from "@/themes/beauty-klub/homeAnchors";
 import { createStoreMenu, replaceStoreMenuAtomic, type NormalizedMenuItemInput } from "@/lib/menus/menuService";
 
 const EXEMPT_THEMES = new Set(["la-famous-boutique"]);
@@ -35,7 +37,7 @@ const FOOTER_INFO_PAGES: Record<string, Array<{ slug: string; title: string; con
     {
       slug: "shipping",
       title: "Delivery & returns",
-      contentJson: [{ type: "paragraph", text: "Delivery options, prices and returns details are shown at checkout. Edit this page in your dashboard to add your own policies." }],
+      contentJson: [{ type: "paragraph", text: "Delivery options and prices are shown at checkout. If you have a question about delivery or returns, please get in touch before you order." }],
     },
     {
       slug: "contact",
@@ -47,7 +49,7 @@ const FOOTER_INFO_PAGES: Record<string, Array<{ slug: string; title: string; con
     {
       slug: "shipping",
       title: "Shipping & returns",
-      contentJson: [{ type: "paragraph", text: "Delivery options, prices and returns details are shown at checkout. Edit this page in your dashboard to add your own policies." }],
+      contentJson: [{ type: "paragraph", text: "Delivery options and prices are shown at checkout. If you have a question about delivery or returns, please get in touch before you order." }],
     },
     {
       slug: "contact",
@@ -59,12 +61,12 @@ const FOOTER_INFO_PAGES: Record<string, Array<{ slug: string; title: string; con
     {
       slug: "delivery-returns",
       title: "Delivery & returns",
-      contentJson: [{ type: "paragraph", text: "Delivery options, prices and returns details are shown at checkout. Edit this page in your dashboard to add your own policies." }],
+      contentJson: [{ type: "paragraph", text: "Delivery options and prices are shown at checkout. If you have a question about delivery or returns, please get in touch before you order." }],
     },
     {
       slug: "size-guide",
       title: "Size guide",
-      contentJson: [{ type: "paragraph", text: "Sizes run XS to XL across studio tops, leggings and warm-up layers. Edit this page in your dashboard with your own measurements." }],
+      contentJson: [{ type: "paragraph", text: "When a product comes in different sizes, you can choose yours on its page. If you are not sure which size to pick, please get in touch before you order." }],
     },
     {
       slug: "contact",
@@ -100,7 +102,7 @@ const FOOTER_INFO_PAGES: Record<string, Array<{ slug: string; title: string; con
     {
       slug: "shipping-and-returns",
       title: "Delivery & returns",
-      contentJson: [{ type: "paragraph", text: "Delivery options, prices and returns details are shown at checkout. Edit this page in your dashboard to add your own policies." }],
+      contentJson: [{ type: "paragraph", text: "Delivery options and prices are shown at checkout. If you have a question about delivery or returns, please get in touch before you order." }],
     },
   ],
 };
@@ -109,7 +111,7 @@ const FOOTER_INFO_PAGES: Record<string, Array<{ slug: string; title: string; con
 const DELIVERY_PAGE = {
   slug: "delivery-returns",
   title: "Delivery & returns",
-  contentJson: [{ type: "paragraph", text: "Delivery options, prices and returns details are shown at checkout. Edit this page in your dashboard to add your own policies." }],
+  contentJson: [{ type: "paragraph", text: "Delivery options and prices are shown at checkout. If you have a question about delivery or returns, please get in touch before you order." }],
 };
 for (const code of ["morrowfen", "sableacre", "velune"]) FOOTER_INFO_PAGES[code] = [DELIVERY_PAGE];
 
@@ -964,7 +966,7 @@ export async function seedThemeDemoContent(
     }
   }
 
-  // 3. Seed demo pages (on brand-new store, rich demo pages win over empty starter drafts via ignoreDuplicates: false)
+  // 3. Seed demo pages. A page that already has this address stays as it is, on a new store too.
   let pagesSeeded = 0;
   const pagesToSeed = [...payload.pages];
   // For store themes with no custom showcase.headerPages (e.g. Motion, Core, Glowing) and no built-in section nav,
@@ -1021,7 +1023,7 @@ export async function seedThemeDemoContent(
       }));
     const { data: savedPages, error: pageErr } = await admin
       .from("store_pages")
-      .upsert(pageRows, { onConflict: "store_id,slug", ignoreDuplicates: options.mode === "switch" })
+      .upsert(pageRows, { onConflict: "store_id,slug", ignoreDuplicates: true })
       .select("id");
     if (pageErr) {
       console.error("[seedDemoContent] store_pages upsert failed:", pageErr.message);
@@ -1151,7 +1153,9 @@ export async function seedThemeDemoContent(
 
       if (menuId && !hasItems && !isOwnerEditedOnSwitch) {
         const toNavInput = (p: NavPage): NormalizedMenuItemInput => {
-          const rawHref = p.href || (p.slug ? `/${p.slug.replace(/^\/+/, "")}` : "/");
+          const demoHref = p.href || (p.slug ? `/${p.slug.replace(/^\/+/, "")}` : "/");
+          // A sample Sale link opens the sale page, which a live menu only shows while something is reduced.
+          const rawHref = isSampleSaleLink(p.title, demoHref) ? BK_SALE_PATH : demoHref;
           return {
             label: p.title,
             link_type: "custom",

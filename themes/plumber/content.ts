@@ -1,4 +1,5 @@
 import theme from "./definition";
+import { blankSampleContacts, isSampleContactValue } from "../../lib/themes/sampleContact";
 
 export type Section = Record<string, any>;
 export type Content = Record<string, Section>;
@@ -89,13 +90,20 @@ export function resolveContent(
     if (content.about_page) {
       content.about_page.values = swapLine(content.about_page.values, "text", "Agree the price before work begins.");
     }
-    // Never show placeholder UK drama/demo 01632 960 214 phone numbers on a live website
+    // The sample number never shows on a live website, also not inside a line such as
+    // "Call 01632 960 214". Once the owner has typed a number anywhere, those untouched lines say it.
+    const SAMPLE_NUMBER = /\b01632\s*960\s*214\b/;
+    const ownNumber = (value: unknown) => {
+      const typed = typeof value === "string" ? value.trim() : "";
+      return typed && !isSampleContactValue(typed) ? typed : "";
+    };
+    const siteNumber =
+      ownNumber(content.contact_page?.phoneValue) || ownNumber(content.footer?.phone) || ownNumber(content.header?.emergencyPhone);
     for (const sec of Object.values(content)) {
       if (!sec || typeof sec !== "object") continue;
+      const number = ownNumber(sec.callPhone) || ownNumber(sec.stripPhone) || ownNumber(sec.phoneValue) || siteNumber;
       for (const [k, v] of Object.entries(sec)) {
-        if (typeof v === "string" && /\b01632\s*960\s*214\b/.test(v)) {
-          sec[k] = "";
-        }
+        if (typeof v === "string" && SAMPLE_NUMBER.test(v)) sec[k] = number ? v.replace(SAMPLE_NUMBER, () => number) : "";
       }
     }
 
@@ -135,6 +143,7 @@ export function resolveContent(
     if (content.contact_page && content.contact_page.emailValue === demo.contact_page.emailValue) {
       content.contact_page.emailValue = email;
     }
+    blankSampleContacts(theme, content);
   }
   return content;
 }

@@ -17,6 +17,8 @@ export interface ProductContentState {
   schema: ReturnType<typeof getContentSchema>
   storeId: string
   value: ContentDoc
+  /** The content as it was loaded, or as last saved. */
+  saved: ContentDoc
   setValue: (v: ContentDoc) => void
   issues: FieldIssue[]
   defaults: ContentDoc
@@ -32,6 +34,7 @@ export function useProductContent(store: StoreLike, productId?: string): Product
   const storeId = store?.id ?? ""
   const enabled = Boolean(schema)
   const [value, setValue] = useState<ContentDoc>({})
+  const [saved, setSaved] = useState<ContentDoc>({})
   const [issues, setIssues] = useState<FieldIssue[]>([])
   const [defaults, setDefaults] = useState<ContentDoc>({})
   const [products, setProducts] = useState<Other[]>([])
@@ -50,6 +53,7 @@ export function useProductContent(store: StoreLike, productId?: string): Product
         if (!active || !res.ok) return
         if (productId) {
           setValue((json.content ?? {}) as ContentDoc)
+          setSaved((json.content ?? {}) as ContentDoc)
           setDefaults((json.defaults ?? {}) as ContentDoc)
         } else {
           setDefaults((json.content ?? {}) as ContentDoc)
@@ -79,6 +83,7 @@ export function useProductContent(store: StoreLike, productId?: string): Product
       const json = await res.json().catch(() => ({}))
       if (res.ok) {
         setIssues([])
+        setSaved(value)
         return { ok: true }
       }
       if (res.status === 422 && Array.isArray(json.issues)) setIssues(json.issues as FieldIssue[])
@@ -87,7 +92,7 @@ export function useProductContent(store: StoreLike, productId?: string): Product
     [enabled, storeId, value, productId, loaded]
   )
 
-  return { enabled, schema, storeId, value, setValue, issues, defaults, products, loaded, save }
+  return { enabled, schema, storeId, value, saved, setValue, issues, defaults, products, loaded, save }
 }
 
 /** Colour values typed into the product's option groups ("Colour"/"Color"), de-duplicated, in order. */

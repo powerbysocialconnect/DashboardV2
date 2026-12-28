@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { resolveSampleLink } from "@/lib/themes/samplePageLinks";
 import { liveLinkTarget } from "./homeAnchors";
 
+export { useHasSale as useBkHasSale } from "@/lib/storefront/useHasSale";
 export { BK_SALE_PATH, isOnSale, liveLinkTarget, pickProducts, renderedAnchors } from "./homeAnchors";
 
 /* ─── page context (which page, every section incl. the announcement bar) ─── */
@@ -131,50 +132,6 @@ export function useBkLink(): (link: { label?: unknown; url?: unknown }) => strin
  */
 const CATALOG_SELECT =
   "id, price, compare_at_price, sale_price, sale_starts_at, sale_ends_at, category_id, product_categories(category_id), product_variants(price, compare_at_price, sale_price, active)";
-
-/**
- * Whether the store runs a sale right now, asked of the server (the whole catalogue, not just the
- * newest 200). undefined = still asking, null = could not be read (callers fall back to the list
- * they have). The answer is kept for one minute per visit, so a sale that starts or ends shows
- * within a minute at most.
- */
-const SALE_ANSWER_MS = 60_000;
-export function useBkHasSale(subdomain: string, skip: boolean): boolean | null | undefined {
-  const [answer, setAnswer] = useState<boolean | null | undefined>(undefined);
-  useEffect(() => {
-    if (skip || !subdomain) return;
-    const key = `bk-sale-v1:${subdomain}`;
-    try {
-      const cached = JSON.parse(sessionStorage.getItem(key) || "null");
-      if (cached && Date.now() - cached.at < SALE_ANSWER_MS && typeof cached.value === "boolean") {
-        setAnswer(cached.value);
-        return;
-      }
-    } catch {
-      /* storage blocked */
-    }
-    let live = true;
-    fetch(`/api/storefront/sale?subdomain=${encodeURIComponent(subdomain)}`, { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((body) => {
-        if (!live) return;
-        const value = typeof body?.hasSale === "boolean" ? body.hasSale : null;
-        setAnswer(value);
-        if (value !== null) {
-          try {
-            sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), value }));
-          } catch {
-            /* storage full or blocked */
-          }
-        }
-      })
-      .catch(() => live && setAnswer(null));
-    return () => {
-      live = false;
-    };
-  }, [subdomain, skip]);
-  return answer;
-}
 
 export function useBkCatalog(storeId: string, known: any[] | null, skip: boolean): any[] | null {
   const [fetched, setFetched] = useState<any[] | null>(null);

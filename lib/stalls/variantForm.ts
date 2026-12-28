@@ -10,7 +10,7 @@ import {
   type VariantGroup,
   type VariantsState,
 } from "@/components/dashboard/products/variantsData";
-import { MAX_STALL_PRICE } from "@/lib/stalls/itemInput";
+import { MAX_STALL_PRICE, type StallVariantInput } from "@/lib/stalls/itemInput";
 import { photosOfValue, readStallPhotoSets, readStallVariants } from "@/lib/stalls/variants";
 
 type SavedRow = {
@@ -148,3 +148,25 @@ export function stallVariantsPayload(state: VariantsState) {
 export const totalStallStock = (state: VariantsState) => state.rows.reduce((sum, r) => sum + (Number(r.stock) || 0), 0);
 
 
+
+/** The options an item has now and the ones about to be saved, in the same shape and without row ids. */
+export function stallVariantsChange(row: object, next: StallVariantInput): { before: unknown; after: unknown } {
+  const shape = (v: {
+    photoSets: { option: string; photos: Record<string, string[]> } | null;
+    groups: Array<{ name: string; values: Array<{ value: string }> }>;
+    variants: Array<{ options: Record<string, string>; price: number | null; stock: number | null; image_url: string | null }>;
+  }) => ({
+    groups: v.groups.map((g) => ({ name: g.name, values: g.values.map((x) => x.value) })),
+    variants: v.variants.map((r) => ({
+      options: r.options,
+      price: r.price === null ? null : Number(r.price),
+      stock: Number(r.stock ?? 0),
+      image: r.image_url,
+    })),
+    photos: v.photoSets?.photos ?? null,
+  });
+  const saved = stallVariantsFromItem(row as SavedRow);
+  // Old size and colour lists are products columns, which the caller compares itself.
+  const before = saved.legacy ? EMPTY_VARIANTS : saved.state;
+  return { before: shape(stallVariantsPayload(before)), after: shape(next) };
+}

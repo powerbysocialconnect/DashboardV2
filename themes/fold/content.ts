@@ -1,5 +1,6 @@
 import theme from "./definition";
 import { swapOldSamples, type OldSamples } from "../../lib/themes/oldSamples";
+import { blankSampleContacts } from "../../lib/themes/sampleContact";
 
 export type Section = Record<string, any>;
 export type Content = Record<string, Section>;
@@ -58,7 +59,7 @@ type LiveStore = { name?: string | null; contact_email?: string | null };
  * Ready out of the box (Founder rule, 28 Dec 2026):
  * Demo, editor preview and a fresh live website share the same safe sample content.
  * Only brand name, copyright, map pin label and contact email fall back to the website's own details.
- * The sample phone number and the sample staff never show on a live website.
+ * The sample phone number, address and staff never show on a live website.
  */
 const SAMPLE_CAFE = "Fold Café";
 
@@ -80,7 +81,6 @@ export function resolveContent(
   const rating = content.reviews?.ratingNumber;
   swapOldSamples(content, demo, OLD_SAMPLES);
   if (ownRating && content.reviews) content.reviews.ratingNumber = rating;
-  if (content.footer?.phone === demo.footer.phone) content.footer.phone = "";
   if (Array.isArray(content.about_team?.members)) {
     content.about_team.members = content.about_team.members.filter(
       (m: Section) => m && !OLD_TEAM.some((d) => d.name === m.name && d.role === m.role)
@@ -110,6 +110,7 @@ export function resolveContent(
   if (content.visit_booking && content.visit_booking.cardEmail === demo.visit_booking.cardEmail) {
     content.visit_booking.cardEmail = email;
   }
+  blankSampleContacts(theme, content);
 
   return content;
 }

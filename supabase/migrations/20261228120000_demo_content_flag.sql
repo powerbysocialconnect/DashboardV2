@@ -103,8 +103,9 @@ DECLARE
     OR v_jwt_role = 'service_role'
   );
 BEGIN
-  -- Prevent non-service callers from inserting or flagging rows as is_demo = true
-  IF NEW.is_demo IS TRUE AND NOT v_is_service THEN
+  -- Prevent non-service callers from inserting is_demo = true or flipping false -> true
+  -- (An unchanged UPDATE on an existing OLD.is_demo = true row keeps NEW.is_demo = true.)
+  IF NEW.is_demo IS TRUE AND NOT v_is_service AND (TG_OP = 'INSERT' OR OLD.is_demo IS NOT TRUE) THEN
     NEW.is_demo := false;
     NEW.demo_seed_key := NULL;
   END IF;

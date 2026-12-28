@@ -29,6 +29,7 @@ interface HomeCard {
   key: string;
   title: string;
   category: string;
+  categoryId?: string | null;
   price: number;
   postage: number;
   image: string;
@@ -159,6 +160,7 @@ export function RoseReverieHome({
         key: item.id,
         title: item.title,
         category: item.category,
+        categoryId: item.categoryId ?? null,
         price: item.pricePounds,
         postage: stallCardPostageMajor(item, postage ?? stall?.shipping),
         image: item.photos[0] ?? "",

@@ -157,7 +157,7 @@ export const theme: ThemeDefinition = {
         },
         {
           icon: "check",
-          title: "Prices agreed first",
+          title: "Prices explained first",
           subtitle: "Before work begins",
           claim: false,
           hidden: false,
@@ -407,7 +407,7 @@ export const theme: ThemeDefinition = {
       area(
         "intro",
         "Introduction",
-        "Speak directly to a local team. We explain what we find, agree the price before we start and tell you what to expect on the day."
+        "Speak directly to our team. We explain what we find and tell you what to expect on the day."
       ),
       text("buttonLabel", "Primary button", "Get a quote", { buttonColour: true }),
       url("buttonUrl", "Primary button link", "/contact"),
@@ -557,7 +557,7 @@ export const theme: ThemeDefinition = {
         {
           icon: "check",
           title: "Clear prices",
-          text: "Agree the price before work begins.",
+          text: "We explain how the work will be priced before any visit goes ahead.",
           hidden: false,
         },
         {
@@ -818,7 +818,7 @@ export const theme: ThemeDefinition = {
         },
         {
           question: "When will I know the price?",
-          answer: "We agree a fixed price or clear call-out rate before any work begins.",
+          answer: "We explain how the work will be priced before any visit goes ahead.",
           hidden: false,
         },
         {

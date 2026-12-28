@@ -6,6 +6,7 @@
  * sample designer's address is never offered to visitors.
  */
 import theme from "./definition";
+import { swapOldSamples, type OldSamples } from "../../lib/themes/oldSamples";
 
 export type Section = Record<string, any>;
 export type Content = Record<string, Section>;
@@ -20,6 +21,27 @@ export function defaultContent(): Content {
   return out;
 }
 
+/** The invented clients, figures and reviews Portfolio shipped with before 28 Dec 2026. */
+const OLD_SAMPLES: OldSamples = {
+  clients: {
+    label: "Selected clients",
+    items: [{ name: "northkind" }, { name: "FIELDLINE" }, { name: "low tide" }, { name: "SUNDOWN" }],
+  },
+  band: {
+    stats: [
+      { value: "8 years", label: "in design" },
+      { value: "30+", label: "projects" },
+      { value: "12", label: "industries" },
+    ],
+  },
+  reviews: {
+    items: [
+      { quote: "“Nina took a rough idea and made it feel like a real brand.”" },
+      { quote: "“Every decision made the work easier for us to use.”" },
+    ],
+  },
+};
+
 type LiveStore = { name?: string | null; contact_email?: string | null };
 
 export function resolveContent(
@@ -31,6 +53,19 @@ export function resolveContent(
   const saved = (Array.isArray(stored) ? stored : []) as Section[];
   for (const [id, values] of Object.entries(demo)) {
     content[id] = { ...values, ...saved.find((s) => s && s.id === id) };
+  }
+  if (!isPreview) {
+    // The headings follow only when every row was still a sample: an owner's own clients or reviews keep theirs.
+    const before = { clients: content.clients?.items, reviews: content.reviews?.items };
+    const ownClients = content.clients?.label;
+    swapOldSamples(content, demo, OLD_SAMPLES);
+    const allSwapped = (was: unknown, now: unknown) =>
+      Array.isArray(was) && Array.isArray(now) && was.length > 0 && was.every((row) => !now.includes(row));
+    if (content.clients && !allSwapped(before.clients, content.clients.items)) content.clients.label = ownClients;
+    if (content.reviews && allSwapped(before.reviews, content.reviews.items)) {
+      if (content.reviews.eyebrow === "Reviews") content.reviews.eyebrow = demo.reviews.eyebrow;
+      if (content.reviews.title === "Kind words.") content.reviews.title = demo.reviews.title;
+    }
   }
   const email = (store.contact_email ?? "").trim();
   if (!isPreview && email && content.contact_page && content.contact_page.email === demo.contact_page.email) {

@@ -74,6 +74,21 @@ export function resolveContent(
         if (String(content.reviews_quote.ratingSummary ?? "").trim()) content.reviews_quote.ratingSummary = "";
       }
     }
+    // A price promise is the owner's to make: the old sample lines become the neutral one.
+    const neutralPrice = "We explain how the work will be priced before any visit goes ahead.";
+    const swapLine = (list: unknown, key: string, old: string) =>
+      Array.isArray(list)
+        ? list.map((row: Section) => (row && String(row[key] ?? "").trim() === old ? { ...row, [key]: neutralPrice } : row))
+        : list;
+    if (content.faq) {
+      content.faq.items = swapLine(content.faq.items, "answer", "We agree a fixed price or clear call-out rate before any work begins.");
+    }
+    if (content.why_us && String(content.why_us.intro ?? "").trim() === "Speak directly to a local team. We explain what we find, agree the price before we start and tell you what to expect on the day.") {
+      content.why_us.intro = demo.why_us.intro;
+    }
+    if (content.about_page) {
+      content.about_page.values = swapLine(content.about_page.values, "text", "Agree the price before work begins.");
+    }
     // Never show placeholder UK drama/demo 01632 960 214 phone numbers on a live website
     for (const sec of Object.values(content)) {
       if (!sec || typeof sec !== "object") continue;
@@ -94,7 +109,7 @@ export function resolveContent(
       if (storeName && content.footer.copyright === demo.footer.copyright) {
         content.footer.copyright = `© ${new Date().getFullYear()} ${storeName}`;
       }
-      if (email && content.footer.email === demo.footer.email) {
+      if (content.footer.email === demo.footer.email) {
         content.footer.email = email;
       }
     }
@@ -117,7 +132,7 @@ export function resolveContent(
     if (content.blog_post_page && typeof content.blog_post_page.meta === "string") {
       content.blog_post_page.meta = content.blog_post_page.meta.replace(/\s*·\s*[^·]*\(sample\)/gi, "").trim();
     }
-    if (email && content.contact_page && content.contact_page.emailValue === demo.contact_page.emailValue) {
+    if (content.contact_page && content.contact_page.emailValue === demo.contact_page.emailValue) {
       content.contact_page.emailValue = email;
     }
   }

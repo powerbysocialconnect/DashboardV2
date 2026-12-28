@@ -98,6 +98,25 @@ export function resolveContent(
         content.footer.email = email;
       }
     }
+    if (content.about_page) {
+      if (content.about_page.intro === demo.about_page?.intro) {
+        content.about_page.intro = storeName
+          ? `Meet the team behind ${storeName}.`
+          : "Meet the team behind our work.";
+      }
+      if (Array.isArray(content.about_page.team)) {
+        content.about_page.team = content.about_page.team.filter(
+          (member: Section) =>
+            member &&
+            member.claim !== true &&
+            member.claim !== "true" &&
+            !/sample team member/i.test(String(member.role ?? ""))
+        );
+      }
+    }
+    if (content.blog_post_page && typeof content.blog_post_page.meta === "string") {
+      content.blog_post_page.meta = content.blog_post_page.meta.replace(/\s*·\s*[^·]*\(sample\)/gi, "").trim();
+    }
     if (email && content.contact_page && content.contact_page.emailValue === demo.contact_page.emailValue) {
       content.contact_page.emailValue = email;
     }

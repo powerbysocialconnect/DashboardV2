@@ -40,4 +40,7 @@ test("plumber legacy saved demo claims and 01632 phone numbers swap cleanly on l
   assert.equal(live.service_detail.availabilityNote, "Call to check availability");
   assert.equal(live.reviews_quote.eyebrow, "HOW WE HELP");
   assert.equal(live.reviews_quote.ratingSummary, "");
+  assert.equal(live.about_page.intro, "Meet the team behind Oak Plumbing.");
+  assert.deepEqual(live.about_page.team, []);
+  assert.equal(/Dan Mercer|Leah Brooks|Sam Ellis|Sample team member|\(sample\)/i.test(serialized), false);
 });

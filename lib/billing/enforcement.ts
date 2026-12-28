@@ -1,6 +1,7 @@
 import { SupabaseClient } from "@supabase/supabase-js";
 import { isTrialActive } from "./plans";
 import { normalizePlanSlug, resolveStorePlan } from "./resolveStorePlan";
+import { readKeptItemLimit, withKeptItemLimit } from "./keptItemLimit";
 import type { Store } from "@/types/database";
 
 export interface PlanLimitCheck {
@@ -130,7 +131,13 @@ export async function getStoreEntitlements(
   const resolved = resolveStorePlan({ current_plan_name: override ?? fallbackPlanName });
   const plan = resolved.plan;
   const unlimited = await isUnlimitedItemsStore(supabase, storeId);
-  const maxProducts = unlimited ? null : !plan ? 0 : plan.maxProducts === -1 ? null : plan.maxProducts;
+  const maxProducts = unlimited
+    ? null
+    : !plan
+      ? 0
+      : plan.maxProducts === -1
+        ? null
+        : withKeptItemLimit(resolved.slug, plan.maxProducts, await readKeptItemLimit(supabase, storeId));
   const { count } = await supabase
     .from("products")
     .select("id", { count: "exact", head: true })
@@ -172,7 +179,7 @@ export async function checkProductLimit(
 ): Promise<PlanLimitCheck> {
   // Same rule as the insert trigger: admin override, then the store's plan, else no products.
   const override = await getAdminOverrideSlug(supabase, storeId);
-  const { plan } = resolveStorePlan({ current_plan_name: override ?? planName });
+  const { slug, plan } = resolveStorePlan({ current_plan_name: override ?? planName });
 
   if (await isUnlimitedItemsStore(supabase, storeId)) {
     return { allowed: true, currentCount: 0, maxAllowed: -1 };
@@ -193,6 +200,7 @@ export async function checkProductLimit(
     return { allowed: true, currentCount: 0, maxAllowed: -1 };
   }
 
+  const limit = withKeptItemLimit(slug, plan.maxProducts, await readKeptItemLimit(supabase, storeId)) ?? plan.maxProducts;
   const { count } = await supabase
     .from("products")
     .select("id", { count: "exact", head: true })
@@ -200,23 +208,23 @@ export async function checkProductLimit(
 
   const currentCount = count || 0;
 
-  if (currentCount >= plan.maxProducts) {
+  if (currentCount >= limit) {
     return {
       allowed: false,
       code: "plan_limit",
-      limit: plan.maxProducts,
+      limit: limit,
       used: currentCount,
       plan: plan.name,
       currentCount,
-      maxAllowed: plan.maxProducts,
-      message: `You've reached the ${plan.displayName} plan limit of ${plan.maxProducts} products. Upgrade to add more.`,
+      maxAllowed: limit,
+      message: `You've reached the ${plan.displayName} plan limit of ${limit} products. Upgrade to add more.`,
     };
   }
 
   return {
     allowed: true,
     currentCount,
-    maxAllowed: plan.maxProducts,
+    maxAllowed: limit,
   };
 }
 

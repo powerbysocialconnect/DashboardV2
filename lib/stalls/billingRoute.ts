@@ -14,7 +14,7 @@ export function billingErrorResponse(err: unknown) {
 }
 
 export const STALL_STORE_COLUMNS =
-  "id, name, subdomain, lane, owner_id, country, stall_shipping_config, current_plan_name, plan_source, branding, seller_type, business_contact";
+  "id, name, subdomain, lane, owner_id, country, stall_shipping_config, current_plan_name, plan_source, gifted_until, branding, seller_type, business_contact";
 
 /** Owner (or admin) of a stall, or a ready error response. */
 export async function openBillingStall(storeId: string) {

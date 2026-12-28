@@ -331,3 +331,105 @@ test("stall to store keeps perks, design, postage and codes, once", { skip: !run
     }
   }
 });
+
+test("a Pro stall keeps 75 products on the Entry plan, and nobody else does", { skip: !run, timeout: 300_000 }, async () => {
+  process.loadEnvFile(".env.local");
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+  assert.ok(url.includes(TEST_PROJECT), "not the test database");
+  const admin = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+  const { getStoreEntitlements } = await import("@/lib/billing/enforcement");
+
+  const made: Array<Awaited<ReturnType<typeof makeStall>>> = [];
+  const directStores: string[] = [];
+  const upgrade = async (id: string) =>
+    assert.equal(ok(await admin.rpc("upgrade_stall_to_store", { p_store_id: id, p_plan: "starter-store" }), "upgrade"), true);
+  const limit = async (id: string) =>
+    ok(await admin.rpc("get_store_entitlements", { p_store_id: id }), "entitlements")[0].max_products as number | null;
+  const set = async (id: string, values: Record<string, unknown>) =>
+    ok(await admin.from("stores").update(values).eq("id", id), "set");
+  const add = (id: string, n: number) =>
+    admin.from("products").insert(
+      Array.from({ length: n }, (_, i) => ({ store_id: id, name: `More ${i}-${randomUUID().slice(0, 8)}`, price: 1 }))
+    );
+  /** Fills to the limit one short, adds the last one, and checks the next is refused. */
+  const fillsTo = async (id: string, max: number) => {
+    const have = (await rows(admin, "products", id)).length;
+    if (have >= max) {
+      const [first] = await rows(admin, "products", id);
+      ok(await admin.from("products").delete().eq("id", first.id as string), "delete one");
+    } else if (max - 1 > have) {
+      ok(await add(id, max - 1 - have), "fill");
+    }
+    ok(await add(id, 1), `product ${max}`);
+    assert.match((await add(id, 1)).error?.message ?? "", /QUOTA_EXCEEDED/, `product ${max + 1}`);
+  };
+  const make = async (c: (typeof CASES)[number], values?: Record<string, unknown>) => {
+    const stall = await makeStall(admin, c);
+    made.push(stall);
+    if (values) await set(stall.id, values);
+    return stall;
+  };
+
+  try {
+    const [basic, plus, pro] = CASES;
+    const kept = await make(pro);
+    await upgrade(kept.id);
+    assert.equal(await limit(kept.id), 75);
+    assert.equal((await getStoreEntitlements(admin, kept.id, "starter-store")).maxProducts, 75);
+    await fillsTo(kept.id, 75);
+
+    // A higher plan wins, and coming back down returns the 75. Plan syncs and webhooks only touch plan columns.
+    await set(kept.id, { current_plan_name: "premium-store" });
+    assert.equal(await limit(kept.id), null);
+    await set(kept.id, { current_plan_name: null, plan_source: "signup" });
+    assert.equal(await limit(kept.id), 0, "no plan, no products");
+    await set(kept.id, { current_plan_name: "Entry Online Store", plan_source: "stripe", branding: { kind: "store" } });
+    assert.equal(await limit(kept.id), 75);
+    await set(kept.id, { unlimited_items: true });
+    assert.equal(await limit(kept.id), null, "the admin grant keeps what it gives");
+
+    // The owner cannot claim it, or change it.
+    const claimed = await make(plus);
+    const owner = createClient(url, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
+    assert.ifError((await owner.auth.signInWithPassword({ email: claimed.email, password: claimed.password })).error);
+    await owner.from("stores").update({ stall_upgrade: { plan: "stall-pro", keptItemLimit: 75 } }).eq("id", claimed.id);
+    await upgrade(claimed.id);
+    const forged = await owner
+      .from("stores")
+      .update({ stall_upgrade: { plan: "stall-pro", keptItemLimit: 75 } })
+      .eq("id", claimed.id);
+    assert.ok(forged.error, "owner write refused");
+    assert.equal(await limit(claimed.id), 50);
+    await fillsTo(claimed.id, 50);
+
+    const free = await make(basic);
+    await upgrade(free.id);
+    assert.equal(await limit(free.id), 50);
+
+    const gifted = await make(pro, { plan_source: "admin_gift", gifted_until: new Date(Date.now() + DAY).toISOString() });
+    await upgrade(gifted.id);
+    assert.equal(await limit(gifted.id), 75, "gift still running");
+
+    const expired = await make(pro, { plan_source: "admin_gift", gifted_until: new Date(Date.now() - DAY).toISOString() });
+    await upgrade(expired.id);
+    assert.equal(await limit(expired.id), 50, "gift run out");
+
+    const direct = ok(
+      await admin
+        .from("stores")
+        .insert({ owner_id: free.userId, name: "Direct", subdomain: `axel-direct-${Date.now().toString(36)}`, current_plan_name: "starter-store" })
+        .select("id")
+        .single(),
+      "direct store"
+    )!.id as string;
+    directStores.push(direct);
+    assert.equal(await limit(direct), 50);
+    await fillsTo(direct, 50);
+  } finally {
+    for (const id of [...directStores, ...made.map((s) => s.id)]) {
+      const del = await admin.from("stores").delete().eq("id", id);
+      if (del.error) console.error("cleanup store", id, del.error.message);
+    }
+    for (const s of made) await admin.auth.admin.deleteUser(s.userId);
+  }
+});

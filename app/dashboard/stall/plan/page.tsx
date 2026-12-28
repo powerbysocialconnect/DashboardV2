@@ -38,9 +38,16 @@ interface Billing {
   plans: Record<"plus" | "pro", { priceLabel: string; available: boolean }>;
 }
 
-type Upgrade =
+type Upgrade = (
   | { eligible: true; planName: string }
-  | { eligible: false; message: string; url: string };
+  | { eligible: false; message: string; url: string }
+) & { keepsItemLimit: boolean };
+
+/** Said before any payment: what the £10 Entry Store plan allows for this stall. */
+const entryLimitNote = (keeps: boolean) =>
+  keeps
+    ? "Your stall is on Pro, so it keeps its 75-item limit on the Entry Store plan."
+    : "The Entry Store plan allows 50 products.";
 
 function Plans() {
   const stall = useActiveStall();
@@ -350,6 +357,7 @@ function Plans() {
             A Store has its own website, more themes and room to grow. Your items, orders and reviews come with you.
             Themes you bought stay yours.
           </p>
+          <p className="pc-sd-hint">{entryLimitNote(upgrade.keepsItemLimit)}</p>
           {upgrade.eligible ? (
             <button type="button" className="pc-sd-btn is-primary" disabled={busy !== null} onClick={() => setConfirmUpgrade(true)}>
               Upgrade to a Store
@@ -367,7 +375,7 @@ function Plans() {
       <StallConfirm
         open={confirmUpgrade}
         title="Turn this stall into a Store?"
-        body="Your items, orders and reviews stay. Your stall plan ends when its paid month does, so you are not charged twice."
+        body={`Your items, orders and reviews stay. Your stall plan ends when its paid month does, so you are not charged twice. ${entryLimitNote(upgrade?.keepsItemLimit === true)}`}
         confirmLabel="Upgrade to a Store"
         onClose={() => setConfirmUpgrade(false)}
         onConfirm={() => void post("stall-upgrade", {}, "upgrade")}

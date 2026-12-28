@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { stripe } from "@/lib/stripe";
+import { proStallKeepsItemLimit } from "@/lib/billing/keptItemLimit";
 import { loadUpgradeEligibility, STORE_PRICING_URL, upgradeStallToStore } from "@/lib/stalls/upgrade";
 import { billingErrorResponse, billingFail, openBillingStall } from "@/lib/stalls/billingRoute";
 
@@ -17,9 +18,11 @@ export async function GET(_req: NextRequest, { params }: Props) {
     const opened = await openBillingStall(id);
     if ("error" in opened) return opened.error;
     const result = await loadUpgradeEligibility(opened.access.admin, opened.store, stripe);
-    return NextResponse.json(
-      result.eligible ? result : { ...result, message: NOTES[result.reason] }
-    );
+    return NextResponse.json({
+      ...result,
+      ...(result.eligible ? {} : { message: NOTES[result.reason] }),
+      keepsItemLimit: proStallKeepsItemLimit(opened.store),
+    });
   } catch (err) {
     return billingErrorResponse(err);
   }

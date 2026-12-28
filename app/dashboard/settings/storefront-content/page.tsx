@@ -105,7 +105,7 @@ export default function StorefrontContentSettingsPage() {
   if (!store || !schema) {
     return (
       <Shell>
-        <Link href="/dashboard/settings" className="text-sm text-muted-foreground hover:underline">
+        <Link href="/dashboard/settings" data-own-back className="text-sm text-muted-foreground hover:underline">
           <ArrowLeft className="mr-1 inline h-4 w-4" />Back to settings
         </Link>
         <p className="text-sm text-muted-foreground">Storefront Content is not available for this store.</p>
@@ -120,7 +120,7 @@ export default function StorefrontContentSettingsPage() {
     <Shell>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <Link href="/dashboard/settings" className="text-sm text-muted-foreground hover:underline">
+          <Link href="/dashboard/settings" data-own-back className="text-sm text-muted-foreground hover:underline">
             <ArrowLeft className="mr-1 inline h-4 w-4" />Back to settings
           </Link>
           <h1 className="mt-2 text-2xl font-semibold">Storefront Content</h1>

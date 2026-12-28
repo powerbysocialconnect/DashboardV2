@@ -378,7 +378,7 @@ export default function AttributesPage() {
     <div className="space-y-6">
       <div className="flex items-center gap-3">
         <Button variant="ghost" size="icon" className="h-11 w-11 shrink-0" asChild>
-          <Link href="/dashboard/products" aria-label="Back to products">
+          <Link href="/dashboard/products" data-own-back aria-label="Back to products">
             <ArrowLeft className="h-4 w-4" />
           </Link>
         </Button>

@@ -444,7 +444,7 @@ export function StallPageHead({
     <>
       {back ? (
         <div className="pc-sd-crumb">
-          <Link href={back.href} prefetch={false} className="pc-sd-crumb-link">
+          <Link href={back.href} prefetch={false} className="pc-sd-crumb-link" data-own-back>
             <DashIcon name="back" />
             <span>{back.label}</span>
           </Link>

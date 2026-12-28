@@ -302,16 +302,27 @@
   background: var(--hs-hover);
 }
 
+/* A page that has its own back arrow or link (marked data-own-back) hides the Back bar, so there are never two. */
+*:has(> #main-content [data-own-back]) > .pc-hs-back {
+  display: none;
+}
+
 /* The Back bar is sticky, so page headers that stick to the top must stop under it, not behind it.
    Headers inside their own scroll areas (tables, drawers, dialogs) keep their own top. */
-.pc-hs-back[data-variant="store"] ~ #main-content
+.pc-hs-back[data-variant="store"] ~ #main-content:not(:has([data-own-back]))
   .sticky.top-0:not(:is(.overflow-auto, .overflow-x-auto, .overflow-y-auto, .overflow-scroll, [role="dialog"], dialog, table) *) {
   top: calc(var(--pc-hs-banner, 0px) + 44px);
 }
 
+/* Pages without the Back bar: headers only need to clear the admin banner, if there is one. */
+html[data-pc-standalone] #main-content:has([data-own-back])
+  .sticky.top-0:not(:is(.overflow-auto, .overflow-x-auto, .overflow-y-auto, .overflow-scroll, [role="dialog"], dialog, table) *) {
+  top: var(--pc-hs-banner, 0px);
+}
+
 /* Stall Add item: the Publish and Save draft bar sits under the top bar (64px) and the Back bar (44px). */
 @media (min-width: 768px) {
-  .pc-hs-back[data-variant="stall"] ~ #main-content .has-savebar > .pc-sd-savebar {
+  .pc-hs-back[data-variant="stall"] ~ #main-content:not(:has([data-own-back])) .has-savebar > .pc-sd-savebar {
     top: 108px;
   }
 }

@@ -177,7 +177,37 @@ test("standalone mode never edits the viewport meta, and no leftover safe-area p
 
 test("sticky page headers stop under the Back bar, but not inside their own scroll areas", () => {
   const css = readFileSync("components/dashboard/home-screen/home-screen.css", "utf8");
-  assert.match(css, /\.pc-hs-back\[data-variant="store"\] ~ #main-content\s+\.sticky\.top-0:not\(:is\([^)]*\.overflow-auto[^)]*\[role="dialog"\][^)]*table\) \*\)\s*\{\s*top: calc\(var\(--pc-hs-banner, 0px\) \+ 44px\);/);
-  assert.match(css, /@media \(min-width: 768px\)\s*\{\s*\.pc-hs-back\[data-variant="stall"\] ~ #main-content \.has-savebar > \.pc-sd-savebar\s*\{\s*top: 108px;/);
+  assert.match(css, /\.pc-hs-back\[data-variant="store"\] ~ #main-content:not\(:has\(\[data-own-back\]\)\)\s+\.sticky\.top-0:not\(:is\([^)]*\.overflow-auto[^)]*\[role="dialog"\][^)]*table\) \*\)\s*\{\s*top: calc\(var\(--pc-hs-banner, 0px\) \+ 44px\);/);
+  assert.match(css, /@media \(min-width: 768px\)\s*\{\s*\.pc-hs-back\[data-variant="stall"\] ~ #main-content:not\(:has\(\[data-own-back\]\)\) \.has-savebar > \.pc-sd-savebar\s*\{\s*top: 108px;/);
   assert.match(css, /\.pc-hs-back \{[^}]*top: var\(--pc-hs-banner, 0px\);/);
+});
+
+test("pages with their own back control hide the Back bar, and only those", () => {
+  const css = readFileSync("components/dashboard/home-screen/home-screen.css", "utf8");
+  assert.match(css, /\*:has\(> #main-content \[data-own-back\]\) > \.pc-hs-back\s*\{\s*display: none;/);
+  // Sticky offsets for the Back bar apply only where the bar shows.
+  assert.match(css, /#main-content:not\(:has\(\[data-own-back\]\)\)\s+\.sticky\.top-0/);
+  const marked = sourceFiles(["app", "components"]).filter((file) => /data-own-back/.test(readFileSync(file, "utf8")));
+  for (const file of [
+    "app/dashboard/products/new/page.tsx",
+    "app/dashboard/products/[id]/page.tsx",
+    "app/dashboard/products/attributes/page.tsx",
+    "app/dashboard/settings/product-tabs/page.tsx",
+    "app/dashboard/settings/storefront-content/page.tsx",
+    "app/dashboard/projects/page.tsx",
+    "app/dashboard/stall/orders/page.tsx",
+    "app/dashboard/stall/messages/page.tsx",
+    "components/dashboard/pages/PageEditor.tsx",
+    "components/dashboard/blog/PostEditor.tsx",
+    "components/stalls/StallDashboardShell.tsx",
+    "components/theme-editor/ThemeEditor.tsx",
+  ]) {
+    assert.ok(marked.includes(file), `${file} marks its own back control`);
+  }
+  // Screens without a back control of their own keep the Back bar, so nobody is left without a way back.
+  for (const file of ["app/dashboard/orders/[id]/page.tsx", "app/dashboard/stall/items/new/page.tsx", "app/dashboard/discounts/page.tsx", "app/dashboard/page.tsx"]) {
+    assert.equal(marked.includes(file), false, file);
+  }
+  // Public pages and previews never carry the marker.
+  assert.deepEqual(marked.filter((file) => /^app\/(store|theme-preview|buying|stalls|login|register)\//.test(file)), []);
 });

@@ -208,7 +208,7 @@ export default function ProductTabsSettingsPage() {
     <div className="space-y-6">
       <div className="flex items-center gap-3">
         <Button variant="ghost" size="icon" className="h-11 w-11 shrink-0" asChild>
-          <Link href="/dashboard/settings" aria-label="Back to settings">
+          <Link href="/dashboard/settings" data-own-back aria-label="Back to settings">
             <ArrowLeft className="h-4 w-4" />
           </Link>
         </Button>

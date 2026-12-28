@@ -362,7 +362,7 @@ export default function CreateProductPage() {
     return (
       <div className="space-y-6">
         <header className="flex items-start gap-3">
-          <Link href="/dashboard/products" aria-label="Back to products" className={`${ui.button} mt-1 px-3`}>
+          <Link href="/dashboard/products" data-own-back aria-label="Back to products" className={`${ui.button} mt-1 px-3`}>
             <Icon name="back" />
           </Link>
           <h1 className={`${ui.heading} mt-1`}>Add Product</h1>
@@ -378,7 +378,7 @@ export default function CreateProductPage() {
       <header className="sticky top-0 z-20 -mx-4 flex min-h-16 items-center gap-3 border-b border-[#E5E0DA] bg-[#FAFAFA]/95 px-4 py-2 shadow-[0_2px_8px_rgba(20,19,18,0.06)] backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 xl:-mx-10 xl:px-10">
         <Link
           href="/dashboard/products"
-          aria-label="Back to products"
+          data-own-back aria-label="Back to products"
           className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[#E5E0DA] bg-white text-[#141312] hover:bg-[#F5F3F1]"
         >
           <Icon name="back" />

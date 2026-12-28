@@ -1072,7 +1072,7 @@ export function ThemeEditor({
           <header className="flex h-14 shrink-0 items-center gap-2 border-b px-3 sm:px-4">
             {backHref && (
               <Button variant="ghost" size="icon" asChild className="shrink-0">
-                <Link href={backHref} aria-label={backLabel || "Back"}>
+                <Link href={backHref} data-own-back aria-label={backLabel || "Back"}>
                   <ArrowLeft className="h-5 w-5" />
                 </Link>
               </Button>
@@ -1200,7 +1200,7 @@ export function ThemeEditor({
           <div className="flex min-w-0 items-center gap-2">
             {backHref && (
               <Button variant="ghost" size="icon" asChild className="shrink-0">
-                <Link href={backHref} aria-label={backLabel || "Back"}>
+                <Link href={backHref} data-own-back aria-label={backLabel || "Back"}>
                   <ArrowLeft className="h-5 w-5" />
                 </Link>
               </Button>
@@ -1878,7 +1878,7 @@ export function ThemeEditor({
         <div className="flex items-center gap-3 min-w-0">
           {!embedded && backHref && (
             <Button variant="ghost" size="icon" asChild className="shrink-0">
-              <Link href={backHref} aria-label={backLabel || "Back"}>
+              <Link href={backHref} data-own-back aria-label={backLabel || "Back"}>
                 <ArrowLeft className="h-5 w-5" />
               </Link>
             </Button>

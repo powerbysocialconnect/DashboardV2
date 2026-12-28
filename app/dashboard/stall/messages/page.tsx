@@ -246,7 +246,7 @@ function MessagesInner() {
           </section>
           {openId ? (
             <div className="pc-owner-thread-wrap">
-              <button type="button" className="pc-owner-back is-inbox" onClick={() => setOpened(false)}>
+              <button type="button" className="pc-owner-back is-inbox" data-own-back onClick={() => setOpened(false)}>
                 <ArrowLeft size={14} strokeWidth={1.6} aria-hidden="true" />
                 Back to inbox
               </button>

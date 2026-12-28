@@ -12,6 +12,9 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getThemeByCode, resolveThemeCode } from "./registry";
+import { buildDefaultThemeConfig } from "./resolveThemeConfig";
+import { validateThemeConfig } from "./validateThemeConfig";
+import type { ThemeDefinition } from "./types";
 import type { ThemeShowcase, ShowcaseProduct, ShowcaseCategory } from "./showcase";
 import type { NavPage } from "@/components/themes/shared/NavSidebar";
 import { demoImagesFrom } from "@/lib/products/demoImages";
@@ -140,6 +143,32 @@ export function remapShowcaseIds(
     return out;
   }
   return value;
+}
+
+/** The same text for the same value, whatever order the database gives its keys back in. */
+function stableJson(value: unknown): string {
+  return JSON.stringify(value, (_key, v) =>
+    v && typeof v === "object" && !Array.isArray(v)
+      ? Object.fromEntries(Object.entries(v as Record<string, unknown>).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+      : v
+  );
+}
+
+/**
+ * True when a saved section value is missing or still the theme's own default, so the demo's value may
+ * replace it. Defaults are compared raw, as a live stall gets them, and as the editor saves them.
+ */
+function untouchedSectionCheck(themeDef: ThemeDefinition) {
+  const raw = [false, true].map((live) => buildDefaultThemeConfig(themeDef, { live }).sections);
+  const defaults: Array<Record<string, Record<string, unknown>>> = [
+    ...raw,
+    ...raw.map((sections) => validateThemeConfig(themeDef, { tokens: {}, sections }).sanitized.sections),
+  ];
+  return (sectionId: string, key: string, saved: unknown): boolean => {
+    if (saved === undefined || saved === null) return true;
+    const text = stableJson(saved);
+    return defaults.some((d) => d[sectionId]?.[key] !== undefined && stableJson(d[sectionId][key]) === text);
+  };
 }
 
 export interface DemoContentPayload {
@@ -317,7 +346,7 @@ export async function loadThemeDemoPayload(rawThemeCode: string): Promise<DemoCo
           .map((c) => (typeof c === "string" ? c.trim() : String((c as any)?.name ?? "").trim()))
           .filter(Boolean)
       : [];
-    const pinnedCategory = typeof stallSample?.pinnedCategory === "string" ? stallSample.pinnedCategory.trim() : "";
+    const pinnedCategory = typeof stallSample?.pinnedCategory === "string" ? stallSample.pinnedCategory.split("/").pop()!.trim() : "";
     if (pinnedCategory && !catNames.some((c) => c.toLowerCase() === pinnedCategory.toLowerCase())) {
       catNames.push(pinnedCategory);
     }
@@ -995,7 +1024,9 @@ export async function seedThemeDemoContent(
     }
   }
 
-  // 5. Merge showcase sectionOverrides into store_theme_configs.theme_settings.sections
+  // 5. Merge showcase sectionOverrides into store_theme_configs.theme_settings.sections.
+  // The editor saves the owner's words before a theme switch gets here, so on a switch only values
+  // still at the theme's default take the demo's value.
   if (Object.keys(payload.sectionOverrides).length > 0) {
     const { data: cfgRow } = await admin
       .from("store_theme_configs")
@@ -1007,11 +1038,14 @@ export async function seedThemeDemoContent(
     if (ts && typeof ts === "object") {
       const existingSections = (ts.sections ?? {}) as Record<string, Record<string, unknown>>;
       const nextSections: Record<string, Record<string, unknown>> = { ...existingSections };
+      const themeDef = options.mode === "switch" ? getThemeByCode(code) : null;
+      const isUntouched = themeDef ? untouchedSectionCheck(themeDef) : () => true;
       for (const [secId, rawOverride] of Object.entries(payload.sectionOverrides)) {
         if (!rawOverride || typeof rawOverride !== "object") continue;
         const cleanOverride: Record<string, unknown> = {};
         for (const [k, v] of Object.entries(rawOverride)) {
           if (secId === "header" && k === "logoImage") continue;
+          if (!isUntouched(secId, k, existingSections[secId]?.[k])) continue;
           cleanOverride[k] = remapShowcaseIds(v, catIdByIndex, prodIdByIndex);
         }
         nextSections[secId] = { ...(nextSections[secId] ?? {}), ...cleanOverride };

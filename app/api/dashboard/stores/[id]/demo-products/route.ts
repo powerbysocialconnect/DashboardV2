@@ -15,7 +15,7 @@ export async function DELETE(
   const { id: storeId } = await context.params;
   const access = await assertStoreOwnerOrAdmin(
     storeId,
-    { area: "Products", detail: "Removed demo products" },
+    { area: "Products", detail: "Removed sample products" },
     { allowCoOwner: true }
   );
   if ("error" in access) {
@@ -38,7 +38,7 @@ export async function DELETE(
   if (delErr) {
     console.error("[demo-products] delete failed:", delErr);
     return NextResponse.json(
-      { error: "Could not remove demo products. Please try again." },
+      { error: "Could not remove the samples. Please try again." },
       { status: 500 }
     );
   }

@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { THEME_REGISTRY, getAllThemes } from "../lib/themes/registry";
+import { THEME_REGISTRY, getAllThemes, getThemeByCode } from "../lib/themes/registry";
+import { buildDefaultThemeConfig } from "../lib/themes/resolveThemeConfig";
 import { buildCheckoutLines } from "../lib/commerce/checkoutLines";
 import {
   DEMO_ITEM_ERROR_CODE,
@@ -519,6 +520,102 @@ test("static wiring: stall checkout, sitemap, product limits, exports, menu edit
   assert.match(read("app/api/dashboard/stores/[id]/demo-products/route.ts"), /\.eq\("is_demo",\s*true\)/);
   assert.match(read("app/api/dashboard/stores/[id]/menus/[menuId]/route.ts"), /update\(\{\s*is_demo:\s*false\s*\}\)/);
   assert.match(read("app/api/dashboard/stores/[id]/menus/[menuId]/items/route.ts"), /update\(\{\s*is_demo:\s*false\s*\}\)/);
-  assert.match(read("app/dashboard/products/page.tsx"), /Remove demo products/);
+  assert.match(read("app/dashboard/products/page.tsx"), /Remove sample products/);
   assert.match(read("app/store/[subdomain]/product/[id]/page.tsx"), /index:\s*false/);
+});
+
+/** A small in-memory database: enough for the seeder to save rows and read them back. */
+function memoryAdmin(themeSettings: Record<string, unknown>) {
+  const tables: Record<string, Array<Record<string, any>>> = {
+    // The database keeps JSON with its keys sorted, so the saved copy is never in the theme's own order.
+    store_theme_configs: [{ id: "cfg", store_id: "s1", theme_settings: sortKeys(themeSettings) }],
+    store_menus: [{ id: "menu", store_id: "s1", location: "header", is_demo: false }],
+    store_menu_items: [{ id: "item", menu_id: "menu" }],
+  };
+  let nextId = 1;
+  const from = (table: string) => {
+    const rows = (tables[table] ??= []);
+    const filters: Array<[string, unknown]> = [];
+    let op = "select";
+    let body: any;
+    let written: any[] | null = null;
+    const run = () => {
+      const hit = rows.filter((r) => filters.every(([k, v]) => r[k] === v));
+      if (op === "update") hit.forEach((r) => Object.assign(r, structuredClone(body)));
+      if (op === "delete") hit.forEach((r) => rows.splice(rows.indexOf(r), 1));
+      if (op === "insert" && !written) {
+        written = [body].flat().map((r: any) => ({ id: `${table}-${nextId++}`, ...structuredClone(r) }));
+        rows.push(...written);
+      }
+      const data = written ?? hit;
+      return { data, count: data.length, error: null };
+    };
+    const chain: any = {
+      select: () => chain,
+      insert: (v: any) => ((op = "insert"), (body = v), chain),
+      upsert: (v: any) => ((op = "insert"), (body = v), chain),
+      update: (v: any) => ((op = "update"), (body = v), chain),
+      delete: () => ((op = "delete"), chain),
+      eq: (k: string, v: unknown) => (filters.push([k, v]), chain),
+      single: async () => ({ ...run(), data: run().data[0] ?? null }),
+      maybeSingle: async () => ({ ...run(), data: run().data[0] ?? null }),
+      then: (ok: any, bad: any) => Promise.resolve(run()).then(ok, bad),
+    };
+    return chain;
+  };
+  return { admin: { from } as any, tables, sections: () => tables.store_theme_configs[0].theme_settings.sections };
+}
+function sortKeys(value: any): any {
+  if (Array.isArray(value)) return value.map(sortKeys);
+  if (!value || typeof value !== "object") return value;
+  return Object.fromEntries(Object.keys(value).sort().map((k) => [k, sortKeys(value[k])]));
+}
+
+test("theme switch: words the owner edited in the editor survive, untouched ones get the demo's", async () => {
+  for (const mode of ["switch", "create"] as const) {
+    const theme = getThemeByCode("velune")!;
+    const config = buildDefaultThemeConfig(theme);
+    // What the editor publishes: the whole new theme, with one heading changed and one section turned off.
+    config.sections.hero.heading = "Hair by Amara";
+    config.sections.brand_statement.enabled = false;
+    const db = memoryAdmin({ themeCode: "velune", sections: config.sections });
+    await seedThemeDemoContent(db.admin, "s1", "velune", { mode });
+    const { showcase } = await import("../themes/velune/showcase");
+    const demo = showcase.sections!;
+    assert.equal(db.sections().hero.heading, mode === "switch" ? "Hair by Amara" : demo.hero.heading);
+    assert.equal(db.sections().hero.subheading, demo.hero.subheading, "untouched field gets the demo value");
+    assert.equal(db.sections().brand_statement.heading, demo.brand_statement.heading);
+    if (mode === "switch") {
+      const wasOn = theme.editableSections.find((s) => s.id === "brand_statement")!.defaultEnabled !== false;
+      assert.equal(db.sections().brand_statement.enabled, wasOn ? false : true);
+    }
+  }
+});
+
+test("theme switch: untouched sections of every theme end up as the demo's, with real ids", async () => {
+  for (const theme of getAllThemes()) {
+    const payload = await loadThemeDemoPayload(theme.code);
+    if (!payload || Object.keys(payload.sectionOverrides).length === 0) continue;
+    const start = () => ({ themeCode: theme.code, sections: buildDefaultThemeConfig(theme).sections });
+    const switched = memoryAdmin(start());
+    const created = memoryAdmin(start());
+    await seedThemeDemoContent(switched.admin, "s1", theme.code, { mode: "switch" });
+    await seedThemeDemoContent(created.admin, "s1", theme.code, { mode: "create" });
+    // Beauty Klub works its sample end dates out at the moment it is asked, so those differ by a few ms.
+    const steady = (v: unknown) => JSON.parse(JSON.stringify(v, (k, x) => (k === "endsAt" && x ? "date" : x)));
+    assert.deepEqual(steady(switched.sections()), steady(created.sections()), theme.code);
+    assert.doesNotMatch(JSON.stringify(switched.sections()), /showcase-(cat|prod)-\d/, theme.code);
+  }
+});
+
+test("theme switch: She Like's category picks point at the new store's own categories", async () => {
+  const theme = getThemeByCode("she-like")!;
+  const config = buildDefaultThemeConfig(theme);
+  config.sections.collection_2 = { ...config.sections.collection_2, source: "category", categoryId: "owner-category" };
+  const db = memoryAdmin({ themeCode: "she-like", sections: config.sections });
+  await seedThemeDemoContent(db.admin, "s1", "she-like", { mode: "switch" });
+  const ids = db.tables.categories.map((c) => c.id);
+  assert.equal(db.sections().collection_1.categoryId, ids[0]);
+  assert.equal(db.sections().shelike_categories.tiles[3].categoryId, ids[3]);
+  assert.equal(db.sections().collection_2.categoryId, "owner-category", "the owner's own pick stays");
 });

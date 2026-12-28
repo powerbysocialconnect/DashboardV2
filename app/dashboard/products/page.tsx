@@ -311,10 +311,10 @@ export default function ProductsPage() {
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
-        toast.error(json.error || "Could not remove demo products.");
+        toast.error(json.error || "Could not remove sample products.");
         return;
       }
-      toast.success(`Removed ${json.removedCount ?? 0} demo product${json.removedCount === 1 ? "" : "s"}.`);
+      toast.success(`Removed ${json.removedCount ?? 0} sample product${json.removedCount === 1 ? "" : "s"}.`);
       await loadProducts(store.id, 0, search, categoryFilter, statusFilter);
       setPage(0);
     } finally {
@@ -340,12 +340,12 @@ export default function ProductsPage() {
               <AlertDialogTrigger asChild>
                 <Button variant="outline" className="min-h-11" disabled={removingDemo}>
                   <Trash2 className="mr-2 h-4 w-4" />
-                  Remove demo products
+                  Remove sample products
                 </Button>
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
-                  <AlertDialogTitle>Remove demo products?</AlertDialogTitle>
+                  <AlertDialogTitle>Remove sample products?</AlertDialogTitle>
                   <AlertDialogDescription>
                     This removes the {demoCount} untouched sample product{demoCount === 1 ? "" : "s"} added with your theme. Any product you edited or added yourself is never touched.
                   </AlertDialogDescription>
@@ -353,7 +353,7 @@ export default function ProductsPage() {
                 <AlertDialogFooter>
                   <AlertDialogCancel>Cancel</AlertDialogCancel>
                   <AlertDialogAction onClick={handleRemoveDemoProducts}>
-                    Remove demo products
+                    Remove sample products
                   </AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>

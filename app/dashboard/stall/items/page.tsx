@@ -288,7 +288,7 @@ function ItemsScreen() {
               disabled={busy || removingDemo}
               onClick={() => setConfirmRemoveDemo(true)}
             >
-              Remove demo items ({demoItemCount})
+              Remove sample items ({demoItemCount})
             </button>
           ) : null}
           {stall.coOwner && atLimit ? null : (
@@ -470,9 +470,9 @@ function ItemsScreen() {
 
       <StallConfirm
         open={confirmRemoveDemo}
-        title="Remove demo items?"
+        title="Remove sample items?"
         body={`This removes ${demoItemCount} untouched sample item${demoItemCount === 1 ? "" : "s"}. Any item you edited or added yourself stays untouched.`}
-        confirmLabel={removingDemo ? "Removing..." : "Remove demo items"}
+        confirmLabel={removingDemo ? "Removing..." : "Remove sample items"}
         onClose={() => setConfirmRemoveDemo(false)}
         onConfirm={() => {
           void removeDemoItems();

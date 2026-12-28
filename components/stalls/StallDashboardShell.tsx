@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import { SignOutConfirmDialog } from "@/components/auth/SignOutConfirmDialog";
 import { DashIcon } from "@/components/stalls/StallIcon";
+import { HomeScreenCard, HomeScreenEntry, StandaloneBackBar } from "@/components/dashboard/home-screen/HomeScreenControls";
 import {
   ADMIN_ICON,
   AdminMenu,
@@ -308,6 +309,7 @@ export function StallDashboardShell({
           ))}
         </nav>
         <div className="pc-owner-owner">
+          <HomeScreenEntry variant="stall" onBeforeOpen={closeDrawer} />
           <AdminMenu
             label="Account"
             side="top"
@@ -409,7 +411,9 @@ export function StallDashboardShell({
             </span>
           )}
         </header>
+        <StandaloneBackBar variant="stall" />
         <main id="main-content" className="pc-sd-shell">
+          {bare ? null : <HomeScreenCard variant="stall" noun="stall" />}
           {children}
         </main>
       </div>

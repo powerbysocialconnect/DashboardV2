@@ -12,6 +12,7 @@ import {
   isGroupOpen,
   isPathActive,
 } from "@/lib/dashboard/navigation";
+import { HomeScreenCard, HomeScreenEntry, StandaloneBackBar } from "@/components/dashboard/home-screen/HomeScreenControls";
 
 /** Shared presentation tokens from OpenDesign handoff. */
 export const ui = {
@@ -375,6 +376,7 @@ export default function DashboardShell({
               Admin Dashboard
             </Link>
           )}
+          {mobile ? <HomeScreenEntry variant="store" onBeforeOpen={close} /> : null}
           <button
             type="button"
             onClick={() => {
@@ -426,10 +428,12 @@ export default function DashboardShell({
             <ViewStoreButton storeUrl={storeUrl} isSiteMode={isSiteMode} />
           </div>
         )}
+        <StandaloneBackBar variant="store" />
         <main
           id="main-content"
           className="mx-auto max-w-[1600px] p-4 sm:p-6 lg:p-8 xl:p-10"
         >
+          <HomeScreenCard variant="store" noun={isSiteMode ? "website" : "store"} />
           {children}
         </main>
       </div>

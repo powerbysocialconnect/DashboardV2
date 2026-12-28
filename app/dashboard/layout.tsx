@@ -41,8 +41,9 @@ import { signOutHere } from "@/lib/auth/signOutHere";
 import { markLocalManualSignOut } from "@/lib/dev-login/clientSignOut";
 import { invalidateStallDataCache } from "@/lib/stalls/stallDataCache";
 import { buildLoginRedirectSearch } from "@/lib/auth/callbackNext";
+import { HomeScreenProvider } from "@/components/dashboard/home-screen/HomeScreenProvider";
 
-export default function DashboardLayout({
+function DashboardLayoutBody({
   children,
 }: {
   children: React.ReactNode;
@@ -572,5 +573,13 @@ export default function DashboardLayout({
         </SiteModeContext.Provider>
       )}
     </DashboardShell>
+  );
+}
+
+export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <HomeScreenProvider>
+      <DashboardLayoutBody>{children}</DashboardLayoutBody>
+    </HomeScreenProvider>
   );
 }

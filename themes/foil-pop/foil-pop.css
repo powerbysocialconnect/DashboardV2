@@ -669,8 +669,9 @@
 .fp-root .fp-newsletter .pc-stall-newsletter-input::placeholder { color: var(--stall-mute); opacity: 1; }
 .fp-root .fp-newsletter .fp-btn { padding-inline: 22px; }
 .fp-root .fp-newsletter .pc-stall-newsletter-note,
-.fp-root .fp-newsletter .pc-stall-newsletter-status { font-size: 12px; }
+.fp-root .fp-newsletter .pc-stall-newsletter-status { margin-top: 9px; font-size: 12px; }
 @media (max-width: 767px) {
   .fp-root .fp-newsletter form { flex-direction: column; }
+  .fp-root .fp-newsletter .pc-stall-newsletter-input { flex: none; font-size: 16px; }
   .fp-root .fp-newsletter .fp-btn { width: 100%; }
 }

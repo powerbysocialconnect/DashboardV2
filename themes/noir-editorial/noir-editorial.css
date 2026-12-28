@@ -1961,6 +1961,10 @@
     font-size: 24px;
   }
 
+  .ne-root .ne-newsletter .pc-stall-newsletter-input {
+    font-size: 16px;
+  }
+
   .ne-root .ne-newsletter form {
     flex-direction: column;
   }

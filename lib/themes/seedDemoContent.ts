@@ -236,26 +236,34 @@ export async function seedThemeDemoContent(
     ]);
   }
 
-  // 1. Seed categories (idempotent on store_id, demo_seed_key)
+  // 1. Seed categories (deduped by slug; idempotent on store_id, demo_seed_key)
   const catIdBySlug = new Map<string, string>();
   const catIdByIndex: string[] = [];
   if (payload.categories.length > 0) {
-    const catRows = payload.categories.map((cat, idx) => {
-      const slug = slugify(cat.name);
-      return {
-        store_id: storeId,
-        name: cat.name,
-        slug,
-        image_url: cat.image || null,
-        active: true,
-        sort_order: idx,
-        is_demo: true,
-        demo_seed_key: `${code}:cat:${idx}:${slug}`,
-      };
-    });
+    const seenCatSlugs = new Set<string>();
+    const catRows = payload.categories
+      .map((cat, idx) => {
+        const baseSlug = slugify(cat.name);
+        let slug = baseSlug;
+        let suffix = 2;
+        while (seenCatSlugs.has(slug)) {
+          slug = `${baseSlug}-${suffix++}`;
+        }
+        seenCatSlugs.add(slug);
+        return {
+          store_id: storeId,
+          name: cat.name,
+          slug,
+          image_url: cat.image || null,
+          active: true,
+          sort_order: idx,
+          is_demo: true,
+          demo_seed_key: `${code}:cat:${idx}:${slug}`,
+        };
+      });
     const { error: catErr } = await admin
       .from("categories")
-      .upsert(catRows, { onConflict: "store_id,demo_seed_key", ignoreDuplicates: true });
+      .upsert(catRows, { onConflict: "store_id,slug", ignoreDuplicates: true });
     if (catErr) console.error("[seedDemoContent] categories upsert failed:", catErr.message);
 
     const { data: savedCats } = await admin
@@ -341,21 +349,28 @@ export async function seedThemeDemoContent(
     }
   }
 
-  // 3. Seed demo pages (idempotent)
+  // 3. Seed demo pages (idempotent; respects starter pages already created by applyThemeStarterPages)
   let pagesSeeded = 0;
   if (payload.pages.length > 0) {
-    const pageRows = payload.pages.map((p) => ({
-      store_id: storeId,
-      title: p.title,
-      slug: p.slug,
-      content_json: p.contentJson,
-      is_published: true,
-      is_demo: true,
-      demo_seed_key: `${code}:page:${p.slug}`,
-    }));
+    const seenPageSlugs = new Set<string>();
+    const pageRows = payload.pages
+      .filter((p) => {
+        if (seenPageSlugs.has(p.slug)) return false;
+        seenPageSlugs.add(p.slug);
+        return true;
+      })
+      .map((p) => ({
+        store_id: storeId,
+        title: p.title,
+        slug: p.slug,
+        content_json: p.contentJson,
+        is_published: true,
+        is_demo: true,
+        demo_seed_key: `${code}:page:${p.slug}`,
+      }));
     const { error: pageErr } = await admin
       .from("store_pages")
-      .upsert(pageRows, { onConflict: "store_id,demo_seed_key", ignoreDuplicates: true });
+      .upsert(pageRows, { onConflict: "store_id,slug", ignoreDuplicates: true });
     if (pageErr) console.error("[seedDemoContent] store_pages upsert failed:", pageErr.message);
     pagesSeeded = pageRows.length;
   }
@@ -364,23 +379,30 @@ export async function seedThemeDemoContent(
   let postsSeeded = 0;
   if (payload.posts.length > 0) {
     const nowIso = new Date().toISOString();
-    const postRows = payload.posts.map((p) => ({
-      store_id: storeId,
-      title: p.title,
-      slug: p.slug,
-      summary: p.summary ?? "",
-      body_html: p.bodyHtml ?? "",
-      cover_url: p.coverUrl ?? null,
-      cover_alt: p.coverAlt ?? p.title,
-      tags: p.tags ?? [],
-      status: "published",
-      published_at: nowIso,
-      is_demo: true,
-      demo_seed_key: `${code}:post:${p.slug}`,
-    }));
+    const seenPostSlugs = new Set<string>();
+    const postRows = payload.posts
+      .filter((p) => {
+        if (seenPostSlugs.has(p.slug)) return false;
+        seenPostSlugs.add(p.slug);
+        return true;
+      })
+      .map((p) => ({
+        store_id: storeId,
+        title: p.title,
+        slug: p.slug,
+        summary: p.summary ?? "",
+        body_html: p.bodyHtml ?? "",
+        cover_url: p.coverUrl ?? null,
+        cover_alt: p.coverAlt ?? p.title,
+        tags: p.tags ?? [],
+        status: "published",
+        published_at: nowIso,
+        is_demo: true,
+        demo_seed_key: `${code}:post:${p.slug}`,
+      }));
     const { error: postErr } = await admin
       .from("blog_posts")
-      .upsert(postRows, { onConflict: "store_id,demo_seed_key", ignoreDuplicates: true });
+      .upsert(postRows, { onConflict: "store_id,slug", ignoreDuplicates: true });
     if (postErr) console.error("[seedDemoContent] blog_posts upsert failed:", postErr.message);
     postsSeeded = postRows.length;
   }

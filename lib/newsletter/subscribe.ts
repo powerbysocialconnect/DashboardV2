@@ -3,8 +3,8 @@ import { getEffectiveState, isStorePubliclyAccessible } from "@/lib/stores/store
 import { verifyAccessToken } from "@/lib/storefront/access";
 
 import { checkStallRateLimit } from "@/lib/stalls/rateLimit";
+import { readStoreConsentText } from "@/lib/newsletter/consent";
 import {
-  DEFAULT_NEWSLETTER_CONSENT,
   NEWSLETTER_SUCCESS_MESSAGE,
   NEWSLETTER_FULL_MESSAGE,
   NEWSLETTER_PREVIEW_MESSAGE,
@@ -32,39 +32,6 @@ const STORE_LIMIT = { max: 60, windowSeconds: 60 };
 
 /** Kept so older tests can still call it; the limiter state now lives in the database. */
 export function resetNewsletterRateLimitsForTest() {}
-
-function pickConsent(value: unknown): string {
-  return typeof value === "string" ? value.trim().slice(0, 500) : "";
-}
-
-/**
- * The consent line recorded with a sign-up comes from the site's own saved settings, never from
- * the browser, so it cannot be empty or invented by the visitor.
- */
-export async function readStoreConsentText(admin: SupabaseClient, storeId: string): Promise<string> {
-  try {
-    const { data } = await admin
-      .from("store_theme_configs")
-      .select("theme_settings, homepage_layout")
-      .eq("store_id", storeId)
-      .maybeSingle();
-    const settings = (data as any)?.theme_settings;
-    const fromMap = pickConsent(settings?.sections?.newsletter?.consentText);
-    if (fromMap) return fromMap;
-    for (const list of [settings?.sections, (data as any)?.homepage_layout]) {
-      if (!Array.isArray(list)) continue;
-      for (const entry of list) {
-        if (entry?.type === "newsletter" || entry?.id === "newsletter") {
-          const text = pickConsent(entry?.consentText ?? entry?.settings?.consentText);
-          if (text) return text;
-        }
-      }
-    }
-  } catch {
-    // fall through to the default line
-  }
-  return DEFAULT_NEWSLETTER_CONSENT;
-}
 
 export async function processNewsletterSubscribe(
   admin: SupabaseClient,

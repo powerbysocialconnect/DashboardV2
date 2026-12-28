@@ -382,9 +382,10 @@ test("over-long email is refused, and the consent line comes from the site's sav
       const q: any = {
         select: () => q,
         eq: () => q,
+        then: (resolve: any) => resolve({ data: [], error: null }),
         maybeSingle: async () =>
           table === "store_theme_configs"
-            ? { data: { theme_settings: { sections: { newsletter: { consentText: "Owner's own consent line" } } } }, error: null }
+            ? { data: { theme_code: "core", theme_settings: { themeCode: "core", version: 2, tokens: {}, sections: { newsletter: { consentText: "Owner's own consent line" } } } }, error: null }
             : { data: { id: "store-1", subdomain: "demo", current_plan_name: "starter-store", public_status: "published", billing_status: "active", is_disabled: false, access_mode: "public" }, error: null },
       };
       return q;

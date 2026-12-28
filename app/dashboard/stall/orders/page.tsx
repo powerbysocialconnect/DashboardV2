@@ -49,9 +49,8 @@ function payoutWord(status: string | null, noHold: boolean) {
   return status.charAt(0).toUpperCase() + status.slice(1);
 }
 
-// A payment the bank has returned must not be posted: the seller would lose the goods too.
-const canShip = (o: StallOrder) =>
-  o.payment_status === "paid" && o.fulfillment_status === "unfulfilled" && o.payout_status !== "dispute_lost";
+// Never offers to post an order whose payment the bank returned: the seller would lose the goods too.
+const canShip = (o: StallOrder) => orderStage(o) === "to-ship";
 
 /** Notes written by the payment system, not by the buyer. */
 const SYSTEM_NOTE = /^(needs-admin|auto-refund failed|partial refund issued|stripe dispute)/i;

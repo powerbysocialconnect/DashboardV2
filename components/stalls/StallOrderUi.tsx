@@ -42,7 +42,13 @@ export interface StallOrder {
 
 export type OrderStage = "to-ship" | "shipped" | "delivered" | "other";
 
-export function orderStage(o: Pick<StallOrder, "payment_status" | "fulfillment_status">): OrderStage {
+type Staged = Pick<StallOrder, "payment_status" | "fulfillment_status"> & { payout_status?: string | null };
+
+/** The bank returned the money before anything was posted, so there is nothing left to send. */
+const notToBePosted = (o: Staged) => o.payout_status === "dispute_lost" && o.fulfillment_status === "unfulfilled";
+
+export function orderStage(o: Staged): OrderStage {
+  if (notToBePosted(o)) return "other";
   if (o.payment_status === "paid" && o.fulfillment_status === "unfulfilled") return "to-ship";
   if (o.fulfillment_status === "shipped") return "shipped";
   if (o.fulfillment_status === "delivered") return "delivered";
@@ -79,12 +85,12 @@ export function OrderThumb({ order }: { order: Pick<StallOrder, "products"> }) {
   return <OwnerThumb src={orderImage(order)} />;
 }
 
-export function StageTag({ order }: { order: Pick<StallOrder, "payment_status" | "fulfillment_status"> }) {
+export function StageTag({ order }: { order: Staged }) {
   const stage = orderStage(order);
   return (
     <span className={`pc-owner-tag is-${stage}`}>
       <i aria-hidden="true" />
-      {STAGE_LABEL[stage]}
+      {notToBePosted(order) ? "Not posted" : STAGE_LABEL[stage]}
     </span>
   );
 }

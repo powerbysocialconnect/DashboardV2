@@ -7,14 +7,14 @@ import { useStorefront } from "@/components/themes/shared/ThemeFrame";
 import { SectionColourScope } from "@/components/themes/shared/SectionColourScope";
 import { editable, str, useKitSection } from "@/components/themes/shop-kit/shared";
 import { BUTTON_COLOUR_CLASS, MAIN_LOOK, buttonColourStyle } from "@/lib/themes/buttonColours";
-import { getCardPrice } from "@/lib/commerce/productUtils";
+import { getCardPrice, valuesInOrder } from "@/lib/commerce/productUtils";
 import { ProductCard } from "./shared";
 import { useMoreProducts } from "./more";
 
 const sizesOf = (product: any): string[] =>
   (product.product_option_groups ?? [])
     .filter((g: any) => /size/i.test(String(g.name ?? "")))
-    .flatMap((g: any) => (g.product_option_values ?? []).map((v: any) => String(v.value)));
+    .flatMap((g: any) => valuesInOrder<any>(g.product_option_values).map((v) => String(v.value)));
 
 function sorted(list: any[], sort: string): any[] {
   const price = (p: any) => getCardPrice(p).price;

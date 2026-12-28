@@ -1,4 +1,4 @@
-import { getActiveVariants } from "@/lib/commerce/productUtils";
+import { getActiveVariants, valuesInOrder } from "@/lib/commerce/productUtils";
 
 export interface OptionGroup {
   id: string;
@@ -12,7 +12,7 @@ export function optionGroups(product: any): OptionGroup[] {
     .map((g: any) => ({
       id: String(g.id),
       name: String(g.name ?? ""),
-      values: (g.product_option_values ?? []).map((v: any) => ({ id: String(v.id), value: String(v.value) })),
+      values: valuesInOrder<any>(g.product_option_values).map((v: any) => ({ id: String(v.id), value: String(v.value) })),
     }))
     .filter((g) => g.values.length > 0);
 }

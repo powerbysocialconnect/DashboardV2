@@ -54,6 +54,23 @@ function slugify(value: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
+/** The product page's product with its category names joined on, as a live store loads it. */
+export function withCategoryNames(product: any, categories: Array<{ id: string; name: string }> | null | undefined): any {
+  if (!product || product.categories?.name) return product;
+  const nameOf = (id: unknown) => categories?.find((c) => c.id === id)?.name;
+  const links = Array.isArray(product.product_categories) ? product.product_categories : [];
+  if (links.length > 0) {
+    return {
+      ...product,
+      product_categories: links.map((link: any) =>
+        link.categories?.name ? link : { ...link, categories: { name: nameOf(link.category_id) } }
+      ),
+    };
+  }
+  const name = nameOf(product.category_id);
+  return name ? { ...product, categories: { name } } : product;
+}
+
 /** Replaces the store name, products and categories of a base fixture with showcase data. */
 export function applyShowcase(base: ThemeFixtureData, showcase: ThemeShowcase): ThemeFixtureData {
   const categories = (showcase.categories ?? []).map((category, idx) => ({
@@ -81,7 +98,8 @@ export function applyShowcase(base: ThemeFixtureData, showcase: ThemeShowcase): 
 
   return {
     ...base,
-    store: { ...base.store, name: showcase.storeName, social_links: showcase.socialLinks ?? {} },
+    // isShowcase: the public demo, which shows only what a new store shows (the editor preview shows more).
+    store: { ...base.store, name: showcase.storeName, social_links: showcase.socialLinks ?? {}, isShowcase: true },
     products,
     categories,
     ...(showcase.posts ? { posts: showcase.posts } : {}),

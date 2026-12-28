@@ -76,7 +76,7 @@ export default function CartPage() {
     createClient()
       .from("products")
       .select(
-        "*, product_option_groups(id, name, position, product_option_values(id, value)), product_variants(id, stock, active, is_default, price, compare_at_price, sale_price, image_url, product_variant_options(option_value_id, product_option_values(id, value, option_group_id)))"
+        "*, product_option_groups(id, name, position, product_option_values(id, value, position)), product_variants(id, stock, active, is_default, price, compare_at_price, sale_price, image_url, product_variant_options(option_value_id, product_option_values(id, value, option_group_id)))"
       )
       .eq("store_id", ctx.store?.id ?? "")
       .in("id", missing)

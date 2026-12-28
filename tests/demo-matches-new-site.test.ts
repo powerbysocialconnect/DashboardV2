@@ -5,7 +5,16 @@ import fs from "node:fs";
 import { getThemeByCode, THEME_REGISTRY } from "../lib/themes/registry";
 import { buildDefaultThemeConfig } from "../lib/themes/resolveThemeConfig";
 import { loadThemeDemoPayload } from "../lib/themes/seedDemoContent";
-import { applyShowcase } from "../lib/themes/showcase";
+import { applyShowcase, withCategoryNames } from "../lib/themes/showcase";
+import { valuesInOrder } from "../lib/commerce/productUtils";
+import { pruneOptionGroups } from "../lib/headless/variants";
+import { offerShown } from "../components/themes/overprint-kit/offer";
+import { optionGroups as overprintGroups } from "../components/themes/overprint-kit/options";
+import { optionGroups as pegGroups } from "../components/themes/pegandgable-kit/options";
+import { optionGroups as repvaleGroups } from "../components/themes/repvale-kit/options";
+import { optionGroups as stillblockGroups } from "../components/themes/stillblock-kit/options";
+import { optionGroups as freshGroups } from "../themes/fresh-and-fit/options";
+import { showcase as core } from "../themes/core/showcase";
 import { SAMPLE_SUBCATEGORIES_BY_THEME, assignSampleSubcategories, buildStallThemeCategoryTree } from "../lib/stalls/categories";
 import { footerLine, SAMPLE_FOOTER_LINE } from "../lib/themes/footerLine";
 import { sampleItemRef, type StallItemData } from "../lib/stalls/item";
@@ -124,4 +133,62 @@ test("a new stall gets the demo's example sub-categories, with the same items un
       assert.equal(item.extra!.subcategoryName ?? row.category, demo[i].category, `${code}: ${row.title}`);
     });
   }
+});
+
+const SHUFFLED = {
+  category_id: "c1",
+  product_option_groups: [
+    { id: "g2", name: "Size", position: 1, product_option_values: ["S:1", "XL:4", "2XL:5", "XS:0", "L:3", "M:2"].map((v) => ({ id: v, value: v.split(":")[0], position: Number(v.split(":")[1]) })) },
+    { id: "g1", name: "Colour", position: 0, product_option_values: [{ id: "b", value: "Paper cream", position: 1 }, { id: "a", value: "Washed black", position: 0 }] },
+  ],
+};
+const SIZES = ["XS", "S", "M", "L", "XL", "2XL"];
+
+test("sizes and colours show in the owner's order, however the database returns them", () => {
+  for (const [kit, optionGroups] of Object.entries({ overprintGroups, pegGroups, repvaleGroups, stillblockGroups, freshGroups })) {
+    const groups = optionGroups(SHUFFLED);
+    assert.deepEqual(groups.map((g) => g.name), ["Colour", "Size"], kit);
+    assert.deepEqual(groups[0].values.map((v) => v.value), ["Washed black", "Paper cream"], kit);
+    assert.deepEqual(groups[1].values.map((v) => v.value), SIZES, kit);
+  }
+  const variants = SHUFFLED.product_option_groups[0].product_option_values.map((v) => ({ product_variant_options: [{ option_value_id: v.id }] }));
+  assert.deepEqual(pruneOptionGroups(SHUFFLED.product_option_groups, variants as any)[0].product_option_values?.map((v) => v.value), SIZES);
+  // Values without a position keep the order they came in.
+  assert.deepEqual(valuesInOrder([{ value: "S" }, { value: "M" }, { value: "L" }] as any[]).map((v) => v.value), ["S", "M", "L"]);
+});
+
+test("no page lists option values without ordering them, and every query asks for their position", () => {
+  const files = ["app", "components", "lib", "themes"].flatMap((dir) =>
+    (fs.readdirSync(dir, { recursive: true }) as string[]).filter((f) => /\.tsx?$/.test(f) && !f.endsWith("showcase.ts")).map((f) => `${dir}/${f}`));
+  for (const file of files) {
+    const source = fs.readFileSync(file, "utf8");
+    assert.doesNotMatch(source, /product_option_values( \?\? \[\]\)| \|\| \[\]\))?\??\.(map|flatMap|filter)\(/, file);
+    for (const [, fields] of source.matchAll(/product_option_groups\([^()]*product_option_values\(([^()]*)\)/g)) {
+      assert.match(fields, /\bposition\b/, file);
+    }
+  }
+});
+
+test("Overprint's demo shows no offer, like a new store; the editor and a store with a code do", () => {
+  const offer = { type: "overprint_promo_popup", enabled: true, code: "" };
+  assert.equal(offerShown(offer, true, true), false, "demo");
+  assert.equal(offerShown(offer, false, false), false, "new store");
+  assert.equal(offerShown(offer, true, false), true, "editor");
+  assert.equal(offerShown({ ...offer, code: "FIRST" }, false, false), true, "store with a code");
+  assert.equal(offerShown({ ...offer, enabled: false, code: "FIRST" }, true, false), false, "switched off");
+  assert.equal((applyShowcase(buildThemeFixture(), beautyKlub).store as any).isShowcase, true);
+  assert.equal((buildThemeFixture().store as any).isShowcase, undefined);
+});
+
+test("Core's demo footer has no heading of its own, like a new store", () => {
+  assert.equal(applyShowcase(buildThemeFixture(), core).store.footer_headline, "");
+});
+
+test("the demo product page names the product's category, as a live store does", () => {
+  const demo = applyShowcase(buildThemeFixture(), core);
+  assert.equal(withCategoryNames(demo.products[0], demo.categories).categories.name, "Dresses");
+  const linked = withCategoryNames({ product_categories: [{ category_id: "x" }] }, [{ id: "x", name: "Coats" }]);
+  assert.equal(linked.product_categories[0].categories.name, "Coats");
+  const plain = { category_id: null };
+  assert.equal(withCategoryNames(plain, demo.categories), plain);
 });

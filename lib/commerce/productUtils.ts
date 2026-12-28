@@ -8,6 +8,11 @@ export function getActiveVariants(product: any): any[] {
   return product.product_variants.filter((v: any) => v && v.active !== false);
 }
 
+/** An option group's values in the owner's order (S, M, L…): the database returns them in any order. */
+export function valuesInOrder<T extends { position?: number | null }>(values: T[] | null | undefined): T[] {
+  return Array.isArray(values) ? [...values].sort((a, b) => (a?.position ?? 0) - (b?.position ?? 0)) : [];
+}
+
 /**
  * Determines if a product has active relational variants
  */

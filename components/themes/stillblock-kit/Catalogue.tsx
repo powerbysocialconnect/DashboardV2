@@ -7,7 +7,7 @@ import { ChevronLeft, ChevronRight, Filter, X } from "lucide-react";
 import type { PageViewData } from "@/components/themes/shared/pageViews";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { editable, str, useKitSection, type KitSection } from "@/components/themes/shop-kit/shared";
-import { getCardPrice } from "@/lib/commerce/productUtils";
+import { getCardPrice, valuesInOrder } from "@/lib/commerce/productUtils";
 import ProductCard from "./ProductCard";
 
 const isSize = (name: string) => /size/i.test(name);
@@ -15,7 +15,7 @@ const isSize = (name: string) => /size/i.test(name);
 const sizesOf = (product: any): string[] =>
   (product.product_option_groups ?? [])
     .filter((g: any) => isSize(String(g.name ?? "")))
-    .flatMap((g: any) => (g.product_option_values ?? []).map((v: any) => String(v.value)));
+    .flatMap((g: any) => valuesInOrder<any>(g.product_option_values).map((v) => String(v.value)));
 
 function categoriesOf(product: any, categories: any[]): string[] {
   const linked = (product.product_categories ?? []).map(

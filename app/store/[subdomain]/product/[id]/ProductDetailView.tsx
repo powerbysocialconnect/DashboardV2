@@ -18,6 +18,7 @@ import {
   resolveInventory,
   resolvePrice,
   resolveSKU,
+  valuesInOrder,
 } from "@/lib/commerce/productUtils";
 import { productBadge } from "@/lib/custom-storefront/resolve";
 import { looksLikeHtml, sanitizeProductHtml } from "@/lib/products/sanitizeProductHtml";
@@ -115,7 +116,7 @@ function DefaultProductDetailView({
       .map((og: any) => ({
         id: og.id,
         name: og.name,
-        values: (og.product_option_values || []).map((ov: any) => ({
+        values: valuesInOrder<any>(og.product_option_values).map((ov) => ({
           id: ov.id,
           value: ov.value,
         })),

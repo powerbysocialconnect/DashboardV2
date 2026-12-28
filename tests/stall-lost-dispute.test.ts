@@ -183,6 +183,68 @@ test("a second dispute cannot reopen a lost order, but the same one won late doe
   assert.equal(row().lost_dispute_id, null);
 });
 
+const AUTO_FAILED = {
+  payout_status: "frozen",
+  problem_reported_at: "2026-10-02T00:00:00Z",
+  problem_reason: "auto-refund failed: oversold",
+};
+const PARTIAL = {
+  payout_status: "frozen",
+  problem_reported_at: "2026-10-02T00:00:00Z",
+  problem_reason: "Partial refund issued (£2.00) — payout frozen for admin review",
+};
+const flags = () => ({
+  payout_status: row().payout_status,
+  problem_reported_at: row().problem_reported_at,
+  problem_reason: row().problem_reason,
+});
+
+for (const [name, before] of [["a failed auto-refund", AUTO_FAILED], ["a partial refund", PARTIAL]] as const) {
+  for (const status of ["won", "warning_closed"]) {
+    test(`${status}: ${name} freeze from before the dispute comes back`, async () => {
+      reset(before);
+      await open();
+      assert.equal(row().payout_status, "disputed");
+      await close(status);
+      assert.deepEqual(flags(), before);
+      assert.equal(row().dispute_prior_state, null);
+    });
+  }
+}
+
+test("won: a plain held order goes back to held with the flags cleared", async () => {
+  await open();
+  await close("won");
+  assert.deepEqual(flags(), { payout_status: "held", problem_reported_at: null, problem_reason: null });
+});
+
+test("a repeated event and a second dispute keep the first saved state", async () => {
+  reset(AUTO_FAILED);
+  await open();
+  await open();
+  await open("dp_2");
+  await close("won", "dp_2");
+  assert.deepEqual(flags(), AUTO_FAILED);
+});
+
+test("a flag added while the dispute ran survives a repeated event and the win", async () => {
+  await open();
+  row().problem_reason = "Partial refund issued (£2.00) while payout 'disputed' — admin review required";
+  await open();
+  await close("won");
+  assert.equal(row().payout_status, "frozen");
+  assert.match(String(row().problem_reason), /^Partial refund issued/);
+});
+
+test("a late win after lost returns the freeze from before the dispute", async () => {
+  reset(AUTO_FAILED);
+  await open();
+  await close("lost");
+  await close("won");
+  assert.deepEqual(flags(), AUTO_FAILED);
+  assert.equal(row().lost_dispute_id, null);
+});
+
 test("a refunded order stays refunded", async () => {
   reset({ payout_status: "refunded", payment_status: "refunded" });
   for (const status of ["lost", "won", "warning_closed"]) await close(status);

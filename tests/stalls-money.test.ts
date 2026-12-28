@@ -635,6 +635,7 @@ test("Should-Fix (d): dispute closed 'won' restores 'held' only when no transfer
   const { handleStallChargeDisputeClosed, stripe } = await loadWebhookDeps();
   // The handler re-reads the dispute; answer without the network.
   (stripe.disputes as unknown as { retrieve: unknown }).retrieve = async () => ({ status: "won" });
+  (stripe.disputes as unknown as { list: unknown }).list = async () => ({ data: [] });
   const runCase = async (row: Record<string, unknown>) => {
     let updated: Record<string, unknown> | null = null;
     const mock = {
@@ -667,6 +668,7 @@ test("Should-Fix (d): dispute closed 'won' restores 'held' only when no transfer
     payout_status: "disputed",
     stripe_transfer_id: null,
     stripe_transfer_reversal_id: null,
+    dispute_prior_state: { payout_status: "held", problem_reported_at: null, problem_reason: null },
   });
   assert.equal(noTransfer?.payout_status, "held");
 

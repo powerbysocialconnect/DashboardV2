@@ -709,7 +709,22 @@ type DisputedOrder = {
   stripe_transfer_reversal_id: string | null;
   issue_seller_deduction_minor?: number | null;
   lost_dispute_id?: string | null;
+  problem_reported_at?: string | null;
+  problem_reason?: string | null;
+  dispute_prior_state?: PriorState | null;
 };
+
+/** What a dispute interrupted, so an order that survives one goes back exactly where it was. */
+type PriorState = { payout_status: string | null; problem_reported_at: string | null; problem_reason: string | null };
+
+const priorState = (order: DisputedOrder): PriorState => ({
+  payout_status: order.payout_status,
+  problem_reported_at: order.problem_reported_at ?? null,
+  problem_reason: order.problem_reason ?? null,
+});
+
+/** The reason this file writes while a dispute holds an order. Anything else was added by someone else. */
+const isDisputeReason = (reason: string | null | undefined) => (reason ?? "").startsWith("Stripe dispute");
 
 async function findDisputedOrder(supabase: SupabaseClient, dispute: Stripe.Dispute): Promise<DisputedOrder | null> {
   const paymentIntentId =
@@ -718,7 +733,7 @@ async function findDisputedOrder(supabase: SupabaseClient, dispute: Stripe.Dispu
   const { data, error } = await supabase
     .from("orders")
     .select(
-      "id, store_id, is_stall_order, payout_status, stripe_transfer_id, stripe_transfer_reversal_id, issue_seller_deduction_minor, lost_dispute_id"
+      "id, store_id, is_stall_order, payout_status, stripe_transfer_id, stripe_transfer_reversal_id, issue_seller_deduction_minor, lost_dispute_id, problem_reported_at, problem_reason, dispute_prior_state"
     )
     .eq("stripe_payment_intent_id", paymentIntentId)
     .eq("is_stall_order", true)
@@ -773,10 +788,20 @@ function sendDisputeNotice(
   });
 }
 
+/** A second dispute on the same payment can still be open when the first one ends. */
+async function anotherDisputeOpen(dispute: Stripe.Dispute): Promise<boolean> {
+  const paymentIntent =
+    typeof dispute.payment_intent === "string" ? dispute.payment_intent : dispute.payment_intent?.id;
+  if (!paymentIntent) return false;
+  const all = await stripe.disputes.list({ payment_intent: paymentIntent, limit: 100 });
+  return all.data.some((d) => d.id !== dispute.id && !CLOSED_DISPUTE_STATUSES.includes(d.status));
+}
+
 /**
  * A closed dispute. Lost is final: the order stays blocked like any disputed one and is marked with the
- * dispute that took it. Won, or a bank question closed with no chargeback: back to 'held' when no money
- * ever moved to the seller, otherwise frozen for a person. Never overwrites 'refunded'.
+ * dispute that took it. Won, or a bank question closed with no chargeback: the order returns to what it was
+ * before the dispute when no money ever moved to the seller, otherwise it is frozen for a person. Never
+ * overwrites 'refunded'.
  */
 async function closeStallDispute(
   supabase: SupabaseClient,
@@ -796,7 +821,16 @@ async function closeStallDispute(
 
   if (status === "lost") {
     const reversalId = await reverseForDispute(order, dispute.id);
+    // A late win restores from this. A lost event can arrive without an "opened" one, and a flag added while
+    // the dispute ran is about to be overwritten.
+    const keep =
+      order.payout_status !== "disputed"
+        ? { dispute_prior_state: priorState(order) }
+        : order.problem_reason && !isDisputeReason(order.problem_reason) && !order.lost_dispute_id
+          ? { dispute_prior_state: { ...priorState(order), payout_status: "frozen" } }
+          : {};
     await write({
+      ...keep,
       payout_status: "disputed",
       lost_dispute_id: order.lost_dispute_id ?? dispute.id,
       stripe_transfer_reversal_id: reversalId,
@@ -820,24 +854,71 @@ async function closeStallDispute(
       payout_status: "frozen",
       problem_reported_at: now,
       problem_reason: `needs-admin: dispute closed as ${status}`,
+      dispute_prior_state: null,
     });
     return;
   }
 
   // Nothing to undo unless the dispute is what is holding this order.
   if (order.payout_status !== "disputed") return;
+  if (await anotherDisputeOpen(dispute)) return;
   const moneyMoved = Boolean(order.stripe_transfer_id || order.stripe_transfer_reversal_id);
-  await write(
-    moneyMoved
-      ? {
-          payout_status: "frozen",
-          lost_dispute_id: null,
-          problem_reported_at: now,
-          problem_reason: `needs-admin: dispute ${status === "won" ? "won" : "closed"} after prior transfer/reversal`,
-        }
-      : { payout_status: "held", lost_dispute_id: null, problem_reported_at: null, problem_reason: null }
-  );
+  const ended = status === "won" ? "won" : "closed";
+  const prior = order.dispute_prior_state;
+  let back: Record<string, unknown>;
+  if (moneyMoved) {
+    back = {
+      payout_status: "frozen",
+      problem_reported_at: now,
+      problem_reason: `needs-admin: dispute ${ended} after prior transfer/reversal`,
+    };
+  } else if (order.problem_reason && !isDisputeReason(order.problem_reason)) {
+    // Flagged while the dispute ran (a partial refund): that flag still stands.
+    back = { payout_status: "frozen" };
+  } else if (!prior) {
+    back = {
+      payout_status: "frozen",
+      problem_reported_at: now,
+      problem_reason: `needs-admin: dispute ${ended}, earlier state not recorded`,
+    };
+  } else {
+    // A payout caught mid-release never sent anything (no transfer), so it goes back in the queue.
+    back = { ...prior, payout_status: prior.payout_status === "releasing" ? "held" : prior.payout_status };
+  }
+  await write({ ...back, lost_dispute_id: null, dispute_prior_state: null });
   await sendDisputeNotice(supabase, order, dispute, status, { needsReview: moneyMoved });
+}
+
+/**
+ * Holds the order for an open dispute, saving what it was first. A repeated event or a second dispute finds it
+ * already held and leaves both the saved state and the reason alone. The write only lands if the status is still
+ * the one just read; otherwise it reads again.
+ */
+async function holdForDispute(supabase: SupabaseClient, dispute: Stripe.Dispute, reversalId: string | null) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const order = await findDisputedOrder(supabase, dispute);
+    if (!order || order.payout_status === "refunded" || order.lost_dispute_id) return;
+    const now = new Date().toISOString();
+    const hold =
+      order.payout_status === "disputed"
+        ? {}
+        : {
+            payout_status: "disputed",
+            problem_reported_at: now,
+            problem_reason: `Stripe dispute: ${dispute.reason || "chargeback"}`,
+            dispute_prior_state: priorState(order),
+          };
+    const { data, error } = await supabase
+      .from("orders")
+      .update({ ...hold, stripe_transfer_reversal_id: reversalId ?? order.stripe_transfer_reversal_id, updated_at: now })
+      .eq("id", order.id)
+      .eq("payout_status", order.payout_status)
+      .select("id");
+    if (error) throw new Error(`[stall-dispute] Could not hold the order: ${error.message}`);
+    if (data?.length) return;
+  }
+  // Thrown so Stripe sends the event again.
+  throw new Error("[stall-dispute] Could not hold the order: it kept changing");
 }
 
 export async function handleStallChargeDispute(
@@ -859,17 +940,7 @@ export async function handleStallChargeDispute(
 
   const reversalId = await reverseForDispute(order, dispute.id);
 
-  await supabase
-    .from("orders")
-    .update({
-      payout_status: "disputed",
-      problem_reported_at: new Date().toISOString(),
-      problem_reason: `Stripe dispute: ${dispute.reason || "chargeback"}`,
-      stripe_transfer_reversal_id: reversalId,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", order.id)
-    .neq("payout_status", "refunded");
+  await holdForDispute(supabase, dispute, reversalId);
 
   await sendDisputeNotice(supabase, order, dispute, "opened", {
     dueBy: dispute.evidence_details?.due_by

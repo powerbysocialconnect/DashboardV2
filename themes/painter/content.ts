@@ -63,19 +63,21 @@ export function resolveContent(
         }
       }
     }
-    if (storeName && content.header && content.header.brandName === demo.header.brandName) {
+    // Untouched samples only: an owner's own words stay, and a field the owner emptied stays empty.
+    if (content.header && content.header.brandName === demo.header.brandName) {
       content.header.brandName = storeName;
     }
     if (content.footer) {
-      if (storeName && content.footer.copyright === demo.footer.copyright) {
-        content.footer.copyright = `© ${new Date().getFullYear()} ${storeName}`;
+      if (content.footer.copyright === demo.footer.copyright) {
+        const name = String(content.header?.brandName || storeName).trim();
+        content.footer.copyright = name ? `© ${new Date().getFullYear()} ${name}` : "";
       }
       if (content.footer.email === demo.footer.email) content.footer.email = email;
     }
     if (content.contact_page && content.contact_page.email === demo.contact_page.email) {
       content.contact_page.email = email;
     }
-    if (storeName && content.about_page && content.about_page.title === demo.about_page.title) {
+    if (content.about_page && content.about_page.title === demo.about_page.title) {
       content.about_page.title = storeName;
     }
     blankSampleContacts(theme, content);

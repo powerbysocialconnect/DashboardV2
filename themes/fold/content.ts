@@ -90,13 +90,14 @@ export function resolveContent(
   const siteName = (store.name ?? "").trim();
   const email = (store.contact_email ?? "").trim();
 
+  // Untouched samples only: an owner's own words stay, and a field the owner emptied stays empty.
+  if (content.header?.brandName === demo.header.brandName) content.header.brandName = siteName;
+  if (content.hero?.wordmark === demo.hero.wordmark) content.hero.wordmark = siteName;
+  if (content.footer?.brandName === demo.footer.brandName) content.footer.brandName = siteName;
+  if (content.footer?.copyrightText === demo.footer.copyrightText) {
+    content.footer.copyrightText = siteName ? `© ${new Date().getFullYear()} ${siteName}` : "";
+  }
   if (siteName) {
-    if (content.header?.brandName === demo.header.brandName) content.header.brandName = siteName;
-    if (content.hero?.wordmark === demo.hero.wordmark) content.hero.wordmark = siteName;
-    if (content.footer?.brandName === demo.footer.brandName) content.footer.brandName = siteName;
-    if (content.footer?.copyrightText === demo.footer.copyrightText) {
-      content.footer.copyrightText = `© ${new Date().getFullYear()} ${siteName}`;
-    }
     if (content.visit_map?.pinLabel === demo.visit_map.pinLabel) content.visit_map.pinLabel = siteName;
     // The other untouched lines that name the sample café ("Our menu · Fold Café") say the website's name.
     for (const [id, values] of Object.entries(demo)) {

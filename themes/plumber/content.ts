@@ -107,15 +107,41 @@ export function resolveContent(
       }
     }
 
-    if (storeName && content.header && content.header.brandName === demo.header.brandName) {
+    // Lines that ask people to call need a number to call; until there is one, the untouched ones stay neutral.
+    const callLine = "Call to check availability";
+    if (content.contact_page && !content.contact_page.callPhone && !content.contact_page.phoneValue && content.contact_page.intro === demo.contact_page.intro) {
+      content.contact_page.intro = "Send a quote request and tell us what needs doing.";
+    }
+    if (content.service_detail && !content.service_detail.callPhone && content.service_detail.availabilityNote === callLine) {
+      content.service_detail.availabilityNote = "Ask us about availability";
+    }
+    const anyNumber = siteNumber || Object.values(content).some((sec) => ownNumber(sec?.callPhone) || ownNumber(sec?.stripPhone));
+    if (!anyNumber && Array.isArray(content.services?.items)) {
+      content.services.items = content.services.items.map((item: Section) =>
+        typeof item?.features === "string" && item.features.includes(callLine)
+          ? {
+              ...item,
+              features: item.features
+                .split(/\r?\n/)
+                .map((line: string) => (line.trim() === callLine ? "Ask about availability" : line))
+                .join("\n"),
+            }
+          : item
+      );
+    }
+
+    // Untouched samples only: an owner's own words stay, and a field the owner emptied stays empty.
+    if (content.header && content.header.brandName === demo.header.brandName) {
       content.header.brandName = storeName;
     }
     if (content.footer) {
-      if (storeName && content.footer.brandName === demo.footer.brandName) {
-        content.footer.brandName = storeName;
+      const headerName = String(content.header?.brandName || storeName).trim();
+      if (content.footer.brandName === demo.footer.brandName) {
+        content.footer.brandName = headerName;
       }
-      if (storeName && content.footer.copyright === demo.footer.copyright) {
-        content.footer.copyright = `© ${new Date().getFullYear()} ${storeName}`;
+      if (content.footer.copyright === demo.footer.copyright) {
+        const name = String(content.footer.brandName || headerName).trim();
+        content.footer.copyright = name ? `© ${new Date().getFullYear()} ${name}` : "";
       }
       if (content.footer.email === demo.footer.email) {
         content.footer.email = email;

@@ -13,7 +13,7 @@ export default function PlumberFooter() {
   const menu = usePlumberMenu();
   const f = content.footer ?? {};
 
-  const brandName = String(f.brandName || content.header?.brandName || store?.name || (isPreview ? "Bracken Pipe & Heat" : "")).trim();
+  const brandName = String(f.brandName ?? "").trim();
   const phone = String(f.phone ?? "").trim();
   const phoneDigits = phone.replace(/[^+\d]/g, "");
   const email = String(f.email ?? "").trim();
@@ -36,7 +36,7 @@ export default function PlumberFooter() {
         <SocialLinks links={socialLinks} className="bp-footer-social-list" iconClassName="bp-footer-social-icon" />
       </div>
     ) : null;
-  const copyright = String(f.copyright || (brandName ? `© ${new Date().getFullYear()} ${brandName}` : "")).trim();
+  const copyright = String(f.copyright ?? "").trim();
 
   return (
     <Mark id="footer">

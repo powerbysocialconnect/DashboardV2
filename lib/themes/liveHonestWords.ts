@@ -47,26 +47,16 @@ function isStallTheme(themeCode: string): boolean {
 
 // ─── Brand-identity fallback rules (Rule 6: brand name falls back to store name) ──
 
+/**
+ * Website themes are not listed: their own `content.ts` puts the website's name in the untouched samples.
+ * Emptying them here first would make an untouched sample look like a field the owner emptied.
+ */
 const BRAND_FALLBACK_RULES: Record<string, Record<string, Record<string, Record<string, string>>>> = {
   "beauty-klub": {
     footer: {
       brandName: { "beauty klub": "", "beauty klub online skincare store": "" },
       copyrightText: { "© beauty klub": "" },
     },
-  },
-  fold: {
-    header: { brandName: { "fold café": "" } },
-    hero: { wordmark: { "fold café": "" } },
-    footer: { brandName: { "fold café": "" }, copyrightText: { "© 2026 fold café · demo website": "" } },
-  },
-  painter: {
-    header: { brandName: { "alder & ochre": "" } },
-    about_page: { title: { "alder & ochre decorating": "" } },
-    footer: { copyright: { "© 2026 alder & ochre": "" } },
-  },
-  plumber: {
-    header: { brandName: { "bracken pipe & heat": "" } },
-    footer: { brandName: { "bracken pipe & heat": "" }, copyright: { "© 2026 bracken pipe & heat": "" } },
   },
 };
 

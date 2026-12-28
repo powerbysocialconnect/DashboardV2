@@ -37,7 +37,7 @@ test("plumber legacy saved demo claims and 01632 phone numbers swap cleanly on l
   assert.equal(live.hero.callPhone, "");
   assert.equal(live.footer.phone, "");
   assert.equal(live.contact_page.phoneValue, "");
-  assert.equal(live.service_detail.availabilityNote, "Call to check availability");
+  assert.equal(live.service_detail.availabilityNote, "Ask us about availability");
   assert.equal(live.reviews_quote.eyebrow, "HOW WE HELP");
   assert.equal(live.reviews_quote.ratingSummary, "");
   assert.equal(live.about_page.intro, "Meet the team behind Oak Plumbing.");

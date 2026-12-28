@@ -124,7 +124,9 @@ export default function FoldHeader({
                 onError={() => setLogoFailed(true)}
               />
             ) : (
-              brandName
+              <span className="mob-name" data-long={brandName.length > 12 || undefined}>
+                {brandName}
+              </span>
             )}
           </Link>
 

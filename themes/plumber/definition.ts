@@ -120,6 +120,9 @@ export const theme: ThemeDefinition = {
       area("intro", "Introduction", "Boilers, leaks and bathrooms across your area. Clear quotes explained before we start."),
       text("callLabel", "Call button label", "Call 01632 960 214", { buttonColour: true }),
       text("callPhone", "Call phone number", "01632 960 214"),
+      text("quoteLabel", "Button label without a phone number", "Get a quote", {
+        helpText: "Shown while no phone number is set. It opens your Contact page.",
+      }),
       img("photo", "Hero photo", HERO_IMG, { helpText: "Recommended: 1400×900px WebP photo under 150 KB" }),
       text("photoAlt", "Photo description", "Plumber fitting pipework under a kitchen sink"),
       text("photoFocalDesktop", "Photo focal point (desktop)", "100% 50%"),

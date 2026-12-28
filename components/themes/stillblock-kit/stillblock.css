@@ -29,6 +29,16 @@
 .sb-bar { position: relative; height: 57px; display: flex; align-items: center; padding: 0 23px 0 5px; }
 .sb-logo { display: inline-flex; align-items: center; gap: 3px; min-height: 44px; margin-left: 1px; font-size: 19px; line-height: 1; text-transform: uppercase; letter-spacing: -0.01em; min-width: 0; }
 .sb-logo span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 46vw; }
+/* On a phone a longer name takes smaller type and a second line; only a very long one ends in "...". */
+@media (max-width: 700px) {
+  .sb-logo span[data-long] { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; font-size: 15px; line-height: 1.1; }
+  /* The square follows the last word, not the edge of the two-line box. */
+  .sb-logo span[data-long] + i { display: none; }
+  .sb-logo span[data-long]:has(+ i)::after { content: ""; display: inline-block; width: 5px; height: 5px; margin-left: 3px; vertical-align: 7px; background: currentColor; }
+}
+@media (max-width: 385px) {
+  .sb-logo span, .sb-logo span[data-long] { font-size: 14px; }
+}
 .sb-logo img { max-height: 34px; max-width: 160px; }
 .sb-logo i { width: 5px; height: 5px; flex: none; background: currentColor; margin-top: -14px; }
 .sb-nav { display: none; }

@@ -17,7 +17,7 @@ export default function PainterFooter() {
   const phoneDigits = phone.replace(/[^+\d]/g, "");
   const email = String(f.email ?? "").trim();
   const brandName = String(content.header?.brandName || store?.name || (isPreview ? "Alder & Ochre" : "")).trim();
-  const copyright = String(f.copyright || (brandName ? `© ${new Date().getFullYear()} ${brandName}` : "")).trim();
+  const copyright = String(f.copyright ?? "").trim();
 
   return (
     <footer className="ao-footer">
@@ -62,7 +62,7 @@ export default function PainterFooter() {
         ) : null}
 
         <div className="ao-footer-bottom">
-          <p className="ao-footer-copy">{copyright}</p>
+          {copyright ? <p className="ao-footer-copy">{copyright}</p> : null}
         </div>
       </div>
     </footer>

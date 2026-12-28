@@ -1379,12 +1379,14 @@
 
 .pc-owner-tag.is-other,
 .pc-owner-tag.is-payout-held,
+.pc-owner-tag.is-payout-releasing,
 .pc-owner-tag.is-payout-refunded {
   background: #efeef1;
   color: #514b59;
 }
 
-.pc-owner-tag.is-payout-frozen {
+.pc-owner-tag.is-payout-frozen,
+.pc-owner-tag.is-payout-disputed {
   background: #f2ece9;
   color: #754f42;
 }

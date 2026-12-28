@@ -1,7 +1,8 @@
 /** A small in-memory stand-in for the Supabase client, enough for the route tests that import it. */
 export type FakeDb = Record<string, Array<Record<string, any>>>;
 
-export function fakeSupabase(db: FakeDb) {
+/** `maxRows` mimics the server cap on one read (Supabase: 1000). */
+export function fakeSupabase(db: FakeDb, { maxRows }: { maxRows?: number } = {}) {
   return {
     from(table: string) {
       const filters: Array<(row: any) => boolean> = [];
@@ -25,6 +26,7 @@ export function fakeSupabase(db: FakeDb) {
         if (write?.kind === "delete") db[table] = rows.filter((row) => !found.includes(row));
         if (range) found = found.slice(range[0], range[1] + 1);
         if (counting) return { data: null, count: found.length, error: null };
+        if (maxRows) found = found.slice(0, maxRows);
         return { data: single ? (found[0] ?? null) : found, error: null };
       };
       const where = (fn: (row: any) => boolean) => {

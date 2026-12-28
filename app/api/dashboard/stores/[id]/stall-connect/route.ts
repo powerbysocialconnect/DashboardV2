@@ -4,6 +4,7 @@ import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/se
 import { currencyForCountry, isLaunchCountryEnabled } from "@/lib/stalls/currencies";
 import { countCompletedStallSales } from "@/lib/stalls/money";
 import { isNoHoldStall } from "@/lib/stalls/noHold";
+import { allRows, OPEN_PAYOUT_STATUSES } from "@/lib/stalls/openPayouts";
 import { canReleaseEarlyOnBuyerConfirm, normalizeEarlyPayoutPolicy, STALL_EARLY_PAYOUT_MIN_COMPLETED_SALES } from "@/lib/stalls/shipping";
 import { isStallStore } from "@/lib/stalls/plans";
 import { stallScreensStore } from "@/lib/stalls/upgraded";
@@ -60,15 +61,19 @@ export async function GET(req: NextRequest, props: { params: Promise<{ id: strin
   let detailsSubmitted = Boolean(store.stripe_details_submitted);
   let verifiedAt = store.trader_verified_at as string | null;
 
-  const ordersPromise = admin
-    .from("orders")
-    .select(
-      "id, created_at, currency, seller_payout_minor, buyer_protection_fee_minor, payout_status, release_at, stripe_transfer_id, shipping_service_name"
-    )
-    .eq("store_id", store.id)
-    .eq("is_stall_order", true)
-    .order("created_at", { ascending: false })
-    .limit(50);
+  // Every stall order: the totals are what we owe the seller, so none may be left out.
+  const ordersPromise = allRows<{ id: string; payout_status: string; seller_payout_minor: number | null }>((from, to) =>
+    admin
+      .from("orders")
+      .select(
+        "id, created_at, currency, seller_payout_minor, buyer_protection_fee_minor, payout_status, release_at, stripe_transfer_id, shipping_service_name"
+      )
+      .eq("store_id", store.id)
+      .eq("is_stall_order", true)
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(from, to)
+  );
 
   if (shouldRefreshStripe && store.stripe_account_id) {
     try {
@@ -122,10 +127,11 @@ export async function GET(req: NextRequest, props: { params: Promise<{ id: strin
     }
   }
 
-  const [{ data: orders }, completedSalesRes] = await Promise.all([
+  const [{ data: orders, error: ordersError }, completedSalesRes] = await Promise.all([
     ordersPromise,
     countCompletedStallSales(admin, store.id),
   ]);
+  if (ordersError) return NextResponse.json({ error: "Could not load your payouts." }, { status: 500 });
   const earlyPolicy = normalizeEarlyPayoutPolicy(store.early_payout_policy);
   const completedSales = completedSalesRes.ok ? completedSalesRes.count : 0;
   const earlyPayoutEligible = canReleaseEarlyOnBuyerConfirm({
@@ -139,9 +145,9 @@ export async function GET(req: NextRequest, props: { params: Promise<{ id: strin
   let frozenMinor = 0;
   let refundedMinor = 0;
 
-  for (const o of orders ?? []) {
+  for (const o of orders) {
     const amt = Math.max(0, Number(o.seller_payout_minor || 0));
-    if (o.payout_status === "held") heldMinor += amt;
+    if (o.payout_status === "held" || o.payout_status === "releasing") heldMinor += amt;
     else if (o.payout_status === "released") releasedMinor += amt;
     else if (o.payout_status === "frozen" || o.payout_status === "disputed") frozenMinor += amt;
     else if (o.payout_status === "refunded") refundedMinor += amt;
@@ -172,7 +178,8 @@ export async function GET(req: NextRequest, props: { params: Promise<{ id: strin
       eligible: earlyPayoutEligible,
     },
     balances: { heldMinor, releasedMinor, frozenMinor, refundedMinor },
-    payouts: orders ?? [],
+    // The latest 50, and every older one whose money is still waiting.
+    payouts: orders.filter((o, i) => i < 50 || OPEN_PAYOUT_STATUSES.includes(o.payout_status)),
   });
 }
 

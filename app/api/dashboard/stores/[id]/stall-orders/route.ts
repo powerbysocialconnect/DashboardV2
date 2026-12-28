@@ -9,6 +9,7 @@ import {
 } from "@/lib/stalls/money";
 import { blockingIssue } from "@/lib/issues/data";
 import { isNoHoldStall } from "@/lib/stalls/noHold";
+import { allRows, OPEN_PAYOUT_STATUSES } from "@/lib/stalls/openPayouts";
 import Stripe from "stripe";
 import { updateOrderFulfillment } from "@/lib/commerce/fulfillment";
 import { sendOrderShippedEmail } from "@/lib/email/send";
@@ -86,18 +87,28 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ id: stri
 
   // A co-owner of a stall that became a store handles its new store orders here too.
   const everyOrder = seesStoreOrders(store, auth.actorRole);
-  let query = admin
-    .from("orders")
-    .select(
-      "id, created_at, status, payment_status, refund_status, fulfillment_status, total, subtotal, shipping_cost, currency, products, address, tracking_number, shipping_carrier, shipping_service_name, shipping_speed, shipping_tracked, fulfilled_at, delivered_at, buyer_protection_fee_minor, seller_payout_minor, tax_minor, buyer_country, buyer_state, payout_status, release_at, buyer_confirmed_at, problem_reported_at, problem_reason, stripe_transfer_id, withdrawal_requested_at, withdrawal_reason, withdrawal_status"
-    )
-    .eq("store_id", store.id)
-    .order("created_at", { ascending: false })
-    .limit(100);
+  const columns =
+    "id, created_at, status, payment_status, refund_status, fulfillment_status, total, subtotal, shipping_cost, currency, products, address, tracking_number, shipping_carrier, shipping_service_name, shipping_speed, shipping_tracked, fulfilled_at, delivered_at, buyer_protection_fee_minor, seller_payout_minor, tax_minor, buyer_country, buyer_state, payout_status, release_at, buyer_confirmed_at, problem_reported_at, problem_reason, stripe_transfer_id, withdrawal_requested_at, withdrawal_reason, withdrawal_status";
+  let query = admin.from("orders").select(columns).eq("store_id", store.id).order("created_at", { ascending: false }).limit(100);
   query = everyOrder ? query.neq("payment_status", "pending") : query.eq("is_stall_order", true);
-  const { data: orders, error } = await query;
+  const { data: latest, error } = await query;
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  // An older order whose money is still waiting must still open and be sent, however many came after it.
+  const open = await allRows<{ id: string; problem_reason: string | null; products?: unknown }>((from, to) =>
+    admin
+      .from("orders")
+      .select(columns)
+      .eq("store_id", store.id)
+      .eq("is_stall_order", true)
+      .in("payout_status", OPEN_PAYOUT_STATUSES)
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(from, to)
+  );
+  if (open.error) return NextResponse.json({ error: open.error.message }, { status: 500 });
+  const shown = new Set((latest ?? []).map((o: { id: string }) => o.id));
+  const orders = [...(latest ?? []), ...open.data.filter((o: { id: string }) => !shown.has(o.id))];
   const completedSalesRes = await countCompletedStallSales(admin, store.id);
   const earlyPolicy = normalizeEarlyPayoutPolicy(store.early_payout_policy);
   const completedSales = completedSalesRes.ok ? completedSalesRes.count : 0;
@@ -113,7 +124,7 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ id: stri
         readError: !completedSalesRes.ok,
       }),
     },
-    orders: (orders ?? []).map((o: { problem_reason: string | null; products?: unknown }) => ({
+    orders: orders.map((o: { problem_reason: string | null; products?: unknown }) => ({
       ...o,
       problem_reason: publicProblemReason(o.problem_reason),
       products: withLinePhotos(o.products),

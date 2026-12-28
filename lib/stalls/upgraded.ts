@@ -1,0 +1,28 @@
+import { STALL_THEME_CODES } from "@/lib/billing/plans";
+import { isStallStore, readStallUpgrade, type StallStoreLike } from "./plans";
+
+/**
+ * The plan rules a design is read with. On a store that was a stall, a stall theme keeps the rules of
+ * the stall plan it had, so it looks the same and can be edited as before. Everything else is unchanged.
+ */
+export function stallRulesFor<T extends StallStoreLike & { stall_upgrade?: unknown }>(
+  store: T,
+  themeCode: string | null | undefined
+): T {
+  const upgraded = readStallUpgrade(store);
+  if (!upgraded || !STALL_THEME_CODES.has((themeCode ?? "").toLowerCase().trim())) return store;
+  return { ...store, lane: "stall", current_plan_name: upgraded.plan };
+}
+
+/**
+ * For the few stall screens a store that was a stall still needs (its stall orders, chats and sales):
+ * the store as the stall it was. Null for a store that never was a stall.
+ */
+export function stallScreensStore<T extends StallStoreLike & { stall_upgrade?: unknown }>(
+  store: T | null | undefined
+): T | null {
+  if (!store) return null;
+  if (isStallStore(store)) return store;
+  const upgraded = readStallUpgrade(store);
+  return upgraded ? { ...store, lane: "stall", current_plan_name: upgraded.plan } : null;
+}

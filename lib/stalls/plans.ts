@@ -198,6 +198,26 @@ export function isStallStore(store: StallStoreLike | null | undefined): boolean 
   );
 }
 
+/** What a store had as a stall (stores.stall_upgrade, written only by upgrade_stall_to_store). */
+export interface UpgradedStall {
+  plan: "stall-basic" | "stall-plus" | "stall-pro";
+  theme: string | null;
+}
+
+/** Null for a stall, and for a store that never was one. */
+export function readStallUpgrade(
+  store: (StallStoreLike & { stall_upgrade?: unknown }) | null | undefined
+): UpgradedStall | null {
+  if (!store || isStallStore(store)) return null;
+  const raw = store.stall_upgrade as { plan?: unknown; theme?: unknown } | null | undefined;
+  if (!raw || typeof raw !== "object") return null;
+  const tier = getStallPlanTier(typeof raw.plan === "string" ? raw.plan : null);
+  return {
+    plan: `stall-${tier}`,
+    theme: typeof raw.theme === "string" && raw.theme.trim() ? raw.theme.trim().toLowerCase() : null,
+  };
+}
+
 /** True when current item count has reached or exceeded 80% of the plan's item limit. */
 export function shouldShowStallItemNudge(currentCount: number, maxItems: number): boolean {
   if (maxItems <= 0) return false;

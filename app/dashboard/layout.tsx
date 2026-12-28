@@ -35,12 +35,22 @@ import {
   stallDashboardRedirect,
   STALL_SETUP,
 } from "@/lib/stalls/dashboardRoutes";
-import { isStallStore } from "@/lib/stalls/plans";
+import Link from "next/link";
+import { isStallStore, readStallUpgrade } from "@/lib/stalls/plans";
 import { stallCurrencyOf } from "@/lib/stalls/currencies";
 import { signOutHere } from "@/lib/auth/signOutHere";
 import { markLocalManualSignOut } from "@/lib/dev-login/clientSignOut";
 import { invalidateStallDataCache } from "@/lib/stalls/stallDataCache";
 import { buildLoginRedirectSearch } from "@/lib/auth/callbackNext";
+
+// The stall screens a store that was a stall still needs, each linked from its store page.
+const UPGRADED_STALL_LINKS: Record<string, { href: string; label: string } | undefined> = {
+  "/dashboard/messages": { href: "/dashboard/stall/messages", label: "Buyer chats and offers" },
+  "/dashboard/orders": { href: "/dashboard/stall/orders", label: "Orders from your stall" },
+  "/dashboard/discounts": { href: "/dashboard/stall/sales", label: "Sales from your stall" },
+};
+const isUpgradedStallScreen = (pathname: string) =>
+  Object.values(UPGRADED_STALL_LINKS).some((l) => l && (pathname === l.href || pathname.startsWith(`${l.href}/`)));
 
 export default function DashboardLayout({
   children,
@@ -77,7 +87,7 @@ export default function DashboardLayout({
   const storeIdForAlerts = store?.id;
   // Unread buyer chats of a stall, added to its Messages tab.
   const [unreadStallChats, setUnreadStallChats] = useState(0);
-  const stallIdForAlerts = store && isStallStore(store) ? store.id : undefined;
+  const stallIdForAlerts = store && (isStallStore(store) || readStallUpgrade(store)) ? store.id : undefined;
 
   useEffect(() => {
     if (!stallIdForAlerts || !adminEditing) {
@@ -538,7 +548,27 @@ export default function DashboardLayout({
         </div>
       )}
       <SiteModeContext.Provider value={siteMode}>
-        {isHiddenSiteRoute ? null : isStallPath(pathname) ? (
+        {UPGRADED_STALL_LINKS[pathname] && readStallUpgrade(store) && !adminEditing &&
+        // Only a Pro stall ever ran stall sales; the others would land on an upsell.
+        (pathname !== "/dashboard/discounts" || readStallUpgrade(store)!.plan === "stall-pro") ? (
+          <Link
+            href={UPGRADED_STALL_LINKS[pathname].href}
+            className="mb-4 flex min-h-11 items-center justify-between rounded-lg border border-[#E5E0DA] bg-white px-4 py-3 text-sm font-medium text-[#141312] hover:bg-[#F5F3F1]"
+          >
+            <span>
+              {UPGRADED_STALL_LINKS[pathname].label}
+              {pathname === "/dashboard/messages" && unreadStallChats > 0 ? ` (${unreadStallChats} unread)` : ""}
+            </span>
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+        ) : null}
+        {isHiddenSiteRoute ? null : store && !adminEditing && isUpgradedStallScreen(pathname) && readStallUpgrade(store) ? (
+          <ActiveStallContext.Provider
+            value={{ id: store.id, name: store.name ?? "", planName: readStallUpgrade(store)!.plan, url: storeUrl, coOwner, upgraded: true }}
+          >
+            {children}
+          </ActiveStallContext.Provider>
+        ) : isStallPath(pathname) ? (
           <AdminEditNotice
             title="This page is for stalls"
             body="You are working on a store or website now. Switch to your stall in the menu, or set up a free one."

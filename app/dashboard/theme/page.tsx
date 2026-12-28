@@ -28,6 +28,7 @@ import { getAllThemes, resolveThemeCode } from "@/lib/themes/registry";
 import type { ThemeDefinition } from "@/lib/themes/types";
 import { getPlan, getThemeAccess, isHeadlessStore, isThemeShownForPlan, type ThemeAccess } from "@/lib/billing/plans";
 import { DEFAULT_STALL_THEME_CATALOG, isCustomStallTheme, isVisibleInStallThemeShop } from "@/lib/stalls/themeShop";
+import { readStallUpgrade } from "@/lib/stalls/plans";
 import { isSiteModeStore } from "@/lib/themes/siteMode";
 import { buildStorefrontUrl } from "@/lib/stores/routing";
 import { useCurrentHost } from "@/lib/stores/useCurrentHost";
@@ -68,8 +69,11 @@ export default function ThemePage() {
   // The theme in use has its own card at the top, so the gallery only lists the others.
   // Only themes of the lane the plan opens are listed; other-lane themes are hidden, not locked.
   const headless = isHeadlessStore(store);
+  // A store that was a stall keeps its old design in the list, so it can switch back.
+  const hadStallTheme = readStallUpgrade(store)?.theme;
   const notActiveThemes = allThemes.filter((t) => t.code !== activeCode);
   const otherThemes = notActiveThemes.filter((t) => {
+    if (t.code === hadStallTheme) return true;
     if (!isThemeShownForPlan(planSlug, t.code, t.websiteOnly, activeCode, headless)) return false;
     if (isCustomStallTheme(t.code)) {
       const offer = DEFAULT_STALL_THEME_CATALOG[t.code.toLowerCase().trim()];
@@ -302,7 +306,7 @@ export default function ThemePage() {
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" data-testid="other-themes">
           {visibleThemes.map((theme: ThemeDefinition) => {
             // Server answer (templates.required_subscription_plans) first; local fallback rule if it failed.
-            const access = themeAccess?.[theme.code] ?? getThemeAccess(planSlug, theme.code, undefined, theme.websiteOnly, activeCode, headless);
+            const access = theme.code === hadStallTheme ? { allowed: true, requiredPlan: null } : themeAccess?.[theme.code] ?? getThemeAccess(planSlug, theme.code, undefined, theme.websiteOnly, activeCode, headless);
             const isLocked = !access.allowed;
             const isSaving = savingCode === theme.code;
             const requiredPlanName = access.requiredPlan;

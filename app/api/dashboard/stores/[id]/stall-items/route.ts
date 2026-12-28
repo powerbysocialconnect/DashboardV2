@@ -12,6 +12,7 @@ import { readStallVariants, STALL_VARIANT_SELECT } from "@/lib/stalls/variants";
 import type { StallVariantInput } from "@/lib/stalls/itemInput";
 import { handleFromName, isUuid } from "@/lib/products/handle";
 import { hasReachedSetupItemCap, STALL_SETUP_ITEM_CAP_ERROR } from "@/lib/stalls/setupService";
+import { stallScreensStore } from "@/lib/stalls/upgraded";
 import {
   claimStallSetupItemSlot,
   releaseStallSetupItemSlot,
@@ -26,16 +27,22 @@ const ITEM_COLUMNS =
 const fail = (error: string, status: number, code?: string) =>
   NextResponse.json({ error, ...(code ? { code } : {}) }, { status });
 
-async function openStall(storeId: string, access: Awaited<ReturnType<typeof assertStoreOwnerOrAdmin>>) {
+async function openStall(
+  storeId: string,
+  access: Awaited<ReturnType<typeof assertStoreOwnerOrAdmin>>,
+  /** Reading only: a store that was a stall lists its items for the stall sales it still has. */
+  readOnly = false
+) {
   if (!isUuid(storeId)) return { error: fail("Stall not found.", 404) } as const;
   if ("error" in access) return { error: fail(access.error ?? "Not allowed.", access.status ?? 403) } as const;
   const { data: store } = await access.admin
     .from("stores")
-    .select("id, owner_id, name, subdomain, lane, branding, current_plan_name, unlimited_items, seller_type, business_contact")
+    .select("id, owner_id, name, subdomain, lane, branding, current_plan_name, unlimited_items, seller_type, business_contact, stall_upgrade")
     .eq("id", storeId)
     .maybeSingle();
-  if (!store || !isStallStore(store)) return { error: fail("This is not a stall.", 404) } as const;
-  return { access, store } as const;
+  const stall = readOnly ? stallScreensStore(store) : store && isStallStore(store) ? store : null;
+  if (!stall) return { error: fail("This is not a stall.", 404) } as const;
+  return { access, store: stall } as const;
 }
 
 /** The columns to save. Free postage on an item is a paid extra: other plans keep whatever was saved before. */
@@ -122,7 +129,7 @@ function saveError(error: { message?: string; code?: string } | null, planName: 
 /** GET: the stall's items, categories, counts and plan limits. */
 export async function GET(_request: NextRequest, props: Props) {
   const { id: storeId } = await props.params;
-  const opened = await openStall(storeId, await assertStoreOwnerOrAdmin(storeId, undefined, { allowCoOwner: true }));
+  const opened = await openStall(storeId, await assertStoreOwnerOrAdmin(storeId, undefined, { allowCoOwner: true }), true);
   if ("error" in opened) return opened.error;
   const { access, store } = opened;
 

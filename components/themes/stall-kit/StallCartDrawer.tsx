@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { normalizeStallCurrency } from "@/lib/stalls/currencies";
 import {
   buyerProtectionNote,
@@ -10,11 +10,13 @@ import {
   poundsToPence,
 } from "@/lib/stalls/pricing";
 import { stallBagPostage } from "@/lib/stalls/shipping";
+import { upgradedPostageService } from "@/lib/stalls/upgradedStorefront";
+import { useShippingQuote } from "@/lib/shipping/useShippingQuote";
 import { DEMO_STALL_NOTE, useStall } from "./StallContext";
 import { LookbookCartBody } from "./StallLookbook";
 import { StallIcon } from "./StallIcons";
 import { StallPhoto } from "./StallParts";
-import { buildStallCheckoutBody } from "./discountMode";
+import { buildStallCheckoutBody, buildStoreCheckoutBody } from "./discountMode";
 import { StallDiscountBox, useStallDiscount, useStallDiscountMode } from "./StallDiscount";
 
 export interface StallCartItem {
@@ -51,8 +53,37 @@ function OpenCartDrawer() {
   const currency = normalizeStallCurrency(stall?.currency);
   // Admin switch per stall. Off: no fee, no fee row, no Buyer Protection wording.
   const bpOn = stall?.buyerProtection !== false;
-  const services = postage?.services ?? stall?.shipping?.services ?? [];
-  const freeOverMinor = postage ? postage.freeOverMinor : stall?.shipping?.freeOverMinor ?? null;
+  // A store that was a stall: the server quotes postage, so the cart shows what will be charged.
+  const storeCheckout = stall?.storeCheckout;
+  const [storeCode, setStoreCode] = useState<string | null>(null);
+  const quoteItems = useMemo(
+    () =>
+      items.map((it) => ({
+        product_id: it.id.split("|")[0],
+        variant_id: it.variantId ?? null,
+        quantity: it.quantity,
+        price: it.pricePounds,
+      })),
+    [items]
+  );
+  const quote = useShippingQuote({
+    storeId: storeCheckout?.storeId,
+    items: quoteItems,
+    country: stall?.countryCode,
+    discountCode: storeCode,
+    enabled: Boolean(storeCheckout) && !isPreview && !isSample && items.length > 0,
+  });
+  const services = storeCheckout
+    ? quote.options.map((o) =>
+        upgradedPostageService(stall?.shipping?.services ?? [], {
+          id: o.rateId,
+          name: o.name,
+          amountMinor: Math.round(o.amount * 100),
+          days: o.estimatedDays,
+        })
+      )
+    : postage?.services ?? stall?.shipping?.services ?? [];
+  const freeOverMinor = storeCheckout ? null : postage ? postage.freeOverMinor : stall?.shipping?.freeOverMinor ?? null;
 
   const [selectedServiceId, setSelectedServiceId] = useState("");
   const [digitalWaiver, setDigitalWaiver] = useState(false);
@@ -106,9 +137,15 @@ function OpenCartDrawer() {
     shippingServiceId: selectedId,
     enabled: discountMode.show,
     live: discountMode.live,
+    storeId: storeCheckout?.storeId,
+    subtotalMinor: orderLines.reduce((sum, l) => sum + l.pricePence * l.quantity, 0),
   });
   const discountMinor = discount.applied?.discountMinor ?? 0;
-  const bag = stallBagPostage(items, { services, freeOverMinor, selectedId }, discountMinor, currency);
+  const appliedCode = discount.applied?.code ?? null;
+  if (storeCode !== appliedCode) setStoreCode(appliedCode);
+  // Quoted prices are final: the items' own postage rules are already in them.
+  const postageLines = storeCheckout ? items.map((it) => ({ ...it, postagePounds: 0, freePostage: false })) : items;
+  const bag = stallBagPostage(postageLines, { services, freeOverMinor, selectedId }, discountMinor, currency);
   const selectedService = bag.service;
   const totals = calculateStallOrderTotals(orderLines, bag.postageMinor, currency, bpOn, discountMinor);
   const discountBox = <StallDiscountBox state={discount} currency={currency} />;
@@ -134,8 +171,31 @@ function OpenCartDrawer() {
       return;
     }
 
+    if (storeCheckout && hasPhysical && (!quote.settled || !selectedService)) {
+      setCheckoutMessage(quote.error || "Working out postage. Try again in a moment.");
+      return;
+    }
+
     setCheckoutBusy(true);
     try {
+      if (storeCheckout) {
+        const res = await fetch(`/api/headless/stores/${storeCheckout.storeId}/checkout`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(
+            buildStoreCheckoutBody({
+              items,
+              shippingRateId: selectedService?.id,
+              buyerCountry: stall.countryCode,
+              discountCode: discount.applied?.code,
+            })
+          ),
+        });
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.error?.message || json.error || "Could not start checkout.");
+        if (json.url) window.location.assign(json.url);
+        return;
+      }
       const res = await fetch(`/api/stalls/${encodeURIComponent(stall.subdomain)}/checkout`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -235,6 +295,7 @@ function OpenCartDrawer() {
             checkoutMessage={checkoutMessage}
             onCheckout={() => void startCheckout()}
             discountBox={discountBox}
+            services={storeCheckout ? services : undefined}
           />
         ) : (
           <>
@@ -335,11 +396,17 @@ function OpenCartDrawer() {
                           onChange={() => (postage ? postage.select(svc.id) : setSelectedServiceId(svc.id))}
                         />
                         <span>
-                          <strong>{svc.carrierName}</strong> · {svc.serviceName}{" "}
-                          <small>
-                            ({svc.speed}
-                            {svc.tracked ? ", Tracked" : ""})
-                          </small>
+                          {svc.carrierName ? (
+                            <>
+                              <strong>{svc.carrierName}</strong> · {svc.serviceName}{" "}
+                              <small>
+                                ({svc.speed}
+                                {svc.tracked ? ", Tracked" : ""})
+                              </small>
+                            </>
+                          ) : (
+                            <strong>{svc.serviceName}</strong>
+                          )}
                         </span>
                       </span>
                       <b>{eff === 0 ? "Free" : formatStallMoney(eff, currency)}</b>

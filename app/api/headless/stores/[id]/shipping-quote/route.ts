@@ -8,6 +8,7 @@ import { lookupAndValidateDiscount } from "@/lib/discounts/validateDiscount";
 import { discountAmount } from "@/lib/discounts/discountAmount";
 import { loadShippingSetup } from "@/lib/shipping/loadShippingConfig";
 import { defaultShippingCountry, postcodeCountries, quoteShipping, shippingCountries } from "@/lib/shipping/quote";
+import { applyUpgradedStallLines } from "@/lib/stalls/upgradedCheckout";
 import { FREE_SHIPPING_COLUMNS, toFreeShippingRule, type FreeShippingRule } from "@/lib/discounts/freeShippingRule";
 
 /**
@@ -94,6 +95,13 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
     if (!built.ok) {
       return reply({ error: { code: built.code, message: built.message } }, built.status);
     }
+
+    const priced = await applyUpgradedStallLines(admin, storeId, built);
+    if (!priced.ok) {
+      return reply({ error: { code: priced.code, message: priced.message } }, priced.status);
+    }
+    built.lines = priced.lines;
+    built.subtotal = priced.subtotal;
 
     let off = 0;
     let freeShippingCoupon: FreeShippingRule | null = null;

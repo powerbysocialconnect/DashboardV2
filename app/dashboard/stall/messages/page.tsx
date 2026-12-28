@@ -151,29 +151,32 @@ function MessagesInner() {
           <h1>Messages</h1>
         </div>
       </div>
-      <div className="pc-owner-utabs is-page" role="tablist" aria-label="Messages">
-        {tabs.map((t) => (
-          <button
-            key={t.id}
-            id={`tab-${t.id}`}
-            type="button"
-            role="tab"
-            aria-selected={tab === t.id}
-            onClick={() => {
-              setTab(t.id);
-              // Opening the support chat marks its replies read.
-              if (t.id === "support") setSupportUnread(0);
-            }}
-          >
-            {t.label}
-            {t.unread ? (
-              <span className="pc-owner-count is-inline" aria-label={`${t.unread} new`}>
-                {t.unread > 9 ? "9+" : t.unread}
-              </span>
-            ) : null}
-          </button>
-        ))}
-      </div>
+      {/* A store has its own support chat on its Messages page. */}
+      {stall.upgraded ? null : (
+        <div className="pc-owner-utabs is-page" role="tablist" aria-label="Messages">
+          {tabs.map((t) => (
+            <button
+              key={t.id}
+              id={`tab-${t.id}`}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.id}
+              onClick={() => {
+                setTab(t.id);
+                // Opening the support chat marks its replies read.
+                if (t.id === "support") setSupportUnread(0);
+              }}
+            >
+              {t.label}
+              {t.unread ? (
+                <span className="pc-owner-count is-inline" aria-label={`${t.unread} new`}>
+                  {t.unread > 9 ? "9+" : t.unread}
+                </span>
+              ) : null}
+            </button>
+          ))}
+        </div>
+      )}
 
       {tab === "support" ? (
         <SupportPanel storeId={stall.id} />
@@ -183,7 +186,7 @@ function MessagesInner() {
         <section className="pc-owner-card pc-owner-msg-empty">
           <MessageCircle size={20} strokeWidth={1.6} aria-hidden="true" />
           <h2>No buyer messages yet</h2>
-          <p>Questions and offers from your stall and item pages show here.</p>
+          <p>Questions and offers from your {stall.upgraded ? "site" : "stall"} and item pages show here.</p>
         </section>
       ) : (
         <div className={`pc-owner-msgs${openId ? " is-thread" : " is-list"}`}>

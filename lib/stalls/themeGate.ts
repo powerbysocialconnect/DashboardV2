@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { getStallPlanTier, isStallStore } from "./plans";
+import { getStallPlanTier, isStallStore, readStallUpgrade } from "./plans";
 import { loadOwnedThemeCodes } from "./stallBilling";
 import { mergeStallThemeCatalog, resolveStallThemeAccess, type StallThemeCatalogRow } from "./themeShop";
 
@@ -18,10 +18,18 @@ export type StallThemeGateResult =
  */
 export async function stallThemeGate(
   admin: SupabaseClient,
-  store: { id: string; lane?: string | null; current_plan_name?: string | null },
+  store: { id: string; lane?: string | null; current_plan_name?: string | null; stall_upgrade?: unknown },
   themeCode: string,
   currentCode?: string | null
 ): Promise<StallThemeGateResult> {
+  // A store that was a stall keeps the design it had and the ones it bought. Nothing else opens to it:
+  // any other stall theme falls to the Store rules, which refuse it.
+  const upgraded = readStallUpgrade(store);
+  if (upgraded) {
+    const code = themeCode.toLowerCase().trim();
+    if (code === upgraded.theme) return { handled: true, allowed: true };
+    return (await loadOwnedThemeCodes(admin, store.id)).has(code) ? { handled: true, allowed: true } : { handled: false };
+  }
   if (!isStallStore(store)) return { handled: false };
   const { data: rows } = await admin.from("stall_theme_catalog").select("theme_code, price_tier, included_in_plus, pro_only");
   const catalog = mergeStallThemeCatalog((rows ?? []) as StallThemeCatalogRow[]);

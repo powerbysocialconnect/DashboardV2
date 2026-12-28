@@ -7,7 +7,7 @@ import type { ThemeConfigData } from "@/lib/themes/types";
 import { isUuid } from "@/lib/products/handle";
 import { resolveStallLook, type StallLook } from "./look";
 import { isStallBlocked } from "./moderation";
-import { getStallPlanLimits, isStallStore } from "./plans";
+import { getStallPlanLimits, isStallStore, readStallUpgrade } from "./plans";
 import { calculateSingleItemTotals, poundsToPence } from "./pricing";
 import { readStallShippingConfig, stallOfferPostageMajor, type StallPostageRules } from "./shipping";
 import { readStallVariants, resolveStallLineVariant, STALL_VARIANT_SELECT } from "./variants";
@@ -54,6 +54,8 @@ export interface ChatStall {
 }
 
 export interface ChatItem {
+  /** The stall is a store now: a waiting offer can only be declined. */
+  offersEnded?: boolean;
   id: string;
   title: string;
   handle: string | null;
@@ -140,17 +142,19 @@ export async function loadChatStall(
   } else if (typeof ref.subdomain === "string" && /^[a-z0-9-]{1,63}$/i.test(ref.subdomain)) {
     ({ data: row } = await query.eq("subdomain", ref.subdomain.toLowerCase()).maybeSingle());
   }
-  if (!row || !isStallStore(row) || row.public_status === "trashed") return null;
+  // A stall that became a store keeps its chats, so nothing a buyer or seller wrote is lost.
+  const upgraded = readStallUpgrade(row);
+  if (!row || !(isStallStore(row) || upgraded) || row.public_status === "trashed") return null;
   return {
     id: row.id,
     name: row.name,
     subdomain: row.subdomain,
     ownerId: row.owner_id,
-    planName: row.current_plan_name,
+    planName: upgraded?.plan ?? row.current_plan_name,
     logoUrl: row.logo_url,
     blocked: isStallBlocked(row),
     currency: stallCurrencyOf(row).currency,
-    buyerProtection: row.buyer_protection_enabled !== false,
+    buyerProtection: row.buyer_protection_enabled !== false && !upgraded,
   };
 }
 
@@ -197,10 +201,12 @@ export async function loadChatItems(admin: SupabaseClient, storeId: string, ids:
   if (wanted.length === 0) return found;
   const [{ data, error }, { data: stall, error: stallError }] = await Promise.all([
     admin.from("products").select(ITEM_COLUMNS).eq("store_id", storeId).in("id", wanted),
-    admin.from("stores").select("current_plan_name, country, stall_shipping_config").eq("id", storeId).maybeSingle(),
+    admin.from("stores").select("current_plan_name, country, stall_shipping_config, lane, branding, stall_upgrade").eq("id", storeId).maybeSingle(),
   ]);
   if (error || stallError) throw error || stallError;
-  const freeRules = getStallPlanLimits(stall?.current_plan_name).freePostageRules;
+  // Store checkout cannot charge an agreed price, so offers stop once a stall becomes a store.
+  const upgraded = readStallUpgrade(stall);
+  const freeRules = getStallPlanLimits(upgraded?.plan ?? stall?.current_plan_name).freePostageRules;
   const shipping = readStallShippingConfig(stall?.stall_shipping_config, stall?.country || "GB");
   const postage = { services: shipping.services, freeOverMinor: freeRules ? shipping.freeOverMinor : null };
   for (const row of (data ?? []) as unknown as ItemRow[]) {
@@ -221,7 +227,8 @@ export async function loadChatItems(admin: SupabaseClient, storeId: string, ids:
       sold: row.active === false || stock <= 0,
       stock,
       oneOfOne: row.one_of_one === true,
-      acceptOffers: row.accept_offers === true,
+      acceptOffers: !upgraded && row.accept_offers === true,
+      ...(upgraded ? { offersEnded: true } : {}),
       variantId: null,
       variantLabel: "",
       needsVariant: readStallVariants(row).variants.length > 0,
@@ -478,6 +485,9 @@ export async function answerOffer(
   const offer = (await latestOffers(admin, input.thread.id)).find((o) => o.id === input.offerId);
   if (!offer || !canAnswerOffer(offer, input.role)) throw new ChatError("This offer can no longer be answered.", 409);
   const item = input.item;
+  if (input.answer !== "decline" && item?.offersEnded) {
+    throw new ChatError("Offers can't be taken at checkout any more. Decline it and agree in chat.", 409);
+  }
   if (input.answer !== "decline" && (!item || item.sold)) throw new ChatError("This item has been sold.", 409);
   if (input.answer !== "decline" && item?.needsVariant) {
     throw new ChatError("This item now comes in options, so this offer no longer fits. Decline it and ask for a new one.", 409);

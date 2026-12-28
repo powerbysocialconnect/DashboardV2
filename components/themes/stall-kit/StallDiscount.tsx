@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type StallCurrency } from "@/lib/stalls/currencies";
 import { formatStallMoney } from "@/lib/stalls/pricing";
 import { useStall } from "./StallContext";
-import { discountBoxMode } from "./discountMode";
+import { discountBoxMode, storeCodeDiscountMinor } from "./discountMode";
 
 export interface DiscountCartItem {
   id: string;
@@ -46,6 +46,8 @@ export function useStallDiscount({
   shippingServiceId,
   enabled,
   live = true,
+  storeId,
+  subtotalMinor = 0,
 }: {
   subdomain: string | undefined;
   items: DiscountCartItem[];
@@ -55,6 +57,9 @@ export function useStallDiscount({
   enabled: boolean;
   /** Check codes on the server. False in the editor preview, samples and demos. */
   live?: boolean;
+  /** Set on a store that was a stall: codes are the store's codes. */
+  storeId?: string;
+  subtotalMinor?: number;
 }) {
   const [code, setCode] = useState("");
   const [applied, setApplied] = useState<AppliedDiscount | null>(null);
@@ -67,6 +72,8 @@ export function useStallDiscount({
     () => JSON.stringify(items.map((i) => [i.id, i.variantId ?? "", i.quantity, i.offerToken ?? ""]).concat([[shippingServiceId ?? ""]])),
     [items, shippingServiceId]
   );
+  // A store code is worked out from the bag total, so a repriced bag asks again.
+  const priceKey = storeId ? subtotalMinor : 0;
 
   const check = useCallback(
     async (candidate: string, quiet = false): Promise<AppliedDiscount | null> => {
@@ -79,6 +86,24 @@ export function useStallDiscount({
       const id = ++run.current;
       if (!quiet) setBusy(true);
       try {
+        if (storeId) {
+          const res = await fetch(`/api/store/${storeId}/validate-discount?code=${encodeURIComponent(candidate.trim())}`);
+          const json = await res.json().catch(() => ({}));
+          if (id !== run.current) return null;
+          const off = res.ok && json.valid === true ? storeCodeDiscountMinor(json.discount ?? {}, subtotalMinor) : null;
+          if (off === null) {
+            setApplied(null);
+            setError(
+              json.valid === true ? "Your bag is below the minimum for this code." : messageFor(null, json.error)
+            );
+            return null;
+          }
+          const next = { code: String(json.discount?.code ?? candidate).toUpperCase(), discountMinor: off };
+          setApplied(next);
+          setError("");
+          setNote("");
+          return next;
+        }
         const res = await fetch(`/api/stalls/${encodeURIComponent(subdomain)}/discounts/validate`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -112,7 +137,7 @@ export function useStallDiscount({
         if (id === run.current && !quiet) setBusy(false);
       }
     },
-    [subdomain, items, shippingServiceId, live]
+    [subdomain, items, shippingServiceId, live, storeId, subtotalMinor]
   );
 
   // The cart changed after a code was applied: ask again, so the discount follows the new total.
@@ -121,7 +146,7 @@ export function useStallDiscount({
     if (!enabled || !appliedCode) return;
     void check(appliedCode, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only a changed cart or postage re-checks
-  }, [key]);
+  }, [key, priceKey]);
 
   const remove = useCallback(() => {
     run.current += 1;

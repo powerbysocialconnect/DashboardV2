@@ -9,7 +9,7 @@ import {
 } from "@/lib/stalls/money";
 import { blockingIssue } from "@/lib/issues/data";
 import { isNoHoldStall } from "@/lib/stalls/noHold";
-import { isStallStore } from "@/lib/stalls/plans";
+import { stallScreensStore } from "@/lib/stalls/upgraded";
 import {
   canReleaseEarlyOnBuyerConfirm,
   normalizeEarlyPayoutPolicy,
@@ -34,12 +34,13 @@ async function verifyOwnerOrAdmin(storeId: string, sellerAction = false) {
   const admin = createAdminClient();
   const { data: store } = await admin
     .from("stores")
-    .select("id, owner_id, lane, current_plan_name, country, currency, seller_type, stall_shipping_config, early_payout_policy")
+    .select("id, owner_id, lane, current_plan_name, country, currency, seller_type, stall_shipping_config, early_payout_policy, branding, stall_upgrade")
     .eq("id", storeId)
     .maybeSingle();
 
   if (!store) return { error: NextResponse.json({ error: "Stall not found" }, { status: 404 }) };
-  if (!isStallStore(store)) return { error: NextResponse.json({ error: "Not a stall" }, { status: 400 }) };
+  // A store that was a stall still has its stall orders to send, cancel or take back.
+  if (!stallScreensStore(store)) return { error: NextResponse.json({ error: "Not a stall" }, { status: 400 }) };
   const isOwner = store.owner_id === user.id;
   const isCoOwner = !isOwner ? await isActiveStallCoOwner(admin, store.id, user.id) : false;
   let actorRole: StallActorRole = isOwner ? "owner" : isCoOwner ? "co_owner" : "admin";

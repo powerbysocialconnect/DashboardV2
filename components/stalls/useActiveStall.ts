@@ -31,6 +31,8 @@ export interface ActiveStall {
   adminEditing?: boolean;
   /** True when the signed-in person is a co-owner, not the owner. Owner-only screens stay hidden. */
   coOwner?: boolean;
+  /** A stall that is a store now, opening the chats it had. */
+  upgraded?: boolean;
 }
 
 export const ActiveStallContext = createContext<ActiveStall | null>(null);

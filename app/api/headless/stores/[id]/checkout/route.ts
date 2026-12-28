@@ -24,6 +24,7 @@ import { evaluateCartDiscount, subtotalChanged, toCartPriceLines } from "@/lib/c
 import { discountAmount } from "@/lib/discounts/discountAmount";
 import { loadShippingSetup } from "@/lib/shipping/loadShippingConfig";
 import { resolveCheckoutShipping } from "@/lib/shipping/checkoutShipping";
+import { applyUpgradedStallLines, couponForUpgradedCode } from "@/lib/stalls/upgradedCheckout";
 import { FREE_SHIPPING_COLUMNS, toFreeShippingRule, type FreeShippingRule } from "@/lib/discounts/freeShippingRule";
 
 export async function OPTIONS(request: NextRequest, props: { params: Promise<{ id: string }> }) {
@@ -203,6 +204,16 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
       );
     }
 
+    const priced = await applyUpgradedStallLines(supabase, storeId, built);
+    if (!priced.ok) {
+      return headlessJson(
+        { error: { code: priced.code, message: priced.message } },
+        { status: priced.status, cacheControl: HEADLESS_NO_STORE_HEADER, corsHeaders }
+      );
+    }
+    built.lines = priced.lines;
+    built.subtotal = priced.subtotal;
+
     // The shopper pays what they were shown: if a price moved since, nothing starts and the
     // page gets the current prices to show before they press pay again.
     // The amount off is compared too: the owner may change a code's rate while the page is open.
@@ -280,6 +291,16 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
         { type: result.discount.type, value: result.discount.value, percentage: discountRow?.percentage, amount: discountRow?.amount },
         built.subtotal
       );
+      if (!couponId && discountOff > 0) {
+        couponId = await couponForUpgradedCode(supabase, stripe, {
+          storeId,
+          discountId: result.discount.id,
+          type: result.discount.type,
+          value: Number(result.discount.value),
+          currency,
+          stripeAccount: store.stripe_account_id,
+        });
+      }
       if (!couponId && discountOff > 0) {
         // A code with no Stripe coupon would be shown to the shopper but not applied by Stripe.
         console.error("[headless-checkout] discount has no stripe_coupon_id", { storeId, discountId: result.discount.id });

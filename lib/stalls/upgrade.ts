@@ -10,7 +10,7 @@ import { siteSubscription, type SubscriptionFields } from "@/lib/billing/siteSub
 import { isStallPlanName } from "./plans";
 
 export const STORE_PRICING_URL = "https://www.pixeocommerce.com/pricing";
-const PAID_STATUSES = new Set(["active", "trialing", "past_due"]);
+const PAID_STATUSES = new Set(["active", "trialing"]);
 
 export type UpgradeEligibility =
   | { eligible: true; planName: string }
@@ -60,8 +60,10 @@ export async function loadUpgradeEligibility(
 }
 
 /**
- * Turns the stall into a Store. Products, orders and reviews stay; theme purchases stay on record. The
- * stall plan subscription (if any) is set to end with its paid period, so the seller is not charged twice.
+ * Turns the stall into a Store in one all-or-nothing database move (upgrade_stall_to_store). Items,
+ * orders and reviews stay, postage and codes are copied to the store side, and the stall keeps its design.
+ * The stall plan subscription (if any) is first set to end with its paid period, so the seller is not
+ * charged twice. Safe to call again: a site that already moved is left as it is.
  */
 export async function upgradeStallToStore(
   admin: SupabaseClient,
@@ -78,18 +80,7 @@ export async function upgradeStallToStore(
   if (sub?.stripe_subscription_id && ["active", "trialing", "past_due"].includes(sub.status)) {
     await stripe.subscriptions.update(sub.stripe_subscription_id, { cancel_at_period_end: true });
   }
-  const { data, error } = await admin
-    .from("stores")
-    .update({
-      lane: null,
-      current_plan_name: planName,
-      plan_source: "stripe",
-      gifted_until: null,
-      gifted_by: null,
-    })
-    .eq("id", store.id)
-    .eq("lane", "stall")
-    .select("id");
-  if (error || !data || data.length === 0) throw new Error("Could not upgrade the stall");
+  const { error } = await admin.rpc("upgrade_stall_to_store", { p_store_id: store.id, p_plan: planName });
+  if (error) throw new Error("Could not upgrade the stall");
   return { upgraded: true };
 }

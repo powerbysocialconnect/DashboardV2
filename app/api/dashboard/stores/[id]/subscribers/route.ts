@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { assertStoreOwnerOrAdmin } from "@/lib/themes/themeEditorAccess";
+import { fetchAllSubscribersForCsv } from "@/lib/newsletter/export";
 import {
+  escapeLikePattern,
   formatSubscribersCsv,
   getSubscriberLimitForPlan,
   getSubscriberUsageState,
-  type SubscriberCsvRow,
 } from "@/lib/newsletter/limits";
 
 const PAGE_SIZE = 25;
@@ -46,17 +47,12 @@ export async function GET(
     }
 
     if (format === "csv") {
-      const { data: allRows, error: csvErr } = await access.admin
-        .from("newsletter_subscribers")
-        .select("email, consented_at, source_page, consent_text")
-        .eq("store_id", storeId)
-        .order("created_at", { ascending: false });
-
-      if (csvErr) {
+      const exported = await fetchAllSubscribersForCsv(access.admin, storeId);
+      if ("error" in exported) {
         return NextResponse.json({ error: "Could not export subscribers" }, { status: 500 });
       }
 
-      const csv = formatSubscribersCsv((allRows ?? []) as SubscriberCsvRow[]);
+      const csv = formatSubscribersCsv(exported.rows);
       return new NextResponse(csv, {
         status: 200,
         headers: {
@@ -73,10 +69,11 @@ export async function GET(
         count: "exact",
       })
       .eq("store_id", storeId)
-      .order("created_at", { ascending: false });
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false });
 
     if (search) {
-      query = query.ilike("email", `%${search}%`);
+      query = query.ilike("email", `%${escapeLikePattern(search)}%`);
     }
 
     const from = page * PAGE_SIZE;

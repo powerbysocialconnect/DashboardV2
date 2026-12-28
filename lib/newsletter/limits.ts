@@ -32,16 +32,19 @@ export const SUBSCRIBER_LIMITS: Record<CanonicalPlanSlug, number | null> = {
   "custom-site": null,
 };
 
+/** Limit for a site whose plan does not resolve (new site, trial). Mirrors newsletter_subscriber_limit() ELSE. */
+export const DEFAULT_SUBSCRIBER_LIMIT = 100;
+
 /** Owner sees an approaching-limit notice at 80% of their plan's subscriber allowance. */
 export const SUBSCRIBER_WARNING_THRESHOLD = 0.8;
 
 /**
  * Resolves the subscriber limit from a raw plan name (or active admin override slug).
- * Returns `null` for unlimited plans, `0` when no valid plan is set.
+ * Returns `null` for unlimited plans. A missing or unrecognised plan (new site, trial) gets the smallest limit so the box always works.
  */
 export function getSubscriberLimitForPlan(planName: string | null | undefined): number | null {
   const slug = normalizePlanSlug(planName);
-  if (!slug) return 0;
+  if (!slug) return DEFAULT_SUBSCRIBER_LIMIT;
   return SUBSCRIBER_LIMITS[slug];
 }
 
@@ -106,4 +109,9 @@ export function formatSubscribersCsv(rows: SubscriberCsvRow[]): string {
     [row.email, row.consented_at, row.source_page, row.consent_text].map(escapeCsvCell).join(",")
   );
   return [header, ...lines].join("\r\n");
+}
+
+/** Escapes LIKE wildcards so a search for "100%" or "a_b" matches literally. */
+export function escapeLikePattern(value: string): string {
+  return value.replace(/[\\%_]/g, (ch) => `\\${ch}`);
 }

@@ -5,6 +5,7 @@ import path from "node:path";
 import {
   SUBSCRIBER_LIMITS,
   escapeCsvCell,
+  escapeLikePattern,
   formatSubscribersCsv,
   getSubscriberLimitForPlan,
   getSubscriberUsageState,
@@ -45,7 +46,8 @@ test("SUBSCRIBER_LIMITS matches founder/Diuse limits and SQL newsletter_subscrib
   assert.equal(getSubscriberLimitForPlan("Entry Website"), 500);
   assert.equal(getSubscriberLimitForPlan("Stall Basic"), 100);
   assert.equal(getSubscriberLimitForPlan("Pro Store"), null);
-  assert.equal(getSubscriberLimitForPlan(null), 0);
+  assert.equal(getSubscriberLimitForPlan(null), 100);
+  assert.equal(getSubscriberLimitForPlan(""), 100);
 
   // Verify SQL migration function matches SUBSCRIBER_LIMITS for every slug.
   const migrationSql = readFileSync(
@@ -223,6 +225,82 @@ test("processNewsletterSubscribe: concurrent sign-ups at limit-1 allow only one 
       [storeId]
     );
     assert.equal((countRes.rows[0] as { c: number }).c, 100);
+  } finally {
+    await db.close();
+  }
+});
+
+test("search wildcards % and _ are escaped", () => {
+  assert.equal(escapeLikePattern("100%"), "100\\%");
+  assert.equal(escapeLikePattern("a_b"), "a\\_b");
+  assert.equal(escapeLikePattern("a\\b"), "a\\\\b");
+  assert.equal(escapeLikePattern("plain@x.com"), "plain@x.com");
+});
+
+test("CSV export pages past the 1,000-row cap and keeps every row once, in stable order", async () => {
+  const { fetchAllSubscribersForCsv } = await import("../lib/newsletter/export");
+  const all = Array.from({ length: 2345 }, (_, i) => ({
+    email: `u${i}@example.test`,
+    consented_at: "2026-12-28T00:00:00Z",
+    source_page: "/",
+    consent_text: "agree",
+  }));
+  const calls: number[] = [];
+  const fake: any = {
+    from() {
+      const q: any = {
+        select: () => q,
+        eq: () => q,
+        order: () => q,
+        range: async (from: number, to: number) => {
+          calls.push(from);
+          // Like Supabase: never more than 1,000 rows per request.
+          return { data: all.slice(from, Math.min(to, from + 999) + 1), error: null };
+        },
+      };
+      return q;
+    },
+  };
+  const res: any = await fetchAllSubscribersForCsv(fake, "s1");
+  assert.equal(res.rows.length, 2345);
+  assert.equal(new Set(res.rows.map((r: any) => r.email)).size, 2345);
+  assert.deepEqual(calls, [0, 1000, 2000]);
+  const csv = formatSubscribersCsv(res.rows);
+  assert.equal(csv.split("\r\n").length, 2346);
+});
+
+test("newsletter functions are not callable by anon or authenticated, and an empty plan gets 100", async () => {
+  const { openMigratedDb } = await import("../scripts/pglite-db.mjs");
+  const db = await openMigratedDb("supabase/migrations/20261228120000_newsletter_subscribers.sql");
+  try {
+    const fns = [
+      "public.newsletter_subscriber_limit(text)",
+      "public.get_store_newsletter_entitlements(uuid)",
+      "public.subscribe_newsletter_visitor(uuid, text, text, text)",
+    ];
+    for (const fn of fns) {
+      for (const role of ["anon", "authenticated"]) {
+        const r: any = await db.query(`SELECT has_function_privilege('${role}', '${fn}', 'EXECUTE') AS ok`);
+        assert.equal(r.rows[0].ok, false, `${role} must not execute ${fn}`);
+      }
+      const r: any = await db.query(`SELECT has_function_privilege('service_role', '${fn}', 'EXECUTE') AS ok`);
+      assert.equal(r.rows[0].ok, true, `service_role must execute ${fn}`);
+    }
+
+    const owner = "33333333-3333-4333-8333-333333333333";
+    const store = "44444444-4444-4444-8444-444444444444";
+    await db.exec(`
+      INSERT INTO auth.users (id, email) VALUES ('${owner}', 'empty@example.test');
+      INSERT INTO public.stores (id, owner_id, subdomain, name, current_plan_name)
+        VALUES ('${store}', '${owner}', 'empty-plan', 'Empty Plan', NULL);
+    `);
+    const ent: any = await db.query(`SELECT * FROM public.get_store_newsletter_entitlements($1::uuid)`, [store]);
+    assert.equal(ent.rows[0].max_subscribers, 100);
+    const sub: any = await db.query(
+      `SELECT * FROM public.subscribe_newsletter_visitor($1::uuid, 'a@example.test', 'agree', '/')`,
+      [store]
+    );
+    assert.equal(sub.rows[0].status, "subscribed");
   } finally {
     await db.close();
   }

@@ -63,7 +63,7 @@ CREATE POLICY "Store owners can delete own newsletter subscribers"
     )
   );
 
--- Mirrors lib/newsletter/limits.ts SUBSCRIBER_LIMITS. NULL means unlimited; 0 means unrecognized/closed.
+-- Mirrors lib/newsletter/limits.ts SUBSCRIBER_LIMITS. NULL means unlimited; an unrecognized or empty plan gets the smallest limit (100) so the box always works.
 CREATE OR REPLACE FUNCTION public.newsletter_subscriber_limit(p_plan_slug text)
 RETURNS integer
 LANGUAGE sql
@@ -90,7 +90,7 @@ AS $$
     WHEN 'website-bookings-blog' THEN NULL
     WHEN 'custom-store' THEN NULL
     WHEN 'custom-site' THEN NULL
-    ELSE 0
+    ELSE 100
   END;
 $$;
 
@@ -131,11 +131,8 @@ BEGIN
     v_slug := public.normalize_entitlement_plan(v_plan_raw);
   END IF;
 
-  IF v_slug IS NULL THEN
-    v_max := 0;
-  ELSE
-    v_max := public.newsletter_subscriber_limit(v_slug);
-  END IF;
+  -- New site, trial or unresolved plan: smallest limit, never closed.
+  v_max := public.newsletter_subscriber_limit(coalesce(v_slug, ''));
 
   SELECT COUNT(*)::integer
   INTO v_count
@@ -227,8 +224,14 @@ BEGIN
 END;
 $function$;
 
-REVOKE ALL ON FUNCTION public.get_store_newsletter_entitlements(uuid) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.get_store_newsletter_entitlements(uuid) TO authenticated, service_role;
+-- Both functions are SECURITY DEFINER and only ever called by the server with the admin client.
+-- Default privileges on this project grant functions to anon and authenticated directly, so revoke
+-- those explicitly (same pattern as protect_stores_stall_columns).
+REVOKE ALL ON FUNCTION public.newsletter_subscriber_limit(text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.newsletter_subscriber_limit(text) TO service_role;
 
-REVOKE ALL ON FUNCTION public.subscribe_newsletter_visitor(uuid, text, text, text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.get_store_newsletter_entitlements(uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.get_store_newsletter_entitlements(uuid) TO service_role;
+
+REVOKE ALL ON FUNCTION public.subscribe_newsletter_visitor(uuid, text, text, text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.subscribe_newsletter_visitor(uuid, text, text, text) TO service_role;

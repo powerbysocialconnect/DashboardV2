@@ -58,6 +58,25 @@ BEGIN
     RAISE EXCEPTION 'Expected full after downgrade, got %', v_res;
   END IF;
 
+  -- 2b. Functions are server-only: anon and authenticated must not be able to execute them,
+  -- even where the project's default privileges grant new functions to them.
+  IF has_function_privilege('anon', 'public.subscribe_newsletter_visitor(uuid, text, text, text)', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'public.subscribe_newsletter_visitor(uuid, text, text, text)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.get_store_newsletter_entitlements(uuid)', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'public.get_store_newsletter_entitlements(uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.newsletter_subscriber_limit(text)', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'public.newsletter_subscriber_limit(text)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'anon or authenticated can execute a newsletter function';
+  END IF;
+
+  -- 2c. A site with no plan name gets the smallest limit (100), never zero.
+  UPDATE public.stores SET current_plan_name = NULL WHERE id = v_store_b;
+  SELECT * INTO v_res FROM public.get_store_newsletter_entitlements(v_store_b);
+  IF v_res.max_subscribers <> 100 THEN
+    RAISE EXCEPTION 'Empty plan should get limit 100, got %', v_res.max_subscribers;
+  END IF;
+  UPDATE public.stores SET current_plan_name = 'launch-store' WHERE id = v_store_b;
+
   -- 3. RLS checks: anon cannot read; owner B cannot read or delete owner A
   PERFORM set_config('request.jwt.claim.role', 'anon', true);
   PERFORM set_config('request.jwt.claim.sub', '', true);

@@ -48,6 +48,8 @@ export default function StallShippingPage() {
   const [error, setError] = useState("");
   const [savedNotice, setSavedNotice] = useState("");
   const [warnings, setWarnings] = useState<string[]>([]);
+  // After an upgrade the owner may have moved delivery into the store's own settings.
+  const [ownerOnly, setOwnerOnly] = useState(false);
 
   const [countries, setCountries] = useState<LaunchCountryOption[]>([]);
   const [countryCode, setCountryCode] = useState("GB");
@@ -89,6 +91,10 @@ export default function StallShippingPage() {
         const qs = targetCountry ? `?country=${encodeURIComponent(targetCountry)}` : "";
         const res = await fetch(`/api/dashboard/stores/${stall.id}/stall-shipping${qs}`);
         const data = await res.json();
+        if (res.status === 403 && stall.upgraded) {
+          setOwnerOnly(true);
+          return;
+        }
         if (!res.ok) throw new Error(data.error || "Could not load shipping settings.");
         setCountries(data.launchCountries ?? []);
         setCountryLocked(data.countryLocked === true);
@@ -114,7 +120,7 @@ export default function StallShippingPage() {
         setLoading(false);
       }
     },
-    [stall.id, syncDraftsFromServices]
+    [stall.id, stall.upgraded, syncDraftsFromServices]
   );
 
   useEffect(() => {
@@ -299,6 +305,21 @@ export default function StallShippingPage() {
         {check.warning}
       </p>
     ) : null;
+
+  if (ownerOnly) {
+    return (
+      <div className="pc-owner-ship">
+        <div className="pc-owner-head is-plain">
+          <div className="pc-owner-head-text">
+            <h1>Shipping</h1>
+          </div>
+        </div>
+        <p className="pc-owner-ship-hint" role="status">
+          Delivery is set by the store owner.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="pc-owner-ship">

@@ -867,7 +867,7 @@ export default function AdminStallsPage() {
                             ) : null}
                           </td>
                           <td className="px-4 py-3 text-slate-700">
-                            <div>{s.items_count} items</div>
+                            <div>{s.items_count} {s.items_count === 1 ? "item" : "items"}</div>
                             <div className="text-xs text-slate-500">
                               {s.open_reports_count} open / {s.total_reports_count} total reports
                             </div>
@@ -1087,7 +1087,7 @@ export default function AdminStallsPage() {
                       ) : null}
 
                       <div className="text-xs text-slate-600">
-                        {s.items_count} items · {s.open_reports_count} open reports
+                        {s.items_count} {s.items_count === 1 ? "item" : "items"} · {s.open_reports_count} open reports
                         {s.gift_note ? ` · Note: ${s.gift_note}` : ""}
                       </div>
 

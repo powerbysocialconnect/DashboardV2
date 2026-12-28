@@ -429,6 +429,9 @@ export default function DashboardLayout({
       pathname.startsWith("/dashboard/theme/") ||
       pathname === "/dashboard/stall/social-icons" ||
       pathname.startsWith("/dashboard/stall/social-icons/");
+    // After an upgrade the look belongs to the store, so its co-owners cannot change it here.
+    const isUpgradedCoOwner = coOwner && Boolean((store as { stall_upgrade?: unknown }).stall_upgrade);
+    const isThemePath = isStallStylingPath && !pathname.startsWith("/dashboard/stall/social-icons");
     const stallHiddenHrefs = adminEditing
       ? [
           "/dashboard/stall/messages",
@@ -438,7 +441,7 @@ export default function DashboardLayout({
           ...(adminStallStylingLocked ? ["/dashboard/stall/theme", "/dashboard/stall/social-icons"] : []),
         ]
       : coOwner
-        ? [...CO_OWNER_BLOCKED_PATHS]
+        ? [...CO_OWNER_BLOCKED_PATHS, ...(isUpgradedCoOwner ? ["/dashboard/stall/theme"] : [])]
         : undefined;
 
     return (
@@ -506,6 +509,13 @@ export default function DashboardLayout({
               body="Admins cannot view or change payouts, bank details, custom domains, or plan billing for a stall."
               href="/dashboard/stall"
               linkLabel="Back to stall overview"
+            />
+          ) : isUpgradedCoOwner && isThemePath ? (
+            <AdminEditNotice
+              title="The store owner can change the theme"
+              body="Ask them if you would like the store to look different."
+              href="/dashboard/stall"
+              linkLabel="Back to overview"
             />
           ) : (
             stallRedirect ? null : children

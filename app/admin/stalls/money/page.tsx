@@ -152,7 +152,7 @@ export default function AdminStallsMoneyPage() {
 
   return (
     <main style={{ maxWidth: 960, margin: "0 auto", padding: "20px 16px 64px" }}>
-      <h1 style={{ fontSize: 24, margin: "0 0 12px" }}>Admin — Stalls Money, Tax &amp; Shipping Caps</h1>
+      <h1 style={{ fontSize: 24, margin: "0 0 12px" }}>Admin: Stalls Money, Tax &amp; Shipping Caps</h1>
 
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
         <button

@@ -49,7 +49,23 @@ function payoutWord(status: string | null, noHold: boolean) {
   return status.charAt(0).toUpperCase() + status.slice(1);
 }
 
-const canShip = (o: StallOrder) => o.payment_status === "paid" && o.fulfillment_status === "unfulfilled";
+// A payment the bank has returned must not be posted: the seller would lose the goods too.
+const canShip = (o: StallOrder) =>
+  o.payment_status === "paid" && o.fulfillment_status === "unfulfilled" && o.payout_status !== "dispute_lost";
+
+/** Notes written by the payment system, not by the buyer. */
+const SYSTEM_NOTE = /^(needs-admin|auto-refund failed|partial refund issued|stripe dispute)/i;
+
+/** The line under the order summary. Bank and system notes are never shown in their raw wording. */
+function problemLine(order: StallOrder) {
+  if (order.payout_status === "dispute_lost") return "The buyer's bank returned this payment to them.";
+  if (order.payout_status === "disputed") return "The buyer's bank is reviewing this payment.";
+  const reason = order.problem_reason;
+  if (!reason) return null;
+  if (SYSTEM_NOTE.test(reason)) return "PixeoCommerce is checking this order.";
+  if (reason.startsWith("PixeoCommerce ")) return `${reason}.`;
+  return `Buyer reported a problem: ${reason}`;
+}
 
 function OrdersScreen() {
   const stall = useActiveStall();
@@ -341,10 +357,15 @@ function OrdersScreen() {
               <PayoutTag status={order.payout_status} prefix="Payout" noHold={noHold} />
             </div>
             <div className="pc-owner-receive">
-              <span>You receive</span>
-              <strong>{formatStallMoney(order.seller_payout_minor, cur)}</strong>
+              <span>{order.payout_status === "dispute_lost" ? "Returned to buyer" : "You receive"}</span>
+              <strong>
+                {formatStallMoney(
+                  order.payout_status === "dispute_lost" ? Math.round(Number(order.total) * 100) : order.seller_payout_minor,
+                  cur,
+                )}
+              </strong>
             </div>
-            {order.buyer_protection_fee_minor > 0 ? (
+            {order.buyer_protection_fee_minor > 0 && order.payout_status !== "dispute_lost" ? (
               <p className="pc-owner-ohint">Buyer Protection {formatStallMoney(order.buyer_protection_fee_minor, cur)} is paid by the buyer.</p>
             ) : null}
             {order.tracking_number ? (
@@ -353,9 +374,7 @@ function OrdersScreen() {
                 {order.shipping_carrier ? ` (${order.shipping_carrier})` : ""}
               </p>
             ) : null}
-            {order.problem_reason ? (
-              <p className="pc-owner-alert is-problem">Buyer reported a problem: {order.problem_reason}</p>
-            ) : null}
+            {problemLine(order) ? <p className="pc-owner-alert is-problem">{problemLine(order)}</p> : null}
             {!noHold && order.buyer_confirmed_at && order.fulfillment_status === "unfulfilled" && order.payout_status === "held" ? (
               <p className="pc-owner-alert">
                 The buyer confirmed arrival, but you still need to mark this order as shipped to set the payout release date.

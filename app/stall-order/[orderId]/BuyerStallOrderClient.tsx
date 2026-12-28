@@ -72,7 +72,7 @@ function progress(order: BuyerOrderData["order"]) {
   const completedAt = order.buyerConfirmedAt || order.payoutReleasedAt || null;
   return [
     { label: "Paid", done: true, note: day(order.createdAt) },
-    { label: "Posted", done: posted, note: posted ? (order.fulfilledAt ? day(order.fulfilledAt) : "Done") : refunded ? "Not posted" : "Being prepared" },
+    { label: "Posted", done: posted, note: posted ? (order.fulfilledAt ? day(order.fulfilledAt) : "Done") : refunded || bankReturned ? "Not posted" : "Being prepared" },
     { label: "Delivered", done: delivered, note: delivered ? (order.deliveredAt || confirmed ? day((order.deliveredAt || confirmed)!) : "Done") : posted ? "On its way" : "Not yet" },
     {
       label: refunded ? "Refunded" : bankReturned ? "Returned" : "Completed",
@@ -89,7 +89,8 @@ function progress(order: BuyerOrderData["order"]) {
               ? "Awaiting you"
               : "Not yet",
     },
-  ];
+  // A returned payment on a parcel that never arrived has no delivery still to come.
+  ].filter((step) => !(bankReturned && !delivered && step.label === "Delivered"));
 }
 
 /**

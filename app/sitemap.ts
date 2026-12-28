@@ -38,22 +38,26 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       .eq("store_id", resolved.store_id)
       .eq("active", true)
       .eq("visibility", "visible")
+      .eq("is_demo", false)
       .limit(500),
     supabase
       .from("categories")
       .select("slug")
       .eq("store_id", resolved.store_id)
+      .eq("is_demo", false)
       .limit(100),
     supabase
       .from("store_pages")
       .select("slug, updated_at")
       .eq("store_id", resolved.store_id)
       .eq("is_published", true)
+      .eq("is_demo", false)
       .limit(100),
     supabase
       .from("blog_posts")
       .select("slug, updated_at, category_id")
       .eq("store_id", resolved.store_id)
+      .eq("is_demo", false)
       .in("status", ["published", "scheduled"])
       .lte("published_at", nowIso)
       .order("published_at", { ascending: false })

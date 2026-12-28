@@ -20,7 +20,7 @@ import {
 type Props = { params: Promise<{ id: string }> };
 
 const ITEM_COLUMNS =
-  "id, name, handle, price, compare_at_price, category, category_id, description, care_notes, image_url, image_urls, stock, status, active, condition, size_label, sizes, colors, item_type, one_of_one, accept_offers, pinned, postage_price, postage_service, free_postage, created_at, updated_at, updated_by, item_preset, item_facts, item_option_photos, " +
+  "id, name, handle, price, compare_at_price, category, category_id, description, care_notes, image_url, image_urls, stock, status, active, is_demo, condition, size_label, sizes, colors, item_type, one_of_one, accept_offers, pinned, postage_price, postage_service, free_postage, created_at, updated_at, updated_by, item_preset, item_facts, item_option_photos, " +
   STALL_VARIANT_SELECT;
 
 const fail = (error: string, status: number, code?: string) =>
@@ -47,10 +47,12 @@ function itemColumns(item: Parameters<typeof stallItemColumns>[0], planName: str
 
 type Admin = Extract<Awaited<ReturnType<typeof openStall>>, { store: unknown }>["access"]["admin"];
 
+import { shouldClearDemoFlag } from "@/lib/commerce/demoGuard";
+
 async function countItems(admin: Admin, storeId: string) {
   const [all, pinned] = await Promise.all([
-    admin.from("products").select("id", { count: "exact", head: true }).eq("store_id", storeId),
-    admin.from("products").select("id", { count: "exact", head: true }).eq("store_id", storeId).eq("pinned", true),
+    admin.from("products").select("id", { count: "exact", head: true }).eq("store_id", storeId).eq("is_demo", false),
+    admin.from("products").select("id", { count: "exact", head: true }).eq("store_id", storeId).eq("is_demo", false).eq("pinned", true),
   ]);
   if (all.error || pinned.error) return null;
   return { items: all.count ?? 0, pinned: pinned.count ?? 0 };
@@ -343,6 +345,10 @@ export async function PATCH(request: NextRequest, props: Props) {
     const category = await saveCategory(access.admin, storeId, item.category, body?.categoryId);
     if (!category.ok) return fail("We could not save the category. Please try again.", 500);
     patch = { ...itemColumns(item, store.current_plan_name), category: category.name ?? item.category, category_id: category.id };
+    if (shouldClearDemoFlag(currentRow as any, patch as any)) {
+      patch.is_demo = false;
+      patch.demo_seed_key = null;
+    }
     if (item.variants && (item.variants.variants.length > 0 || hasVariants)) {
       if (!(await saveVariants(access.admin, itemId, item.variants))) return fail(VARIANTS_NOT_SAVED, 500);
     }

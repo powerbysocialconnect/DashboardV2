@@ -27,6 +27,8 @@ export interface CheckoutLine {
   weightKg: number;
 }
 
+import { DEMO_ITEM_ERROR_CODE, DEMO_ITEM_PURCHASE_ERROR } from "./demoGuard";
+
 export type CheckoutLinesResult =
   | { ok: true; lines: CheckoutLine[]; subtotal: number; needsShipping: boolean }
   | { ok: false; status: number; code: string; message: string };
@@ -35,7 +37,7 @@ export type CheckoutLinesResult =
 export const CHECKOUT_PRODUCT_SELECT = `
   id, name, price, compare_at_price, sale_price, sale_starts_at, sale_ends_at,
   image_urls, stock, status, visibility, active, track_inventory, inventory_policy,
-  requires_shipping, product_type, weight, shipping_profile_id,
+  requires_shipping, product_type, weight, shipping_profile_id, is_demo,
   product_variants(
     id, sku, price, compare_at_price, sale_price, weight, stock, image_url, active,
     product_variant_options(product_option_values(value, product_option_groups(name)))
@@ -73,6 +75,9 @@ export function buildCheckoutLines(
     const product = productsById.get(item.productId);
     if (!product) {
       return fail(404, "PRODUCT_NOT_FOUND", "One item in your bag is no longer available. Remove it to continue.");
+    }
+    if (product.is_demo === true) {
+      return fail(400, DEMO_ITEM_ERROR_CODE, DEMO_ITEM_PURCHASE_ERROR);
     }
     if (!isViewable(product)) {
       return fail(409, "PRODUCT_UNAVAILABLE", `${product.name} is no longer available.`);

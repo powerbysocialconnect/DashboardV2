@@ -55,6 +55,7 @@ import {
 import { getStallBuyer } from "@/lib/stalls/buyer";
 import { checkStallSelfBuy, isAuthLookupServerFailure } from "@/lib/stalls/selfBuy";
 import { resolveStallLineVariant, STALL_VARIANT_SELECT, type StallLineVariant } from "@/lib/stalls/variants";
+import { DEMO_ITEM_ERROR_CODE, DEMO_ITEM_PURCHASE_ERROR } from "@/lib/commerce/demoGuard";
 
 interface CheckoutItemInput {
   productId: string;
@@ -207,7 +208,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
     admin
       .from("products")
       .select(
-        `id, name, price, compare_at_price, category_id, stock, status, item_type, one_of_one, postage_price, postage_service, free_postage, image_url, digital_file_path, ${STALL_VARIANT_SELECT}`
+        `id, name, price, compare_at_price, category_id, stock, status, item_type, one_of_one, postage_price, postage_service, free_postage, image_url, digital_file_path, is_demo, ${STALL_VARIANT_SELECT}`
       )
       .eq("store_id", store.id)
       .in("id", productIds),
@@ -237,6 +238,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
     free_postage: boolean | null;
     image_url: string | null;
     digital_file_path: string | null;
+    is_demo?: boolean | null;
   }
   const byId = new Map<string, CheckoutProductRow>(
     ((products ?? []) as unknown as CheckoutProductRow[]).map((p) => [p.id, p])
@@ -257,6 +259,9 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
     const product = byId.get(item.productId);
     if (!product || product.status !== "active") {
       return NextResponse.json({ error: "One of the items in your cart is no longer available." }, { status: 400 });
+    }
+    if (product.is_demo === true) {
+      return NextResponse.json({ error: DEMO_ITEM_PURCHASE_ERROR, code: DEMO_ITEM_ERROR_CODE }, { status: 400 });
     }
     const variant = resolveStallLineVariant(product, item.variantId);
     if (!variant.ok) {

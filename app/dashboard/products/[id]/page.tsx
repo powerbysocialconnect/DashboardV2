@@ -64,6 +64,7 @@ import {
 import { fromProductRow, toProductColumns } from "@/lib/products/productFields";
 import { loadProductCost, saveProductCost } from "@/lib/products/productCost";
 import { getPrimaryStoreOrigin } from "@/lib/stores/origin";
+import { shouldClearDemoFlag } from "@/lib/commerce/demoGuard";
 import { toast } from "sonner";
 import RichTextField from "@/components/dashboard/RichTextField";
 import { MAX_PRODUCT_HTML_BYTES } from "@/lib/products/sanitizeProductHtml";
@@ -317,6 +318,26 @@ export default function EditProductPage() {
 
     try {
       // 1. Update Product Basic Info
+      const nextImageUrls = values.images.map((img) => img.url);
+      const nextImageUrl = values.images?.[0]?.url || null;
+      const clearDemo =
+        (product as any).is_demo === true &&
+        shouldClearDemoFlag(
+          {
+            name: product.name,
+            price: product.price,
+            description: product.description,
+            image_url: (product as any).image_url ?? product.image_urls?.[0] ?? null,
+            image_urls: product.image_urls,
+          },
+          {
+            name: values.name,
+            price: values.price,
+            description: values.description || null,
+            image_url: nextImageUrl,
+            image_urls: nextImageUrls,
+          }
+        );
       const { error: updateError } = await supabase
         .from("products")
         .update({
@@ -326,8 +347,9 @@ export default function EditProductPage() {
           compare_at_price: values.compare_at_price || null,
           stock: values.stock_quantity,
           category_id: values.category_ids?.[0] || null,
-          image_url: values.images?.[0]?.url || null,
-          image_urls: values.images.map((img) => img.url),
+          image_url: nextImageUrl,
+          image_urls: nextImageUrls,
+          ...(clearDemo ? { is_demo: false, demo_seed_key: null } : {}),
           ...toProductColumns(fields),
           ...shippingColumns,
           variants: null, // Clear legacy JSON variants

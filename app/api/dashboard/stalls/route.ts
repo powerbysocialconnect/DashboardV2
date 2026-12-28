@@ -9,6 +9,7 @@ import { newStallThemeError } from "@/lib/stalls/newStallTheme";
 import { sendStallWelcomeEmail } from "@/lib/stalls/emailTriggers";
 import { parseStallCountry } from "@/lib/stalls/places/countries";
 import { currencyForCountry } from "@/lib/stalls/currencies";
+import { seedThemeDemoContent } from "@/lib/themes/seedDemoContent";
 
 /** Free stalls one person can open. Stops one account from holding many links. */
 const MAX_STALLS_PER_OWNER = 3;
@@ -188,6 +189,11 @@ export async function POST(request: NextRequest) {
     await admin.from("stores").delete().eq("id", store.id).eq("owner_id", user.id);
     return NextResponse.json({ error: "We could not create your stall. Please try again." }, { status: 500 });
   }
+
+  // Seed editable, non-buyable demo items matching the chosen stall theme (exempts la-famous-boutique).
+  await seedThemeDemoContent(admin, store.id, themeCode, { mode: "create" }).catch((err) => {
+    console.error("[stalls] demo content seed failed", err);
+  });
 
   await sendStallWelcomeEmail(admin, {
     storeId: store.id,

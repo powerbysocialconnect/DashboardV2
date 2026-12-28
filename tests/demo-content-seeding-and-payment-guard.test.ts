@@ -1,0 +1,199 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { getAllThemes } from "../lib/themes/registry";
+import { buildCheckoutLines } from "../lib/commerce/checkoutLines";
+import {
+  DEMO_ITEM_ERROR_CODE,
+  DEMO_ITEM_PURCHASE_ERROR,
+  hasDemoItem,
+  shouldClearDemoFlag,
+} from "../lib/commerce/demoGuard";
+import { loadThemeDemoPayload, seedThemeDemoContent } from "../lib/themes/seedDemoContent";
+import { assertCanOffer } from "../lib/stalls/messaging";
+
+test("loadThemeDemoPayload: exempts la-famous-boutique and loads demo content for every other store/stall theme", async () => {
+  assert.equal(await loadThemeDemoPayload("la-famous-boutique"), null);
+
+  const themes = getAllThemes().filter((t) => t.code !== "la-famous-boutique");
+  assert.ok(themes.length >= 36);
+
+  for (const theme of themes) {
+    const payload = await loadThemeDemoPayload(theme.code);
+    assert.ok(payload, `expected demo payload for ${theme.code}`);
+    if (!theme.websiteOnly) {
+      assert.ok(
+        payload.products.length > 0,
+        `${theme.code} (store/stall) should have demo products to seed on new stores`
+      );
+    }
+  }
+});
+
+test("server payment guard: buildCheckoutLines blocks demo items with 'This is a sample item'", () => {
+  const demoProduct = {
+    id: "prod-demo-1",
+    name: "Sample Jacket",
+    price: 95,
+    stock: 10,
+    status: "active",
+    visibility: "visible",
+    active: true,
+    is_demo: true,
+    requires_shipping: true,
+    product_variants: [],
+  };
+  const realProduct = {
+    ...demoProduct,
+    id: "prod-real-1",
+    name: "Owner Jacket",
+    is_demo: false,
+  };
+
+  const blocked = buildCheckoutLines(
+    [{ productId: "prod-demo-1", quantity: 1 }],
+    new Map([["prod-demo-1", demoProduct]]),
+    new Date()
+  );
+  assert.equal(blocked.ok, false);
+  if (!blocked.ok) {
+    assert.equal(blocked.status, 400);
+    assert.equal(blocked.code, DEMO_ITEM_ERROR_CODE);
+    assert.equal(blocked.message, DEMO_ITEM_PURCHASE_ERROR);
+  }
+
+  // Mixed cart containing one demo item and one real item is still blocked
+  const mixed = buildCheckoutLines(
+    [
+      { productId: "prod-real-1", quantity: 1 },
+      { productId: "prod-demo-1", quantity: 1 },
+    ],
+    new Map([
+      ["prod-real-1", realProduct],
+      ["prod-demo-1", demoProduct],
+    ]),
+    new Date()
+  );
+  assert.equal(mixed.ok, false);
+  if (!mixed.ok) {
+    assert.equal(mixed.message, DEMO_ITEM_PURCHASE_ERROR);
+  }
+
+  // Real owner product succeeds
+  const allowed = buildCheckoutLines(
+    [{ productId: "prod-real-1", quantity: 1 }],
+    new Map([["prod-real-1", realProduct]]),
+    new Date()
+  );
+  assert.equal(allowed.ok, true);
+});
+
+test("server offer guard: assertCanOffer blocks demo stall items with 'This is a sample item'", async () => {
+  const fakeAdmin = {} as any;
+  const stall = {
+    id: "stall-1",
+    name: "Test Stall",
+    subdomain: "test-stall",
+    ownerId: "owner-1",
+    email: "owner@example.com",
+    blocked: false,
+    currency: "GBP" as const,
+    buyerProtection: true,
+    planName: "stall-pro",
+    logoUrl: null,
+  };
+  const demoItem = {
+    id: "item-1",
+    title: "Sample Ring",
+    handle: "sample-ring",
+    pricePounds: 18,
+    postagePounds: 3,
+    digital: false,
+    freePostage: false,
+    postage: { services: [], freeOverMinor: null },
+    image: "",
+    size: "",
+    condition: "",
+    sold: false,
+    stock: 1,
+    oneOfOne: true,
+    acceptOffers: true,
+    variantId: null,
+    variantLabel: "",
+    needsVariant: false,
+    isDemo: true,
+  };
+
+  await assert.rejects(
+    () => assertCanOffer(fakeAdmin, stall, demoItem, { email: "buyer@example.com", thread: null }, 1500),
+    (err: any) => err?.message === DEMO_ITEM_PURCHASE_ERROR && err?.status === 400
+  );
+});
+
+test("shouldClearDemoFlag: only clears when owner changes name, price, description, or images", () => {
+  const existing = {
+    name: "Sample Tee",
+    price: 35,
+    description: "Demo description",
+    image_url: "/themes/motion/card-1.webp",
+    image_urls: ["/themes/motion/card-1.webp"],
+  };
+
+  assert.equal(shouldClearDemoFlag(existing, { ...existing }), false, "unchanged save keeps is_demo");
+  assert.equal(shouldClearDemoFlag(existing, { ...existing, name: "My Own Tee" }), true);
+  assert.equal(shouldClearDemoFlag(existing, { ...existing, price: 40 }), true);
+  assert.equal(shouldClearDemoFlag(existing, { ...existing, description: "Organic cotton tee" }), true);
+  assert.equal(
+    shouldClearDemoFlag(existing, { ...existing, image_urls: ["https://cdn.example.com/mine.jpg"] }),
+    true
+  );
+  assert.equal(hasDemoItem([{ is_demo: false }, { is_demo: true }]), true);
+  assert.equal(hasDemoItem([{ is_demo: false }]), false);
+});
+
+test("seedThemeDemoContent: exempts la-famous-boutique and never overwrites when owner has products", async () => {
+  const exemptRes = await seedThemeDemoContent({} as any, "store-1", "la-famous-boutique", { mode: "create" });
+  assert.equal(exemptRes.seeded, false);
+  assert.equal(exemptRes.reason, "exempt");
+
+  // Fake admin returning 2 owner products: must refuse to seed or delete anything
+  const deletedTables: string[] = [];
+  const fakeAdmin = {
+    from(table: string) {
+      return {
+        select() {
+          return {
+            eq() {
+              return {
+                eq() {
+                  return Promise.resolve({ count: 2 });
+                },
+              };
+            },
+          };
+        },
+        delete() {
+          deletedTables.push(table);
+          return this;
+        },
+      };
+    },
+  } as any;
+
+  const switchRes = await seedThemeDemoContent(fakeAdmin, "store-1", "motion", { mode: "switch" });
+  assert.equal(switchRes.seeded, false);
+  assert.equal(switchRes.reason, "has_owner_products");
+  assert.deepEqual(deletedTables, [], "never deletes anything when store has owner products");
+});
+
+test("static wiring: stall checkout, sitemap, product limits, exports, and demo-products route all enforce is_demo rules", () => {
+  const read = (rel: string) => fs.readFileSync(path.join(process.cwd(), rel), "utf8");
+  assert.match(read("app/api/stalls/[subdomain]/checkout/route.ts"), /DEMO_ITEM_PURCHASE_ERROR/);
+  assert.match(read("app/sitemap.ts"), /\.eq\("is_demo",\s*false\)/);
+  assert.match(read("lib/billing/enforcement.ts"), /\.eq\("is_demo",\s*false\)/);
+  assert.match(read("app/api/dashboard/stores/[id]/export/route.ts"), /\.eq\("is_demo",\s*false\)/);
+  assert.match(read("app/api/dashboard/stores/[id]/demo-products/route.ts"), /\.eq\("is_demo",\s*true\)/);
+  assert.match(read("app/dashboard/products/page.tsx"), /Remove demo products/);
+  assert.match(read("app/store/[subdomain]/product/[id]/page.tsx"), /index:\s*false/);
+});

@@ -60,6 +60,7 @@ export async function GET(
       .from("products")
       .select("id, name, description, price, stock, active, created_at")
       .eq("store_id", storeId)
+      .eq("is_demo", false)
       .order("created_at", { ascending: false });
 
     if (error) {

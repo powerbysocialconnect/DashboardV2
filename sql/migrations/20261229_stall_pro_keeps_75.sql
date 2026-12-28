@@ -1,9 +1,10 @@
 -- A stall on Pro at the moment it becomes a Store keeps a 75-product limit on the Entry Store plan.
--- Apply AFTER 20261228_stall_to_store_upgrade.sql and supabase/migrations/20261220280000_stall_unlimited_items.sql,
--- and before the dashboard code that reads it.
+-- Apply AFTER 20261228_stall_to_store_upgrade.sql and supabase/migrations/20261229000000_demo_content_flag.sql
+-- (get_store_entitlements below keeps that file's "sample products do not count" rule and needs its
+-- products.is_demo column), and before the dashboard code that reads it.
 -- Roll back: DROP TRIGGER record_stall_pro_item_limit ON public.stores;
 --   DROP FUNCTION public.record_stall_pro_item_limit();
---   and re-run get_store_entitlements from 20261220280000_stall_unlimited_items.sql.
+--   and re-run get_store_entitlements from 20261229000000_demo_content_flag.sql.
 
 BEGIN;
 
@@ -84,7 +85,9 @@ BEGIN
     v_max := NULL;
   END IF;
 
-  SELECT COUNT(*)::integer INTO v_count FROM public.products pr WHERE pr.store_id = p_store_id;
+  -- Sample products do not count towards the plan limit (20261229000000_demo_content_flag).
+  SELECT COUNT(*)::integer INTO v_count FROM public.products pr
+  WHERE pr.store_id = p_store_id AND pr.is_demo IS NOT TRUE;
   RETURN QUERY SELECT p_store_id, v_slug, v_max, v_count;
 END;
 $function$;

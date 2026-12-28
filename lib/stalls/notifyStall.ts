@@ -79,6 +79,7 @@ export async function notifyStall(admin: SupabaseClient, input: NotifyInput): Pr
           facts: input.facts,
           url,
           unsubscribeUrl: unsubscribeUrl(email),
+          storeCheckout: stall.storeCheckout,
         })
       );
       await sendResendEmail({

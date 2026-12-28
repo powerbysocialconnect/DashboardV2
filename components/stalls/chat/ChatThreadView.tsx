@@ -698,7 +698,7 @@ export function ChatThreadView({
       </div>
 
       <p className="pc-chat-safety">
-        <span>Pay only through the stall checkout.</span>
+        <span>Pay only through the {chat.storeCheckout ? "store" : "stall"} checkout.</span>
         <button type="button" className="pc-chat-report" onClick={() => open("report")} disabled={reported}>
           {look === "buying" ? null : <Flag aria-hidden="true" />}
           {reported ? "Report sent" : "Report"}

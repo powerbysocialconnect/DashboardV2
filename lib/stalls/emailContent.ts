@@ -15,11 +15,14 @@ export interface StallEmailFacts {
   facts?: [string, string][];
   url: string;
   unsubscribeUrl: string;
+  /** The stall is a store now, so our own lines say "store". */
+  storeCheckout?: boolean;
 }
 
 export function stallEmailContent(input: StallEmailFacts): StallEmailInput {
   const stall = input.brand.name;
-  const item = input.itemTitle || "your stall";
+  const place = input.storeCheckout ? "store" : "stall";
+  const item = input.itemTitle || `your ${place}`;
   const about = input.itemTitle ? ` about ${input.itemTitle}` : "";
   const seller = input.to === "seller";
   const from = seller ? input.buyerName : stall;
@@ -75,7 +78,7 @@ export function stallEmailContent(input: StallEmailFacts): StallEmailInput {
     cta: { label: w.button, url: input.url },
     quote: input.text && input.kind !== "message_sent" ? { label: `From ${from}`, text: input.text } : null,
     facts: input.kind === "message_sent" ? undefined : input.facts,
-    note: [w.note, "Pay only through the stall checkout. Never pay by bank transfer or a link sent in a chat."]
+    note: [w.note, `Pay only through the ${place} checkout. Never pay by bank transfer or a link sent in a chat.`]
       .filter(Boolean)
       .join(" "),
     unsubscribeUrl: input.unsubscribeUrl,

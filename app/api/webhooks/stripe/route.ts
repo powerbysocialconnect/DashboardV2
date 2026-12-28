@@ -52,6 +52,7 @@ import {
 } from "@/lib/stalls/setupServiceServer";
 import { realPurchaseDeps } from "@/lib/stalls/domainDeps";
 import { markOfferUsed, releaseReservedOffer } from "@/lib/stalls/offers";
+import { countUpgradedCodeUse } from "@/lib/stalls/upgradedCheckout";
 import { autoRegistrar } from "@/lib/stalls/domainRegistrar";
 
 export const runtime = "nodejs";
@@ -519,6 +520,15 @@ async function handleCheckoutCompleted(
 
       if (orderError) throw orderError;
       order = data;
+
+      // Counted only when the order is first made, so a repeated event never counts twice.
+      if (paid && metadata.discount_code) {
+        try {
+          await countUpgradedCodeUse(supabase, resolved.storeId, metadata.discount_code);
+        } catch (err) {
+          console.error("[stripe-webhook] counting the discount code failed (order kept):", err);
+        }
+      }
     }
   } catch (err) {
     console.error(`[stripe-webhook] CRITICAL: Order process failed!`, err);

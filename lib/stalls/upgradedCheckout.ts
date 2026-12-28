@@ -149,3 +149,29 @@ export async function couponForUpgradedCode(
   if (error) console.error("[upgraded-stall] could not save the coupon", input.discountId, error.code);
   return coupon.id;
 }
+
+/**
+ * Count one paid use of a discount code on a store that was a stall, so the limit the owner set on
+ * their stall code keeps working. Ordinary stores are left as they were.
+ */
+export async function countUpgradedCodeUse(admin: SupabaseClient, storeId: string, code: string): Promise<void> {
+  if (!(await loadUpgradedStall(admin, storeId))) return;
+  // Two orders can be paid at once: only write over the number that was read, and read again if it moved.
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const { data, error } = await admin
+      .from("discounts")
+      .select("id, uses_count")
+      .eq("store_id", storeId)
+      .eq("code", code.trim().toUpperCase())
+      .maybeSingle();
+    if (error) throw new Error(`Could not read the discount code: ${error.code ?? "unknown"}`);
+    if (!data) return;
+    const next = (data.uses_count ?? 0) + 1;
+    let update = admin.from("discounts").update({ uses_count: next }).eq("id", data.id).eq("store_id", storeId);
+    update = data.uses_count == null ? update.is("uses_count", null) : update.eq("uses_count", data.uses_count);
+    const written = await update.select("id");
+    if (written.error) throw new Error(`Could not count the discount code: ${written.error.code ?? "unknown"}`);
+    if (written.data?.length) return;
+  }
+  throw new Error("The discount code kept changing while it was counted");
+}

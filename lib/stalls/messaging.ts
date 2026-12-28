@@ -51,6 +51,8 @@ export interface ChatStall {
   currency: StallCurrency;
   /** Admin switch (stores.buyer_protection_enabled). false: no fee and no Buyer Protection wording. */
   buyerProtection: boolean;
+  /** The stall is a store now, so our own lines say "store". */
+  storeCheckout?: boolean;
 }
 
 export interface ChatItem {
@@ -123,6 +125,8 @@ export interface ChatView {
   currency: StallCurrency;
   /** false: this stall has Buyer Protection switched off (no fee, no wording). */
   buyerProtection: boolean;
+  /** The stall is a store now, so our own lines say "store". */
+  storeCheckout?: boolean;
   buyerName: string;
   itemTitle: string | null;
   item: ChatItem | null;
@@ -155,6 +159,7 @@ export async function loadChatStall(
     blocked: isStallBlocked(row),
     currency: stallCurrencyOf(row).currency,
     buyerProtection: row.buyer_protection_enabled !== false && !upgraded,
+    ...(upgraded ? { storeCheckout: true } : {}),
   };
 }
 
@@ -575,6 +580,7 @@ export async function chatView(
     subdomain: stall.subdomain,
     currency: stall.currency,
     buyerProtection: stall.buyerProtection,
+    ...(stall.storeCheckout ? { storeCheckout: true } : {}),
     buyerName: thread.buyer_name,
     itemTitle: item?.title ?? thread.item_title,
     item,

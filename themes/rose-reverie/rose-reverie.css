@@ -1768,5 +1768,5 @@
 .rr-catalog-tab.is-active {
   background: var(--rr-wine);
   border-color: var(--rr-wine);
-  color: var(--rr-cream);
+  color: var(--rr-white);
 }

@@ -289,7 +289,8 @@ function northformCopy(section: ThemeSectionDefinition): ThemeSectionDefinition 
             ...f,
             label: "Small line above the headline",
             level: "simple" as const,
-            hint: "Sample words. Until you write your own, your live store shows no small line.",
+            defaultValue: banner.demoEyebrow,
+            hint: "Shown above the main headline. Clear to hide.",
             placeholder: banner.demoEyebrow,
           };
         }
@@ -297,7 +298,8 @@ function northformCopy(section: ThemeSectionDefinition): ThemeSectionDefinition 
           return {
             ...f,
             label: "Big headline",
-            hint: `Sample words. Until you write your own, your live store shows "${banner.sample}".`,
+            defaultValue: banner.demoHeading,
+            hint: "Main headline across the banner.",
             placeholder: banner.demoHeading,
           };
         }
@@ -305,7 +307,7 @@ function northformCopy(section: ThemeSectionDefinition): ThemeSectionDefinition 
           return {
             ...f,
             label: "Text under the headline",
-            hint: "Empty by default. Your live store shows nothing here until you write something.",
+            hint: "Optional short line under the headline.",
             placeholder: "Optional",
           };
         }

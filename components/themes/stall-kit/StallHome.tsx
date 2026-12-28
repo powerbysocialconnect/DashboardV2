@@ -386,16 +386,19 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
         </div>
       );
     }
-    if (!isSample) return null;
+    const isLaFamous = preset.code === "la-famous-boutique";
+    if (!isSample && isLaFamous) return null;
     const rows = (Array.isArray(s.socials) ? s.socials : sample.socials) as Array<Record<string, unknown>>;
+    if (!rows.length) return null;
     return (
       <div className="pc-stall-social" data-shape={str(s.socialShape) || sample.socialShape}>
         {rows.map((row, i) => (
           <span
             key={`${str(row.slug)}-${i}`}
             className="pc-stall-social-link"
+            aria-disabled={!isSample ? "true" : undefined}
             style={colours(sanitizeHex(str(row.bgColor), ""), sanitizeHex(str(row.fgColor), ""))}
-            title={`${str(row.label) || "Social"} (example)`}
+            title={isSample ? `${str(row.label) || "Social"} (example)` : `${str(row.label) || "Social"} (add your link in Settings)`}
             dangerouslySetInnerHTML={{ __html: SAMPLE_SOCIAL_SVGS[str(row.slug)] ?? SAMPLE_SOCIAL_SVGS.website }}
           />
         ))}
@@ -406,11 +409,22 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
   function renderProfile() {
     const s = sec("profile");
     const { style, ...marks } = shell("profile");
-    const heroTitle = balanceTitle(pick(s.heroTitle, sample.heroTitle, stall ? name : ""));
-    const subtitle = pick(s.heroSubtitle, sample.heroSubtitle);
-    const heroSubline = str(s.heroSubline) || (isSample ? str(sample.heroSubline) : "");
-    const heroCtaLabel = str(s.heroCtaLabel) || (isSample ? str(sample.heroCtaLabel) : "");
-    const bio = pick(s.bio, sample.bio, stall?.bio);
+    const isLaFamous = preset.code === "la-famous-boutique";
+    const usesNameAsHero = isLaFamous || preset.code === "replay-rack" || preset.code === "static-fm";
+    const heroTitle = balanceTitle(
+      usesNameAsHero
+        ? pick(s.heroTitle, sample.heroTitle, stall ? name : "")
+        : str(s.heroTitle) || sample.heroTitle
+    );
+    const subtitle = isLaFamous
+      ? pick(s.heroSubtitle, sample.heroSubtitle)
+      : str(s.heroSubtitle) || sample.heroSubtitle;
+    const heroSubline = str(s.heroSubline) || ((isSample || !isLaFamous) ? str(sample.heroSubline) : "");
+    const heroCtaLabel = str(s.heroCtaLabel) || ((isSample || !isLaFamous) ? str(sample.heroCtaLabel) : "");
+    const bio = isLaFamous
+      ? pick(s.bio, sample.bio, stall?.bio)
+      : str(stall?.bio) || str(s.bio) || sample.bio;
+    const displayLocation = isLaFamous ? location : (location || str(s.location) || sample.location || "");
     const longest = Math.max(1, ...heroTitle.split("\n").map((l) => l.length));
     const heroFitKey = `${look.headingFont}|${JSON.stringify(look.vars)}`;
     const open = stall?.open !== false && s.isOpen !== false;
@@ -463,10 +477,10 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
                 </span>
               ) : null}
             </div>
-            {location ? (
+            {displayLocation ? (
               <p className="pc-stall-meta">
                 <StallIcon set={icons} name="location" />
-                <span>{location}</span>
+                <span>{displayLocation}</span>
               </p>
             ) : null}
             {bio ? <p className="pc-stall-bio">{bio}</p> : null}

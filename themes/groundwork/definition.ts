@@ -133,11 +133,11 @@ export const theme: ThemeDefinition = {
       text("reach", "Where you work", "Working with brands across the UK."),
       text("tags", "Specialities line", "Identity / Packaging / Digital"),
     ]),
-    section("clients", "Home: client strip", [
-      text("label", "Label", "Selected clients"),
+    section("clients", "Home: disciplines strip", [
+      text("label", "Label", "Focus areas"),
       list(
         "items",
-        "Clients",
+        "Items",
         [
           text("name", "Name", ""),
           {
@@ -157,10 +157,10 @@ export const theme: ThemeDefinition = {
           bool("capitals", "Capital letters", false),
         ],
         [
-          { name: "northkind", icon: "mountain", capitals: false },
-          { name: "FIELDLINE", icon: "book", capitals: true },
-          { name: "low tide", icon: "waves", capitals: false },
-          { name: "SUNDOWN", icon: "sunset", capitals: true },
+          { name: "identity", icon: "mountain", capitals: false },
+          { name: "PACKAGING", icon: "book", capitals: true },
+          { name: "editorial", icon: "waves", capitals: false },
+          { name: "DIGITAL", icon: "sunset", capitals: true },
         ],
         6
       ),
@@ -224,23 +224,23 @@ export const theme: ThemeDefinition = {
         "Figures",
         [text("value", "Figure", ""), text("label", "What it counts", "")],
         [
-          { value: "8 years", label: "in design" },
-          { value: "30+", label: "projects" },
-          { value: "12", label: "industries" },
+          { value: "Identity", label: "brand systems" },
+          { value: "Packaging", label: "print & physical" },
+          { value: "Digital", label: "web & editorial" },
         ],
         3
       ),
     ], true),
-    section("reviews", "Home: reviews", [
-      text("eyebrow", "Label", "Reviews"),
-      text("title", "Heading", "Kind words."),
+    section("reviews", "Home: notes & reviews", [
+      text("eyebrow", "Label", "Approach"),
+      text("title", "Heading", "How I work."),
       list(
         "items",
-        "Reviews",
-        [area("quote", "Quote", ""), text("by", "Who said it", "")],
+        "Notes or reviews",
+        [area("quote", "Note or quote", ""), text("by", "Label or author", "")],
         [
-          { quote: "“Nina took a rough idea and made it feel like a real brand.”", by: "Founder, Low Tide" },
-          { quote: "“Every decision made the work easier for us to use.”", by: "Editor, Fieldline Press" },
+          { quote: "Every project starts with a clear brief, a focused direction and practical assets ready for real use.", by: "Clear direction" },
+          { quote: "Identity systems, packaging and digital layouts built to stay consistent as your work grows.", by: "Practical systems" },
         ],
         4
       ),

@@ -3,7 +3,7 @@
 /** The Home page blocks of Peg & Gable. */
 import React from "react";
 import Link from "next/link";
-import { ArrowRight, Headphones, RotateCcw, Star, SwatchBook, Truck } from "lucide-react";
+import { ArrowRight, Headphones, Layers, RotateCcw, Sparkles, Star, SwatchBook, Truck } from "lucide-react";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { editable, kitHref, list, str, useKitDefault, type KitSection } from "@/components/themes/shop-kit/shared";
 import { sliderProducts } from "@/components/themes/shop-kit/sections";
@@ -112,7 +112,14 @@ function Hero({ s }: { s: KitSection }) {
   );
 }
 
-const TRUST_ICONS: Record<string, typeof Truck> = { delivery: Truck, returns: RotateCcw, samples: SwatchBook, support: Headphones };
+const TRUST_ICONS: Record<string, typeof Truck> = {
+  delivery: Truck,
+  returns: RotateCcw,
+  samples: SwatchBook,
+  support: Headphones,
+  sparkles: Sparkles,
+  layers: Layers,
+};
 
 function TrustBar({ s }: { s: KitSection }) {
   const items = list(s.items).filter((row) => str(row.text).trim());

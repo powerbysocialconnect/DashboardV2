@@ -154,8 +154,10 @@ const trustBar = block("trust_bar", "Promise strip", "Short points under the lar
         key: "icon",
         label: "Icon",
         type: "select",
-        defaultValue: "delivery",
+        defaultValue: "sparkles",
         options: [
+          { label: "Sparkles", value: "sparkles" },
+          { label: "Layers", value: "layers" },
           { label: "Delivery van", value: "delivery" },
           { label: "Returns arrow", value: "returns" },
           { label: "Colour samples", value: "samples" },
@@ -168,8 +170,8 @@ const trustBar = block("trust_bar", "Promise strip", "Short points under the lar
     isDemo: true,
     isSample: true,
     defaultValue: [
-      { icon: "delivery", text: "New arrivals are here" },
-      { icon: "returns", text: "Curated essentials" },
+      { icon: "sparkles", text: "New arrivals are here" },
+      { icon: "layers", text: "Curated essentials" },
       { icon: "samples", text: "Selected finishes" },
       { icon: "support", text: "Friendly support" },
     ],

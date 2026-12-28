@@ -531,16 +531,20 @@
   position: absolute;
   left: 50%;
   top: 0;
-  width: max-content;
+  width: 100%;
+  max-width: 1320px;
+  padding-inline: 24px;
+  box-sizing: border-box;
   transform: translateX(-50%);
   text-align: center;
   font-family: var(--wordmark);
   font-weight: 400;
   text-transform: uppercase;
-  font-size: min(13.9vw, 200px);
-  line-height: 0.9;
+  font-size: clamp(54px, 10.5vw, 180px);
+  line-height: 0.92;
   letter-spacing: 0.005em;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: break-word;
   z-index: 1;
   margin: 0;
 }

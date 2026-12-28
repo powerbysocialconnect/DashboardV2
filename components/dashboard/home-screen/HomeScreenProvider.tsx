@@ -106,22 +106,13 @@ export function HomeScreenProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  // Standalone only: let the page use the whole screen, and the CSS pad the notch and home bar.
+  // Standalone only: mark the page so the CSS can add the Back bar spacing. The page head meta is left alone.
   useEffect(() => {
     const root = document.documentElement;
-    if (!standalone) {
-      delete root.dataset.pcStandalone;
-      return;
-    }
-    root.dataset.pcStandalone = "true";
-    const viewport = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
-    const before = viewport?.getAttribute("content") ?? null;
-    if (viewport && before && !/viewport-fit=/.test(before)) {
-      viewport.setAttribute("content", `${before}, viewport-fit=cover`);
-    }
+    if (standalone) root.dataset.pcStandalone = "true";
+    else delete root.dataset.pcStandalone;
     return () => {
       delete root.dataset.pcStandalone;
-      if (viewport && before !== null) viewport.setAttribute("content", before);
     };
   }, [standalone]);
 

@@ -163,3 +163,21 @@ test("scope stays /dashboard: buyer pages and previews share the dashboard's ori
   // Public sites are the other origin: the platform host sends /store/<name> to <name>.<root domain>.
   assert.match(readFileSync("proxy.ts", "utf8"), /pathname\.startsWith\("\/store\/"\)[\s\S]*NextResponse\.redirect/);
 });
+
+test("standalone mode never edits the viewport meta, and no leftover safe-area padding is applied", () => {
+  const provider = readFileSync("components/dashboard/home-screen/HomeScreenProvider.tsx", "utf8");
+  assert.doesNotMatch(provider, /viewport/i);
+  assert.match(provider, /dataset\.pcStandalone = "true"/);
+  assert.match(provider, /delete root\.dataset\.pcStandalone/);
+  const css = readFileSync("components/dashboard/home-screen/home-screen.css", "utf8");
+  // Only the steps sheet may use a safe-area inset; page and body padding would leave a gap without edge to edge.
+  assert.deepEqual(css.match(/env\(safe-area-inset-[a-z]+\)/g), ["env(safe-area-inset-bottom)"]);
+  assert.doesNotMatch(css, /html\[data-pc-standalone\] body/);
+});
+
+test("sticky page headers stop under the Back bar, but not inside their own scroll areas", () => {
+  const css = readFileSync("components/dashboard/home-screen/home-screen.css", "utf8");
+  assert.match(css, /\.pc-hs-back\[data-variant="store"\] ~ #main-content\s+\.sticky\.top-0:not\(:is\([^)]*\.overflow-auto[^)]*\[role="dialog"\][^)]*table\) \*\)\s*\{\s*top: calc\(var\(--pc-hs-banner, 0px\) \+ 44px\);/);
+  assert.match(css, /@media \(min-width: 768px\)\s*\{\s*\.pc-hs-back\[data-variant="stall"\] ~ #main-content \.has-savebar > \.pc-sd-savebar\s*\{\s*top: 108px;/);
+  assert.match(css, /\.pc-hs-back \{[^}]*top: var\(--pc-hs-banner, 0px\);/);
+});

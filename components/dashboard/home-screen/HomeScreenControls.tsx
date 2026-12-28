@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { ArrowLeft, SquarePlus, X } from "lucide-react";
 import { backTarget, isOwnerHomePath } from "@/lib/dashboard/homeScreen";
@@ -52,9 +53,28 @@ export function StandaloneBackBar({ variant }: { variant: HomeScreenVariant }) {
   const pathname = usePathname();
   const router = useRouter();
   const { standalone } = useHomeScreen();
-  if (!standalone || isOwnerHomePath(pathname)) return null;
+  const ref = useRef<HTMLDivElement>(null);
+  const shown = standalone && !isOwnerHomePath(pathname);
+
+  // A sticky "you're editing as admin" banner sits above the Back bar: keep the Back bar and page headers under it.
+  useEffect(() => {
+    const bar = ref.current;
+    const banner = bar?.parentElement?.querySelector<HTMLElement>(':scope > [role="status"].sticky') ?? null;
+    if (!shown || !banner) return;
+    const root = document.documentElement;
+    const apply = () => root.style.setProperty("--pc-hs-banner", `${banner.getBoundingClientRect().height}px`);
+    apply();
+    const observer = new ResizeObserver(apply);
+    observer.observe(banner);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty("--pc-hs-banner");
+    };
+  }, [shown, pathname]);
+
+  if (!shown) return null;
   return (
-    <div className="pc-hs-back" data-variant={variant}>
+    <div className="pc-hs-back" data-variant={variant} ref={ref}>
       <button
         type="button"
         onClick={() => {

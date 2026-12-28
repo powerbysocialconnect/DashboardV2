@@ -266,7 +266,7 @@
 /* Back bar, only in the installed app */
 .pc-hs-back {
   position: sticky;
-  top: 0;
+  top: var(--pc-hs-banner, 0px);
   z-index: 19;
   display: flex;
   align-items: center;
@@ -302,22 +302,21 @@
   background: var(--hs-hover);
 }
 
-/* Installed app: keep content clear of the notch, rounded corners and home bar. */
-html[data-pc-standalone] body {
-  padding-left: env(safe-area-inset-left);
-  padding-right: env(safe-area-inset-right);
-  padding-bottom: env(safe-area-inset-bottom);
+/* The Back bar is sticky, so page headers that stick to the top must stop under it, not behind it.
+   Headers inside their own scroll areas (tables, drawers, dialogs) keep their own top. */
+.pc-hs-back[data-variant="store"] ~ #main-content
+  .sticky.top-0:not(:is(.overflow-auto, .overflow-x-auto, .overflow-y-auto, .overflow-scroll, [role="dialog"], dialog, table) *) {
+  top: calc(var(--pc-hs-banner, 0px) + 44px);
 }
 
-html[data-pc-standalone] [data-lifted] {
-  margin-bottom: env(safe-area-inset-bottom);
+/* Stall Add item: the Publish and Save draft bar sits under the top bar (64px) and the Back bar (44px). */
+@media (min-width: 768px) {
+  .pc-hs-back[data-variant="stall"] ~ #main-content .has-savebar > .pc-sd-savebar {
+    top: 108px;
+  }
 }
 
+/* Installed app: stop the page bouncing past its edges. */
 html[data-pc-standalone] {
   overscroll-behavior-y: none;
-}
-
-/* The stall shell already pads its own bottom edge. */
-html[data-pc-standalone] body:has(.pc-owner) {
-  padding-bottom: 0;
 }

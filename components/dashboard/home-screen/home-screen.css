@@ -307,9 +307,9 @@
   display: none;
 }
 
-/* Stall messages: from 768px the inbox sits beside the open thread and its own "Back to inbox" is hidden,
-   so the Back bar returns there. */
-@media (min-width: 768px) {
+/* Stall messages: from 1081px the inbox sits beside the open thread and its own "Back to inbox" is hidden,
+   so the Back bar returns there. Below that the page shows one pane and has its own back control. */
+@media (min-width: 1081px) {
   *:has(> #main-content .pc-owner-back.is-inbox) > .pc-hs-back {
     display: flex;
   }

@@ -218,12 +218,15 @@ test("the bookings back button hides the Back bar, so there are not two", () => 
   assert.match(parts, /className="ob-back" data-own-back/);
 });
 
-test("stall messages: the Back bar returns from 768px, where its own Back to inbox is hidden", () => {
+test("stall messages: the Back bar returns from 1081px, where the two panes show and its own Back to inbox is hidden", () => {
   const css = readFileSync("components/dashboard/home-screen/home-screen.css", "utf8");
-  assert.match(css, /@media \(min-width: 768px\)\s*\{\s*\*:has\(> #main-content \.pc-owner-back\.is-inbox\) > \.pc-hs-back\s*\{\s*display: flex;/);
+  assert.match(css, /@media \(min-width: 1081px\)\s*\{\s*\*:has\(> #main-content \.pc-owner-back\.is-inbox\) > \.pc-hs-back\s*\{\s*display: flex;/);
   // The own control really is hidden on wide screens, which is why the bar must come back.
   const stall = readFileSync("components/stalls/stall-admin.css", "utf8");
   assert.match(stall, /\.pc-owner-back\.is-inbox\s*\{\s*display: none;/);
+  // Same switch point in both files: one pane at a time up to 1080px, so there is always exactly one back control.
+  assert.match(stall, /@media \(max-width: 1080px\)\s*\{\s*\.pc-owner-msgs\s*\{\s*display: block;/);
+  assert.match(stall, /@media \(max-width: 1080px\)[\s\S]*?\.pc-owner-msgs\.is-list \.pc-owner-thread-wrap,\s*\.pc-owner-msgs\.is-thread \.pc-owner-inbox\s*\{\s*display: none;[\s\S]*?\.pc-owner-back\.is-inbox\s*\{\s*display: inline-flex;/);
 });
 
 test("stall Add item: Condition can be cleared with Choose, and a missing saved category still shows", () => {

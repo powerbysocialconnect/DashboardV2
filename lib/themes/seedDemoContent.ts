@@ -642,8 +642,10 @@ export async function seedThemeDemoContent(
       .select("demo_seed_key")
       .eq("store_id", storeId)
       .eq("is_demo", true);
-    const [dProd, dCat, dPost, dPage, dMenu] = await Promise.all([
-      admin.from("products").delete().eq("store_id", storeId).eq("is_demo", true),
+    // Delete products before categories so Postgres FK/cascade locks on product_categories and
+    // products.category_id never deadlock under concurrent deletes.
+    const dProd = await admin.from("products").delete().eq("store_id", storeId).eq("is_demo", true);
+    const [dCat, dPost, dPage, dMenu] = await Promise.all([
       admin.from("categories").delete().eq("store_id", storeId).eq("is_demo", true),
       admin.from("blog_posts").delete().eq("store_id", storeId).eq("is_demo", true),
       admin.from("store_pages").delete().eq("store_id", storeId).eq("is_demo", true),

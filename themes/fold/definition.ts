@@ -520,11 +520,8 @@ const foldTheme: ThemeDefinition = {
           label: "Team members",
           type: "repeater",
           maxItems: 9,
-          defaultValue: [
-            { photo: "/themes/fold/team-maya.webp", name: "Maya Patel", role: "Head barista", bio: "" },
-            { photo: "/themes/fold/team-ellis.webp", name: "Ellis Clarke", role: "Kitchen lead", bio: "" },
-            { photo: "/themes/fold/team-ruth.webp", name: "Ruth Morgan", role: "Front of house", bio: "" },
-          ],
+          // No invented staff: the section shows once the owner adds a real person.
+          defaultValue: [],
           itemFields: [
             img("photo", "Photo", ""),
             text("name", "Name", ""),

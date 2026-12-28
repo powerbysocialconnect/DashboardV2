@@ -7,7 +7,7 @@ export const STATIC_FM_PRESET: StallThemePresetOptions = {
   code: "static-fm",
   name: "Static FM",
   description:
-    "Late-night music & merch stall theme in deep velvet maroon with Gel duotone icons, Spotify embed bar, and peach accents.",
+    "Late-night music & merch stall theme in deep velvet maroon with Gel duotone icons, an optional music player, and peach accents.",
   look: {
     headingFont: "Georgia",
     bodyFont: "Arial",
@@ -111,12 +111,12 @@ export const STATIC_FM_PRESET: StallThemePresetOptions = {
     ],
     pinnedOneOfOne: false,
     pinnedDigital: true,
-    embedEnabled: true,
+    embedEnabled: false,
     embedUrl: "",
-    embedProviderLabel: "Spotify · Embed preview",
-    embedTitle: "After Hours",
-    embedArtist: "Static FM",
-    embedCover: "/themes/static-fm/after-hours-cover.jpg",
+    embedProviderLabel: "",
+    embedTitle: "",
+    embedArtist: "",
+    embedCover: "",
     catalogHeading: "Merch table",
     categories: ["Tees", "Hoodies", "Extras"],
     items: [

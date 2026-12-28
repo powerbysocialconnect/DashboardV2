@@ -97,7 +97,7 @@ test("fold: old sample ratings, reviews, figures and staff leave live websites; 
         { quote: "Best toast in town.", author: "Jo", rating: 5 },
       ],
     },
-    { id: "about_team", eyebrow: "Sample team", members: [...defaultContent().about_team.members, { name: "Jo Finch", role: "Owner" }] },
+    { id: "about_team", eyebrow: "Sample team", members: [{ photo: "/themes/fold/team-maya.webp", name: "Maya Patel", role: "Head barista", bio: "" }, { name: "Jo Finch", role: "Owner" }] },
     { id: "footer", note: "Sample contact details" },
   ];
   for (const saved of [[], old]) {

@@ -363,9 +363,9 @@ const latestPosts: ThemeSectionDefinition = {
   id: "latest_posts",
   type: "latest_posts",
   label: "Latest posts",
-  description: "Blog stories on the homepage. Shown only on plans with the blog.",
+  description: "Blog stories on the homepage. Off until you switch it on; shown only on plans with the blog.",
   supportsToggle: true,
-  defaultEnabled: true,
+  defaultEnabled: false,
   reorderable: true,
   fields: [
     text("heading", "Heading", "The Hair Journal", { isDemo: true, isSample: true, liveValue: "Journal" }),

@@ -20,6 +20,13 @@ const OLD_STATS = [
   { number: "4.8", label: "Google rating" },
 ];
 
+/** The sample staff older Fold websites still have saved; they never show on a live website. */
+const OLD_TEAM = [
+  { name: "Maya Patel", role: "Head barista" },
+  { name: "Ellis Clarke", role: "Kitchen lead" },
+  { name: "Ruth Morgan", role: "Front of house" },
+];
+
 /** The sample words Fold shipped with before 28 Dec 2026. */
 const OLD_SAMPLES: OldSamples = {
   story: { stats: OLD_STATS, statsNote: "Sample café figures" },
@@ -73,9 +80,8 @@ export function resolveContent(
   if (ownRating && content.reviews) content.reviews.ratingNumber = rating;
   if (content.footer?.phone === demo.footer.phone) content.footer.phone = "";
   if (Array.isArray(content.about_team?.members)) {
-    const sample = demo.about_team.members as Section[];
     content.about_team.members = content.about_team.members.filter(
-      (m: Section) => m && !sample.some((d) => d.name === m.name && d.role === m.role)
+      (m: Section) => m && !OLD_TEAM.some((d) => d.name === m.name && d.role === m.role)
     );
   }
 

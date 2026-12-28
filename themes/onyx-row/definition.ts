@@ -198,7 +198,7 @@ const onyxRowThemeBase: ThemeDefinition = {
       select("order", "Which posts", "newest", [["newest", "Newest first"], ["chosen", "Posts I choose"]]),
       number("limit", "How many", 3),
       text("chosen", "Chosen posts", "", { type: "post_multi", defaultValue: [], visibleWhen: { field: "order", equals: "chosen" } }),
-    ]),
+    ], { defaultEnabled: false }),
 
     section("onyx_mailing", "Mailing list", [
       text("eyebrow", "Small line", "Be first to hear about new drops"),

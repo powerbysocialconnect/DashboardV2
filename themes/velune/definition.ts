@@ -12,6 +12,7 @@ import {
   createSocialGallerySection,
   createFooterSection,
 } from "@/lib/themes/sectionBuilders";
+import { SAMPLE_FOOTER_LINE } from "@/lib/themes/footerLine";
 
 /** Sets default values on fields a builder already declares (image paths, select defaults). */
 function withFieldDefaults(
@@ -152,7 +153,7 @@ const veluneThemeBase: ThemeDefinition = {
     withFieldDefaults(
       createFooterSection({
         defaultBrandName: "",
-        defaultBrandDescription: "",
+        defaultBrandDescription: SAMPLE_FOOTER_LINE,
         defaultCopyright: "",
         supportsToggle: false,
         extraFields: [

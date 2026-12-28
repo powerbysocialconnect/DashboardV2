@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { STOREFRONT_LOGO_FOOTER_CLASSES } from "@/components/themes/core/storefrontLogo";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
+import { footerLine } from "@/lib/themes/footerLine";
 import { StorefrontNavLink } from "@/components/themes/shared/StorefrontNavLink";
 import { SocialLinks } from "@/components/themes/shared/SocialLinks";
 import { listSocialLinks } from "@/lib/social/links";
@@ -35,7 +36,7 @@ export default function VeluneFooter() {
 
   const footerSection = sections?.find((s: any) => s.type === "footer") || {};
   const storeName = store?.name || footerSection.brandName || "";
-  const description = footerSection.brandDescription || store?.footer_description || "";
+  const description = footerLine(footerSection.brandDescription, store?.footer_description);
   const copyrightText =
     footerSection.copyrightText || `© ${new Date().getFullYear()} ${storeName}`;
   const hideBadge = showPlatformBadge === false;

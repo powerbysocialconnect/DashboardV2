@@ -11,6 +11,7 @@ import {
   createFooterSection,
   withFieldDefaults,
 } from "@/lib/themes/sectionBuilders";
+import { SAMPLE_FOOTER_LINE } from "@/lib/themes/footerLine";
 
 /**
  * The shared builders make one fixed id per section type. Northform repeats
@@ -185,7 +186,7 @@ const northformThemeBase: ThemeDefinition = {
 
     createFooterSection({
       defaultBrandName: "",
-      defaultBrandDescription: "",
+      defaultBrandDescription: SAMPLE_FOOTER_LINE,
       defaultCopyright: "",
       supportsToggle: false,
     }),

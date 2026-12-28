@@ -6,7 +6,7 @@ import { ThemeFrame, useStoreLink, useStorefront, type ThemeLayoutProps } from "
 import { getThemeByCode } from "@/lib/themes/registry";
 import { productPath } from "@/lib/products/handle";
 import { buildStallThemeCategoryTree, type StallCategoryRow } from "@/lib/stalls/categories";
-import { toStallItem, type StallItemData } from "@/lib/stalls/item";
+import { sampleItemRef, toStallItem, type StallItemData } from "@/lib/stalls/item";
 import { resolveStallLogoUrl } from "@/lib/stalls/logo";
 import { stallCardPostageMajor } from "@/lib/stalls/shipping";
 import { resolveStallLook, stallSectionBackground, STALL_MAIN_COLOUR_KEYS, type StallLook } from "@/lib/stalls/look";
@@ -124,8 +124,12 @@ function StallInner({ preset, look, props }: StallInnerProps) {
     if (!stall) return [];
     const names = new Map((props.categories ?? []).map((c) => [String(c.id), c.name]));
     const saleContext = stall && (stall.sales?.length ?? 0) > 0 ? { sales: stall.sales, asOf: stall.salesAsOf } : undefined;
-    return (props.products ?? []).map((p) => toStallItem(p, names, saleContext, stall));
-  }, [stall, props.products, props.categories]);
+    return (props.products ?? []).map((p) => {
+      const item = toStallItem(p, names, saleContext, stall);
+      const ref = preset.lookbook ? sampleItemRef(item, sample) : "";
+      return ref ? { ...item, ref } : item;
+    });
+  }, [stall, props.products, props.categories, preset.lookbook, sample]);
   // A live stall with no items keeps the example look, but never example prices, names or links.
   const isLiveEmpty = isLiveEmptyStall({ stall, isPreview, itemCount: items.length });
   const isSample = showsExampleContent({ stall, isPreview, itemCount: items.length });

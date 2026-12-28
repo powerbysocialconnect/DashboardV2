@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { STOREFRONT_LOGO_FOOTER_CLASSES } from "@/components/themes/core/storefrontLogo";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
+import { footerLine } from "@/lib/themes/footerLine";
 import { SocialLinks } from "@/components/themes/shared/SocialLinks";
 import { StorefrontNavLink } from "@/components/themes/shared/StorefrontNavLink";
 
@@ -13,7 +14,7 @@ export default function NorthformFooter() {
 
   const footerSection = sections?.find((s: any) => s.type === "footer") || {};
   const storeName = store?.name || footerSection.brandName || "";
-  const description = footerSection.brandDescription || store?.footer_description || "";
+  const description = footerLine(footerSection.brandDescription, store?.footer_description);
   const footerStyle = footerSection.style || "full";
   const showPageLinks = footerStyle !== "minimal";
   const hideBadge = showPlatformBadge === false;

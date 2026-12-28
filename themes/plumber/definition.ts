@@ -574,35 +574,13 @@ export const theme: ThemeDefinition = {
         },
       ], 6),
       text("teamHeading", "Team heading", "Meet the team"),
-      list("team", "Team members (hidden on live until edited)", [
+      list("team", "Team members", [
         text("icon", "Icon (wrench, flame, shower-head)", "wrench"),
         text("name", "Name", ""),
         text("role", "Role", ""),
-        bool("claim", "Sample team member (hidden on live until edited)", true),
+        bool("claim", "Sample team member (hidden on your live website)", false),
         bool("hidden", "Hide member", false),
-      ], [
-        {
-          icon: "wrench",
-          name: "Dan Mercer",
-          role: "Repairs · Sample team member",
-          claim: true,
-          hidden: false,
-        },
-        {
-          icon: "flame",
-          name: "Leah Brooks",
-          role: "Heating · Sample team member",
-          claim: true,
-          hidden: false,
-        },
-        {
-          icon: "shower-head",
-          name: "Sam Ellis",
-          role: "Bathrooms · Sample team member",
-          claim: true,
-          hidden: false,
-        },
-      ], 8),
+      ], [], 8),
       text("areaHeading", "Service area heading", "Areas we cover"),
       text("areaList", "Towns and areas", "Brackenford, Westfield and Brook Green"),
       text("areaNote", "Area note", "Share your postcode and we'll confirm whether we can help."),
@@ -721,7 +699,7 @@ export const theme: ThemeDefinition = {
       text("heading", "Post title", "Planning a radiator replacement"),
       area("intro", "Introduction", "Measurements and questions to bring to your installer."),
       text("buttonLabel", "Read button label", "Read the guide"),
-      text("meta", "Meta line", "Guide · 8 Dec 2026 · 4 min read · Dan Mercer (sample)"),
+      text("meta", "Meta line", "Guide · 8 Dec 2026 · 4 min read"),
       img("coverPhoto", "Cover photo", "/themes/plumber/blog-post/radiator-and-valve.webp", {
         helpText: "Recommended: 1200×1200px WebP photo under 150 KB",
       }),

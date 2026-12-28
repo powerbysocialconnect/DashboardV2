@@ -55,11 +55,11 @@ test("velune: live store respects enabled newsletter, hides empty social/promo t
   assert.equal(listSocialLinks({ instagram: "https://instagram.com/velune" }).length, 1);
   assert.equal(listSocialLinks({}).length, 0);
 
-  // Footer uses listSocialLinks (not Array.isArray) and falls back to store.footer_description with ||.
+  // Footer uses listSocialLinks (not Array.isArray) and falls back to store.footer_description.
   const footerSrc = fs.readFileSync(path.join(process.cwd(), "themes/velune/Footer.tsx"), "utf8");
   assert.match(footerSrc, /listSocialLinks\(store\?\.social_links\)/);
   assert.doesNotMatch(footerSrc, /Array\.isArray\(store\?\.social_links\)/);
-  assert.match(footerSrc, /footerSection\.brandDescription\s*\|\|\s*store\?\.footer_description/);
+  assert.match(footerSrc, /footerLine\(footerSection\.brandDescription, store\?\.footer_description\)/);
 
   // Footer linkColumns: real routes stay, missing store pages drop on live stores and return when pages exist.
   assert.equal(resolveLiveFooterHref({ label: "All products", href: "/collections/all" }, false, []), "/collections/all");

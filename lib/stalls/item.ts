@@ -17,6 +17,8 @@ export interface StallItemData {
   handle: string;
   title: string;
   category: string;
+  /** A sample item's style reference in the lookbook, such as "FN–02 / Knitwear". */
+  ref?: string;
   categoryId?: string | null;
   pricePounds: number;
   /** The price before the sale, only when it is higher. */
@@ -67,6 +69,16 @@ export function isSamplePinned(
       item.size === text(sample.pinnedSize) &&
       item.condition === text(sample.pinnedCondition)
   );
+}
+
+/** The style reference the demo shows on this untouched sample item, or "" for the owner's items. */
+export function sampleItemRef(
+  item: Pick<StallItemData, "isDemo" | "title" | "size" | "condition" | "category">,
+  sample: { pinnedTitle?: string; pinnedSize?: string; pinnedCondition?: string; pinnedCategory?: string; items?: ReadonlyArray<Record<string, unknown>> }
+): string {
+  const rows = sample.items ?? [];
+  const ref = isSamplePinned(item, sample) ? text(sample.pinnedCategory) : text(rows[sampleRowIndex(item, rows)]?.ref);
+  return ref.split("/").pop()?.trim() === item.category ? ref : "";
 }
 
 /** The list under the pinned card: the pinned item is not shown a second time, unless it is the only item. */

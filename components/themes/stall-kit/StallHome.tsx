@@ -2,7 +2,7 @@
 
 import type { StallSaleMark } from "@/lib/stalls/saleDisplay";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { isSamplePinned, type StallItemData } from "@/lib/stalls/item";
+import { isSamplePinned, sampleRowIndex, type StallItemData } from "@/lib/stalls/item";
 import { stallCardPostageMajor } from "@/lib/stalls/shipping";
 import {
   assignSampleSubcategories,
@@ -254,6 +254,8 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
     }
   }
 
+  const ownRows = sec("catalog").items;
+  const sampleRows = (Array.isArray(ownRows) ? ownRows : sample.items) as Array<Record<string, unknown>>;
   const toCard = (item: StallItemData): CardItem => ({
     key: item.id,
     title: item.title,
@@ -268,7 +270,8 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
     image: item.photos[0] ?? "",
     sold: item.stock <= 0,
     href: itemHref(item),
-    ref: item.category,
+    ref: item.ref || item.category,
+    tag: lookbook ? str(sampleRows[sampleRowIndex(item, sampleRows)]?.tag) : "",
     specs: [item.size, item.condition].filter(Boolean).join(" · "),
     altImage: item.photos[1],
   });
@@ -282,8 +285,18 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
       ? items.find((i) => i.pinned)?.id ?? null
       : null;
 
-  const ownRows = sec("catalog").items;
-  const sampleRows = (Array.isArray(ownRows) ? ownRows : sample.items) as Array<Record<string, unknown>>;
+  // The lookbook demo also lists its pinned item in the catalogue, with its own two photos.
+  const storeCards = () => {
+    const listed = items.filter((i) => i.id !== featuredPinnedId).map(toCard);
+    const pinned = lookbook ? items.find((i) => i.id === featuredPinnedId) : undefined;
+    const at = pinned && isSamplePinned(pinned, sample) ? sampleRowIndex(pinned, sampleRows) : -1;
+    if (pinned && at >= 0) {
+      const row = sampleRows[at];
+      listed.splice(at, 0, { ...toCard(pinned), image: str(row.image), altImage: str(row.altImage) });
+    }
+    return listed;
+  };
+
   // A live stall with no items keeps the demo photos, with neutral words and no price, link or cart action.
   const cards: CardItem[] = isLiveEmpty
     ? sampleRows.slice(0, 3).map((row, i) => ({
@@ -315,7 +328,7 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
         tag: str(row.tag),
         altImage: str(row.altImage),
       }))
-    : items.filter((i) => i.id !== featuredPinnedId).map(toCard);
+    : storeCards();
   const categoryTree = React.useMemo(() => {
     if (ctxCategories && ctxCategories.length > 0) return ctxCategories;
     return buildStallThemeCategoryTree({
@@ -443,6 +456,11 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
     const open = stall?.open !== false && s.isOpen !== false;
     const contact = stall?.trader ? stall.contact : null;
     const banner = str(s.bannerImage);
+    // The brand part of the sample line follows the stall's own name.
+    const heroKicker =
+      stall && str(s.heroKicker) === sample.heroKicker
+        ? str(s.heroKicker).replace(sample.stallName, name)
+        : str(s.heroKicker);
     const heroVars = {
       "--hero-fit": Math.min(1, 7 / longest),
       ...(str(s.bannerFocus) ? { "--stall-hero-focus": str(s.bannerFocus) } : {}),
@@ -453,7 +471,7 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
           {banner ? <img src={banner} alt="" /> : null}
           {heroTitle || subtitle || heroSubline || heroCtaLabel ? (
             <div className="pc-stall-hero-type">
-              {lookbook && str(s.heroKicker) ? <span className="pc-stall-hero-kicker">{str(s.heroKicker)}</span> : null}
+              {lookbook && heroKicker ? <span className="pc-stall-hero-kicker">{heroKicker}</span> : null}
               {heroTitle ? <StallHeroTitle text={heroTitle} fitKey={heroFitKey} /> : null}
               {subtitle ? <small>{subtitle}</small> : null}
               {heroSubline ? <p className="pc-stall-hero-subline">{heroSubline}</p> : null}

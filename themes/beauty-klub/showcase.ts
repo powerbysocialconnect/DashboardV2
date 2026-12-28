@@ -5,7 +5,7 @@ const IMG = "/themes/beauty-klub";
 /**
  * Demo brand and photos for the picker screenshot and `?showcase=1` preview.
  * Products 1-16 fill the four home shelves (offsets 0/4/8/12), 17-20 the pairings.
- * One collection per product, so each card shows its product type like the demo.
+ * Each product type is one collection, however many products it has.
  */
 const items: Array<[string, string, number, string]> = [
   ["Barrier Repair Cream", "cream", 45, "sku-01"],
@@ -30,12 +30,15 @@ const items: Array<[string, string, number, string]> = [
   ["Rose Lip Recovery", "lip care", 16, "pairing-4"],
 ];
 
+const kinds = [...new Set(items.map(([, kind]) => kind))];
+
 export const showcase: ThemeShowcase = {
   storeName: "Beauty Klub",
-  products: items.map(([name, , price, image], idx) => ({
+  products: items.map(([name, kind, price, image], idx) => ({
     name,
     price,
     image: `${IMG}/${image}.webp`,
+    extra: { category_id: `showcase-cat-${kinds.indexOf(kind) + 1}` },
     ...(idx === 0
       ? {
           gallery: [`${IMG}/gallery-open.webp`, `${IMG}/gallery-texture.webp`, `${IMG}/gallery-hand.webp`],
@@ -44,7 +47,7 @@ export const showcase: ThemeShowcase = {
         }
       : {}),
   })),
-  categories: items.map(([, kind, , image]) => ({ name: kind, image: `${IMG}/${image}.webp` })),
+  categories: kinds.map((kind) => ({ name: kind, image: `${IMG}/${items.find((item) => item[1] === kind)?.[3]}.webp` })),
   // A getter, so the demo sale end dates are worked out fresh on every preview request.
   get sections() {
     return demoSections();

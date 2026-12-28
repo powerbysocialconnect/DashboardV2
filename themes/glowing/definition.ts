@@ -13,6 +13,7 @@ import {
   createSocialGallerySection,
   createFooterSection,
 } from "@/lib/themes/sectionBuilders";
+import { SAMPLE_FOOTER_LINE } from "@/lib/themes/footerLine";
 
 const IMG = "/themes/glowing";
 
@@ -280,7 +281,7 @@ const glowingThemeBase: ThemeDefinition = {
     withDefaults(
       createFooterSection({
         defaultBrandName: "",
-        defaultBrandDescription: "",
+        defaultBrandDescription: SAMPLE_FOOTER_LINE,
         defaultCopyright: "",
         supportsToggle: false,
         extraFields: [

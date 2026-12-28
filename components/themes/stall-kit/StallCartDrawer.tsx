@@ -187,6 +187,7 @@ function OpenCartDrawer() {
               items,
               shippingRateId: selectedService?.id,
               buyerCountry: stall.countryCode,
+              digitalWaiverAccepted: hasDigital && digitalWaiver,
               discountCode: discount.applied?.code,
             })
           ),

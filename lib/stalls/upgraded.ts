@@ -26,3 +26,16 @@ export function stallScreensStore<T extends StallStoreLike & { stall_upgrade?: u
   const upgraded = readStallUpgrade(store);
   return upgraded ? { ...store, lane: "stall", current_plan_name: upgraded.plan } : null;
 }
+
+/**
+ * The store as the stall screens read it for this person. A co-owner of a store that was a stall keeps
+ * working through the stall screens, under the old stall plan's rules. The owner uses the store screens.
+ */
+export function stallSiteFor<T extends StallStoreLike & { stall_upgrade?: unknown }>(
+  store: T | null | undefined,
+  memberRole: string
+): T | null {
+  if (!store) return null;
+  if (isStallStore(store)) return store;
+  return memberRole === "co_owner" ? stallScreensStore(store) : null;
+}

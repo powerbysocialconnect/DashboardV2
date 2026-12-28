@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { assertStoreOwnerOrAdmin } from "@/lib/themes/themeEditorAccess";
 import { COUNTRY_LOCKED_MESSAGE, countryChangeChangesCurrency, stallHasOrders } from "@/lib/stalls/countryLock";
 import { currencyForCountry, stallCurrencyOf } from "@/lib/stalls/currencies";
-import { isStallStore, stallHasFeature } from "@/lib/stalls/plans";
+import { isStallStore, readStallUpgrade, stallHasFeature } from "@/lib/stalls/plans";
 import {
   getCountryCarriers,
   getLaunchCountries,
@@ -17,11 +17,15 @@ async function loadStallForShipping(
 ) {
   const { data: store } = await admin
     .from("stores")
-    .select("id, owner_id, lane, current_plan_name, country, currency, stall_shipping_config")
+    .select("id, owner_id, lane, branding, current_plan_name, country, currency, stall_shipping_config, stall_upgrade")
     .eq("id", storeId)
     .maybeSingle();
 
   if (!store) return { error: NextResponse.json({ error: "Stall not found" }, { status: 404 }) } as const;
+  // Postage moved into the store's own settings, which only the owner opens.
+  if (readStallUpgrade(store)) {
+    return { error: NextResponse.json({ error: "Delivery is now set in the store settings by the owner." }, { status: 403 }) } as const;
+  }
   if (!isStallStore(store)) return { error: NextResponse.json({ error: "Not a stall" }, { status: 400 }) } as const;
   return { store } as const;
 }

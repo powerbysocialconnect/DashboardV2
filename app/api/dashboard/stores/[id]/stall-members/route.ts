@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { assertStoreOwnerOrAdmin } from "@/lib/themes/themeEditorAccess";
 import { isUuid } from "@/lib/products/handle";
-import { isStallStore, stallCoOwnerSeatLimit } from "@/lib/stalls/plans";
+import { stallCoOwnerSeatLimit } from "@/lib/stalls/plans";
+import { stallScreensStore } from "@/lib/stalls/upgraded";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -29,15 +30,17 @@ export async function GET(_request: NextRequest, props: Props) {
 
   const { data: store } = await access.admin
     .from("stores")
-    .select("id, owner_id, name, lane, branding, current_plan_name")
+    .select("id, owner_id, name, lane, branding, current_plan_name, stall_upgrade")
     .eq("id", storeId)
     .maybeSingle();
 
-  if (!store || !isStallStore(store)) {
+  // A store that was a stall keeps its team and the seats of the stall plan it had.
+  const stall = stallScreensStore(store);
+  if (!store || !stall) {
     return NextResponse.json({ error: "This is not a stall." }, { status: 404 });
   }
 
-  const seatLimit = stallCoOwnerSeatLimit(store.current_plan_name);
+  const seatLimit = stallCoOwnerSeatLimit(stall.current_plan_name);
   const nowIso = new Date().toISOString();
 
   const [membersRes, invitesRes, auditRes] = await Promise.all([

@@ -238,4 +238,113 @@ WHERE s.lane IS DISTINCT FROM 'stall'
   AND lower(COALESCE(s.current_plan_name, '')) NOT LIKE 'stall%'
   AND COALESCE(s.current_plan_name, '') <> '';
 
+-- A co-owner invite sent before the upgrade can still be accepted after it.
+CREATE OR REPLACE FUNCTION public.accept_stall_invite_atomic(
+  p_token_hash text,
+  p_user_id uuid,
+  p_user_email text
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_invite public.stall_invites%ROWTYPE;
+  v_store public.stores%ROWTYPE;
+  v_plan text;
+  v_seat_limit integer;
+  v_active_co_owners integer;
+  v_already_active boolean;
+BEGIN
+  SELECT * INTO v_invite
+  FROM public.stall_invites
+  WHERE token_hash = p_token_hash
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object('ok', false, 'code', 'INVALID_INVITE');
+  END IF;
+
+  IF v_invite.revoked_at IS NOT NULL THEN
+    RETURN jsonb_build_object('ok', false, 'code', 'INVITE_REVOKED');
+  END IF;
+
+  IF v_invite.accepted_at IS NOT NULL THEN
+    RETURN jsonb_build_object('ok', false, 'code', 'INVITE_ALREADY_USED');
+  END IF;
+
+  IF v_invite.expires_at <= now() THEN
+    RETURN jsonb_build_object('ok', false, 'code', 'INVITE_EXPIRED');
+  END IF;
+
+  IF v_invite.email_normalized <> lower(trim(coalesce(p_user_email, ''))) THEN
+    RETURN jsonb_build_object('ok', false, 'code', 'EMAIL_MISMATCH');
+  END IF;
+
+  SELECT * INTO v_store
+  FROM public.stores
+  WHERE id = v_invite.store_id
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object('ok', false, 'code', 'STALL_NOT_FOUND');
+  END IF;
+
+  IF v_store.owner_id = p_user_id THEN
+    RETURN jsonb_build_object('ok', false, 'code', 'ALREADY_OWNER');
+  END IF;
+
+  SELECT EXISTS (
+    SELECT 1 FROM public.stall_members
+    WHERE store_id = v_store.id
+      AND user_id = p_user_id
+      AND status = 'active'
+  ) INTO v_already_active;
+
+  -- A store that was a stall keeps the seats of the stall plan it had.
+  v_plan := lower(trim(coalesce(v_store.stall_upgrade->>'plan', v_store.current_plan_name, '')));
+  v_seat_limit := CASE
+    WHEN v_plan IN ('stall-pro', 'stall pro') THEN 3
+    WHEN v_plan IN ('stall-plus', 'stall plus') THEN 1
+    ELSE 0
+  END;
+
+  IF NOT v_already_active THEN
+    SELECT count(*) INTO v_active_co_owners
+    FROM public.stall_members
+    WHERE store_id = v_store.id
+      AND role = 'co_owner'
+      AND status = 'active';
+
+    IF v_active_co_owners >= v_seat_limit THEN
+      RETURN jsonb_build_object('ok', false, 'code', 'SEAT_LIMIT_REACHED');
+    END IF;
+  END IF;
+
+  INSERT INTO public.stall_members (
+    store_id, user_id, role, status, invited_by, revoked_at
+  ) VALUES (
+    v_store.id, p_user_id, 'co_owner', 'active', v_invite.invited_by, NULL
+  )
+  ON CONFLICT (store_id, user_id)
+  DO UPDATE SET
+    role = 'co_owner',
+    status = 'active',
+    invited_by = EXCLUDED.invited_by,
+    revoked_at = NULL;
+
+  UPDATE public.stall_invites
+  SET accepted_at = now(), accepted_by = p_user_id
+  WHERE id = v_invite.id;
+
+  RETURN jsonb_build_object(
+    'ok', true,
+    'store_id', v_store.id,
+    'invite_id', v_invite.id,
+    'invited_by', v_invite.invited_by
+  );
+END;
+$$;
+
 COMMIT;

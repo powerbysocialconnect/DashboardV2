@@ -25,6 +25,8 @@ export interface PublicOrderStatusData {
     price: number;
     image: string | null;
   }>;
+  /** Files this order's buyer can fetch now (a store that was a stall). */
+  downloads: Array<{ productId: string; name: string }>;
 }
 
 export function maskShippingAddress(
@@ -57,7 +59,7 @@ export async function loadOrderStatusByToken(
   const { data: order, error } = await adminClient
     .from("orders")
     .select(
-      "id, store_id, status, payment_status, fulfillment_status, total, subtotal, shipping_cost, discount_amount, refunded_amount, refund_status, shipping_carrier, tracking_number, tracking_url, fulfilled_at, delivered_at, cancelled_at, products, address, currency, created_at"
+      "id, store_id, status, payment_status, fulfillment_status, total, subtotal, shipping_cost, discount_amount, refunded_amount, refund_status, shipping_carrier, tracking_number, tracking_url, fulfilled_at, delivered_at, cancelled_at, products, address, currency, created_at, digital_waiver_accepted_at"
     )
     .eq("store_id", storeId)
     .eq("status_token", cleanToken)
@@ -83,8 +85,22 @@ export async function loadOrderStatusByToken(
       ? "failed"
       : "paid");
 
+  const downloadable =
+    paymentStatus === "paid" &&
+    Boolean(order.digital_waiver_accepted_at) &&
+    !["refunded", "cancelled"].includes(order.status ?? "") &&
+    order.refund_status !== "full";
+  const downloads = downloadable
+    ? snapshot.flatMap((p: Record<string, unknown>) =>
+        p.digital === true && typeof p.product_id === "string"
+          ? [{ productId: p.product_id, name: typeof p.name === "string" ? p.name : "Item" }]
+          : []
+      )
+    : [];
+
   return {
     id: order.id,
+    downloads,
     orderNumber: `#${String(order.id).slice(0, 8).toUpperCase()}`,
     createdAt: order.created_at,
     currency: order.currency || "GBP",

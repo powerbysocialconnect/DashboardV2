@@ -79,6 +79,8 @@ before(async () => {
     "20261221200000_order_payout_released_at.sql",
     "20261226100000_stall_payout_hold_days.sql",
   ]);
+  // The store access gate reads this column (sql/migrations/20261228_stall_to_store_upgrade.sql).
+  await db.sql("ALTER TABLE stores ADD COLUMN IF NOT EXISTS stall_upgrade jsonb");
   for (const id of [OWNER, CO_OWNER, BUYER, OTHER, STAFF]) {
     await db.sql("INSERT INTO auth.users (id, email) VALUES ($1, $2)", [id, `${id}@example.test`]);
     await db.sql(

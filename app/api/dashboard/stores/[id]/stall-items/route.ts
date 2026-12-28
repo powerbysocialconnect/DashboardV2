@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { assertStoreOwnerOrAdmin } from "@/lib/themes/themeEditorAccess";
-import { getStallPlanLimits, isStallStore, stallHasFeature, stallItemCap, validateStallItemForPlan } from "@/lib/stalls/plans";
+import { getStallPlanLimits, stallHasFeature, stallItemCap, validateStallItemForPlan } from "@/lib/stalls/plans";
 import { validateStallDigitalFilePath } from "@/lib/stalls/moneyRules";
 import {
   DIGITAL_NOT_READY,
@@ -12,7 +12,7 @@ import { readStallVariants, STALL_VARIANT_SELECT } from "@/lib/stalls/variants";
 import type { StallVariantInput } from "@/lib/stalls/itemInput";
 import { handleFromName, isUuid } from "@/lib/products/handle";
 import { hasReachedSetupItemCap, STALL_SETUP_ITEM_CAP_ERROR } from "@/lib/stalls/setupService";
-import { stallScreensStore } from "@/lib/stalls/upgraded";
+import { stallScreensStore, stallSiteFor } from "@/lib/stalls/upgraded";
 import {
   claimStallSetupItemSlot,
   releaseStallSetupItemSlot,
@@ -40,7 +40,7 @@ async function openStall(
     .select("id, owner_id, name, subdomain, lane, branding, current_plan_name, unlimited_items, seller_type, business_contact, stall_upgrade")
     .eq("id", storeId)
     .maybeSingle();
-  const stall = readOnly ? stallScreensStore(store) : store && isStallStore(store) ? store : null;
+  const stall = readOnly ? stallScreensStore(store) : stallSiteFor(store, access.memberRole);
   if (!stall) return { error: fail("This is not a stall.", 404) } as const;
   return { access, store: stall } as const;
 }

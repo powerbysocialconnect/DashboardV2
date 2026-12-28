@@ -48,6 +48,7 @@ const UPGRADED_STALL_LINKS: Record<string, { href: string; label: string } | und
   "/dashboard/messages": { href: "/dashboard/stall/messages", label: "Buyer chats and offers" },
   "/dashboard/orders": { href: "/dashboard/stall/orders", label: "Orders from your stall" },
   "/dashboard/discounts": { href: "/dashboard/stall/sales", label: "Sales from your stall" },
+  "/dashboard/settings": { href: "/dashboard/stall/co-owners", label: "Co-owners" },
 };
 const isUpgradedStallScreen = (pathname: string) =>
   Object.values(UPGRADED_STALL_LINKS).some((l) => l && (pathname === l.href || pathname.startsWith(`${l.href}/`)));
@@ -462,6 +463,7 @@ export default function DashboardLayout({
             url: storeUrl,
             adminEditing,
             coOwner,
+            upgraded: Boolean((store as { stall_upgrade?: unknown }).stall_upgrade),
           }}
         >
           {coOwner ? null : (
@@ -549,8 +551,9 @@ export default function DashboardLayout({
       )}
       <SiteModeContext.Provider value={siteMode}>
         {UPGRADED_STALL_LINKS[pathname] && readStallUpgrade(store) && !adminEditing &&
-        // Only a Pro stall ever ran stall sales; the others would land on an upsell.
-        (pathname !== "/dashboard/discounts" || readStallUpgrade(store)!.plan === "stall-pro") ? (
+        // Only a Pro stall ever ran stall sales, and a Basic one had no co-owners: others would land on an upsell.
+        (pathname !== "/dashboard/discounts" || readStallUpgrade(store)!.plan === "stall-pro") &&
+        (pathname !== "/dashboard/settings" || readStallUpgrade(store)!.plan !== "stall-basic") ? (
           <Link
             href={UPGRADED_STALL_LINKS[pathname].href}
             className="mb-4 flex min-h-11 items-center justify-between rounded-lg border border-[#E5E0DA] bg-white px-4 py-3 text-sm font-medium text-[#141312] hover:bg-[#F5F3F1]"

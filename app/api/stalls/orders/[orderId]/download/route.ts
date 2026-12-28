@@ -3,6 +3,8 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { validateStallDigitalFilePath, verifyOrderBuyerToken } from "@/lib/stalls/money";
 import { buyerOwnsOrder } from "@/lib/stalls/buyerOrders";
 import { checkStallRateLimit, extractClientIp } from "@/lib/stalls/rateLimit";
+import { verifyStoreOrderToken } from "@/lib/stalls/buyerShop";
+import { loadUpgradedStall } from "@/lib/stalls/upgradedCheckout";
 
 /**
  * GET /api/stalls/orders/[orderId]/download?token=...&productId=...
@@ -31,23 +33,26 @@ export async function GET(req: NextRequest, props: { params: Promise<{ orderId: 
     return NextResponse.json({ error: "Too many requests. Please wait a moment." }, { status: 429 });
   }
 
-  const tokenOk =
-    (token && (await verifyOrderBuyerToken(admin, orderId, token))) || (await buyerOwnsOrder(admin, req, orderId));
-  if (!tokenOk) {
-    return NextResponse.json({ error: "Download link is invalid." }, { status: 404 });
-  }
-
   const { data: order } = await admin
     .from("orders")
     .select(
-      "id, store_id, payment_status, products, digital_waiver_accepted_at, digital_download_count"
+      "id, store_id, status, payment_status, refund_status, status_token, is_stall_order, products, digital_waiver_accepted_at, digital_download_count"
     )
     .eq("id", orderId)
-    .eq("is_stall_order", true)
     .maybeSingle();
 
-  if (!order) {
+  // A stall order takes its hashed buyer token or account. A store order (the stall is a store now) takes
+  // the private token of its order page.
+  const allowedBuyer = !order
+    ? false
+    : order.is_stall_order
+      ? Boolean(token && (await verifyOrderBuyerToken(admin, orderId, token))) || (await buyerOwnsOrder(admin, req, orderId))
+      : verifyStoreOrderToken(order.status_token, token) && (await loadUpgradedStall(admin, order.store_id)) !== null;
+  if (!order || !allowedBuyer) {
     return NextResponse.json({ error: "Download link is invalid." }, { status: 404 });
+  }
+  if (["refunded", "cancelled"].includes(order.status ?? "") || order.refund_status === "full") {
+    return NextResponse.json({ error: "This order was refunded or cancelled." }, { status: 403 });
   }
   if (order.payment_status !== "paid") {
     return NextResponse.json({ error: "Payment must be completed before downloading." }, { status: 403 });

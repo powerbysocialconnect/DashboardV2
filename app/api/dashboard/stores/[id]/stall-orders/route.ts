@@ -1,5 +1,5 @@
 import { publicProblemReason } from "@/lib/issues/rules";
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/server";
 import {
   computeStallReleaseAt,
@@ -9,6 +9,10 @@ import {
 } from "@/lib/stalls/money";
 import { blockingIssue } from "@/lib/issues/data";
 import { isNoHoldStall } from "@/lib/stalls/noHold";
+import Stripe from "stripe";
+import { updateOrderFulfillment } from "@/lib/commerce/fulfillment";
+import { sendOrderShippedEmail } from "@/lib/email/send";
+import { readStallUpgrade } from "@/lib/stalls/plans";
 import { stallScreensStore } from "@/lib/stalls/upgraded";
 import {
   canReleaseEarlyOnBuyerConfirm,
@@ -80,15 +84,18 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ id: stri
   if ("error" in auth) return auth.error;
   const { admin, store } = auth;
 
-  const { data: orders, error } = await admin
+  // A co-owner of a stall that became a store handles its new store orders here too.
+  const everyOrder = seesStoreOrders(store, auth.actorRole);
+  let query = admin
     .from("orders")
     .select(
       "id, created_at, status, payment_status, refund_status, fulfillment_status, total, subtotal, shipping_cost, currency, products, address, tracking_number, shipping_carrier, shipping_service_name, shipping_speed, shipping_tracked, fulfilled_at, delivered_at, buyer_protection_fee_minor, seller_payout_minor, tax_minor, buyer_country, buyer_state, payout_status, release_at, buyer_confirmed_at, problem_reported_at, problem_reason, stripe_transfer_id, withdrawal_requested_at, withdrawal_reason, withdrawal_status"
     )
     .eq("store_id", store.id)
-    .eq("is_stall_order", true)
     .order("created_at", { ascending: false })
     .limit(100);
+  query = everyOrder ? query.neq("payment_status", "pending") : query.eq("is_stall_order", true);
+  const { data: orders, error } = await query;
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   const completedSalesRes = await countCompletedStallSales(admin, store.id);
@@ -108,6 +115,44 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ id: stri
     },
     orders: (orders ?? []).map((o: { problem_reason: string | null }) => ({ ...o, problem_reason: publicProblemReason(o.problem_reason) })),
   });
+}
+
+const seesStoreOrders = (store: Parameters<typeof readStallUpgrade>[0], role: StallActorRole) =>
+  role === "co_owner" && readStallUpgrade(store) !== null;
+
+/** Ships a store order the way the store's own screen does. Null when this is a stall order. */
+async function shipStoreOrder(
+  admin: ReturnType<typeof createAdminClient>,
+  storeId: string,
+  body: { orderId?: string; trackingNumber?: string; carrier?: string },
+  userId: string
+) {
+  const { data: order } = await admin
+    .from("orders")
+    .select("id, is_stall_order, payment_status, fulfillment_status")
+    .eq("id", body.orderId!)
+    .eq("store_id", storeId)
+    .maybeSingle();
+  if (!order || order.is_stall_order) return null;
+  if (order.payment_status !== "paid" || order.fulfillment_status !== "unfulfilled") {
+    return NextResponse.json({ error: "Only paid, unfulfilled orders can be marked shipped." }, { status: 400 });
+  }
+  const { becameShipped } = await updateOrderFulfillment(admin, {
+    orderId: order.id,
+    storeId,
+    fulfillmentStatus: "shipped",
+    trackingNumber: (body.trackingNumber || "").trim().slice(0, 120) || undefined,
+    shippingCarrier: (body.carrier || "").trim().slice(0, 80) || undefined,
+    updatedBy: userId,
+    source: "dashboard",
+  });
+  if (becameShipped) {
+    const stripe = process.env.STRIPE_SECRET_KEY
+      ? new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: "2025-02-24.acacia" })
+      : null;
+    after(() => sendOrderShippedEmail({ admin, stripe, orderId: order.id }));
+  }
+  return NextResponse.json({ ok: true, releaseAt: null });
 }
 
 /**
@@ -150,6 +195,14 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
       area: "Orders",
       summary,
     }).catch(() => {});
+
+  if (body.action === "ship" && seesStoreOrders(store, actorRole)) {
+    const shipped = await shipStoreOrder(admin, store.id, body, user.id);
+    if (shipped) {
+      if (shipped.ok) await audit(`Marked order ${body.orderId.slice(0, 8)} shipped`);
+      return shipped;
+    }
+  }
 
   const { data: order } = await admin
     .from("orders")

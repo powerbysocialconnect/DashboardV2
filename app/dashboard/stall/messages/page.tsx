@@ -152,7 +152,7 @@ function MessagesInner() {
         </div>
       </div>
       {/* A store has its own support chat on its Messages page. */}
-      {stall.upgraded ? null : (
+      {stall.upgraded && !stall.coOwner ? null : (
         <div className="pc-owner-utabs is-page" role="tablist" aria-label="Messages">
           {tabs.map((t) => (
             <button
@@ -186,7 +186,7 @@ function MessagesInner() {
         <section className="pc-owner-card pc-owner-msg-empty">
           <MessageCircle size={20} strokeWidth={1.6} aria-hidden="true" />
           <h2>No buyer messages yet</h2>
-          <p>Questions and offers from your {stall.upgraded ? "site" : "stall"} and item pages show here.</p>
+          <p>Questions and offers from your {stall.upgraded ? "store" : "stall"} and item pages show here.</p>
         </section>
       ) : (
         <div className={`pc-owner-msgs${openId ? " is-thread" : " is-list"}`}>

@@ -24,7 +24,9 @@ import { evaluateCartDiscount, subtotalChanged, toCartPriceLines } from "@/lib/c
 import { discountAmount } from "@/lib/discounts/discountAmount";
 import { loadShippingSetup } from "@/lib/shipping/loadShippingConfig";
 import { resolveCheckoutShipping } from "@/lib/shipping/checkoutShipping";
-import { applyUpgradedStallLines, couponForUpgradedCode } from "@/lib/stalls/upgradedCheckout";
+import { applyUpgradedOffer, applyUpgradedStallLines, couponForUpgradedCode } from "@/lib/stalls/upgradedCheckout";
+import { releaseReservedOffer, reserveAcceptedOffer } from "@/lib/stalls/offers";
+import { DISCOUNT_OFFER_STACK_ERROR } from "@/lib/stalls/discounts";
 import { FREE_SHIPPING_COLUMNS, toFreeShippingRule, type FreeShippingRule } from "@/lib/discounts/freeShippingRule";
 
 export async function OPTIONS(request: NextRequest, props: { params: Promise<{ id: string }> }) {
@@ -41,6 +43,8 @@ const CheckoutItemSchema = z.object({
     .max(30)
     .optional()
     .nullable(),
+  /** A price the seller accepted while this store was a stall. Checked on the server, used once. */
+  offerToken: z.string().max(1000).optional().nullable(),
 });
 
 const CheckoutBodySchema = z.object({
@@ -60,6 +64,8 @@ const CheckoutBodySchema = z.object({
       country: z.string().max(2).optional(),
     })
     .optional(),
+  /** Downloads only: the buyer gave up the 14-day cancellation right so the file can be sent at once. */
+  digital_waiver_accepted: z.boolean().optional(),
   /** Destination used to quote shipping. Falls back to customer_details, then the store's default country. */
   shipping_address: z
     .object({
@@ -114,7 +120,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
       );
     }
 
-    const { items, success_url, cancel_url, discount_code, customer_details, shipping_rate_id, shipping_address, order_note, expected_subtotal, expected_discount } =
+    const { items, success_url, cancel_url, discount_code, customer_details, shipping_rate_id, shipping_address, order_note, expected_subtotal, expected_discount, digital_waiver_accepted } =
       parsed.data;
 
     // 1. Fetch store, lifecycle status, origin fields, and Stripe Connect ID
@@ -214,6 +220,46 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
     built.lines = priced.lines;
     built.subtotal = priced.subtotal;
 
+    // Downloads keep the stall's rules: UK buyers and an agreed cancellation waiver.
+    const downloadIds = new Set(priced.downloadIds);
+    if (downloadIds.size > 0) {
+      const claimed = (shipping_address?.country || customer_details?.country || "").toUpperCase();
+      if (claimed && claimed !== "GB") {
+        return headlessJson(
+          { error: { code: "DOWNLOAD_UK_ONLY", message: "Downloads are available to UK buyers only." } },
+          { status: 400, cacheControl: HEADLESS_NO_STORE_HEADER, corsHeaders }
+        );
+      }
+      if (digital_waiver_accepted !== true) {
+        return headlessJson(
+          {
+            error: {
+              code: "DOWNLOAD_WAIVER_REQUIRED",
+              message: "Please confirm that you waive your 14-day cancellation right once the digital download begins.",
+            },
+          },
+          { status: 400, cacheControl: HEADLESS_NO_STORE_HEADER, corsHeaders }
+        );
+      }
+    }
+
+    const offered = await applyUpgradedOffer(supabase, storeId, items, built);
+    if (!offered.ok) {
+      return headlessJson(
+        { error: { code: offered.code, message: offered.message } },
+        { status: offered.status, cacheControl: HEADLESS_NO_STORE_HEADER, corsHeaders }
+      );
+    }
+    built.lines = offered.lines;
+    built.subtotal = offered.subtotal;
+    const offer = offered.offer;
+    if (offer && discount_code) {
+      return headlessJson(
+        { error: { code: "DISCOUNT_OFFER_NO_STACK", message: DISCOUNT_OFFER_STACK_ERROR } },
+        { status: 400, cacheControl: HEADLESS_NO_STORE_HEADER, corsHeaders }
+      );
+    }
+
     // The shopper pays what they were shown: if a price moved since, nothing starts and the
     // page gets the current prices to show before they press pay again.
     // The amount off is compared too: the owner may change a code's rate while the page is open.
@@ -248,6 +294,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
           metadata: {
             supabase_product_id: line.productId,
             supabase_variant_id: line.variantId || "",
+            ...(downloadIds.has(line.productId) ? { digital: "true" } : {}),
             ...encodeModifiersMetadata(line.modifiers),
           },
         },
@@ -446,10 +493,42 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
       sessionParams.billing_address_collection = "required";
     }
 
-    const session = await stripe.checkout.sessions.create(sessionParams, {
-      stripeAccount: store.stripe_account_id,
-      idempotencyKey: checkoutRef,
-    });
+    if (downloadIds.size > 0) {
+      sessionParams.billing_address_collection = "required";
+      sessionParams.metadata.digital_waiver_at = new Date().toISOString();
+    }
+
+    if (offer) {
+      // Only the buyer who made the offer: Stripe shows their email and does not let it be changed.
+      if (offer.buyerEmail) sessionParams.customer_email = offer.buyerEmail;
+      // Shorter than the reservation, so a late payment can't use an offer that was let go.
+      sessionParams.expires_at = Math.floor(Date.now() / 1000) + 45 * 60;
+      sessionParams.metadata.offer_id = offer.offerId;
+      sessionParams.metadata.offer_item_id = offer.itemId;
+      const reserved = await reserveAcceptedOffer(supabase, {
+        offerId: offer.offerId,
+        storeId,
+        itemId: offer.itemId,
+        orderId: checkoutRef,
+      });
+      if (!reserved) {
+        return headlessJson(
+          { error: { code: "OFFER_UNAVAILABLE", message: "This accepted offer is already in a checkout or has expired. Try again in an hour." } },
+          { status: 409, cacheControl: HEADLESS_NO_STORE_HEADER, corsHeaders }
+        );
+      }
+    }
+
+    let session;
+    try {
+      session = await stripe.checkout.sessions.create(sessionParams, {
+        stripeAccount: store.stripe_account_id,
+        idempotencyKey: checkoutRef,
+      });
+    } catch (err) {
+      if (offer) await releaseReservedOffer(supabase, { offerId: offer.offerId, storeId, orderId: checkoutRef }).catch(() => {});
+      throw err;
+    }
 
     return headlessJson(
       { url: session.url },

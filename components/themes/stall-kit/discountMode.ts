@@ -41,9 +41,10 @@ export function buildStallCheckoutBody(input: {
 
 /** The store checkout body for a store that was a stall. */
 export function buildStoreCheckoutBody(input: {
-  items: Array<{ id: string; variantId?: string; quantity: number }>;
+  items: Array<{ id: string; variantId?: string; quantity: number; offerToken?: string }>;
   shippingRateId: string | undefined;
   buyerCountry: string | undefined;
+  digitalWaiverAccepted?: boolean;
   discountCode?: string | null;
 }) {
   return {
@@ -51,7 +52,9 @@ export function buildStoreCheckoutBody(input: {
       productId: it.id.split("|")[0],
       ...(it.variantId ? { variantId: it.variantId } : {}),
       quantity: it.quantity,
+      ...(it.offerToken ? { offerToken: it.offerToken } : {}),
     })),
+    ...(input.digitalWaiverAccepted ? { digital_waiver_accepted: true } : {}),
     ...(input.shippingRateId ? { shipping_rate_id: input.shippingRateId } : {}),
     ...(input.buyerCountry ? { shipping_address: { country: input.buyerCountry } } : {}),
     ...(input.discountCode ? { discount_code: input.discountCode } : {}),

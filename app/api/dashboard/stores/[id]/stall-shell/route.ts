@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { assertStoreOwnerOrAdmin } from "@/lib/themes/themeEditorAccess";
 import { isUuid } from "@/lib/products/handle";
-import { isStallStore } from "@/lib/stalls/plans";
+import { stallScreensStore } from "@/lib/stalls/upgraded";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -26,6 +26,7 @@ const SHELL_COLUMNS = [
   "stall_shipping_config",
   "public_status",
   "created_at",
+  "stall_upgrade",
 ].join(", ");
 
 export async function GET(_request: NextRequest, props: Props) {
@@ -38,8 +39,10 @@ export async function GET(_request: NextRequest, props: Props) {
     return NextResponse.json({ error: "Only a co-owner uses this." }, { status: 403 });
   }
 
-  const { data: store } = await access.admin.from("stores").select(SHELL_COLUMNS).eq("id", storeId).maybeSingle();
-  if (!store || !isStallStore(store as never)) {
+  const { data: row } = await access.admin.from("stores").select(SHELL_COLUMNS).eq("id", storeId).maybeSingle();
+  // A co-owner of a stall that became a store keeps the stall screens.
+  const store = stallScreensStore(row as never);
+  if (!store) {
     return NextResponse.json({ error: "This is not a stall." }, { status: 404 });
   }
   return NextResponse.json({ role: "co_owner", store });

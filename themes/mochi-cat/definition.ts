@@ -192,7 +192,7 @@ export const MOCHI_CAT_PRESET: StallThemePresetOptions = {
     embedArtist: "",
     embedCover: "",
     catalogHeading: "Browse the stall",
-    categories: ["Charms", "Stickers", "Plush"],
+    categories: ["Plush", "Charms", "Stickers"],
     items: [
       {
         id: "moon-milk-charm-set",

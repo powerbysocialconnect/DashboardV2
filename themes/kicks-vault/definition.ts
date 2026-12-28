@@ -178,7 +178,7 @@ export const KICKS_VAULT_PRESET: StallThemePresetOptions = {
     embedArtist: "",
     embedCover: "",
     catalogHeading: "BROWSE PAIRS",
-    categories: ["Runners", "Court & skate"],
+    categories: ["Court & skate", "Runners"],
     items: [
       {
         id: "slate-runner",

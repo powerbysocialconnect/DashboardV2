@@ -2,10 +2,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { getThemeByCode } from "../lib/themes/registry";
+import { getThemeByCode, THEME_REGISTRY } from "../lib/themes/registry";
 import { buildDefaultThemeConfig } from "../lib/themes/resolveThemeConfig";
 import { loadThemeDemoPayload } from "../lib/themes/seedDemoContent";
 import { applyShowcase } from "../lib/themes/showcase";
+import { SAMPLE_SUBCATEGORIES_BY_THEME, assignSampleSubcategories, buildStallThemeCategoryTree } from "../lib/stalls/categories";
 import { footerLine, SAMPLE_FOOTER_LINE } from "../lib/themes/footerLine";
 import { sampleItemRef, type StallItemData } from "../lib/stalls/item";
 import { buildThemeFixture } from "./themes/fixture";
@@ -80,5 +81,47 @@ test("Editorial Lookbook: a new stall files the pinned jacket under Outerwear an
 test("the owner's screens say sample products and sample items", () => {
   for (const file of ["app/dashboard/products/page.tsx", "app/dashboard/stall/items/page.tsx", "app/api/dashboard/stores/[id]/demo-products/route.ts"]) {
     assert.doesNotMatch(fs.readFileSync(file, "utf8"), /["'`>][^"'`<>\n]*\b(?:Remove|remove|Removed) [^"'`<>\n]*demo (?:products?|items?)/, file);
+  }
+});
+
+test("a new stall lists its categories in the demo's order: the pinned item's first, then the items'", async () => {
+  const stalls = Object.values(THEME_REGISTRY).filter((t: any) => t.stallOnly && t.code !== "la-famous-boutique" && t.stallSample?.items?.length);
+  assert.ok(stalls.length > 10);
+  for (const theme of stalls as any[]) {
+    const sample = theme.stallSample;
+    // These two draw their own menu, straight from the written list.
+    const ownMenu = ["rose-reverie", "noir-editorial"].includes(theme.code);
+    const demo = (ownMenu ? sample.categories : [sample.pinnedCategory, ...sample.items.map((i: any) => i.category)]).map((c: unknown) => String(c ?? "").split("/").pop()!.trim()).filter(Boolean);
+    const seeded = (await loadThemeDemoPayload(theme.code))!.categories.map((c) => c.name);
+    const wanted = [...new Set(demo)];
+    assert.deepEqual(seeded.slice(0, wanted.length), wanted, theme.code);
+  }
+});
+
+test("Static FM's vinyl and merch are posted items, with the demo's postage", async () => {
+  const payload = (await loadThemeDemoPayload("static-fm"))!;
+  for (const item of [payload.pinnedProduct!, ...payload.products]) {
+    assert.equal(item.extra?.item_type, "physical", item.name);
+    assert.equal(item.extra?.postage_price, 3.49, item.name);
+  }
+});
+
+test("a new stall gets the demo's example sub-categories, with the same items under each", async () => {
+  for (const [code, sub] of Object.entries(SAMPLE_SUBCATEGORIES_BY_THEME)) {
+    const payload = await loadThemeDemoPayload(code);
+    if (!payload) continue; // La Famous Boutique is never seeded.
+    assert.deepEqual(payload.subcategories, { parent: sub.main, names: sub.subs }, code);
+    assert.ok(payload.categories.some((c) => c.name === sub.main), `${code} has ${sub.main}`);
+    assert.ok(!payload.categories.some((c) => sub.subs.includes(c.name)), `${code} has no clash`);
+
+    const rows = (getThemeByCode(code)!.stallSample as any).items as Array<{ title: string; category: string }>;
+    const tree = buildStallThemeCategoryTree({ flatNames: rows.map((r) => r.category), themeCode: code, isSample: true });
+    const demo = assignSampleSubcategories(rows, tree);
+    const seeded = [...payload.products, payload.pinnedProduct!];
+    rows.forEach((row, i) => {
+      const item = seeded.find((p) => p.name.toLowerCase() === row.title.toLowerCase())!;
+      assert.equal(item.extra!.categoryName, row.category, `${code}: ${row.title}`);
+      assert.equal(item.extra!.subcategoryName ?? row.category, demo[i].category, `${code}: ${row.title}`);
+    });
   }
 });

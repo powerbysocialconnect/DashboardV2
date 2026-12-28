@@ -68,9 +68,14 @@ export async function DELETE(
 
   const { data: demoCats } = await admin
     .from("categories")
-    .select("id")
+    .select("id, parent_id")
     .eq("store_id", storeId)
     .eq("is_demo", true);
+
+  // A sub-category that is still in use keeps its main category too.
+  for (const c of (demoCats ?? []) as Array<{ id: string; parent_id: string | null }>) {
+    if (c.parent_id && usedCategoryIds.has(c.id)) usedCategoryIds.add(c.parent_id);
+  }
 
   const removableCatIds = (demoCats ?? [])
     .map((c: { id: string }) => c.id)

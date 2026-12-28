@@ -176,7 +176,7 @@ export const STILL_KILN_PRESET: StallThemePresetOptions = {
     embedArtist: "",
     embedCover: "",
     catalogHeading: "Fresh from the kiln",
-    categories: ["Tableware", "Vessels"],
+    categories: ["Vessels", "Tableware"],
     items: [
       {
         id: "dimple-mug",

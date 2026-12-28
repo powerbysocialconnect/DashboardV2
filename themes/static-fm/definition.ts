@@ -110,7 +110,7 @@ export const STATIC_FM_PRESET: StallThemePresetOptions = {
       "/themes/static-fm/detail-2.jpg",
     ],
     pinnedOneOfOne: false,
-    pinnedDigital: true,
+    pinnedDigital: false,
     embedEnabled: false,
     embedUrl: "",
     embedProviderLabel: "",
@@ -118,7 +118,7 @@ export const STATIC_FM_PRESET: StallThemePresetOptions = {
     embedArtist: "",
     embedCover: "",
     catalogHeading: "Merch table",
-    categories: ["Tees", "Hoodies", "Extras"],
+    categories: ["Vinyl", "Tees", "Hoodies", "Extras"],
     items: [
       {
         id: "signal-tee",

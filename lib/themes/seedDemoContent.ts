@@ -18,6 +18,7 @@ import type { ThemeDefinition } from "./types";
 import type { ThemeShowcase, ShowcaseProduct, ShowcaseCategory } from "./showcase";
 import type { NavPage } from "@/components/themes/shared/NavSidebar";
 import { demoImagesFrom } from "@/lib/products/demoImages";
+import { SAMPLE_SUBCATEGORIES_BY_THEME } from "@/lib/stalls/categories";
 import { createStoreMenu, replaceStoreMenuAtomic, type NormalizedMenuItemInput } from "@/lib/menus/menuService";
 
 const EXEMPT_THEMES = new Set(["la-famous-boutique"]);
@@ -174,6 +175,8 @@ function untouchedSectionCheck(themeDef: ThemeDefinition) {
 export interface DemoContentPayload {
   themeCode: string;
   categories: ShowcaseCategory[];
+  /** A stall demo's example sub-categories, under one of `categories`. */
+  subcategories?: { parent: string; names: string[] };
   products: ShowcaseProduct[];
   pinnedProduct: ShowcaseProduct | null;
   posts: Array<{
@@ -351,6 +354,13 @@ export async function loadThemeDemoPayload(rawThemeCode: string): Promise<DemoCo
       catNames.push(pinnedCategory);
     }
     const categories: ShowcaseCategory[] = catNames.map((name) => ({ name, image: "" }));
+    const sampleSubs = SAMPLE_SUBCATEGORIES_BY_THEME[code];
+    let subsUsed = 0;
+    // The demo deals the main category's items out over its sub-categories, in order.
+    const nextSub = (category: string) =>
+      sampleSubs && category.toLowerCase() === sampleSubs.main.toLowerCase()
+        ? sampleSubs.subs[subsUsed++ % sampleSubs.subs.length]
+        : undefined;
 
     const products: ShowcaseProduct[] = Array.isArray(rawItems)
       ? (rawItems as Array<Record<string, unknown>>).map((it) => {
@@ -366,6 +376,7 @@ export async function loadThemeDemoPayload(rawThemeCode: string): Promise<DemoCo
             description: String(it.description ?? "").trim() || `${title}${itemCat ? ` · ${itemCat}` : ""}`,
             extra: {
               categoryName: itemCat,
+              subcategoryName: nextSub(itemCat),
               size_label: it.size ? String(it.size) : null,
               condition: it.condition ? String(it.condition) : null,
               postage_price: sampleDigital ? 0 : typeof it.postage === "number" && it.postage > 0 ? it.postage : samplePostage,
@@ -400,6 +411,7 @@ export async function loadThemeDemoPayload(rawThemeCode: string): Promise<DemoCo
       if (pinTitle) {
         // If the pinned item also appears in sample.items, drop the duplicate catalog entry so it is seeded once with full pinned data
         const dupIdx = products.findIndex((p) => p.name.toLowerCase() === pinTitle.toLowerCase());
+        const pinSub = products[dupIdx]?.extra?.subcategoryName;
         if (dupIdx !== -1) products.splice(dupIdx, 1);
         pinnedProduct = {
           name: pinTitle,
@@ -409,6 +421,7 @@ export async function loadThemeDemoPayload(rawThemeCode: string): Promise<DemoCo
           description: pinDesc,
           extra: {
             categoryName: pinnedCategory,
+            subcategoryName: pinSub,
             size_label: pinSize,
             condition: pinCondition,
             postage_price: sampleDigital ? 0 : samplePostage,
@@ -429,6 +442,7 @@ export async function loadThemeDemoPayload(rawThemeCode: string): Promise<DemoCo
     return {
       themeCode: code,
       categories,
+      ...(sampleSubs ? { subcategories: { parent: sampleSubs.main, names: sampleSubs.subs } } : {}),
       products,
       pinnedProduct,
       posts: [],
@@ -739,6 +753,31 @@ export async function seedThemeDemoContent(
       const id = catIdBySlug.get(slugify(cat.name));
       if (id) catIdByIndex[idx] = id;
     });
+
+    const parentId = payload.subcategories ? catIdBySlug.get(slugify(payload.subcategories.parent)) : undefined;
+    if (payload.subcategories && parentId) {
+      const { data: savedSubs, error: subErr } = await admin
+        .from("categories")
+        .upsert(
+          payload.subcategories.names.map((name, idx) => ({
+            store_id: storeId,
+            name,
+            slug: slugify(name),
+            parent_id: parentId,
+            active: true,
+            sort_order: idx,
+            is_demo: true,
+            demo_seed_key: `${code}:subcat:${idx}:${slugify(name)}`,
+          })),
+          { onConflict: "store_id,slug", ignoreDuplicates: true }
+        )
+        .select("id, slug");
+      if (subErr) {
+        console.error("[seedDemoContent] sub-categories upsert failed:", subErr.message);
+        errors.push(`sub-categories: ${subErr.message}`);
+      }
+      for (const c of savedSubs ?? []) catIdBySlug.set(c.slug, c.id);
+    }
   }
 
   // 2. Seed products in exact demo order (staggered created_at descending so ORDER BY created_at DESC matches idx 0..N)
@@ -804,6 +843,10 @@ export async function seedThemeDemoContent(
       if (!categoryId && typeof extra.categoryName === "string" && extra.categoryName.trim()) {
         categoryName = extra.categoryName.trim();
         categoryId = catIdBySlug.get(slugify(categoryName)) ?? null;
+      }
+      // The item keeps showing its main category's name, like the demo, and is filed one level down.
+      if (typeof extra.subcategoryName === "string") {
+        categoryId = catIdBySlug.get(slugify(extra.subcategoryName)) ?? categoryId;
       }
       if (!categoryId && catIdByIndex.length > 0 && !payload.isStall) {
         const fallbackIdx = idx % catIdByIndex.length;

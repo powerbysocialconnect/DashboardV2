@@ -210,7 +210,7 @@ const beautyKlubBase: ThemeDefinition = {
     // Off by default with neutral sample text: only announce offers the store's checkout really applies.
     createAnnouncementBarSection({
       defaultEnabled: false,
-      defaultText: "Free delivery on your first order",
+      defaultText: "New arrivals are here",
       defaultBg: "",
       defaultTextColor: "",
       extraFields: [
@@ -395,8 +395,7 @@ const beautyKlubBase: ThemeDefinition = {
       label: "Brand Strip",
       description: "Row of brand tiles (logo image or styled text)",
       supportsToggle: true,
-      // Off by default: the sample brand names are for the demo only.
-      defaultEnabled: false,
+      defaultEnabled: true,
       fields: [
         text("anchorId", "Anchor ID", "brands"),
         text("ariaLabel", "Row label (screen readers)", "Featured brands"),
@@ -445,7 +444,7 @@ const beautyKlubBase: ThemeDefinition = {
         text("anchorId", "Anchor ID", "sale"),
         text("ariaLabel", "Row label (screen readers)", "Sale"),
         text("daysLabel", "Days label", "Days"),
-        text("caption", "Caption", "Left until the end of the sale"),
+        text("caption", "Caption", "Limited seasonal edit"),
         {
           key: "items",
           label: "Banners",

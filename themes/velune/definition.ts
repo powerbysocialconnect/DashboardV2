@@ -57,7 +57,7 @@ const veluneThemeBase: ThemeDefinition = {
 
   editableSections: [
     createAnnouncementBarSection({
-      defaultEnabled: false,
+      defaultEnabled: true,
       defaultText: "New seasonal edit available now",
       defaultBg: "#331E40",
       defaultTextColor: "#FFFFFF",
@@ -100,7 +100,7 @@ const veluneThemeBase: ThemeDefinition = {
 
     withFieldDefaults(
       createServiceFeaturesSection({
-        defaultEnabled: false,
+        defaultEnabled: true,
         defaults: [
           { title: "Curated edit", subtitle: "" },
           { title: "New arrivals", subtitle: "" },

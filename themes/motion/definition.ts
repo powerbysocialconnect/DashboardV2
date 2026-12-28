@@ -108,7 +108,7 @@ const motionThemeBase: ThemeDefinition = {
     withFieldDefaults(
       createHeroSection({
         defaultHeading: "Find your own pace.",
-        defaultSubheading: "A high-rise training layer with a soft matte finish.",
+        defaultSubheading: "Everyday layers made for movement.",
         defaultCtaLabel: "Shop the edit",
         defaultCtaLink: "/collections/all",
         variants: [

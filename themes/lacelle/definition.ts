@@ -103,7 +103,7 @@ const SAMPLE_FAQ = [
 const SAMPLE_PRODUCT_ROWS = [
   {
     rowTitle: "Hair details",
-    rowText: "Sample copy for this preview. Each style lists its fibre, finish and weight on the live store.",
+    rowText: "Product details and specifications are shown here.",
     rowSource: true,
     rowOpen: false,
   },
@@ -203,7 +203,7 @@ const marqueeStrip: ThemeSectionDefinition = {
   defaultEnabled: true,
   reorderable: true,
   fields: [
-    text("text", "Strip message", "FREE DELIVERY ON ORDERS OVER £90", {
+    text("text", "Strip message", "THE NEW COLLECTION", {
       isDemo: true,
       isSample: true,
       liveValue: "THE NEW COLLECTION",

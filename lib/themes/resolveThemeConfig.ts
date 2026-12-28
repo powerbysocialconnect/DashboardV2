@@ -61,9 +61,6 @@ function resolveFieldDefault(field: ThemeFieldDefinition, live = false): unknown
   if (field.type === "number") {
     return field.defaultValue ?? 0;
   }
-  if (live && field.liveValue !== undefined) {
-    return field.liveValue;
-  }
   return field.defaultValue ?? "";
 }
 

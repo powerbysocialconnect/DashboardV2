@@ -18,25 +18,25 @@ export const showcase: ThemeShowcase = {
   sections: {
     announcement_bar: {
       enabled: true,
-      text: "Free delivery on qualifying orders",
+      text: "New seasonal edit available now",
     },
     hero: {
       eyebrow: "The Texture Edit",
-      heading: "Hair with presence.",
-      subheading: "A glossy S-wave with movement from root to tip.",
+      heading: "New season collection.",
+      subheading: "Explore our latest arrivals and signature pieces.",
     },
     service_features: {
       enabled: true,
       items: [
-        { title: "UK delivery", subtitle: "" },
-        { title: "Easy returns", subtitle: "" },
+        { title: "Curated edit", subtitle: "" },
+        { title: "New arrivals", subtitle: "" },
         { title: "Shop the collection", subtitle: "" },
       ],
     },
     brand_statement: {
       enabled: true,
-      heading: "Texture, your way",
-      body: "Human hair bundles and edits chosen for movement, shine and wear.",
+      heading: "Our story",
+      body: "Thoughtfully chosen essentials designed for everyday use.",
     },
   },
 };

@@ -91,13 +91,13 @@ const sableacreThemeBase: ThemeDefinition = {
 
   editableSections: [
     createAnnouncementBarSection({
-      defaultEnabled: false,
+      defaultEnabled: true,
       defaultText: "New seasonal edit available now",
       defaultBg: "#332A22",
       defaultTextColor: "#FFFFFF",
       marquee: true,
       marqueeDefault: true,
-      marqueeSecondText: "",
+      marqueeSecondText: "Explore the collection",
     }),
 
     withFieldDefaults(
@@ -135,7 +135,7 @@ const sableacreThemeBase: ThemeDefinition = {
 
     withFieldDefaults(
       createServiceFeaturesSection({
-        defaultEnabled: false,
+        defaultEnabled: true,
         defaults: [
           { title: "THE COLLECTION", subtitle: "" },
           { title: "CURATED EDIT", subtitle: "" },

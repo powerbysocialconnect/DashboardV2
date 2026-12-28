@@ -44,7 +44,7 @@ test("Lacelle live store product accordion rows contain no owner notes", () => {
   const pdp = live.sections.find((s) => s.id === "product_page");
   assert.ok(pdp, "product_page section exists");
   const rows = Array.isArray(pdp.rows) ? (pdp.rows as Array<{ rowText?: string }>) : [];
-  assert.equal(rows.length, 0, "live store starts with empty product rows (no owner notes)");
+  assert.ok(rows.length > 0, "live store keeps product accordion rows out of the box");
   const joined = JSON.stringify(pdp);
   assert.ok(!/list the fibre/i.test(joined), "no fibre owner prompt");
   assert.ok(!/add your store delivery/i.test(joined), "no delivery owner prompt");

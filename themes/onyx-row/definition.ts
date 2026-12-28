@@ -139,7 +139,7 @@ const onyxRowThemeBase: ThemeDefinition = {
     ]),
 
     section("onyx_strip", "Announcement strip", [
-      text("text", "Message", "Free delivery on orders over £90", { ...demo, liveValue: "The new collection" }), // pc-allow: sample demo offer, live stores show neutral words
+      text("text", "Message", "The new collection", { ...demo, liveValue: "The new collection" }),
       url("url", "Link (optional)"),
       toggle("animate", "Scroll the message", true),
       number("speed", "Seconds for one loop", 60),

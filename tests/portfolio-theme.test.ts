@@ -262,6 +262,4 @@ test("groundwork theme id/name and portfolio fallback resolve to Groundwork", as
   assert.ok(!getAllThemes().some((t) => t.code === "portfolio"));
   assert.ok(THEME_PORTFOLIO_VIEWS.groundwork?.Project);
   assert.ok(THEME_PORTFOLIO_VIEWS.portfolio?.Project);
-  assert.ok(THEME_SCALAR_RULES.groundwork);
-  assert.ok(THEME_SCALAR_RULES.portfolio);
 });

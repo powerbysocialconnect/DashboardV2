@@ -77,8 +77,7 @@ function demoSections(): Record<string, Record<string, unknown>> {
     hero_wordmark: { text: "beauty klub" },
     brand_strip: { enabled: true },
     wordmark_divider: { text: "beauty klub" },
-    // Off by default on real stores; the demo shows how an offer bar looks.
-    announcement_bar: { enabled: true, text: "10% off your first order when you spend £100", showOn: "product" },
+    announcement_bar: { enabled: true, text: "New arrivals are here", showOn: "product" },
     // Same images and links as the defaults; the demo adds end dates so the timers show.
     countdown_banners: {
       items: [
@@ -100,17 +99,14 @@ function demoSections(): Record<string, Record<string, unknown>> {
       items: [
         { title: "Specification", body: "", source: "description", open: true, enabled: true },
         { title: "Review", body: "", source: "custom", open: false, enabled: true },
-        { title: "Compound", body: "Ceramides, squalane and oat lipids.", source: "custom", open: false, enabled: true },
-        { title: "Application", body: "Massage a small amount into clean skin morning and evening.", source: "custom", open: false, enabled: true },
-        { title: "Additional information", body: "50 ml | 1.7 fl. oz.", source: "custom", open: false, enabled: true },
+        { title: "Details", body: "Add your own product details and materials here.", source: "custom", open: false, enabled: true },
+        { title: "Care & use", body: "Add your own care or usage notes here.", source: "custom", open: false, enabled: true },
+        { title: "Additional information", body: "Add size, weight or packaging notes here.", source: "custom", open: false, enabled: true },
       ],
     },
     cart_drawer: {
-      promoEnabled: true,
-      promoThreshold: 100,
-      promoReward: "10% off",
-      promoDoneText: "Your bag qualifies for 10% off",
-      deliveryNote: "Free UK delivery on orders over £50",
+      promoEnabled: false,
+      deliveryNote: "",
     },
     // Brand text only: menus, newsletter, app card, legal links, cities and socials
     // are the theme's own defaults, so a new store's footer matches this demo.

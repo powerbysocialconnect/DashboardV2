@@ -304,7 +304,7 @@ function adapt(s: ThemeSectionDefinition): ThemeSectionDefinition[] {
       if (s.type === "product_page" && f.key === "addToCartLabel") return { ...f, defaultValue: "Add to cart" };
       if (s.type === "product_page" && f.key === "relatedHeading") return sample({ ...f, defaultValue: "MORE FROM THE DROP" }, "You may also like");
       if (s.type === "product_page" && f.key === "deliveryLines") {
-        return sample({ ...f, defaultValue: [{ text: "Standard delivery (2–4 working days) and Express options at checkout." }] });
+        return sample({ ...f, defaultValue: [{ text: "Delivery options are shown at checkout." }] });
       }
       if (s.id === "cart_words" && f.key in CART_WORDS) return { ...f, defaultValue: CART_WORDS[f.key] };
       return f;

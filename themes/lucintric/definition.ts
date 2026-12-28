@@ -273,9 +273,9 @@ const PRODUCT_FIELDS: ThemeFieldDefinition[] = [
   text("reviewCountOne", "One review ({count})", "{count} review"),
   text("reviewCountMany", "Several reviews ({count})", "{count} reviews"),
   text("ratedLabel", "Rating, read aloud ({average})", "Rated {average} out of 5"),
-  sample(text("sampleRating", "Sample rating (previews only)", "4.8")),
-  sample(text("sampleCountLabel", "Sample review count (previews only)", "12 sample reviews")),
-  sample(text("sampleNote", "Note under the sample rating (previews only)", "Sample reviews for this design preview.")),
+  sample(text("sampleRating", "Sample rating (optional)", "")),
+  sample(text("sampleCountLabel", "Sample review count (optional)", "")),
+  sample(text("sampleNote", "Note under the rating (optional)", "")),
   { key: "lookProducts", label: "Products in Complete the look (empty picks them for you)", type: "product_multi", defaultValue: [] },
 ];
 

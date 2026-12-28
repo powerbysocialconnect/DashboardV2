@@ -202,13 +202,11 @@ function FeaturedSection() {
 }
 
 function RecentProjectsSection() {
-  const { content, isPreview, link } = usePainter();
+  const { content, link } = usePainter();
   const s = content.recent_projects ?? {};
   if (s.enabled === false) return null;
 
-  const items = asList(s.items)
-    .filter((item) => isPreview || !isFlag(item.isDemo))
-    .slice(0, 3);
+  const items = asList(s.items).slice(0, 3);
   if (items.length === 0) return null;
 
   return (
@@ -284,19 +282,15 @@ function StarRow({ count }: { count: number }) {
 }
 
 function ReviewsSection() {
-  const { content, isPreview } = usePainter();
+  const { content } = usePainter();
   const s = content.reviews ?? {};
   if (s.enabled === false) return null;
 
-  const items = asList(s.items).filter((item) => isPreview || !isFlag(item.isDemo));
+  const items = asList(s.items);
   if (items.length === 0) return null;
 
-  const liveCount = items.filter((item) => !isFlag(item.isDemo)).length;
-  const summaryText = isPreview
-    ? String(s.summaryText ?? "")
-    : liveCount > 0
-      ? `${liveCount} customer ${liveCount === 1 ? "review" : "reviews"}`
-      : "";
+  const hasRatings = items.some((item) => Number(item.rating) > 0);
+  const summaryText = String(s.summaryText ?? "").trim();
 
   return (
     <Mark id="reviews">
@@ -305,18 +299,18 @@ function ReviewsSection() {
           {s.title ? <h2 className="ao-display ao-h2">{String(s.title)}</h2> : null}
           {summaryText ? (
             <div className="ao-reviews-summary">
-              <StarRow count={5} />
+              {hasRatings ? <StarRow count={5} /> : null}
               <span>{summaryText}</span>
             </div>
           ) : null}
 
           <div className="ao-grid-3 ao-grid-3--cards">
             {items.map((item, idx) => {
-              const rating = Number(item.rating ?? 5) || 5;
+              const rating = Number(item.rating) || 0;
               const byline = [item.author, item.location].filter(Boolean).join(" · ");
               return (
                 <article key={`${String(item.author ?? "")}-${idx}`} className="ao-soft-card ao-review-card">
-                  <StarRow count={rating} />
+                  {rating > 0 ? <StarRow count={rating} /> : null}
                   <p className="ao-review-quote">“{String(item.quote ?? "")}”</p>
                   {byline ? <p className="ao-mono ao-review-byline">{byline}</p> : null}
                 </article>

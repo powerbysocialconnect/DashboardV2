@@ -259,8 +259,8 @@ if (announcementSection) {
   announcementSection.supportsToggle = true;
   for (const f of announcementSection.fields) {
     if (f.key === "text") {
-      f.defaultValue = "Occasionwear from Maia's wardrobe";
-      f.liveValue = "Welcome to our stall";
+      f.defaultValue = "New pieces at the stall";
+      f.liveValue = "New pieces at the stall";
       f.isDemo = true;
     }
   }

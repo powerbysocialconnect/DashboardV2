@@ -10,9 +10,9 @@ import { appendUnlinkedFooterPages, resolveSableAcreRenderSection, resolveLiveFo
 test("sableacre: fresh store defaults contain no fake delivery, return, or social claims", () => {
   const { sections } = mergeThemeConfigWithDefaults(sableacreTheme, null);
 
-  assert.equal((sections.announcement_bar as any).enabled, false);
+  assert.equal((sections.announcement_bar as any).enabled, true);
   assert.doesNotMatch(String((sections.announcement_bar as any).text), /free delivery|easy returns/i);
-  assert.equal((sections.service_features as any).enabled, false);
+  assert.equal((sections.service_features as any).enabled, true);
   // Demo look, honest words: the gallery shows the demo photos, with no invented handle.
   assert.equal((sections.social_gallery as any).enabled, true);
   assert.equal((sections.social_gallery as any).instagramHandle, "");

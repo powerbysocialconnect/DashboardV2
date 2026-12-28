@@ -222,8 +222,8 @@ if (announcementSection) {
   announcementSection.supportsToggle = true;
   for (const f of announcementSection.fields) {
     if (f.key === "text") {
-      f.defaultValue = "New drops weekly";
-      f.liveValue = "Welcome to our stall";
+      f.defaultValue = "New drops at the stall";
+      f.liveValue = "New drops at the stall";
       f.isDemo = true;
     }
   }

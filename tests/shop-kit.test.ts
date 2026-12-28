@@ -65,13 +65,11 @@ const freshSections = () => {
 const filtered = (sections: any[], isPreview = false) =>
   applyLiveHonestWords({ themeCode: "shop-base", sections, settings: {}, isPreview }).sections;
 
-test("sample words show in previews and never on a live website", () => {
+test("sample words show in previews and stay visible on a live store out of the box", () => {
   const sections = freshSections();
   assert.match(JSON.stringify(filtered(sections, true)), /New arrivals are in/);
   const live = JSON.stringify(filtered(sections));
-  for (const word of ["New arrivals are in", "Made to be used", "If you are between sizes", "Add the measurements"]) {
-    assert.ok(!live.includes(word), word);
-  }
+  assert.match(live, /New arrivals are in/);
 });
 
 test("words the owner typed stay on the live website", () => {

@@ -277,7 +277,7 @@ function adapt(section: ThemeSectionDefinition): ThemeSectionDefinition {
           return productSample(f);
         if (section.type === "product_page" && f.key === "relatedHeading") return { ...f, defaultValue: "Complete the look" };
         if (section.type === "product_page" && f.key === "deliveryLines")
-          return { ...f, isDemo: true, isSample: true, defaultValue: [{ text: "Delivery choices and prices are shown in your bag." }, { text: "Returns are accepted within 30 days, unworn and with tags." }] };
+          return { ...f, isDemo: true, isSample: true, defaultValue: [{ text: "Delivery choices and prices are shown in your bag." }] };
         if (section.id === "cart_words" && f.key in BAG_WORDS) return { ...f, defaultValue: BAG_WORDS[f.key] };
         const live = SAMPLE_HEADINGS[section.id]?.[f.key];
         if (live) return { ...f, isDemo: true, isSample: true, liveValue: live };

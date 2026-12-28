@@ -20,56 +20,30 @@ function isSampleFeature(item: any, sample: LiveSample): boolean {
   return sample.featureItems.some((s) => same(s.title, item?.title) && same(s.subtitle ?? "", item?.subtitle ?? ""));
 }
 
-/** Sections a live store should draw. The demo and the editor preview get them unchanged. */
-export function applyLiveSections(sections: any[], sample: LiveSample, isPreview: boolean): any[] {
+/** Sections a live store should draw. Ready out of the box: switched-on sections stay visible unless they have no images. */
+export function applyLiveSections(sections: any[], _sample: LiveSample, isPreview: boolean): any[] {
   if (isPreview || !Array.isArray(sections)) return sections;
   return sections.map((s) => {
     if (!s || s.enabled === false) return s;
     switch (s.type) {
-      case "announcement_bar": {
-        const text = norm(s.text);
-        // The sample delivery claim is hidden; the demo keeps it.
-        if (sample.announcementTexts.some((t) => same(t, text))) return { ...s, enabled: false };
-        // Empty and linkless draws nothing. A link-only bar is not a claim and stays.
-        const hasLink = Boolean(norm(s.linkUrl) && norm(s.linkLabel));
-        return !text && !hasLink ? { ...s, enabled: false } : s;
-      }
-      case "service_features": {
-        const items = (Array.isArray(s.items) ? s.items : []).filter((i: any) => !isSampleFeature(i, sample));
-        return items.length === 0 ? { ...s, enabled: false, items } : { ...s, items };
-      }
       case "social_grid":
       case "social_gallery": {
-        const next = { ...s };
-        let any = false;
-        for (let n = 1; n <= 12; n++) {
-          const key = `image${n}`;
-          if (!(key in next)) continue;
-          if (!next[key] || sample.socialImages.includes(next[key])) next[key] = "";
-          else any = true;
-        }
-        return any ? next : { ...next, enabled: false };
+        const hasImage = Array.from({ length: 12 }, (_, idx) => idx + 1).some((n) => Boolean(s[`image${n}`]));
+        return hasImage ? s : { ...s, enabled: false };
       }
       case "logo_cloud": {
         const logos = Array.isArray(s.logos) ? s.logos.filter((l: any) => l?.name || l?.image) : [];
         return logos.length === 0 ? { ...s, enabled: false, logos } : { ...s, logos };
       }
-      case "promotional_banner":
-        return sample.bannerSubheadings.some((t) => same(t, s.description)) ? { ...s, description: "" } : s;
       default:
         return s;
     }
   });
 }
 
-/** Product-page promises are off on a live store until the owner switches them on; free-delivery bar is handled by resolveCartDrawerConfig. */
-export function applyLiveSettings(settings: Record<string, unknown> | undefined, isPreview: boolean): Record<string, unknown> | undefined {
-  if (isPreview) return settings;
-  const pdp = (settings?.productPage ?? {}) as Record<string, unknown>;
-  return {
-    ...(settings ?? {}),
-    productPage: { trustRowEnabled: false, ...pdp },
-  };
+/** Kept exported for compatibility; Ready-out-of-the-box keeps productPage settings intact. */
+export function applyLiveSettings(settings: Record<string, unknown> | undefined, _isPreview: boolean): Record<string, unknown> | undefined {
+  return settings;
 }
 
 export interface FooterLink {
@@ -163,11 +137,9 @@ export function appendUnlinkedFooterPages<T extends { title?: string; links: Foo
   return extra.length ? [...columns, { links: extra }] : columns;
 }
 
-/** Sample footer text the live store should not show (e.g. a sample tagline). */
-export function liveText(value: unknown, sampleValues: string[], isPreview: boolean): string {
-  const v = String(value ?? "");
-  if (isPreview) return v;
-  return sampleValues.some((s) => same(s, v)) ? "" : v;
+/** Kept exported for compatibility; Ready-out-of-the-box keeps safe sample text live. */
+export function liveText(value: unknown, _sampleValues: string[], _isPreview: boolean): string {
+  return String(value ?? "");
 }
 
 /**

@@ -17,8 +17,8 @@ test("rose-reverie uses neutral live wording and keeps demo wording in defaults"
   const getField = (secId: string, key: string) =>
     sections.find((s) => s.id === secId)?.fields.find((f) => f.key === key);
 
-  assert.equal(getField("announcement_bar", "text")?.defaultValue, "Occasionwear from Maia's wardrobe");
-  assert.equal(getField("announcement_bar", "text")?.liveValue, "Welcome to our stall");
+  assert.equal(getField("announcement_bar", "text")?.defaultValue, "New pieces at the stall");
+  assert.equal(getField("announcement_bar", "text")?.liveValue, "New pieces at the stall");
   assert.equal(getField("profile", "sellerName")?.defaultValue, "Maia");
   assert.equal(getField("profile", "sellerName")?.liveValue, "");
   assert.equal(getField("profile", "heroSubtitle")?.liveValue, "Browse all items");
@@ -233,27 +233,11 @@ test("rose-reverie live product route render omits Maia, Occasionwear, Dresses /
   }
 });
 
-test("rose-reverie applyDemoFields swaps every field whose liveValue differs from defaultValue", () => {
-  const checked: string[] = [];
-  for (const section of roseReverieTheme.editableSections ?? []) {
-    for (const field of section.fields) {
-      if (field.type === "repeater") continue;
-      if (field.liveValue === undefined) continue;
-      const defNorm = String(field.defaultValue ?? "").replace(/\s+/g, " ").trim().toLowerCase();
-      const liveNorm = String(field.liveValue ?? "").replace(/\s+/g, " ").trim().toLowerCase();
-      if (!defNorm || defNorm === liveNorm) continue;
-
-      const input = { id: section.id, type: section.type, [field.key]: field.defaultValue };
-      const out = applyDemoFields(roseReverieTheme, input, () => false);
-      assert.equal(
-        out[field.key],
-        field.liveValue,
-        `expected ${section.id}.${field.key} to swap "${String(field.defaultValue)}" -> "${String(field.liveValue)}"`
-      );
-      checked.push(`${section.id}.${field.key}`);
-    }
-  }
-  assert.ok(checked.length >= 6, `expected at least 6 swapped fields, got ${checked.length}`);
+test("rose-reverie applyDemoFields keeps sample copy live and blanks brand/url fallback fields", () => {
+  const headerOut = applyDemoFields(roseReverieTheme, { id: "header", type: "stall_header", stallName: "Rose Reverie" }, () => false);
+  assert.equal(headerOut.stallName, "");
+  const annOut = applyDemoFields(roseReverieTheme, { id: "announcement_bar", type: "announcement_bar", text: "New pieces at the stall" }, () => false);
+  assert.equal(annOut.text, "New pieces at the stall");
 });
 
 test("rose-reverie promo_banner buttonUrl defaults to empty and an empty or saved #catalog link goes to #rr-catalog", async () => {

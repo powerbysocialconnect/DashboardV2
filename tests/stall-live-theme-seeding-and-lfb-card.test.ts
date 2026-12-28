@@ -27,10 +27,10 @@ test("buildDefaultThemeConfig({ live: true }) uses liveValue instead of sample d
   const lfbDemo = buildDefaultThemeConfig(laFamousTheme);
   assert.equal(lfbDemo.sections.header.tabLabel, "WOMEN");
 
-  // Live mode uses liveValue only where defined; isDemo fields without liveValue keep defaultValue.
+  // Ready out of the box: live mode shares safe sample defaults with demo (no delivery/offer promises).
   const lfbLive = buildDefaultThemeConfig(laFamousTheme, { live: true });
-  assert.equal(lfbLive.sections.header.tabLabel, "");
-  assert.equal(lfbLive.sections.announcement_bar.text, "");
+  assert.equal(lfbLive.sections.header.tabLabel, "WOMEN");
+  assert.equal(lfbLive.sections.announcement_bar.text, "New arrivals at the stall");
   assert.equal(lfbLive.sections.header.promoHeading, "The Occasion Edit");
   assert.ok(String(lfbLive.sections.header.promoImageUrl || "").length > 0);
   assert.equal(lfbLive.sections.catalog.heading, "New Arrivals");
@@ -68,19 +68,11 @@ test("buildDefaultThemeConfig({ live: true }) uses liveValue instead of sample d
           continue;
         }
         const saved = live.sections[section.id]?.[field.key];
-        if (field.liveValue !== undefined) {
-          assert.equal(
-            saved,
-            field.liveValue,
-            `${theme.code}.${section.id}.${field.key} should seed liveValue`
-          );
-        } else if (field.isDemo) {
-          assert.equal(
-            saved,
-            field.defaultValue ?? "",
-            `${theme.code}.${section.id}.${field.key} (isDemo without liveValue) should keep defaultValue`
-          );
-        }
+        assert.equal(
+          saved,
+          field.defaultValue ?? "",
+          `${theme.code}.${section.id}.${field.key} should share defaultValue across demo and live`
+        );
       }
     }
   }

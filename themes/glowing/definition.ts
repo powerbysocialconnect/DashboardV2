@@ -102,8 +102,8 @@ const glowingThemeBase: ThemeDefinition = {
     trustRowEnabled: true,
     trustRowStyle: "text",
     trustRowItems: [
-      { label: "Free delivery on qualifying orders" },
-      { label: "Easy returns" },
+      { label: "Secure checkout" },
+      { label: "Direct support" },
     ],
     showRelatedProducts: true,
     relatedHeading: "You may also like",
@@ -154,7 +154,7 @@ const glowingThemeBase: ThemeDefinition = {
 
   editableSections: [
     createAnnouncementBarSection({
-      defaultText: "Free delivery on qualifying orders",
+      defaultText: "New arrivals are here",
       defaultBg: "#111111",
       defaultTextColor: "#FFFFFF",
     }),
@@ -184,16 +184,16 @@ const glowingThemeBase: ThemeDefinition = {
     createBrandStatementSection({
       defaultHeading: "Skin that looks lit from within.",
       defaultBody:
-        "Small-batch formulas, honest ingredients, and a routine that takes minutes.",
+        "Everyday essentials chosen for simple, considered routines.",
     }),
 
     withColumnsStyle(withDefaults(
       createServiceFeaturesSection({
         defaults: [
-          { title: "Free delivery", subtitle: "On qualifying orders" },
-          { title: "Fast dispatch", subtitle: "Tracked shipping" },
-          { title: "Quality checked", subtitle: "Small-batch care" },
-          { title: "Dedicated support", subtitle: "Here to help" },
+          { title: "New arrivals", subtitle: "Latest pieces" },
+          { title: "Curated edit", subtitle: "Chosen with care" },
+          { title: "Explore the range", subtitle: "Shop the collection" },
+          { title: "Here to help", subtitle: "Friendly support" },
         ],
       }),
       { style: "columns" }

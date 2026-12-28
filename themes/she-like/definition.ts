@@ -390,8 +390,8 @@ const productPage = section(
     text("reviewCountOne", "One review ({count})", "{count} review"),
     text("reviewCountMany", "Several reviews ({count})", "{count} reviews"),
     text("relatedHeading", "Related products heading", "YOU MAY ALSO LIKE"),
-    sample(text("sampleRating", "Sample rating (previews only)", "5.0")),
-    sample(text("sampleCountLabel", "Sample review count (previews only)", "2 sample reviews")),
+    sample(text("sampleRating", "Sample rating (optional)", "")),
+    sample(text("sampleCountLabel", "Sample review count (optional)", "")),
     {
       key: "sampleReviews",
       label: "Sample reviews (previews only; real reviews replace them)",

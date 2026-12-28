@@ -168,10 +168,10 @@ const trustBar = block("trust_bar", "Promise strip", "Short points under the lar
     isDemo: true,
     isSample: true,
     defaultValue: [
-      { icon: "delivery", text: "Free delivery on larger orders" },
-      { icon: "returns", text: "30-day returns" },
-      { icon: "samples", text: "Colour-match samples" },
-      { icon: "support", text: "UK support" },
+      { icon: "delivery", text: "New arrivals weekly" },
+      { icon: "returns", text: "Curated essentials" },
+      { icon: "samples", text: "Selected finishes" },
+      { icon: "support", text: "Friendly support" },
     ],
   },
 ]);
@@ -210,22 +210,22 @@ const materials = block("materials", "Materials", "Two or three large photos, ea
   },
 ]);
 
-const homeReviews = block("home_reviews", "Customer quotes", "What customers have said. The sample quotes show in previews only.", [
-  text("heading", "Heading", "Customer reviews"),
-  text("countLabel", "Count of the sample reviews ({count})", "{count} sample reviews"),
+const homeReviews = block("home_reviews", "Notes & highlights", "Short highlights or customer quotes you choose to share.", [
+  text("heading", "Heading", "Highlights"),
+  text("countLabel", "Summary label ({count})", "{count} notes"),
   text("ratedLabel", "Rating, read aloud ({average})", "Rated {average} out of 5"),
   {
     key: "rows",
-    label: "Quotes (only words a real customer gave you)",
+    label: "Notes or quotes",
     type: "repeater",
     maxItems: 6,
-    itemFields: [sample(area("text", "Quote", "")), sample(text("name", "Name and town", "")), text("rating", "Stars out of 5", "5")],
+    itemFields: [sample(area("text", "Quote", "")), sample(text("name", "Name or label", "")), text("rating", "Stars out of 5 (optional)", "")],
     isDemo: true,
     isSample: true,
     defaultValue: [
-      { text: "The hooks feel solid and look good against our green panelling.", name: "Jo L. · York", rating: "5" },
-      { text: "The paint sample helped us choose in daylight. The colour is just right.", name: "Amir S. · Bristol", rating: "5" },
-      { text: "The rail is well made. I used my own fixings for our wall.", name: "Nell R. · Norwich", rating: "4" },
+      { text: "Everyday pieces chosen to work well together across the home.", name: "Selected pieces", rating: "" },
+      { text: "Simple details and finishes made for daily use.", name: "Thoughtful design", rating: "" },
+      { text: "Clear guidance on sizes, materials and care on every page.", name: "Helpful notes", rating: "" },
     ],
   },
 ]);
@@ -461,7 +461,7 @@ function adapt(section: ThemeSectionDefinition): ThemeSectionDefinition {
                   isDemo: true,
                   isSample: true,
                   itemFields: [sample(text("text", "Line", ""))],
-                  defaultValue: [{ text: "Sample policy: delivery choices and prices are shown in your cart. Returns within 30 days." }],
+                  defaultValue: [{ text: "Delivery options and prices are shown in your cart." }],
                 };
               return f;
             }),

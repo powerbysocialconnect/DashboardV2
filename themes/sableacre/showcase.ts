@@ -20,14 +20,14 @@ export const showcase: ThemeShowcase = {
   sections: {
     announcement_bar: {
       enabled: true,
-      text: "Free delivery on qualifying orders",
-      marqueeSecondText: "Easy returns",
+      text: "New seasonal edit available now",
+      marqueeSecondText: "Explore the collection",
     },
     service_features: {
       enabled: true,
       items: [
-        { title: "UK DELIVERY", subtitle: "" },
-        { title: "EASY RETURNS", subtitle: "" },
+        { title: "THE COLLECTION", subtitle: "" },
+        { title: "CURATED EDIT", subtitle: "" },
         { title: "SHOP THE COLLECTION", subtitle: "" },
       ],
     },

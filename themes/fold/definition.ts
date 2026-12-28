@@ -54,17 +54,17 @@ const DEFAULT_PILLARS = [
 ];
 
 const DEFAULT_STATS = [
-  { number: "6 years", label: "Open" },
-  { number: "840", label: "Cups a week" },
-  { number: "4.8", label: "Google rating" },
+  { number: "Daily", label: "Freshly brewed" },
+  { number: "Sit in", label: "Or take away" },
+  { number: "Seasonal", label: "Kitchen menu" },
 ];
 
 const DEFAULT_REVIEWS = [
-  { quote: "I came for a quick flat white and stayed for the rösti. Get a seat by the window if you can.", author: "Sample guest review", dark: true },
-  { quote: "A proper bacon roll and a coffee before the bus. Just the job.", author: "Sample guest review", dark: false },
-  { quote: "The pear granola tastes like someone makes it at home.", author: "Sample guest review", dark: false },
-  { quote: "Met my sister for lunch and we both ordered the toastie again the following week.", author: "Sample guest review", dark: true },
-  { quote: "Lovely staff and a really good flat white. I'll be back.", author: "Sample guest review", dark: false },
+  { quote: "Pull up a chair by the window for a flat white and something warm from the kitchen.", author: "Morning coffee", rating: 0, dark: true },
+  { quote: "Breakfast plates, thick toast and fresh bakes served straight from the counter.", author: "From the kitchen", rating: 0, dark: false },
+  { quote: "Seasonal granola, pastries and fruit made for slow starts.", author: "Counter favourites", rating: 0, dark: false },
+  { quote: "Toasties, salads and soups ready for a quick lunch break or a catch-up.", author: "Lunchtime", rating: 0, dark: true },
+  { quote: "Coffee to order and a warm welcome every time you drop in.", author: "Takeaway & sit in", rating: 0, dark: false },
 ];
 
 const foldTheme: ThemeDefinition = {
@@ -321,22 +321,22 @@ const foldTheme: ThemeDefinition = {
       helpTip: { text: "Edit reviews text, photos and visibility for this section." },
       supportsToggle: true,
       fields: [
-        text("eyebrow", "Eyebrow", "What people say · Sample reviews"),
-        text("title", "Heading", "Overheard at"),
-        text("titleAccent", "Italic word", "Fold."),
-        text("ratingNumber", "Rating number", "4.8", { hint: "Leave blank to hide the rating badge." }),
-        text("ratingCount", "Rating count text", "126 sample Google reviews"),
-        text("ratingNote", "Rating note", "Illustrative rating"),
+        text("eyebrow", "Eyebrow", "Around the counter"),
+        text("title", "Heading", "Made for"),
+        text("titleAccent", "Italic word", "everyday visits."),
+        text("ratingNumber", "Rating number", "", { hint: "Leave blank to hide the rating badge." }),
+        text("ratingCount", "Rating count text", ""),
+        text("ratingNote", "Rating note", ""),
         {
           key: "items",
-          label: "Guest quotes",
+          label: "Notes or guest quotes",
           type: "repeater",
           maxItems: 8,
           defaultValue: DEFAULT_REVIEWS,
           itemFields: [
-            area("quote", "Quote", ""),
-            text("author", "Guest / label", "Sample guest review"),
-            { key: "rating", label: "Star rating (1–5, or 0 to hide)", type: "number", defaultValue: 5, min: 0, max: 5, step: 1 },
+            area("quote", "Quote or note", ""),
+            text("author", "Label or guest name", ""),
+            { key: "rating", label: "Star rating (1–5, or 0 to hide)", type: "number", defaultValue: 0, min: 0, max: 5, step: 1 },
             { key: "dark", label: "Dark espresso card", type: "boolean", defaultValue: false },
           ],
         },

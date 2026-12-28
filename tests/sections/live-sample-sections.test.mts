@@ -51,8 +51,8 @@ test("preview social grid keeps empty samples without crashing", () => {
 const LIVE_EXPECTED: Record<string, { promo: string[]; galleryHeading: string | null; galleryPhotos: number }> = {
   motion: { promo: ["New arrivals", "Shop all"], galleryHeading: "Follow us", galleryPhotos: 6 },
   velune: { promo: [], galleryHeading: null, galleryPhotos: 0 },
-  glowing: { promo: ["New arrivals", "Shop now", "Shop all"], galleryHeading: "Follow us", galleryPhotos: 6 },
-  rosethimble: { promo: ["New arrivals →", "Shop now →", "Shop now →", "Shop all →"], galleryHeading: "Follow Us", galleryPhotos: 6 },
+  glowing: { promo: ["Brighten", "Restore", "The Ritual Set"], galleryHeading: "Glow with us", galleryPhotos: 6 },
+  rosethimble: { promo: ["Cleanse →", "Treat →", "Moisturise →", "Find your routine →"], galleryHeading: "Follow Us", galleryPhotos: 6 },
   sableacre: { promo: [], galleryHeading: "Follow along", galleryPhotos: 6 },
 };
 

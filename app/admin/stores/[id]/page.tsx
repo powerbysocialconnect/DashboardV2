@@ -1,6 +1,11 @@
 "use client";
 
-import { listAdminThemes, type AdminTheme } from "@/lib/themes/adminThemeList";
+import {
+  filterAdminThemesForLane,
+  listAdminThemes,
+  resolveStoreThemeLane,
+  type AdminTheme,
+} from "@/lib/themes/adminThemeList";
 
 import { normalizeSocialLinks } from "@/lib/vision/socialLinks";
 import { applySocialLinks } from "@/lib/social/links";
@@ -1311,7 +1316,11 @@ export default function StoreDetailPage() {
 
         {/* ========== THEME TAB ========== */}
         <TabsContent value="theme" className="space-y-6">
-          {!themeConfig ? (
+          {!themeConfig ? (() => {
+            const siteLane = resolveStoreThemeLane(store);
+            const visibleTemplates = filterAdminThemesForLane(templates, siteLane);
+            const siteNoun = siteLane ?? "store";
+            return (
             <div className="space-y-6">
               <Card className="border-primary/20 bg-primary/5">
                 <CardContent className="flex flex-col items-center justify-center py-10 text-center">
@@ -1320,13 +1329,13 @@ export default function StoreDetailPage() {
                   </div>
                   <h3 className="text-xl font-bold">Start with a Theme</h3>
                   <p className="mt-2 max-w-sm text-sm text-muted-foreground">
-                    This store doesn&apos;t have a look and feel yet. Select a template from the registry to get started instantly.
+                    This {siteNoun} doesn&apos;t have a look and feel yet. Select a template from the registry to get started instantly.
                   </p>
                 </CardContent>
               </Card>
 
               <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {templates.map((template) => (
+                {visibleTemplates.map((template) => (
                   <Card key={template.key} className="overflow-hidden group hover:border-primary/50 transition-all">
                     <div className="relative aspect-video w-full bg-muted">
                       {template.thumbnail_url ? (
@@ -1365,9 +1374,11 @@ export default function StoreDetailPage() {
                   </Card>
                 ))}
                 
-                {templates.length === 0 && (
+                {visibleTemplates.length === 0 && (
                   <div className="col-span-full rounded-xl border-2 border-dashed p-10 text-center">
-                    <p className="text-sm text-muted-foreground">No themes found in the Registry.</p>
+                    <p className="text-sm text-muted-foreground">
+                      {siteLane ? `No ${siteLane} themes found in the Registry.` : "No themes found in the Registry."}
+                    </p>
                     <Button variant="link" asChild className="mt-2">
                        <Link href="/admin/templates">Go to Registry to add themes</Link>
                     </Button>
@@ -1375,7 +1386,8 @@ export default function StoreDetailPage() {
                 )}
               </div>
             </div>
-          ) : (
+            );
+          })() : (
             <>
               {/* Theme code + schema editor link */}
               <Card>

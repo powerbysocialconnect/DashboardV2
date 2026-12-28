@@ -8,6 +8,7 @@ import { getThemeByCode } from "@/lib/themes/registry";
 import { productPath } from "@/lib/products/handle";
 import { buildStallThemeCategoryTree, type StallCategoryRow } from "@/lib/stalls/categories";
 import { sampleMoreItems, toStallItem, type StallItemData } from "@/lib/stalls/item";
+import { untouchedStallMark } from "@/lib/stalls/initialMark";
 import { stallCardPostageMajor } from "@/lib/stalls/shipping";
 import { resolveStallLook, stallSectionBackground, STALL_MAIN_COLOUR_KEYS, type StallLook } from "@/lib/stalls/look";
 import type { PublicStallInfo } from "@/lib/stalls/publicStall";
@@ -103,7 +104,10 @@ function NoirEditorialInner({ look, props }: { look: StallLook; props: ThemeLayo
   const avatar =
     ownAvatar && ownAvatar !== sample.avatarImage
       ? ownAvatar
-      : (stall ? str(store.logo_url) : "") || (isSample || ownAvatar === sample.avatarImage ? sample.avatarImage : "");
+      : (stall ? str(store.logo_url) : "") || 
+        (isSample || ownAvatar === sample.avatarImage
+          ? untouchedStallMark({ sampleAvatar: sample.avatarImage, name, isSample })
+          : "");
 
   const previewHref = (view: string, id?: string) => {
     const params = new URLSearchParams(search?.toString() ?? "");

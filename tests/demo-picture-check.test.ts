@@ -10,6 +10,7 @@ import { namesDemoBrand, withoutDemoBrand } from "../lib/themes/demoBrand";
 import { applyShowcase } from "../lib/themes/showcase";
 import { buildThemeFixture } from "./themes/fixture";
 import { sampleMoreItems, samplePinnedFacts, toStallItem } from "../lib/stalls/item";
+import { stallInitials, untouchedStallMark } from "../lib/stalls/initialMark";
 import { ThemeFrame } from "../components/themes/shared/ThemeFrame";
 import { NewsletterSection } from "../components/themes/sections/newsletter";
 import { showcase as onyxRow } from "../themes/onyx-row/showcase";
@@ -131,4 +132,95 @@ test("\"More from this stall\" is the same on the demo and on a new stall", asyn
     assert.equal(payload?.pinnedProduct?.extra?.postage_service ?? "", sample.pinnedPostageService ?? "", theme.code);
   }
   assert.ok(stalls >= 10, `only ${stalls} stalls checked`);
+});
+
+// ── The demo seller's own details never pass for a real seller's ───────────────────────────────
+
+/** Names and initials of demo people and brands that must never reach a buyer on a real stall. */
+const DEMO_PEOPLE = /\b(Maia|Keira)\b|>VA<|>JC</;
+const LETTERED_MARKS = /seller-monogram|rose-and-ribbon-mark|maia-initial|vesper-assembly-mark/;
+const stallThemes = themes.filter((t) => (t as any).stallSample);
+
+/** A stall theme's whole page, as a buyer of "Oak Lane" (or a visitor of the public demo) gets it. */
+async function stallPage(theme: any, opts: { live: boolean; item?: boolean; profile?: Record<string, unknown>; stall?: Record<string, unknown>; logo?: string }) {
+  const { default: Layout } = await import(`@/themes/${theme.code}/Layout`).then((m) => ({ default: m.default ?? Object.values(m).find((v) => typeof v === "function") }));
+  const { PathnameContext, SearchParamsContext } = await import("next/dist/shared/lib/hooks-client-context.shared-runtime");
+  const config = buildDefaultThemeConfig(getThemeByCode(theme.code)!);
+  const sections = Object.entries(config.sections).map(([id, values]) => ({ id, type: getThemeByCode(theme.code)!.editableSections.find((d) => d.id === id)?.type, ...values, ...(id === "profile" ? opts.profile : {}) }));
+  const stall = {
+    currency: "GBP", buyerProtection: true, acceptsOffers: true, trader: false, open: true, bio: "", subdomain: "oak", location: "",
+    shipping: { services: [], freeOverMinor: null }, sales: [], maxPinned: 1, canHideBranding: true, socials: { items: [], shape: "round" }, ...opts.stall,
+  };
+  const store = opts.live
+    ? { id: "s1", name: "Oak Lane", subdomain: "oak", currency: "GBP", logo_url: opts.logo ?? null, stall }
+    : { id: "demo-stall", name: "Sample stall", subdomain: "demo", currency: "GBP", logo_url: null, stallDemoBase: `/stalls/${theme.code}` };
+  const products = opts.live ? [{ id: "p1", handle: "blue-cup", name: "Blue cup", price: 12, status: "active", stock: 3, images: ["/cup.webp"], is_pinned: true }] : [];
+  const page = React.createElement(Layout as any, { themeCode: theme.code, settings: config.tokens, sections, store, products, categories: [], isPreview: !opts.live });
+  return renderToStaticMarkup(
+    React.createElement(PathnameContext.Provider, { value: opts.item ? "/product/blue-cup" : "/" },
+      React.createElement(SearchParamsContext.Provider, { value: new URLSearchParams() as never }, page)));
+}
+
+test("no real stall shows a demo person's name, initials or town, on its home or item page", async () => {
+  assert.ok(stallThemes.length >= 14, `only ${stallThemes.length} stalls checked`);
+  for (const theme of stallThemes as any[]) {
+    for (const item of [false, true]) {
+      const html = await stallPage(theme, { live: true, item });
+      const where = `${theme.code} ${item ? "item" : "home"}`;
+      assert.ok(html.includes("Oak Lane"), `${where} rendered`);
+      if (item) assert.ok(html.includes("Blue cup"), `${where} shows the item`);
+      assert.doesNotMatch(html, DEMO_PEOPLE, where);
+      assert.doesNotMatch(html, LETTERED_MARKS, where);
+      assert.ok(!html.includes(theme.stallSample.location), `${where} shows the demo town`);
+      assert.ok(!namesDemoBrand(html.replace(/<[^>]*>/g, " "), theme.stallSample.stallName), `${where} names the demo stall`);
+    }
+  }
+});
+
+test("the public demos keep their own seller, mark and town", async () => {
+  for (const theme of stallThemes as any[]) {
+    const html = await stallPage(theme, { live: false });
+    assert.ok(html.includes(theme.stallSample.location), `${theme.code} town`);
+    assert.ok(html.includes(theme.stallSample.avatarImage), `${theme.code} mark`);
+  }
+  const page = (code: string) => stallPage(getThemeByCode(code), { live: false });
+  assert.match(await page("rose-reverie"), /Maia/);
+  assert.match(await page("noir-editorial"), /styled by Keira/);
+  assert.match(await page("noir-editorial"), />VA</);
+});
+
+test("lettered marks take the stall's own initials in the same look", async () => {
+  const mark = async (code: string) => decodeURIComponent((await stallPage(getThemeByCode(code), { live: true })).match(/data:image\/svg\+xml,[^"]+/)?.[0] ?? "");
+  assert.match(await mark("bubblegum-pop"), />OL<\/text>/);
+  assert.match(await mark("noir-editorial"), />OL<\/text>/);
+  assert.match(await mark("velvet-blush"), />O<\/text>/);
+  assert.match(await mark("rose-reverie"), />O<\/text>/);
+  assert.match(await stallPage(getThemeByCode("noir-editorial"), { live: true }), /ne-hero-watermark"[^>]*>OL</);
+  assert.deepEqual(["The Oak Lane", "Rose & Ribbon", "Élan", "&"].map((n) => stallInitials(n)), ["OL", "RR", "É", ""]);
+});
+
+test("a stall theme's sample marks with letters all have an own-initials version", async () => {
+  const fs = await import("node:fs");
+  for (const theme of stallThemes as any[]) {
+    const src: string = theme.stallSample.avatarImage;
+    if (!src.endsWith(".svg") || !/<text/.test(fs.readFileSync(`public${src}`, "utf8"))) continue;
+    assert.match(untouchedStallMark({ sampleAvatar: src, name: "Oak Lane", isSample: false }), /^data:image/, theme.code);
+  }
+});
+
+test("what the owner types about themselves always wins, and an emptied line stays empty", async () => {
+  for (const theme of stallThemes as any[]) {
+    const typed = await stallPage(theme, { live: true, profile: { location: "Hull", bio: "Made by me.", avatarImage: "/mine.webp" } });
+    for (const own of ["Hull", "Made by me.", "/mine.webp"]) assert.ok(typed.includes(own), `${theme.code} ${own}`);
+    const fromSettings = await stallPage(theme, { live: true, stall: { location: "Leith", bio: "From my settings." }, logo: "/logo.webp" });
+    for (const own of ["Leith", "From my settings.", "/logo.webp"]) assert.ok(fromSettings.includes(own), `${theme.code} ${own}`);
+    const emptied = await stallPage(theme, { live: true, profile: { location: "", bio: "" } });
+    assert.ok(!emptied.includes(theme.stallSample.location) && !emptied.includes(theme.stallSample.bio), `${theme.code} emptied`);
+  }
+  const rose = await stallPage(getThemeByCode("rose-reverie"), { live: true, item: true, profile: { sellerName: "Bea" } });
+  assert.match(rose, /Sold by Bea/);
+  const noir = (profile: Record<string, unknown>) => stallPage(getThemeByCode("noir-editorial"), { live: true, profile });
+  assert.match(await noir({ heroWatermark: "ZZ" }), /ne-hero-watermark"[^>]*>ZZ</);
+  assert.doesNotMatch(await noir({ heroWatermark: "" }), /ne-hero-watermark/);
+  assert.match(await noir({}), /Going-out fashion\.</);
 });

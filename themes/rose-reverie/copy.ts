@@ -5,6 +5,14 @@ const str = (value: unknown) => (typeof value === "string" ? value.trim() : "");
 export const hasRoseKey = (rec: RoseSectionRecord, key: string) =>
   Object.prototype.hasOwnProperty.call(rec, key);
 
+const DEMO_SELLER = "Maia";
+
+/** "Maia" is the demo's seller, so a real stall shows its own name until the owner types one. */
+export function resolveRoseSeller(profileSec: RoseSectionRecord, isSample: boolean, stallName: string): string {
+  const own = hasRoseKey(profileSec, "sellerName") ? str(profileSec.sellerName) : DEMO_SELLER;
+  return (!isSample && own === DEMO_SELLER ? "" : own) || stallName;
+}
+
 export function resolveRoseChromeCopy(opts: {
   announcementSec: RoseSectionRecord;
   profileSec: RoseSectionRecord;
@@ -20,11 +28,7 @@ export function resolveRoseChromeCopy(opts: {
       ? "Occasionwear from Maia's wardrobe"
       : "Welcome to our stall";
 
-  const sellerName = hasRoseKey(profileSec, "sellerName")
-    ? str(profileSec.sellerName) || stallName
-    : isSample
-      ? "Maia"
-      : stallName;
+  const sellerName = resolveRoseSeller(profileSec, isSample, stallName);
 
   const categoryStripText = hasRoseKey(profileSec, "categoryStrip")
     ? str(profileSec.categoryStrip)

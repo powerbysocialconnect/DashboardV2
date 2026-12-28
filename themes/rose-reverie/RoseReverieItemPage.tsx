@@ -408,7 +408,7 @@ export function RoseReverieItemPage({
           ) : null}
         </section>
 
-        {/* Sold by Maia row */}
+        {/* Sold by row */}
         <section className="rr-sold-by">
           <div className="rr-sold-by-left">
             <div className="rr-seller-avatar rr-seller-avatar-sm">

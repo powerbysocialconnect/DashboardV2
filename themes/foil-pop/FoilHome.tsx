@@ -197,7 +197,8 @@ export function FoilHome({ preset, items, sections, sec, pick, header, link, ite
   const subtitle = worded(profile.heroSubtitle, sample.heroSubtitle, "", real);
   const heroButton = worded(profile.heroButtonLabel, "Browse items", "Browse all items", real);
   const banner = image(profile.bannerImage, sample.bannerImage);
-  const bio = real ? str(profile.bio) || stall?.bio || "" : worded(profile.bio, sample.bio, "", false);
+  const ownBio = str(profile.bio);
+  const bio = real ? (ownBio && ownBio !== sample.bio ? ownBio : stall?.bio || ownBio) : worded(profile.bio, sample.bio, "", false);
   const closed = stall?.open === false || profile.isOpen === false;
   const socials = stall
     ? stall.socials?.items ?? []

@@ -118,11 +118,9 @@ export function RoseReverieHome({
   const polaroidTwo = hasKey(profileSec, "polaroidTwoImage")
     ? str(profileSec.polaroidTwoImage)
     : "/themes/rose-reverie/hero/accessory-print.webp";
-  const bio = hasKey(profileSec, "bio")
-    ? str(profileSec.bio)
-    : isSample
-      ? sample.bio
-      : str(stall?.bio);
+  const ownBio = hasKey(profileSec, "bio") ? str(profileSec.bio) : isSample ? sample.bio : str(stall?.bio);
+  // The bio from the stall's settings replaces the untouched sample line.
+  const bio = (!isSample && ownBio === sample.bio && str(stall?.bio)) || ownBio;
 
   const catalogSec = sec("catalog");
   const catalogHeading = hasKey(catalogSec, "heading")

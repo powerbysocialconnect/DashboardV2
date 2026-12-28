@@ -437,20 +437,25 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
       preset.code === "bubblegum-pop" ||
       preset.code === "replay-rack" ||
       preset.code === "static-fm";
+    // A line the owner emptied stays empty; the sample shows only when nothing was ever saved.
+    const ownOr = (key: string, example: unknown) => (typeof s[key] === "string" ? str(s[key]) : str(example));
     const heroTitle = balanceTitle(
       usesNameAsHero
         ? pick(s.heroTitle, sample.heroTitle, stall ? name : "")
-        : str(s.heroTitle) || sample.heroTitle
+        : ownOr("heroTitle", sample.heroTitle)
     );
     const subtitle = isLaFamous
       ? pick(s.heroSubtitle, sample.heroSubtitle)
-      : str(s.heroSubtitle) || sample.heroSubtitle;
-    const heroSubline = str(s.heroSubline) || ((isSample || !isLaFamous) ? str(sample.heroSubline) : "");
-    const heroCtaLabel = str(s.heroCtaLabel) || ((isSample || !isLaFamous) ? str(sample.heroCtaLabel) : "");
+      : ownOr("heroSubtitle", sample.heroSubtitle);
+    const heroSubline = isLaFamous
+      ? str(s.heroSubline) || (isSample ? str(sample.heroSubline) : "")
+      : ownOr("heroSubline", sample.heroSubline);
+    const heroCtaLabel = isLaFamous
+      ? str(s.heroCtaLabel) || (isSample ? str(sample.heroCtaLabel) : "")
+      : ownOr("heroCtaLabel", sample.heroCtaLabel);
     const bio = isLaFamous
       ? pick(s.bio, sample.bio, stall?.bio)
-      : str(stall?.bio) || str(s.bio) || sample.bio;
-    const displayLocation = isLaFamous ? location : (location || str(s.location) || sample.location || "");
+      : str(stall?.bio) || ownOr("bio", sample.bio);
     const longest = Math.max(1, ...heroTitle.split("\n").map((l) => l.length));
     const heroFitKey = `${look.headingFont}|${JSON.stringify(look.vars)}`;
     const open = stall?.open !== false && s.isOpen !== false;
@@ -508,10 +513,10 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
                 </span>
               ) : null}
             </div>
-            {displayLocation ? (
+            {location ? (
               <p className="pc-stall-meta">
                 <StallIcon set={icons} name="location" />
-                <span>{displayLocation}</span>
+                <span>{location}</span>
               </p>
             ) : null}
             {bio ? <p className="pc-stall-bio">{bio}</p> : null}

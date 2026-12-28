@@ -8,6 +8,7 @@ import { productPath } from "@/lib/products/handle";
 import { buildStallThemeCategoryTree, type StallCategoryRow } from "@/lib/stalls/categories";
 import { sampleItemRef, sampleMoreItems, samplePinnedFacts, toStallItem, type StallItemData } from "@/lib/stalls/item";
 import { resolveStallLogoUrl } from "@/lib/stalls/logo";
+import { untouchedStallMark } from "@/lib/stalls/initialMark";
 import { stallCardPostageMajor } from "@/lib/stalls/shipping";
 import { resolveStallLook, stallSectionBackground, STALL_MAIN_COLOUR_KEYS, type StallLook } from "@/lib/stalls/look";
 import type { PublicStallInfo } from "@/lib/stalls/publicStall";
@@ -154,12 +155,17 @@ function StallInner({ preset, look, props }: StallInnerProps) {
     pick(sec("profile").stallName, sample.stallName, stall ? storeName : "") || storeName || sample.stallName;
   const location = pick(sec("profile").location, sample.location, stall?.location);
   const profileAvatar = str(sec("profile").avatarImage);
-  const avatar = resolveStallLogoUrl({
+  const isLaFamous = preset.code === "la-famous-boutique";
+  const ownLogo = resolveStallLogoUrl({
     profileAvatar,
     sampleAvatar: sample.avatarImage,
     storeLogoUrl: stall ? str(store.logo_url) : "",
-    isSample: isSample || (preset.code !== "la-famous-boutique" && Boolean(profileAvatar)),
+    isSample: isSample || (!isLaFamous && Boolean(profileAvatar)),
   });
+  const avatar =
+    !isLaFamous && ownLogo === sample.avatarImage
+      ? untouchedStallMark({ sampleAvatar: sample.avatarImage, name, isSample })
+      : ownLogo;
 
   const previewHref = (view: string, id?: string) => {
     const params = new URLSearchParams(search?.toString() ?? "");

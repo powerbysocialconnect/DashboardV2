@@ -8,6 +8,7 @@ import { getThemeByCode } from "@/lib/themes/registry";
 import { productPath } from "@/lib/products/handle";
 import { buildStallThemeCategoryTree, type StallCategoryRow } from "@/lib/stalls/categories";
 import { sampleMoreItems, toStallItem, type StallItemData } from "@/lib/stalls/item";
+import { untouchedStallMark } from "@/lib/stalls/initialMark";
 import { stallCardPostageMajor } from "@/lib/stalls/shipping";
 import { resolveStallLook, stallSectionBackground, STALL_MAIN_COLOUR_KEYS, type StallLook } from "@/lib/stalls/look";
 import type { PublicStallInfo } from "@/lib/stalls/publicStall";
@@ -16,7 +17,7 @@ import { StallProvider, isStallCartRoute, useStallCart, useStallPostageChoice, t
 import type { SectionRecord } from "@/components/themes/stall-kit/StallHome";
 import "@/components/themes/stall-kit/stall.css";
 import { ROSE_REVERIE_PRESET } from "./definition";
-import { resolveRoseChromeCopy } from "./copy";
+import { resolveRoseChromeCopy, resolveRoseSeller } from "./copy";
 import { StallFooter, StallMasthead } from "@/components/themes/stall-kit/StallParts";
 import { StallShopPage } from "@/components/themes/stall-kit/StallShopPage";
 import { RoseReverieHome } from "./RoseReverieHome";
@@ -104,7 +105,10 @@ function RoseReverieInner({ look, props }: { look: StallLook; props: ThemeLayout
   const avatar =
     ownAvatar && ownAvatar !== sample.avatarImage
       ? ownAvatar
-      : (stall ? str(store.logo_url) : "") || (isSample || ownAvatar === sample.avatarImage ? sample.avatarImage : "");
+      : (stall ? str(store.logo_url) : "") || 
+        (isSample || ownAvatar === sample.avatarImage
+          ? untouchedStallMark({ sampleAvatar: sample.avatarImage, name: resolveRoseSeller(sec("profile"), isSample, name), isSample })
+          : "");
 
   const previewHref = (view: string, id?: string) => {
     const params = new URLSearchParams(search?.toString() ?? "");

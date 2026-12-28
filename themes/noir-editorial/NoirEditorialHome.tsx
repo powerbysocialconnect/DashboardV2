@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { isSamplePinned, sampleRowIndex, withoutPinned, type StallItemData } from "@/lib/stalls/item";
+import { stallInitials } from "@/lib/stalls/initialMark";
 import { stallCardPostageMajor } from "@/lib/stalls/shipping";
 import {
   assignSampleSubcategories,
@@ -23,6 +24,8 @@ import { NoirEditorialHeader } from "./NoirEditorialHeader";
 
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 const hasKey = (rec: SectionRecord, key: string) => Object.prototype.hasOwnProperty.call(rec, key);
+
+const DEMO_WATERMARK = "VA";
 
 function colourDotClass(colour?: string): string {
   const key = (colour || "").trim().toLowerCase().replace(/[^a-z]+/g, "-");
@@ -150,11 +153,9 @@ export function NoirEditorialHome({
     : isSample
       ? "The late edit"
       : "";
-  const heroWatermark = hasKey(profileSec, "heroWatermark")
-    ? str(profileSec.heroWatermark)
-    : isSample
-      ? "VA"
-      : "";
+  // "VA" is the demo seller's own initials, so a real stall shows its own until the owner types some.
+  const ownWatermark = hasKey(profileSec, "heroWatermark") ? str(profileSec.heroWatermark) : DEMO_WATERMARK;
+  const heroWatermark = !isSample && ownWatermark === DEMO_WATERMARK ? stallInitials(name) : ownWatermark;
   const heroBtnLabel = hasKey(profileSec, "heroButtonLabel")
     ? str(profileSec.heroButtonLabel)
     : isSample
@@ -162,7 +163,8 @@ export function NoirEditorialHome({
       : "Browse items";
   const heroBtnUrl = str(profileSec.heroButtonUrl) || "#ne-catalog";
   const bannerImage = str(profileSec.bannerImage) || sample.bannerImage;
-  const bio = hasKey(profileSec, "bio") ? str(profileSec.bio) : pick(profileSec.bio, sample.bio, stall?.bio);
+  const ownBio = hasKey(profileSec, "bio") ? str(profileSec.bio) : sample.bio;
+  const bio = !isSample && ownBio === sample.bio ? str(stall?.bio) || "Going-out fashion." : ownBio;
 
   const catalogSec = sec("catalog");
   const catalogHeading = hasKey(catalogSec, "heading")

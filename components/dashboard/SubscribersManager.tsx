@@ -115,8 +115,9 @@ export function SubscribersManager({ storeId, kind, billingHref }: SubscribersMa
   const totalPages = Math.max(1, Math.ceil(filteredCount / pageSize));
   const siteNoun = SITE_NOUN[kind];
   const visitorNoun = VISITOR_NOUN[kind];
-  const countLabel =
-    usage.limit !== null
+  const countLabel = loading
+    ? "Loading…"
+    : usage.limit !== null
       ? `${usage.count.toLocaleString()} of ${usage.limit.toLocaleString()} used`
       : `${usage.count.toLocaleString()} ${usage.count === 1 ? "subscriber" : "subscribers"}`;
 
@@ -171,7 +172,7 @@ export function SubscribersManager({ storeId, kind, billingHref }: SubscribersMa
                 : `${usage.remaining?.toLocaleString() ?? 0} spaces remaining on your current plan.`}
             </p>
           </div>
-        ) : (
+        ) : loading ? null : (
           <p className="mt-1.5 text-xs text-[#6B625D]">Unlimited subscriber storage on your plan.</p>
         )}
 

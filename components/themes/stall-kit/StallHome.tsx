@@ -947,9 +947,11 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
         return null;
       case "newsletter":
         return (
-          <EditorSectionMarker key="newsletter" sectionId="newsletter" isPreview={Boolean(isPreview)}>
-            <NewsletterSection settings={sec("newsletter")} isPreview={Boolean(isPreview)} />
-          </EditorSectionMarker>
+          <div key="newsletter" data-pc-section="newsletter" style={{ gridColumn: "1 / -1", width: "100%" }}>
+            <EditorSectionMarker sectionId="newsletter" isPreview={Boolean(isPreview)}>
+              <NewsletterSection settings={sec("newsletter")} isPreview={Boolean(isPreview)} />
+            </EditorSectionMarker>
+          </div>
         );
       case "stall_share":
         return renderShare();

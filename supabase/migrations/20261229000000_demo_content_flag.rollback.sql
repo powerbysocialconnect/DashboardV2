@@ -1,4 +1,4 @@
--- Rollback for 20261228120000_demo_content_flag.sql
+-- Rollback for 20261229000000_demo_content_flag.sql
 
 DROP TRIGGER IF EXISTS trg_clear_demo_flag_categories ON public.categories;
 DROP TRIGGER IF EXISTS trg_clear_demo_flag_store_pages ON public.store_pages;

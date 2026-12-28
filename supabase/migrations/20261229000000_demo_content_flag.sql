@@ -1,5 +1,5 @@
 -- Migration: Add is_demo and demo_seed_key columns for Ready-out-of-the-box demo content seeding
--- Rollback: supabase/migrations/20261228120000_demo_content_flag.rollback.sql
+-- Rollback: supabase/migrations/20261229000000_demo_content_flag.rollback.sql
 
 ALTER TABLE public.products
   ADD COLUMN IF NOT EXISTS is_demo boolean NOT NULL DEFAULT false,

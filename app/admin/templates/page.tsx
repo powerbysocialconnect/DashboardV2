@@ -601,7 +601,7 @@ export default function TemplatesPage() {
             <TabsTrigger
               key={lane.value}
               value={lane.value}
-              className="rounded-none border-b-2 border-transparent px-0 pb-3 pt-1 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground focus-visible:!outline-none focus-visible:ring-0 focus-visible:ring-offset-0 data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none"
+              className="rounded-none border-b-2 border-transparent px-0 pb-3 pt-1 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none"
             >
               <span>{lane.label}</span>
               <span className="ml-2 rounded-[4px] bg-muted px-1.5 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">

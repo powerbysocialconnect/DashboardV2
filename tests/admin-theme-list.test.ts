@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { listAdminThemes, type HeadlessTemplateRow } from "../lib/themes/adminThemeList";
+import {
+  filterAdminThemesForLane,
+  listAdminThemes,
+  resolveStoreThemeLane,
+  type HeadlessTemplateRow,
+} from "../lib/themes/adminThemeList";
 import { getThemeLane, STALL_THEME_CODES, type ThemeLane } from "../lib/billing/plans";
 import { getAllThemes } from "../lib/themes/registry";
 import { isCustomStallTheme } from "../lib/stalls/themeShop";
@@ -88,4 +93,40 @@ test("classifies uninstalled rows by theme code via getThemeLane", () => {
 
   assert.equal(themes.find((t) => t.row === legacyStore)?.lane, getThemeLane("legacy-uninstalled-store"));
   assert.equal(themes.find((t) => t.row === legacyWebsite)?.lane, "website");
+});
+
+test("resolves a site lane reliably and returns null when unknown or ambiguous", () => {
+  assert.equal(resolveStoreThemeLane({ lane: "stall" }), "stall");
+  assert.equal(resolveStoreThemeLane({ branding: { kind: "stall" } }), "stall");
+  assert.equal(resolveStoreThemeLane({ lane: "website" }), "website");
+  assert.equal(resolveStoreThemeLane({ lane: "store" }), "store");
+  assert.equal(resolveStoreThemeLane({ current_plan_name: "starter-site", branding: { kind: "site" } }), "website");
+  assert.equal(resolveStoreThemeLane({ current_plan_name: "starter-site", branding: { kind: "store" } }), "store");
+  assert.equal(resolveStoreThemeLane({ current_plan_name: "starter-site" }), null);
+  assert.equal(resolveStoreThemeLane({ current_plan_name: "growth" }), "store");
+  assert.equal(resolveStoreThemeLane({}), null);
+  assert.equal(resolveStoreThemeLane(null), null);
+});
+
+test("filters admin themes to one lane while keeping unknown unfiltered and current theme visible", () => {
+  const themes = listAdminThemes([]);
+  const websiteOnly = filterAdminThemesForLane(themes, "website");
+  assert.ok(websiteOnly.length > 0);
+  assert.ok(websiteOnly.every((t) => t.lane === "website"));
+
+  const storeOnly = filterAdminThemesForLane(themes, "store");
+  assert.ok(storeOnly.length > 0);
+  assert.ok(storeOnly.every((t) => t.lane === "store"));
+
+  const stallOnly = filterAdminThemesForLane(themes, "stall");
+  assert.ok(stallOnly.length > 0);
+  assert.ok(stallOnly.every((t) => t.lane === "stall"));
+
+  // Unknown lane leaves all themes unfiltered
+  assert.equal(filterAdminThemesForLane(themes, null).length, themes.length);
+
+  // Current theme from another lane stays visible
+  const withCrossLaneCurrent = filterAdminThemesForLane(themes, "store", "groundwork");
+  assert.ok(withCrossLaneCurrent.some((t) => t.theme_code === "groundwork"));
+  assert.ok(withCrossLaneCurrent.every((t) => t.lane === "store" || t.theme_code === "groundwork"));
 });

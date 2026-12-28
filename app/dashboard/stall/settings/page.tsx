@@ -136,18 +136,20 @@ function SettingsForm({ stall, saved, countryLocked }: { stall: ActiveStall; sav
               <span>Short bio</span>
               <textarea value={form.bio} maxLength={400} onChange={(e) => set({ bio: e.target.value })} />
             </label>
-            <label className="pc-sd-toggle">
-              <span>
-                {say("Stall is open")}
-                {form.open ? null : <small>{say("Your stall shows a Closed badge while you are away.")}</small>}
-              </span>
-              <input
-                type="checkbox"
-                role="switch"
-                checked={form.open}
-                onChange={(e) => set({ open: e.target.checked })}
-              />
-            </label>
+            {stall.upgraded ? null : (
+              <label className="pc-sd-toggle">
+                <span>
+                  {say("Stall is open")}
+                  {form.open ? null : <small>{say("Your stall shows a Closed badge while you are away.")}</small>}
+                </span>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  checked={form.open}
+                  onChange={(e) => set({ open: e.target.checked })}
+                />
+              </label>
+            )}
           </div>
         </section>
       </div>

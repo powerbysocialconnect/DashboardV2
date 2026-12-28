@@ -43,6 +43,7 @@ export function fakeSupabase(db: FakeDb, { maxRows }: { maxRows?: number } = {})
         in: (col: string, values: unknown[]) => where((r) => values.includes(r[col])),
         is: (col: string, value: unknown) => where((r) => (r[col] ?? null) === value),
         gte: (col: string, value: string) => where((r) => r[col] === undefined || r[col] >= value),
+        lte: (col: string, value: string) => where((r) => r[col] === undefined || r[col] <= value),
         gt: (col: string, value: string) => where((r) => r[col] === undefined || r[col] > value),
         lt: (col: string, value: string) => where((r) => r[col] === undefined || r[col] < value),
         not: () => builder,

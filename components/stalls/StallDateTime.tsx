@@ -30,9 +30,10 @@ function monthCells(y: number, m: number): Array<number | null> {
  * same local "YYYY-MM-DDTHH:mm" text a datetime-local field uses, or "" for none.
  */
 export function StallDateTime({
-  value,
-  onChange,
+  value: given,
+  onChange: emit,
   labelledBy,
+  dateOnly = false,
   optional = false,
   placeholder = "Choose a date and time",
   compact = false,
@@ -41,6 +42,8 @@ export function StallDateTime({
   value: string;
   onChange: (value: string) => void;
   labelledBy: string;
+  /** A day without a time: the value is "YYYY-MM-DD", like a date field. */
+  dateOnly?: boolean;
   optional?: boolean;
   placeholder?: string;
   /** Owner dashboard: a chevron on the field, both month arrows on the right, and the picker has no Done button. */
@@ -49,6 +52,8 @@ export function StallDateTime({
   defaultTime?: string;
 }) {
   const host = useSheetHost();
+  const value = dateOnly && given ? `${given}T00:00` : given;
+  const onChange = (next: string) => emit(dateOnly ? next.slice(0, 10) : next);
   const parts = useMemo(() => parse(value), [value]);
   const [open, setOpen] = useState(false);
   const today = new Date();
@@ -76,6 +81,7 @@ export function StallDateTime({
   function pick(day: number) {
     const t = time();
     onChange(build({ y: view.y, m: view.m, d: day, h: t.h, min: t.min }));
+    if (dateOnly) setOpen(false);
   }
 
   function commitTime(nextHour: string, nextMinute: string) {
@@ -107,7 +113,7 @@ export function StallDateTime({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <button type="button" className="pc-sd-select pc-sd-datetime" aria-labelledby={labelledBy} aria-haspopup="dialog">
-          <span className={parts ? undefined : "is-empty"}>{parts ? label(parts) : placeholder}</span>
+          <span className={parts ? undefined : "is-empty"}>{parts ? (dateOnly ? `${parts.d} ${SHORT_MONTHS[parts.m]} ${parts.y}` : label(parts)) : placeholder}</span>
           {compact ? (
             <ChevronDown size={14} strokeWidth={1.6} aria-hidden="true" />
           ) : (
@@ -159,6 +165,7 @@ export function StallDateTime({
             )
           )}
         </div>
+        {dateOnly ? null : (
         <div className="pc-sd-picker-time">
           <span id={`${labelledBy}-time`}>Time</span>
           <div className="pc-sd-picker-time-boxes" role="group" aria-labelledby={`${labelledBy}-time`}>
@@ -189,7 +196,8 @@ export function StallDateTime({
             />
           </div>
         </div>
-        {compact && !(optional && value) ? null : (
+        )}
+        {(compact || dateOnly) && !(optional && value) ? null : (
         <div className="pc-sd-picker-foot">
           {optional && value ? (
             <button
@@ -205,7 +213,7 @@ export function StallDateTime({
           ) : (
             <span />
           )}
-          {compact ? null : (
+          {compact || dateOnly ? null : (
             <button type="button" className="pc-sd-btn is-primary pc-sd-picker-done" onClick={() => setOpen(false)}>
               Done
             </button>

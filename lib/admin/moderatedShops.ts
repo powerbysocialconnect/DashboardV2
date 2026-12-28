@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { resolveStallDomain, stallPublicUrl, type StallDomainRecord } from "@/lib/admin/stallsList";
 import { shopKind, type ShopKind } from "@/lib/stalls/shopKind";
 import { storesWithHeldMoney } from "@/lib/stalls/heldMoney";
-import { getEffectiveState } from "@/lib/stores/storeState";
+import { canStoreAcceptCheckout, getEffectiveState } from "@/lib/stores/storeState";
 
 /** What the admin Reports list knows about a shop: a stall, a store or a website. */
 export interface ModeratedShop {
@@ -44,7 +44,20 @@ type Row = {
   created_at: string | null;
 };
 
-function alsoOffline(row: Row): string | null {
+type StateRow = Parameters<typeof getEffectiveState>[0];
+
+/** What buyers get from a shop that was a stall, in the admin list's words. */
+export function buyerStatus(row: StateRow): string {
+  if (row.stall_closed_at) return "Closed";
+  if (row.stall_paused) return "Paused";
+  const offline = alsoOffline(row);
+  if (offline) return offline === "Paused outside this list" ? "Paused" : offline;
+  const checkout = canStoreAcceptCheckout(row);
+  if (checkout.allowed || checkout.state === "password_locked") return "Open";
+  return checkout.state === "suspended_unpaid" ? "Billing suspended" : "Checkout paused";
+}
+
+function alsoOffline(row: StateRow): string | null {
   const state = getEffectiveState({ ...row, stall_paused: false, stall_closed_at: null });
   if (state === "suspended_unpaid") return "Billing suspended";
   if (state === "trashed") return "In the owner's trash";

@@ -17,7 +17,7 @@ import {
   type StallDomainRecord,
 } from "@/lib/admin/stallsList";
 import { readStallUpgrade } from "@/lib/stalls/plans";
-import { loadModeratedShops } from "@/lib/admin/moderatedShops";
+import { buyerStatus, loadModeratedShops } from "@/lib/admin/moderatedShops";
 
 /**
  * GET /api/admin/stalls?search=&filter=all|open|closed|gifted|reported|flagged
@@ -37,7 +37,7 @@ export async function GET(request: NextRequest) {
         admin
           .from("stores")
           .select(
-            "id, lane, branding, stall_upgrade, name, subdomain, owner_id, seller_type, trader_kind, current_plan_name, plan_source, gifted_until, gifted_by, gift_note, unlimited_items, unlimited_items_by, unlimited_items_at, buyer_protection_enabled, buyer_protection_by, buyer_protection_at, early_payout_policy, stall_open, stall_paused, stall_closed_reason, stall_closed_at, payouts_frozen, auto_flagged, auto_flag_reason, auto_flagged_at, created_at"
+            "id, lane, branding, stall_upgrade, name, subdomain, owner_id, seller_type, trader_kind, current_plan_name, plan_source, gifted_until, gifted_by, gift_note, unlimited_items, unlimited_items_by, unlimited_items_at, buyer_protection_enabled, buyer_protection_by, buyer_protection_at, early_payout_policy, stall_open, stall_paused, stall_closed_reason, stall_closed_at, payouts_frozen, auto_flagged, auto_flag_reason, auto_flagged_at, created_at, public_status, billing_status, grace_ends_at, is_disabled, access_mode, trial_ends_at"
           )
           // Stalls, and the stores that were stalls: their reports and tools stay here.
           .or("lane.eq.stall,stall_upgrade.not.is.null")
@@ -233,6 +233,11 @@ export async function GET(request: NextRequest) {
         return {
           ...row,
           upgraded,
+          // A store has no stall open/closed switch: what the seller left there closes nothing.
+          stall_open: upgraded || row.stall_open !== false,
+          status_label: upgraded
+            ? buyerStatus(s)
+            : row.stall_closed_at ? "Closed" : row.stall_paused ? "Paused" : row.stall_open === false ? "Closed" : "Open",
           custom_domain: resolvedDomain.customDomain,
           custom_domain_working: resolvedDomain.working,
           custom_domain_status: resolvedDomain.verificationStatus,
@@ -273,8 +278,8 @@ export async function GET(request: NextRequest) {
       })
       .filter((s) => {
         if (search && !matchesAdminStallSearch(s, search)) return false;
-        if (filter === "open") return s.stall_open === true && !s.stall_paused && !s.stall_closed_at;
-        if (filter === "closed") return s.stall_open === false || s.stall_paused || Boolean(s.stall_closed_at);
+        if (filter === "open") return s.status_label === "Open";
+        if (filter === "closed") return s.status_label !== "Open";
         if (filter === "gifted") return s.plan_source === "admin_gift";
         if (filter === "reported") return s.open_reports_count > 0;
         if (filter === "flagged") return s.auto_flagged === true;

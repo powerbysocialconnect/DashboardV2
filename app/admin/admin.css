@@ -39,6 +39,20 @@
   outline-offset: 2px;
 }
 
+/* Founder rule: a focused field only darkens its own border, with no ring or outline. */
+.admin-theme
+  :is(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, select, [role="combobox"]):is(:focus, :focus-visible) {
+  outline: none !important;
+  box-shadow: none !important;
+  border-color: hsl(var(--foreground)) !important;
+}
+/* No browser-drawn clear cross: the search box has its own button. */
+.admin-theme input[type="search"]::-webkit-search-cancel-button,
+.admin-theme input[type="search"]::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
 /* Shell */
 .admin-canvas {
   min-height: 100vh;

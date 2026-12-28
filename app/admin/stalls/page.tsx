@@ -19,9 +19,13 @@ import {
   ShieldCheck,
   Unlock,
   Wrench,
+  X,
 } from "lucide-react";
 import { IssueInbox } from "@/components/issues/IssueInbox";
 import { StallSheet } from "@/components/stalls/StallSheet";
+import { StallDateTime } from "@/components/stalls/StallDateTime";
+import { StallSelect } from "@/components/stalls/StallSelect";
+import { StallFieldSelect } from "@/components/stalls/StallFieldSelect";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -69,6 +73,7 @@ interface AdminStallRow {
   early_payout_policy?: StallEarlyPayoutPolicy;
   completed_sales_count?: number;
   early_payout_active?: boolean;
+  status_label: string;
   stall_open: boolean;
   stall_paused: boolean;
   stall_closed_reason: string | null;
@@ -693,8 +698,18 @@ export default function AdminStallsPage() {
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Search stalls, domains or emails..."
                     aria-label="Search stalls"
-                    className="min-h-[44px] pl-9"
+                    className="min-h-[44px] pl-9 pr-11"
                   />
+                  {search ? (
+                    <button
+                      type="button"
+                      onClick={() => setSearch("")}
+                      aria-label="Clear search"
+                      className="absolute right-0 top-0 flex h-full w-11 items-center justify-center text-muted-foreground hover:text-foreground"
+                    >
+                      <X className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  ) : null}
                 </div>
                 <Select value={filter} onValueChange={(v) => setFilter(v as FilterKey)}>
                   <SelectTrigger className="min-h-[44px] w-full sm:w-[200px]" aria-label="Filter stalls">
@@ -787,19 +802,19 @@ export default function AdminStallsPage() {
                             <div className="flex flex-wrap items-center gap-1.5">
                               <span className="font-medium text-slate-900">{plan.shortLabel}</span>
                               {isGifted ? (
-                                <span className="inline-flex items-center gap-1 rounded-md bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-700">
+                                <span className="inline-flex items-center gap-1 rounded bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-700">
                                   <Gift className="h-3 w-3" aria-hidden="true" />
                                   Gifted
                                 </span>
                               ) : null}
                               {s.unlimited_items ? (
-                                <span className="inline-flex items-center gap-1 rounded-md bg-violet-50 px-2 py-0.5 text-xs font-semibold text-violet-700">
+                                <span className="inline-flex items-center gap-1 rounded bg-violet-50 px-2 py-0.5 text-xs font-semibold text-violet-700">
                                   <InfinityIcon className="h-3 w-3" aria-hidden="true" />
                                   Unlimited items
                                 </span>
                               ) : null}
                               {s.buyer_protection_enabled === false ? (
-                                <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800">
+                                <span className="inline-flex items-center gap-1 rounded bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800">
                                   <ShieldCheck className="h-3 w-3" aria-hidden="true" />
                                   Buyer Protection off
                                 </span>
@@ -815,26 +830,26 @@ export default function AdminStallsPage() {
                           <td className="px-4 py-3">
                             <div className="flex flex-wrap gap-1.5">
                               <span
-                                className={`rounded-md px-2.5 py-0.5 text-xs font-semibold ${
-                                  isClosed ? "bg-slate-200 text-slate-800" : "bg-emerald-50 text-emerald-700"
+                                className={`rounded px-2.5 py-0.5 text-xs font-semibold ${
+                                  s.status_label === "Open" ? "bg-emerald-50 text-emerald-700" : "bg-slate-200 text-slate-800"
                                 }`}
                               >
-                                {s.stall_closed_at ? "Closed" : s.stall_paused ? "Paused" : s.stall_open ? "Open" : "Closed"}
+                                {s.status_label}
                               </span>
                               {s.auto_flagged ? (
-                                <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
+                                <span className="inline-flex items-center gap-1 rounded bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
                                   <AlertTriangle className="h-3 w-3" aria-hidden="true" />
                                   Flagged
                                 </span>
                               ) : null}
                               {s.payouts_frozen ? (
-                                <span className="inline-flex items-center gap-1 rounded-md bg-red-100 px-2.5 py-0.5 text-xs font-semibold text-red-700">
+                                <span className="inline-flex items-center gap-1 rounded bg-red-100 px-2.5 py-0.5 text-xs font-semibold text-red-700">
                                   <Lock className="h-3 w-3" aria-hidden="true" />
                                   Payouts frozen
                                 </span>
                               ) : null}
                               {s.setup_request?.active ? (
-                                <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-teal-200 bg-teal-50 px-2 py-0.5 text-xs font-semibold text-teal-800">
+                                <span className="inline-flex items-center gap-1 whitespace-nowrap rounded border border-teal-200 bg-teal-50 px-2 py-0.5 text-xs font-semibold text-teal-800">
                                   <Wrench className="h-3 w-3 shrink-0" aria-hidden="true" />
                                   {s.setup_request.package === "styled" ? "Setup + styling" : "Setup"} · {s.setup_request.days_left}d left
                                 </span>
@@ -1015,50 +1030,50 @@ export default function AdminStallsPage() {
                           </p>
                         </div>
                         <span
-                          className={`shrink-0 rounded-md px-2.5 py-1 text-xs font-semibold ${
-                            isClosed ? "bg-slate-200 text-slate-800" : "bg-emerald-50 text-emerald-700"
+                          className={`shrink-0 rounded px-2.5 py-1 text-xs font-semibold ${
+                            s.status_label === "Open" ? "bg-emerald-50 text-emerald-700" : "bg-slate-200 text-slate-800"
                           }`}
                         >
-                          {s.stall_closed_at ? "Closed" : s.stall_paused ? "Paused" : s.stall_open ? "Open" : "Closed"}
+                          {s.status_label}
                         </span>
                       </div>
 
                       <div className="flex flex-wrap gap-1.5 text-xs">
-                        <span className="rounded-md bg-slate-100 px-2.5 py-1 font-semibold text-slate-800">
+                        <span className="rounded bg-slate-100 px-2.5 py-1 font-semibold text-slate-800">
                           {plan.shortLabel}
                         </span>
                         {isGifted ? (
-                          <span className="inline-flex items-center gap-1 rounded-md bg-indigo-50 px-2.5 py-1 font-semibold text-indigo-700">
+                          <span className="inline-flex items-center gap-1 rounded bg-indigo-50 px-2.5 py-1 font-semibold text-indigo-700">
                             <Gift className="h-3 w-3" aria-hidden="true" />
                             Gifted{s.gifted_until ? ` · ${formatShortDate(s.gifted_until)}` : ""}
                           </span>
                         ) : null}
                         {s.unlimited_items ? (
-                          <span className="inline-flex items-center gap-1 rounded-md bg-violet-50 px-2.5 py-1 font-semibold text-violet-700">
+                          <span className="inline-flex items-center gap-1 rounded bg-violet-50 px-2.5 py-1 font-semibold text-violet-700">
                             <InfinityIcon className="h-3 w-3" aria-hidden="true" />
                             Unlimited items
                           </span>
                         ) : null}
                         {s.buyer_protection_enabled === false ? (
-                          <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 px-2.5 py-1 font-semibold text-amber-800">
+                          <span className="inline-flex items-center gap-1 rounded bg-amber-50 px-2.5 py-1 font-semibold text-amber-800">
                             <ShieldCheck className="h-3 w-3" aria-hidden="true" />
                             Buyer Protection off
                           </span>
                         ) : null}
                         {s.auto_flagged ? (
-                          <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-2.5 py-1 font-semibold text-amber-800">
+                          <span className="inline-flex items-center gap-1 rounded bg-amber-100 px-2.5 py-1 font-semibold text-amber-800">
                             <AlertTriangle className="h-3 w-3" aria-hidden="true" />
                             Flagged
                           </span>
                         ) : null}
                         {s.payouts_frozen ? (
-                          <span className="inline-flex items-center gap-1 rounded-md bg-red-100 px-2.5 py-1 font-semibold text-red-700">
+                          <span className="inline-flex items-center gap-1 rounded bg-red-100 px-2.5 py-1 font-semibold text-red-700">
                             <Lock className="h-3 w-3" aria-hidden="true" />
                             Payouts frozen
                           </span>
                         ) : null}
                         {s.setup_request?.active ? (
-                          <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-teal-200 bg-teal-50 px-2.5 py-1 font-semibold text-teal-800">
+                          <span className="inline-flex items-center gap-1 whitespace-nowrap rounded border border-teal-200 bg-teal-50 px-2.5 py-1 font-semibold text-teal-800">
                             <Wrench className="h-3 w-3 shrink-0" aria-hidden="true" />
                             {s.setup_request.package === "styled" ? "Setup + styling" : "Setup"} · {s.setup_request.days_left}d left
                           </span>
@@ -1356,18 +1371,14 @@ export default function AdminStallsPage() {
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <select
-                aria-label="Tax year"
-                value={dac7Year}
-                onChange={(e) => setDac7Year(Number(e.target.value))}
-                className="min-h-[44px] rounded-md border border-slate-200 bg-white px-3 text-base text-slate-900"
-              >
-                {[currentYear - 1, currentYear, currentYear + 1].map((y) => (
-                  <option key={y} value={y}>
-                    {y}
-                  </option>
-                ))}
-              </select>
+              <div className="w-28">
+                <StallFieldSelect
+                  aria-label="Tax year"
+                  value={String(dac7Year)}
+                  onValueChange={(v) => setDac7Year(Number(v))}
+                  options={[currentYear - 1, currentYear, currentYear + 1].map((y) => ({ value: String(y), label: String(y) }))}
+                />
+              </div>
               <a
                 href={`/api/admin/stalls/dac7-export?year=${dac7Year}&format=csv`}
                 className="inline-flex min-h-[44px] items-center gap-2 rounded-md bg-slate-900 px-4 text-sm font-semibold text-white hover:bg-slate-800"
@@ -1441,15 +1452,10 @@ export default function AdminStallsPage() {
             </div>
           </div>
 
-          <label className="block space-y-1.5">
-            <span className="text-sm font-semibold text-slate-800">End date (blank = no end)</span>
-            <input
-              type="date"
-              value={giftUntil}
-              onChange={(e) => setGiftUntil(e.target.value)}
-              className="min-h-[44px] w-full rounded-md border border-slate-200 px-3 text-base text-slate-900"
-            />
-          </label>
+          <div className="block space-y-1.5">
+            <span id="gift-until-label" className="text-sm font-semibold text-slate-800">End date (blank = no end)</span>
+            <StallDateTime dateOnly optional labelledBy="gift-until-label" placeholder="No end date" value={giftUntil} onChange={setGiftUntil} />
+          </div>
 
           <label className="block space-y-1.5">
             <span className="text-sm font-semibold text-slate-800">Note (optional)</span>
@@ -1648,20 +1654,19 @@ export default function AdminStallsPage() {
                 })}
               </div>
             </div>
-            <label className="block space-y-1.5">
-              <span className="text-sm font-medium text-slate-900">Early payout when the buyer taps All good</span>
-              <select
+            <div className="block space-y-1.5" data-testid="early-payout-select">
+              <span id="early-payout-label" className="text-sm font-medium text-slate-900">Early payout when the buyer taps All good</span>
+              <StallSelect
+                labelledBy="early-payout-label"
                 value={epPolicy}
-                onChange={(e) => setEpPolicy(e.target.value as StallEarlyPayoutPolicy)}
-                data-testid="early-payout-select"
-                style={{ outline: "none", boxShadow: "none" }}
-                className="min-h-[44px] w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-slate-900 !outline-none focus:!outline-none focus-visible:!outline-none !ring-0 !shadow-none"
-              >
-                <option value="automatic">Automatic (default)</option>
-                <option value="always">Always allow</option>
-                <option value="never">Never allow</option>
-              </select>
-            </label>
+                onChange={(v) => setEpPolicy(v as StallEarlyPayoutPolicy)}
+                options={[
+                  { value: "automatic", label: "Automatic (default)" },
+                  { value: "always", label: "Always allow" },
+                  { value: "never", label: "Never allow" },
+                ]}
+              />
+            </div>
             <p className="text-xs text-slate-600">
               Automatic waits for the 7-day hold until the stall has {STALL_EARLY_PAYOUT_MIN_COMPLETED_SALES} completed
               sales without refunds or disputes. Orders already confirmed while waiting keep their release date.

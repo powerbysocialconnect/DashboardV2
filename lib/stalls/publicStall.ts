@@ -141,15 +141,17 @@ export async function loadPublicStall(admin: SupabaseClient, storeId: string): P
     : null;
   const countryCode = shipping.countryCode;
   const currency = currencyForCountry(countryCode);
+  // A store has no stall open/closed switch, so one left off before the upgrade closes nothing.
+  const switchedOff = !upgraded && row.stall_open === false;
   const checkoutReady = Boolean(
-    row.stall_open !== false &&
+    !switchedOff &&
       row.stripe_account_id &&
       (upgraded ? row.stripe_connected : row.stripe_payouts_enabled) &&
       (!trader || traderVerified)
   );
   const contact = (row.business_contact ?? null) as StallContact | null;
   return {
-    open: row.stall_open !== false && !isStallBlocked(row),
+    open: !switchedOff && !isStallBlocked(row),
     location: stallLocationLabel(text(row.stall_location), text(row.country)),
     bio: text(row.stall_bio),
     trader,

@@ -35,6 +35,7 @@ const earlyPayout = await import("../app/api/admin/stalls/[id]/early-payout/rout
 const report = await import("../app/api/storefront/stalls/report/route");
 const upload = await import("../app/api/storefront/stalls/report/upload/route");
 const { evaluateStallAutoFlag } = await import("../lib/stalls/moderation");
+const { loadPublicStall } = await import("../lib/stalls/publicStall");
 
 const UPGRADE = { plan: "stall-pro", theme: "rose-reverie" };
 const store = (id: string, extra: Record<string, unknown>) => ({
@@ -141,4 +142,29 @@ test("the admin list has upgraded stores and their open reports, marked as upgra
   assert.deepEqual([body.reports[0].shop.name, body.reports[0].shop.kind], ["moved", "store"]);
   const all = await (await list.GET(new NextRequest("http://localhost/api"))).json();
   assert.deepEqual(all.stalls.map((s: any) => s.id).sort(), ["moved", "stall"]);
+});
+
+test("admin says Open or Closed as buyers get it: a switch left off before the upgrade closes nothing", async () => {
+  for (const s of db.stores) s.stall_open = false;
+  const shown = async (query = "") =>
+    Object.fromEntries(
+      (await (await list.GET(new NextRequest(`http://localhost/api${query}`))).json()).stalls.map((s: any) => [
+        s.id,
+        s.status_label,
+      ])
+    );
+  assert.deepEqual(await shown(), { moved: "Open", stall: "Closed" });
+  assert.deepEqual(await shown("?filter=closed"), { stall: "Closed" });
+  assert.equal((await loadPublicStall(fakeSupabase(db) as never, "moved"))?.open, true);
+  assert.equal((await loadPublicStall(fakeSupabase(db) as never, "stall"))?.open, false);
+
+  const moved = db.stores.find((s) => s.id === "moved")!;
+  for (const [change, label] of [
+    [{ stall_paused: true }, "Paused"],
+    [{ stall_paused: false, public_status: "paused_checkout" }, "Checkout paused"],
+    [{ public_status: null, billing_status: "suspended" }, "Billing suspended"],
+  ] as const) {
+    Object.assign(moved, change);
+    assert.equal((await shown()).moved, label);
+  }
 });

@@ -53,7 +53,8 @@ export async function GET(
   const countryLocked = await stallHasOrders(access.admin, storeId);
 
   return NextResponse.json({
-    store: stall,
+    // A store has no stall open/closed switch, so it always reads as open here.
+    store: store?.stall_upgrade ? { ...stall, stall_open: true } : stall,
     countryLocked,
     limits,
     networks: networks ?? [],
@@ -130,7 +131,7 @@ export async function PATCH(
     }
     patch.name = name;
   }
-  if (typeof body.stall_open === "boolean") {
+  if (typeof body.stall_open === "boolean" && !row?.stall_upgrade) {
     patch.stall_open = body.stall_open;
   }
   if (typeof body.stall_location === "string") {

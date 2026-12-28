@@ -270,3 +270,43 @@ test("close then restore is no way round a support disable", async () => {
     assert.equal((await owner("enable")).status, 403);
   }
 });
+
+test("close then restore does not lift a pause by our team, and asks billing nothing", async () => {
+  const paused = [
+    { public_status: "paused_checkout", paused_at: "2026-12-20T10:00:00.000Z" },
+    { public_status: "paused_full", is_disabled: true, disabled_reason: "owner_request", paused_at: "2026-12-20T10:00:00.000Z" },
+    { public_status: "paused_full", is_disabled: true, disabled_reason: "unpaid", paused_at: "2026-12-20T10:00:00.000Z" },
+  ];
+  for (const patch of paused) {
+    reset(patch);
+    resumed = { state: "resumed", droppedPlanChange: false };
+    assert.equal((await owner("close")).status, 200);
+    steps.length = 0;
+    const refused = await owner("restore");
+    assert.equal(refused.status, 403);
+    assert.match(refused.body.error, /contact support to restore it/);
+    assert.deepEqual(steps, []);
+    assert.deepEqual([store!.public_status, store!.paused_at], ["trashed", patch.paused_at]);
+    assert.equal((await admin("restore")).status, 200);
+    assert.deepEqual([store!.public_status, store!.paused_at], ["active", null]);
+    userId = "owner";
+  }
+});
+
+test("an owner restores a site that was never paused, or was paused and then resumed", async () => {
+  for (const resumedByUs of [false, true]) {
+    reset();
+    resumed = { state: "resumed", droppedPlanChange: false };
+    if (resumedByUs) {
+      userId = "admin";
+      await call(adminRoute, { storeId: "web", action: "pause", mode: "checkout" });
+      assert.ok(store!.paused_at);
+      await call(adminRoute, { storeId: "web", action: "resume" });
+      assert.equal(store!.paused_at, null);
+      userId = "owner";
+    }
+    assert.equal((await owner("close")).status, 200);
+    assert.equal((await owner("restore")).status, 200);
+    assert.equal(store!.public_status, "active");
+  }
+});

@@ -227,8 +227,9 @@ export function StoreStatusBanner({ store, onStoreUpdated }: StoreStatusBannerPr
 
   if (state === "trashed") {
     const purgeDate = formatShortDate(store.purge_after);
+    // Restoring would lift our pause, so a paused site comes back through support.
     const ownerCanRestore =
-      !store.disabled_reason || ["owner_request", "unpaid"].includes(store.disabled_reason);
+      !store.paused_at && (!store.disabled_reason || ["owner_request", "unpaid"].includes(store.disabled_reason));
     return (
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-red-950">
         <div className="flex items-start gap-3">
@@ -236,7 +237,9 @@ export function StoreStatusBanner({ store, onStoreUpdated }: StoreStatusBannerPr
           <div className="text-sm">
             <p className="font-medium">{w.Site} closed (in Trash)</p>
             <p className="text-xs text-red-800">
-              {purgeDate
+              {store.paused_at
+                ? `Your ${w.site} is closed, and it was paused by PixeoCommerce. Contact support to restore it.`
+                : purgeDate
                 ? `Your ${w.site} is closed and eligible for permanent removal after ${purgeDate}. Export your data or restore it before then.`
                 : `Your ${w.site} is closed. Export your data or restore it from Settings.`}
             </p>
@@ -258,6 +261,11 @@ export function StoreStatusBanner({ store, onStoreUpdated }: StoreStatusBannerPr
           <Button asChild size="sm" variant="outline" className="border-red-300 bg-white">
             <Link href="/dashboard/settings">Export / Settings</Link>
           </Button>
+          {store.paused_at ? (
+            <Button asChild size="sm" variant="outline" className="border-red-300 bg-white">
+              <Link href="/dashboard/messages">Contact Support</Link>
+            </Button>
+          ) : null}
         </div>
       </div>
     );

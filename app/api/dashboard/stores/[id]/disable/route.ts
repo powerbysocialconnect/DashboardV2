@@ -19,7 +19,7 @@ type OwnerLifecycleAction = "disable" | "enable" | "close" | "restore";
  * Allows a store owner (or admin) to disable/re-open or close/restore their own store
  * via service role, since lifecycle fields are protected from direct client updates.
  * Owners cannot re-open admin-disabled or billing-suspended stores, and cannot replace a support
- * disable with their own, which would let them back in.
+ * disable with their own, which would let them back in. Nor can they lift a pause by closing and restoring.
  * Closing also stops the site's subscription from renewing; restoring turns it back on.
  */
 export async function POST(
@@ -56,7 +56,7 @@ export async function POST(
   const admin = createAdminClient();
   const { data: store, error: storeError } = await admin
     .from("stores")
-    .select("id, owner_id, subdomain, lane, public_status, billing_status, is_disabled, disabled_reason")
+    .select("id, owner_id, subdomain, lane, public_status, billing_status, is_disabled, disabled_reason, paused_at")
     .eq("id", storeId)
     .single();
 
@@ -247,6 +247,13 @@ export async function POST(
   // not in it. It stays offline until a plan is paid.
   // With no reason but disabled, restoring would label it "unpaid" and a payment would lift our disable.
   if (!isAdmin && notTheirs && store.disabled_reason !== "unpaid") return supportOnly("restore");
+  // Restoring writes "active", which would lift our pause. Only admin pause sets paused_at.
+  if (!isAdmin && store.paused_at) {
+    return NextResponse.json(
+      { error: "This store was paused by support. Please contact support to restore it." },
+      { status: 403 }
+    );
+  }
 
   const resumed = await billing(() => resumeSiteSubscription(admin, stripe, storeId));
   if (!resumed) return billingDown();

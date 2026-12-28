@@ -151,7 +151,8 @@ function slugify(value: string): string {
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-+|-+$/g, "")
-      .slice(0, 64) || "item"
+      .slice(0, 64)
+      .replace(/-+$/, "") || "item"
   );
 }
 
@@ -722,7 +723,7 @@ export async function seedThemeDemoContent(
         condition: typeof extra.condition === "string" ? extra.condition : null,
         postage_price: typeof extra.postage_price === "number" ? extra.postage_price : 0,
         postage_service: typeof extra.postage_service === "string" ? extra.postage_service : null,
-        item_facts: Array.isArray(extra.item_facts) && extra.item_facts.length > 0 ? extra.item_facts : null,
+        item_facts: Array.isArray(extra.item_facts) ? extra.item_facts : [],
         item_type: typeof extra.item_type === "string" ? extra.item_type : "physical",
         one_of_one: typeof extra.one_of_one === "boolean" ? extra.one_of_one : false,
         accept_offers: typeof extra.accept_offers === "boolean" ? extra.accept_offers : false,
@@ -873,7 +874,7 @@ export async function seedThemeDemoContent(
         slug: p.slug,
         summary: p.summary ?? "",
         body_html: p.bodyHtml ?? "",
-        cover_url: p.coverUrl ?? null,
+        cover_url: p.coverUrl ?? "",
         cover_alt: p.coverAlt ?? p.title,
         tags: p.tags ?? [],
         status: "published",

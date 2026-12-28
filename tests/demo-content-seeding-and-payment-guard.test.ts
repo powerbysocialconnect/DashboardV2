@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { getAllThemes } from "../lib/themes/registry";
+import { THEME_REGISTRY, getAllThemes } from "../lib/themes/registry";
 import { buildCheckoutLines } from "../lib/commerce/checkoutLines";
 import {
   DEMO_ITEM_ERROR_CODE,
@@ -334,6 +334,48 @@ test("Point 2: every non-exempt stall theme loads real categories, non-zero post
       for (const prod of payload.products) {
         const pe = (prod.extra ?? {}) as Record<string, unknown>;
         assert.ok(Number(pe.postage_price) > 0, `${theme.code} catalog item ${prod.name} must use real demo postage, not 0`);
+      }
+    }
+  }
+});
+
+/** Columns the database refuses to leave empty (null), and the rules it checks, for the rows the seeder writes. */
+const NOT_NULL: Record<string, string[]> = {
+  products: ["name", "price", "active", "visibility", "status", "custom_content", "item_type", "one_of_one", "accept_offers", "pinned", "postage_price", "item_facts", "is_demo"],
+  categories: ["name", "slug", "is_demo"],
+  store_pages: ["title", "slug", "content_json", "is_published", "is_demo"],
+  blog_posts: ["title", "slug", "summary", "body_html", "cover_url", "cover_alt", "tags", "status", "published_at", "is_demo"],
+};
+
+test("every theme's sample rows pass the database's own rules, so no shop or stall ends up empty", async () => {
+  const slugRule = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+  for (const theme of Object.values(THEME_REGISTRY)) {
+    if (theme.code === "la-famous-boutique") continue;
+    const rows: Array<{ table: string; row: any }> = [];
+    const admin: any = {
+      from(table: string) {
+        const q: any = {
+          select: () => q, eq: () => q, delete: () => q, update: () => q, insert: () => q,
+          upsert: (list: any[]) => { for (const row of list) rows.push({ table, row }); return q; },
+          single: async () => ({ data: { id: "row-1" }, error: null }),
+          maybeSingle: async () => ({ data: null, error: null }),
+          then: (done: any) => done({ data: [], count: 0, error: null }),
+        };
+        return q;
+      },
+      rpc: async () => ({ data: null, error: null }),
+    };
+    await seedThemeDemoContent(admin, "s1", theme.code, { mode: "create" });
+    if (!theme.websiteOnly) assert.ok(rows.some((r) => r.table === "products"), `${theme.code} seeds products`);
+    for (const { table, row } of rows) {
+      for (const col of NOT_NULL[table] ?? []) {
+        assert.ok(row[col] !== null && row[col] !== undefined, `${theme.code}: ${table}.${col} is empty on "${row.name ?? row.title}"`);
+      }
+      const slug = table === "products" ? row.handle : row.slug;
+      if (slug !== undefined) assert.match(slug, slugRule, `${theme.code}: ${table} link`);
+      if (table === "products") assert.ok(JSON.stringify(row.custom_content).length < 60000, `${theme.code}: custom content size`);
+      if (table === "blog_posts") {
+        assert.ok(row.title.length <= 160 && row.slug.length <= 80 && row.summary.length <= 400 && row.cover_alt.length <= 160 && row.tags.length <= 10, `${theme.code}: post "${row.title}" is too long`);
       }
     }
   }

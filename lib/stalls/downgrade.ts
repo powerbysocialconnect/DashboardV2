@@ -22,6 +22,7 @@ interface ItemRow {
   item_type: string | null;
   pinned: boolean | null;
   created_at: string | null;
+  is_demo?: boolean | null;
 }
 
 export interface DowngradeResult {
@@ -44,11 +45,12 @@ export function planDowngrade(items: readonly ItemRow[], tier: StallPlanTier, op
       continue;
     }
     // Hidden items do not count against the limit: only what the public can still see does.
-    if (item.status === "draft") continue;
+    // Sample products do not count either, so they never take a place from the seller's own items.
+    if (item.status === "draft" || item.is_demo === true) continue;
     kept += 1;
     if (opts.unlimitedItems !== true && kept > limits.maxItems) hide.add(item.id);
   }
-  const pinned = byAge.filter((i) => i.pinned && !hide.has(i.id));
+  const pinned = byAge.filter((i) => i.pinned && !hide.has(i.id) && i.is_demo !== true);
   // Keep the pins the seller added first; drop the newest ones.
   const unpin = new Set<string>(
     pinned.slice(limits.maxPinnedItems).map((i) => i.id).concat(items.filter((i) => i.pinned && hide.has(i.id)).map((i) => i.id))
@@ -63,7 +65,7 @@ export async function applyPlanDowngrade(
 ): Promise<DowngradeResult> {
   const { data, error } = await admin
     .from("products")
-    .select("id, status, item_type, pinned, created_at")
+    .select("id, status, item_type, pinned, created_at, is_demo")
     .eq("store_id", storeId);
   if (error) throw new Error(`Could not read items to apply the plan limits: ${error.code ?? "unknown"}`);
   const { hide, unpin } = planDowngrade((data ?? []) as ItemRow[], tier, {

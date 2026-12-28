@@ -28,7 +28,7 @@ import {
 type Props = { params: Promise<{ id: string }> };
 
 const ITEM_COLUMNS =
-  "id, name, handle, price, compare_at_price, category, category_id, description, care_notes, image_url, image_urls, stock, status, active, condition, size_label, sizes, colors, item_type, one_of_one, accept_offers, pinned, postage_price, postage_service, free_postage, created_at, updated_at, updated_by, item_preset, item_facts, item_option_photos, " +
+  "id, name, handle, price, compare_at_price, category, category_id, description, care_notes, image_url, image_urls, stock, status, active, is_demo, condition, size_label, sizes, colors, item_type, one_of_one, accept_offers, pinned, postage_price, postage_service, free_postage, created_at, updated_at, updated_by, item_preset, item_facts, item_option_photos, " +
   STALL_VARIANT_SELECT;
 
 const fail = (error: string, status: number, code?: string) =>
@@ -159,13 +159,15 @@ export async function GET(_request: NextRequest, props: Props) {
   if (items.error || categories.error) return fail("We could not load your items. Please try again.", 500);
 
   const list = items.data ?? [];
+  // Sample products do not count towards the item or pin limits.
+  const own = (list as unknown as Array<{ pinned?: boolean | null; is_demo?: boolean | null }>).filter((it) => it.is_demo !== true);
   return NextResponse.json({
     store,
     limits,
     unlimitedItems: unlimited,
     itemCap: unlimited ? null : limits.maxItems,
-    itemCount: list.length,
-    pinnedCount: list.filter((it: { pinned?: boolean | null }) => it.pinned === true).length,
+    itemCount: own.length,
+    pinnedCount: own.filter((it) => it.pinned === true).length,
     items: list,
     categories: categories.data ?? [],
   });

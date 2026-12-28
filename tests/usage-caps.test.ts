@@ -113,7 +113,8 @@ function makeCronAdmin(opts: {
       if (table === "products" || table === "store_pages") {
         return {
           select: () => ({
-            eq: async () => ({ count: 0, error: null }),
+            // The product count also skips sample products with .not().
+            eq: () => Object.assign(Promise.resolve({ count: 0, error: null }), { not: async () => ({ count: 0, error: null }) }),
           }),
         };
       }

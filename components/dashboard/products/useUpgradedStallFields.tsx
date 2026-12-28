@@ -64,7 +64,7 @@ export function useUpgradedStallFields(
     setPinProblem("");
     setPinned(on); // tick at once, and take it back if the pins are full
     if (!on || !store) return;
-    let others = supabase.from("products").select("id", { count: "exact", head: true }).eq("store_id", store.id).eq("pinned", true);
+    let others = supabase.from("products").select("id", { count: "exact", head: true }).eq("store_id", store.id).eq("pinned", true).not("is_demo", "is", true);
     if (row?.id) others = others.neq("id", row.id);
     const { count, error } = await others;
     if (!error && count !== null && count < maxPinned) return;

@@ -105,7 +105,6 @@ export const showcase: ThemeShowcase = {
       ...options(item.slug, item.price, item.was ?? null, item.colours),
       new_arrival: Boolean(item.isNew),
       bag_image: `${IMG}/${item.slug}-flat.webp`,
-      ...(item.slug === "studio-rib-tank" ? { product_categories: [{ categories: { name: "Training tops" } }] } : {}),
       categories: { id: `demo-${item.line}`, name: item.line, slug: item.line.toLowerCase().replace(/\s+/g, "-") },
     },
   })),

@@ -14,6 +14,8 @@ import { optionGroups as pegGroups } from "../components/themes/pegandgable-kit/
 import { optionGroups as repvaleGroups } from "../components/themes/repvale-kit/options";
 import { optionGroups as stillblockGroups } from "../components/themes/stillblock-kit/options";
 import { optionGroups as freshGroups } from "../themes/fresh-and-fit/options";
+import { CARD_OPTION_THEMES } from "../lib/storefront/cardOptionThemes";
+import { showcase as itGirl } from "../themes/it-girl/showcase";
 import { showcase as core } from "../themes/core/showcase";
 import { SAMPLE_SUBCATEGORIES_BY_THEME, assignSampleSubcategories, buildStallThemeCategoryTree } from "../lib/stalls/categories";
 import { footerLine, SAMPLE_FOOTER_LINE } from "../lib/themes/footerLine";
@@ -178,6 +180,34 @@ test("Overprint's demo shows no offer, like a new store; the editor and a store 
   assert.equal(offerShown({ ...offer, enabled: false, code: "FIRST" }, true, false), false, "switched off");
   assert.equal((applyShowcase(buildThemeFixture(), beautyKlub).store as any).isShowcase, true);
   assert.equal((buildThemeFixture().store as any).isShowcase, undefined);
+});
+
+test("every theme whose cards, filters or bag read a product's options gets them from the store", () => {
+  const own = /ProductView\.tsx$|ProductPage\.tsx$|showcase\.ts$|options\.ts$/;
+  const folders: Array<[string, string]> = [
+    ...fs.readdirSync("components/themes").filter((d) => d.endsWith("-kit")).map((d): [string, string] => [d.slice(0, -4).replace("shelike", "she-like"), `components/themes/${d}`]),
+    ...fs.readdirSync("themes").map((d): [string, string] => [d, `themes/${d}`]),
+  ].filter(([, dir]) => fs.statSync(dir).isDirectory());
+  const reading = new Set<string>();
+  for (const [code, dir] of folders) {
+    for (const file of fs.readdirSync(dir, { recursive: true }) as string[]) {
+      if (!/\.tsx?$/.test(file) || own.test(file)) continue;
+      if (/optionGroups\(|product_option_groups/.test(fs.readFileSync(`${dir}/${file}`, "utf8"))) reading.add(code);
+    }
+  }
+  assert.ok(reading.size >= 10);
+  for (const code of reading) assert.ok(CARD_OPTION_THEMES.includes(code), code);
+  for (const code of CARD_OPTION_THEMES) assert.ok(getThemeByCode(code), code);
+});
+
+test("It Girl's sample products carry the demo's product tabs", async () => {
+  const seeded = (await loadThemeDemoPayload("it-girl"))!.products;
+  assert.equal(seeded.length, itGirl.products.length);
+  for (const product of seeded) {
+    assert.ok(product.description, product.name);
+    assert.deepEqual(Object.keys((product.extra as any).custom_content.tabs), ["materials", "size_fit", "shipping_returns"]);
+  }
+  assert.doesNotMatch(fs.readFileSync("themes/it-girl/ProductView.tsx", "utf8"), /ctx\.isPreview \? "/);
 });
 
 test("Core's demo footer has no heading of its own, like a new store", () => {

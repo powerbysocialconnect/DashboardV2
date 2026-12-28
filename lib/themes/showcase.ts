@@ -88,7 +88,6 @@ export function applyShowcase(base: ThemeFixtureData, showcase: ThemeShowcase): 
     price: product.price,
     compare_at_price: product.compareAtPrice ?? null,
     stock: 10,
-    sku: `SHOW-${100 + idx + 1}`,
     image_urls: [product.image, ...(product.gallery ?? [])],
     images: [product.image, ...(product.gallery ?? [])],
     category_id: categories.length > 0 ? categories[idx % categories.length].id : null,

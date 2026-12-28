@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { isColourGroup, optionGroups } from "@/components/themes/overprint-kit/options";
+import { CARD_OPTION_THEMES } from "@/lib/storefront/cardOptionThemes";
 import { swatchColour } from "@/components/themes/overprint-kit/swatches";
 
 function cardDots(product: any, ownSwatches: unknown = undefined): string[] {
@@ -18,7 +19,8 @@ test("resolveStoreConfig loads product_option_groups for overprint cards", () =>
   const src = readFileSync(path.join(process.cwd(), "lib/storefront/resolveStoreConfig.ts"), "utf8");
   const match = src.match(/const cardsNeedOptions = ([^;]+);/);
   assert.ok(match, "cardsNeedOptions declaration must exist");
-  assert.match(match[1], /"overprint"/, "overprint must be included in cardsNeedOptions");
+  assert.match(match[1], /CARD_OPTION_THEMES\.includes\(cardTheme\)/);
+  assert.ok(CARD_OPTION_THEMES.includes("overprint"), "overprint must be included in CARD_OPTION_THEMES");
   assert.match(src, /product_option_groups\(id, name, position, product_option_values/);
 });
 

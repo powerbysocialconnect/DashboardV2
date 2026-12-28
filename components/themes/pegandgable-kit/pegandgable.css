@@ -44,11 +44,17 @@
   font-family: var(--pc-heading-font);
   font-size: 31.7px;
   font-weight: 700;
-  line-height: 40px;
+  line-height: 1.15;
   letter-spacing: 0;
   text-transform: none;
-  white-space: nowrap;
   font-variation-settings: normal;
+}
+@media (max-width: 640px) {
+  [data-pc-theme="pegandgable"] .pg-logo {
+    font-size: clamp(16px, 5vw, 22px);
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
 }
 [data-pc-theme="pegandgable"] .pg-logo img { max-height: 40px; width: auto; }
 [data-pc-theme="pegandgable"] .pg-actions { display: flex; gap: 2px; margin-left: auto; margin-right: -13px; }

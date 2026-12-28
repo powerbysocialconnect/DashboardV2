@@ -60,7 +60,7 @@ const morrowfenThemeBase: ThemeDefinition = {
   cartDrawer: {
     cartType: "drawer",
     title: "Your bag",
-    freeDeliveryEnabled: true,
+    freeDeliveryEnabled: false,
     freeDeliveryThreshold: 75,
     freeDeliveryRemainingMessage: "{amount} away from complimentary UK delivery",
     freeDeliveryUnlockedMessage: "Complimentary UK delivery unlocked",

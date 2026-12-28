@@ -707,7 +707,7 @@ export const lacelleTheme: ThemeDefinition = {
   uiStrings: { searchPlaceholder: "Search products", addToCart: "Add to bag", shoppingCart: "Your bag", cartEmptyTitle: "Your bag is empty", discountCodePlaceholder: "Discount code", defaultVariant: "" },
   cartDrawer: {
     cartType: "drawer",
-    freeDeliveryEnabled: true,
+    freeDeliveryEnabled: false,
     // Preview only: a live bag uses the store's own free delivery rate or saved amount.
     freeDeliveryThreshold: 90,
     freeDeliveryRemainingMessage: "Add {amount} more for free delivery",

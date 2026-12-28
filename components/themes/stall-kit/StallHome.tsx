@@ -410,7 +410,11 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
     const s = sec("profile");
     const { style, ...marks } = shell("profile");
     const isLaFamous = preset.code === "la-famous-boutique";
-    const usesNameAsHero = isLaFamous || preset.code === "replay-rack" || preset.code === "static-fm";
+    const usesNameAsHero =
+      isLaFamous ||
+      preset.code === "bubblegum-pop" ||
+      preset.code === "replay-rack" ||
+      preset.code === "static-fm";
     const heroTitle = balanceTitle(
       usesNameAsHero
         ? pick(s.heroTitle, sample.heroTitle, stall ? name : "")

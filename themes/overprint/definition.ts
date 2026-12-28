@@ -489,7 +489,7 @@ const kit: ThemeDefinition = {
   cartDrawer: {
     ...base.cartDrawer,
     orderNoteEnabled: false,
-    freeDeliveryEnabled: true,
+    freeDeliveryEnabled: false,
     upsellEnabled: true,
     upsellHeading: "You may also like",
     freeDeliveryRemainingMessage: "{amount} to free UK delivery",

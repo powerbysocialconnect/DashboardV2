@@ -75,7 +75,7 @@ const onyxRowThemeBase: ThemeDefinition = {
   cartDrawer: {
     cartType: "drawer",
     title: "Your bag",
-    freeDeliveryEnabled: true,
+    freeDeliveryEnabled: false,
     // Preview only: a live bag uses the store's own free delivery rate or saved amount.
     freeDeliveryThreshold: 90,
     freeDeliveryRemainingMessage: "Add {amount} more for free delivery",

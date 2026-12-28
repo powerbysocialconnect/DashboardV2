@@ -90,13 +90,10 @@ export default function NorthformLayout(props: ThemeLayoutProps) {
               (!section.heading && !section.body) ||
               (section.heading === NEUTRAL_BRAND.heading && section.body === NEUTRAL_BRAND.body);
             if (isDefault) {
-              const text = props.isPreview
-                ? DEMO_BRAND_STATEMENT
-                : { heading: store?.name ? `About ${store.name}` : NEUTRAL_BRAND.heading, body: store?.footer_description || NEUTRAL_BRAND.body };
               return (
                 <SectionRenderer
                   key={key}
-                  section={{ ...section, ...text }}
+                  section={{ ...section, ...DEMO_BRAND_STATEMENT }}
                   products={products}
                   categories={categories}
                   currency={currency}

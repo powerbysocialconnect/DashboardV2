@@ -120,7 +120,7 @@ const glowingThemeBase: ThemeDefinition = {
   cartDrawer: {
     cartType: "drawer",
     title: "Your bag",
-    freeDeliveryEnabled: true,
+    freeDeliveryEnabled: false,
     freeDeliveryThreshold: 60,
     freeDeliveryRemainingMessage: "{amount} away from free delivery",
     freeDeliveryUnlockedMessage: "Free delivery unlocked",

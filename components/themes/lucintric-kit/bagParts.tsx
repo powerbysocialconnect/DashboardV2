@@ -190,7 +190,7 @@ export function PayButton({ bag }: { bag: BagState }) {
         {checkout.paying ? <Loader2 aria-hidden="true" className="animate-spin" /> : <Lock aria-hidden="true" />}
         {checkout.paying ? t.goingToPayment : waiting ? str(w.chooseDeliveryButton) : t.goToCheckout}
       </button>
-      {ctx.isPreview ? <p className="lc-fine lc-center">Preview only: checkout is off here.</p> : null}
+      {ctx.isPreview && !ctx.store?.isShowcase ? <p className="lc-fine lc-center">Preview only: checkout is off here.</p> : null}
     </>
   );
 }

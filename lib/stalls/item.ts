@@ -71,6 +71,21 @@ export function isSamplePinned(
   );
 }
 
+/** The detail rows on the demo's pinned item: its own list, or Format and Pressing for a record sold more than once. */
+export function samplePinnedFacts(sample: {
+  pinnedFacts?: Array<{ label: string; value: string }>;
+  pinnedOneOfOne?: boolean;
+  pinnedSize?: string;
+  pinnedCondition?: string;
+}): Array<{ label: string; value: string }> {
+  if (sample.pinnedFacts) return sample.pinnedFacts;
+  if (sample.pinnedOneOfOne !== false) return [];
+  return [
+    { label: "Format", value: text(sample.pinnedSize) },
+    { label: "Pressing", value: text(sample.pinnedCondition) },
+  ].filter((fact) => fact.value);
+}
+
 /** The style reference the demo shows on this untouched sample item, or "" for the owner's items. */
 export function sampleItemRef(
   item: Pick<StallItemData, "isDemo" | "title" | "size" | "condition" | "category">,
@@ -159,8 +174,11 @@ export function toStallItem(
   const sizeLabel = stallSizeLabel(p.item_preset);
   const digital = p.item_type === "digital";
   const ownFacts = digital ? [] : readStallItemFacts(p.item_facts);
+  // A sample item's rows are the demo's rows, complete and with the demo's own labels.
   const facts =
-    ownFacts.length > 0 || (size && sizeLabel !== "Size")
+    p.is_demo === true && ownFacts.length > 0
+      ? ownFacts
+      : ownFacts.length > 0 || (size && sizeLabel !== "Size")
       ? [
           ...ownFacts,
           ...(size ? [{ label: sizeLabel, value: size }] : []),
@@ -205,4 +223,20 @@ export function toStallItem(
     photos,
     ...(text(p.created_at) ? { createdAt: text(p.created_at) } : {}),
   };
+}
+
+/**
+ * "More from this stall" on a demo item page: the items a new stall with this theme shows there.
+ * Same choice (not the pinned item, sold ones last, three at most) and the same postage as the seeder saves.
+ */
+export function sampleMoreItems<T extends { title?: unknown; sold?: unknown; postage?: unknown }>(
+  sample: { pinnedTitle?: string; pinnedPostage: number },
+  rows: T[]
+): Array<T & { postage: number }> {
+  const pinned = (sample.pinnedTitle ?? "").trim().toLowerCase();
+  return rows
+    .filter((r) => String(r.title ?? "").trim().toLowerCase() !== pinned)
+    .sort((a, b) => Number(a.sold === true) - Number(b.sold === true))
+    .slice(0, 3)
+    .map((r) => ({ ...r, postage: typeof r.postage === "number" && r.postage > 0 ? r.postage : sample.pinnedPostage }));
 }

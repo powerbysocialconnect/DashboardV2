@@ -319,7 +319,9 @@ export default function ItGirlCartDrawer() {
                   : "Checkout"}
               </button>
 
-              {checkout.error && <p className="ig-drawer-status">{checkout.error}</p>}
+              {(checkout.error || (!ctx?.isPreview && checkout.quote.error)) && (
+                <p className="ig-drawer-status" role="alert">{checkout.error || checkout.quote.error}</p>
+              )}
 
               <p className="ig-drawer-stripe-note">
                 <img src={`${IMG}/icons/lock.svg`} alt="" width={13} height={13} />

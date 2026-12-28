@@ -109,19 +109,6 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
   if (store.stall_open === false) {
     return NextResponse.json({ error: "This stall is currently closed." }, { status: 400 });
   }
-  if (!store.stripe_account_id || !store.stripe_payouts_enabled || !store.stripe_charges_enabled) {
-    return NextResponse.json(
-      { error: "This seller has not finished setting up payouts yet." },
-      { status: 400 }
-    );
-  }
-  if (store.seller_type === "trader" && !store.trader_verified_at) {
-    return NextResponse.json(
-      { error: "This business seller is still completing verification before checkout opens." },
-      { status: 400 }
-    );
-  }
-
   const body = (await req.json().catch(() => ({}))) as {
     items?: CheckoutItemInput[];
     shippingServiceId?: string;
@@ -131,6 +118,36 @@ export async function POST(req: NextRequest, props: { params: Promise<{ subdomai
     digitalWaiverAccepted?: boolean;
     discountCode?: string;
   };
+
+  // A bag with a sample item says so first: finishing payouts or verification would not make it buyable.
+  const payoutsReady = Boolean(store.stripe_account_id && store.stripe_payouts_enabled && store.stripe_charges_enabled);
+  const traderReady = store.seller_type !== "trader" || Boolean(store.trader_verified_at);
+  if (!payoutsReady || !traderReady) {
+    const ids = [...new Set((Array.isArray(body.items) ? body.items : []).map((i) => String(i?.productId ?? "").split("|")[0]).filter(Boolean))].slice(0, 50);
+    if (ids.length > 0) {
+      const { data: samples } = await admin
+        .from("products")
+        .select("id")
+        .eq("store_id", store.id)
+        .eq("is_demo", true)
+        .in("id", ids);
+      if (samples?.length) {
+        return NextResponse.json({ error: DEMO_ITEM_PURCHASE_ERROR, code: DEMO_ITEM_ERROR_CODE }, { status: 400 });
+      }
+    }
+  }
+  if (!payoutsReady) {
+    return NextResponse.json(
+      { error: "This seller has not finished setting up payouts yet." },
+      { status: 400 }
+    );
+  }
+  if (!traderReady) {
+    return NextResponse.json(
+      { error: "This business seller is still completing verification before checkout opens." },
+      { status: 400 }
+    );
+  }
 
   const rawItems = Array.isArray(body.items) ? body.items : [];
   if (rawItems.length === 0 || rawItems.length > 30) {

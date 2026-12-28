@@ -9,7 +9,7 @@
  *   product detail (name, price, description, or images).
  */
 
-export const DEMO_ITEM_PURCHASE_ERROR = "This is a sample item";
+export const DEMO_ITEM_PURCHASE_ERROR = "This is a sample item. It cannot be bought right now.";
 export const DEMO_ITEM_ERROR_CODE = "DEMO_ITEM_NOT_FOR_SALE";
 
 export function hasDemoItem(rows: ReadonlyArray<{ is_demo?: boolean | null } | null | undefined>): boolean {

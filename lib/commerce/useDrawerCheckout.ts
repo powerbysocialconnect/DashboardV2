@@ -8,6 +8,7 @@ import { formatStoreLink } from "@/lib/storefront/storeLink";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useShippingQuote, type ClientShippingOption } from "@/lib/shipping/useShippingQuote";
 import { startCheckout } from "./startCheckout";
+import { DEMO_ITEM_PURCHASE_ERROR } from "./demoGuard";
 import { focusPriceCheckNotice } from "@/components/themes/shared/PriceCheckNotice";
 
 export const PAUSED_MESSAGE = "Checkout is temporarily paused for this store.";
@@ -55,6 +56,8 @@ export function useDrawerCheckout(opts: {
   });
   // On the checkout page the delivery choice is made there, so the bag shows no delivery rows.
   const quote = checkoutPageMode ? { ...rawQuote, options: [], settled: true, nothingToShip: true, error: null } : rawQuote;
+  // A sample item cannot be bought on any path: the bag says so instead of opening the checkout page.
+  const sampleInBag = checkoutPageMode && rawQuote.error === DEMO_ITEM_PURCHASE_ERROR;
   // The bag's total leaves delivery out when the choice is still to be made (here with several options,
   // or on the checkout page), unless nothing in the bag needs delivering.
   const deliveryNotInTotal = items.length > 0 && !(rawQuote.settled && rawQuote.nothingToShip);
@@ -98,6 +101,7 @@ export function useDrawerCheckout(opts: {
   const blocked =
     paused ||
     Boolean(opts.isPreview) ||
+    sampleInBag ||
     items.length === 0 ||
     !pricesConfirmed ||
     !quote.settled ||
@@ -164,7 +168,7 @@ export function useDrawerCheckout(opts: {
     grandTotal,
     deliverySettled: quote.settled,
     paying,
-    error: error ?? (paused ? PAUSED_MESSAGE : null),
+    error: error ?? (paused ? PAUSED_MESSAGE : sampleInBag ? DEMO_ITEM_PURCHASE_ERROR : null),
     canPay: !blocked && !paying,
     pay,
     checkoutPageMode,

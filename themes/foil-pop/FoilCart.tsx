@@ -10,6 +10,7 @@ import {
   poundsToPence,
 } from "@/lib/stalls/pricing";
 import { stallBagPostage } from "@/lib/stalls/shipping";
+import { stallCheckoutBlock, stallSampleItemNote } from "@/lib/stalls/cartBlock";
 import { DEMO_STALL_NOTE, useStall } from "@/components/themes/stall-kit/StallContext";
 import { StallPhoto } from "@/components/themes/stall-kit/StallParts";
 import { StallDiscountBox, useStallDiscount, useStallDiscountMode } from "@/components/themes/stall-kit/StallDiscount";
@@ -41,7 +42,9 @@ function OpenCart({ text }: { text: FoilCartText }) {
   const bpOn = stall?.buyerProtection !== false;
   const [waiver, setWaiver] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
+  const [note, setMessage] = useState("");
+  // A real stall says at once that a sample item cannot be bought, before anyone presses Checkout.
+  const message = note || (isPreview || isSample ? "" : stallSampleItemNote(items));
   const panel = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -100,12 +103,9 @@ function OpenCart({ text }: { text: FoilCartText }) {
       setMessage(isDemo ? DEMO_STALL_NOTE : "This is a sample preview. Checkout opens on live stalls.");
       return;
     }
-    if (!stall.checkoutReady) {
-      setMessage(
-        stall.trader && !stall.traderVerified
-          ? "This business seller is completing verification before checkout opens."
-          : "This seller has not finished setting up payouts yet."
-      );
+    const blocked = stallCheckoutBlock(items, stall);
+    if (blocked) {
+      setMessage(blocked);
       return;
     }
     if (hasDigital && !waiver) {

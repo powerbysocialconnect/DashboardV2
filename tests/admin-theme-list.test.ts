@@ -103,6 +103,9 @@ test("resolves a site lane reliably and returns null when unknown or ambiguous",
   assert.equal(resolveStoreThemeLane({ current_plan_name: "starter-site", branding: { kind: "site" } }), "website");
   assert.equal(resolveStoreThemeLane({ current_plan_name: "starter-site", branding: { kind: "store" } }), "store");
   assert.equal(resolveStoreThemeLane({ current_plan_name: "starter-site" }), null);
+  assert.equal(resolveStoreThemeLane({ current_plan_name: "website-store-blog" }), null);
+  assert.equal(resolveStoreThemeLane({ current_plan_name: "custom" }), null);
+  assert.equal(resolveStoreThemeLane({ current_plan_name: "custom-site", isSiteMode: true }), null);
   assert.equal(resolveStoreThemeLane({ current_plan_name: "growth" }), "store");
   assert.equal(resolveStoreThemeLane({}), null);
   assert.equal(resolveStoreThemeLane(null), null);

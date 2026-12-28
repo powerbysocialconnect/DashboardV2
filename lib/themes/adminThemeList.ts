@@ -1,5 +1,5 @@
 import type { HeadlessTemplate } from "@/types/database";
-import { getThemeLane, isRecognizedPlanName, type ThemeLane } from "@/lib/billing/plans";
+import { getPlanLane, getThemeLane, isRecognizedPlanName, type ThemeLane } from "@/lib/billing/plans";
 import { isCustomStallTheme } from "@/lib/stalls/themeShop";
 import { isStallStore } from "@/lib/stalls/plans";
 import { isSiteModeStore } from "./siteMode";
@@ -82,6 +82,8 @@ export function resolveStoreThemeLane(store?: StoreLaneLike | null): ThemeLane |
     if (kind === "store") return "store";
     return null;
   }
+
+  if (plan && getPlanLane(plan) === "both") return null;
 
   if (isSiteModeStore(store)) return "website";
   if (isRecognizedPlanName(plan)) return "store";

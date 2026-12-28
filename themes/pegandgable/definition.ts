@@ -168,7 +168,7 @@ const trustBar = block("trust_bar", "Promise strip", "Short points under the lar
     isDemo: true,
     isSample: true,
     defaultValue: [
-      { icon: "delivery", text: "New arrivals weekly" },
+      { icon: "delivery", text: "New arrivals are here" },
       { icon: "returns", text: "Curated essentials" },
       { icon: "samples", text: "Selected finishes" },
       { icon: "support", text: "Friendly support" },

@@ -22,8 +22,8 @@ export const showcase: ThemeShowcase = {
     },
     hero: {
       eyebrow: "The Texture Edit",
-      heading: "New season collection.",
-      subheading: "Explore our latest arrivals and signature pieces.",
+      heading: "Hair with presence.",
+      subheading: "A glossy S-wave with movement from root to tip.",
     },
     service_features: {
       enabled: true,
@@ -35,8 +35,8 @@ export const showcase: ThemeShowcase = {
     },
     brand_statement: {
       enabled: true,
-      heading: "Our story",
-      body: "Thoughtfully chosen essentials designed for everyday use.",
+      heading: "Texture, your way",
+      body: "Human hair bundles and edits chosen for movement, shine and wear.",
     },
   },
 };

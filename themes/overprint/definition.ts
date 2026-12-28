@@ -361,20 +361,20 @@ const PRODUCT_FIELDS: ThemeFieldDefinition[] = [
   text("outOfStockLabel", "Out of stock words", "Out of stock"),
   text("saveWishLabel", "Save to wishlist words", "Save to wishlist"),
   text("savedWishLabel", "Saved words", "Saved to wishlist"),
-  sample(text("trust1", "Trust row item 1", "Everyday essentials"), ""),
-  sample(text("trust2", "Trust row item 2", "Selected pieces"), ""),
+  sample(text("trust1", "Trust row item 1", "Heavyweight cotton"), ""),
+  sample(text("trust2", "Trust row item 2", "Screen printed"), ""),
   sample(text("trust3", "Trust row item 3", "Simple checkout"), ""),
   text("fabricHeading", "Accordion 1 heading", "Fabric & care"),
-  sample(area("fabricDefault", "Accordion 1 default text (when product has no custom text)", "Add your own fabric, material and care notes here."), ""),
+  sample(area("fabricDefault", "Accordion 1 default text (when product has no custom text)", "100% heavyweight cotton. Wash inside out at 30°C and line dry. Avoid ironing directly over the print."), ""),
   sample(text("fitHeading", "Accordion 2 heading", "Fit & measurements"), "Fit notes"),
-  sample(area("fitDefault", "Accordion 2 default text", "Measure a piece laid flat and compare it with the size guide."), ""),
+  sample(area("fitDefault", "Accordion 2 default text", "Boxy fit with dropped shoulders. Measure a tee laid flat and compare it with the size guide."), ""),
   sample(text("deliveryHeading", "Accordion 3 heading", "Shipping & returns"), "Delivery"),
   sample(area("deliveryDefault", "Accordion 3 default text", "Delivery options shown in your cart drawer at checkout."), ""),
   { key: "lookProducts", label: "Related products (empty picks automatically)", type: "product_multi", defaultValue: [] },
 ];
 
 const ANNOUNCEMENT_EXTRA: ThemeFieldDefinition[] = [
-  text("marqueeSecondText", "Second scrolling message", "New pieces added regularly"),
+  text("marqueeSecondText", "Second scrolling message", "Explore the collection"),
   bool("scroll", "Scroll announcement bar", true),
 ];
 

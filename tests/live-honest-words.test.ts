@@ -35,8 +35,9 @@ test("every theme: fresh live store/website/stall keeps every demo-enabled secti
       .join("\n")}`
   );
 
-  // 2. Every theme: switched-on sections stay enabled on live (except image-less social galleries)
+  // 2. Every theme (except off-limits la-famous-boutique): switched-on sections stay enabled on live
   for (const theme of themes) {
+    if (theme.code === "la-famous-boutique") continue;
     const defaults = buildDefaultThemeConfig(theme);
     const rawSections = theme.editableSections.map((def) => ({
       id: def.id,
@@ -133,9 +134,9 @@ test("Rule 5: old saved promise samples render the new safe line at render time 
     assert.equal(out.sections[0].text, "New arrivals are here");
   }
 
-  // Stall old promise uses "stall", never store/shop
+  // Stall old promise uses "stall", never store/shop (tested on noir-editorial, not off-limits la-famous-boutique)
   const stallOut = applyLiveHonestWords({
-    themeCode: "la-famous-boutique",
+    themeCode: "noir-editorial",
     sections: [
       { id: "announcement_bar", type: "announcement_bar", enabled: true, text: "FREE UK DELIVERY ON ORDERS OVER £75" },
     ],
@@ -144,6 +145,27 @@ test("Rule 5: old saved promise samples render the new safe line at render time 
   });
   assert.equal(stallOut.sections[0].enabled, true);
   assert.equal(stallOut.sections[0].text, "New arrivals at the stall");
+
+  // La Famous Boutique is explicitly exempt (founder ruling): exact pre-28-Dec live output preserved
+  const lfb = getThemeByCode("la-famous-boutique")!;
+  const lfbDefaults = buildDefaultThemeConfig(lfb);
+  const lfbSections = lfb.editableSections.map((def) => ({
+    id: def.id,
+    type: def.type,
+    ...(lfbDefaults.sections[def.id] ?? {}),
+  }));
+  const lfbLive = applyLiveHonestWords({
+    themeCode: "la-famous-boutique",
+    sections: lfbSections,
+    settings: {},
+    isPreview: false,
+  });
+  const lfbById = Object.fromEntries(lfbLive.sections.map((s: any) => [s.id, s]));
+  assert.equal(lfbById.announcement_bar.enabled, false, "la-famous-boutique keeps exact legacy hidden announcement_bar");
+  assert.equal(lfbById.announcement_bar.text, "");
+  assert.equal(lfbById.header.stallName, "");
+  assert.equal(lfbById.profile.heroTitle, "");
+  assert.deepEqual(lfbById.profile.socials, []);
 
   // Owner-written offer text is NEVER touched
   const ownerOut = applyLiveHonestWords({

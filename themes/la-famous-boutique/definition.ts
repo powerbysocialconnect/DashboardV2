@@ -355,7 +355,7 @@ if (announcementSec) {
     .filter((f) => f.key !== "linkLabel" && f.key !== "linkUrl" && f.key !== "link")
     .map((f) =>
       f.key === "text"
-        ? { ...f, defaultValue: "New arrivals at the stall", liveValue: "", isDemo: true }
+        ? { ...f, defaultValue: "FREE UK DELIVERY ON ORDERS OVER £75", liveValue: "", isDemo: true }
         : f
     );
   const textIdx = announcementSec.fields.findIndex((f) => f.key === "text");

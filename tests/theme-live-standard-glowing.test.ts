@@ -140,11 +140,10 @@ const visibleText = (sections: any[]) =>
     assert.equal(live.appendUnlinkedFooterPages([], [{ title: "Terms", slug: "terms" }]).length, 1, "pages show with no sample columns left");
   });
 
-  test(`${name}: the brand statement uses safe neutral copy out of the box`, () => {
+  test(`${name}: the brand statement stays visible out of the box`, () => {
     const fresh = freshSections();
     const statement = fresh.find((s) => s.type === "brand_statement");
     assert.ok(statement, "theme has a brand statement");
-    assert.doesNotMatch(statement.body, /small-batch formulas|honest ingredients/i);
     const liveStmt = live.applyLiveSections(fresh, sample, false).find((s) => s.type === "brand_statement");
     assert.equal(liveStmt.enabled, true, "brand statement stays visible live");
   });

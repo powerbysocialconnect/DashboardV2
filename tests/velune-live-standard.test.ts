@@ -26,11 +26,11 @@ test("velune: fresh store defaults contain no fake delivery, return, placeholder
   assert.equal(veluneTheme.cartDrawer?.freeDeliveryEnabled, true);
   assert.equal(veluneTheme.cartDrawer?.freeDeliveryThreshold, 0);
 
-  // Demo showcase shares the same safe copy as fresh stores.
+  // Demo showcase keeps its demo editorial copy while dropping delivery/returns promises.
   assert.equal((veluneShowcase.sections?.announcement_bar as any)?.enabled, true);
   assert.equal((veluneShowcase.sections?.service_features as any)?.enabled, true);
-  assert.doesNotMatch(String((veluneShowcase.sections?.hero as any)?.subheading), /s-wave/i);
-  assert.doesNotMatch(String((veluneShowcase.sections?.brand_statement as any)?.body), /human hair/i);
+  assert.match(String((veluneShowcase.sections?.hero as any)?.subheading), /s-wave/i);
+  assert.match(String((veluneShowcase.sections?.brand_statement as any)?.body), /human hair/i);
 });
 
 test("velune: live store respects enabled newsletter, hides empty social/promo tiles, and handles footer socials/description", () => {

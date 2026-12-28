@@ -55,20 +55,62 @@ const defaultItems = (field: ThemeFieldDefinition): Item[] =>
 const isSampleRow = (field: ThemeFieldDefinition, item: Item): boolean =>
   defaultItems(field).some((d) => (field.itemFields ?? []).every((f) => norm(item?.[f.key]) === norm(d[f.key])));
 
+/** Themes explicitly exempt from Ready-out-of-the-box changes (founder ruling: off limits). */
+const EXEMPT_LEGACY_DEMO_THEMES: ReadonlySet<string> = new Set(["la-famous-boutique"]);
+
+/** Legacy liveValue resolution kept strictly for exempt themes (e.g. la-famous-boutique). */
+function legacyLiveValueOf(field: ThemeFieldDefinition, value: unknown): unknown {
+  if (field.type !== "repeater") {
+    const sample = norm(field.defaultValue);
+    return sample && norm(value) === sample ? (field.liveValue ?? "") : value;
+  }
+  if (!Array.isArray(value)) return value;
+  const demoKeys = (field.itemFields ?? []).filter((f) => f.isDemo);
+  if (demoKeys.length === 0) {
+    const kept = (value as Item[]).filter((item) => !isSampleRow(field, item));
+    return kept.length === value.length ? value : kept;
+  }
+  let changed = false;
+  const next = (value as Item[]).map((item) => {
+    const row = { ...item };
+    for (const f of demoKeys) {
+      const current = norm(row[f.key]);
+      if (!current || !defaultItems(field).some((d) => norm(d[f.key]) === current)) continue;
+      const live = f.liveValue ?? "";
+      if (norm(live) === current) continue;
+      row[f.key] = live;
+      changed = true;
+    }
+    return row;
+  });
+  return changed ? next : value;
+}
+
 /**
  * Applies only the live-safe fallbacks kept under the Ready-out-of-the-box rule:
  * 1. Brand name / stall name / display URL fall back to the real store/stall identity.
  * 2. Stall sample social handles stay preview-only (THEME_STANDARD section 5).
  * All other `isDemo` text/list fields stay visible on live stores as shipped.
+ * Exempt themes (la-famous-boutique) keep exact legacy behavior untouched.
  */
 export function applyDemoFields(
   theme: ThemeDefinition | null | undefined,
   section: Record<string, any>,
-  _isKept?: (fieldKey: string, value: unknown) => boolean
+  isKept?: (fieldKey: string, value: unknown) => boolean
 ): Record<string, any> {
   const sectionType = String(section.type ?? "");
   const sectionId = String(section.id ?? sectionType);
   let next = section;
+
+  if (theme?.code && EXEMPT_LEGACY_DEMO_THEMES.has(theme.code.toLowerCase())) {
+    for (const field of fieldsFor(theme, sectionType, sectionId)) {
+      const value = section[field.key];
+      if (value === undefined || (isKept && isKept(field.key, value))) continue;
+      const live = legacyLiveValueOf(field, value);
+      if (live !== value) next = { ...next, [field.key]: live };
+    }
+    return next;
+  }
 
   for (const field of fieldsFor(theme, sectionType, sectionId)) {
     const value = section[field.key];

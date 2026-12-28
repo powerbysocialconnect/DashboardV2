@@ -111,7 +111,7 @@ const imageTextSection: ThemeSectionDefinition = {
       ],
     },
     { key: "heading", label: "Heading", type: "text", defaultValue: "The evening routine" },
-    { key: "body", label: "Text", type: "textarea", defaultValue: "Simple favourites chosen for your daily routine." },
+    { key: "body", label: "Text", type: "textarea", defaultValue: "Cleanse, then smooth on a pump of Petal Milk." },
     { key: "ctaLabel", label: "Button Label", type: "text", buttonColour: true, defaultValue: "Shop the ritual →" },
     { key: "ctaLink", label: "Button Link", type: "url", defaultValue: "/collections/all" },
   ],
@@ -212,7 +212,7 @@ const rosethimbleThemeBase: ThemeDefinition = {
     withDefaults(
       createHeroSection({
         defaultHeading: "A softer start.",
-        defaultSubheading: "Thoughtful essentials for every day.",
+        defaultSubheading: "A milky serum for a dewy finish.",
         defaultCtaLabel: "Shop skincare →",
         defaultCtaLink: "/collections/all",
         variants: [

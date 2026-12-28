@@ -184,7 +184,7 @@ const glowingThemeBase: ThemeDefinition = {
     createBrandStatementSection({
       defaultHeading: "Skin that looks lit from within.",
       defaultBody:
-        "Everyday essentials chosen for simple, considered routines.",
+        "Small-batch formulas, honest ingredients, and a routine that takes minutes.",
     }),
 
     withColumnsStyle(withDefaults(

@@ -99,9 +99,9 @@ function demoSections(): Record<string, Record<string, unknown>> {
       items: [
         { title: "Specification", body: "", source: "description", open: true, enabled: true },
         { title: "Review", body: "", source: "custom", open: false, enabled: true },
-        { title: "Details", body: "Add your own product details and materials here.", source: "custom", open: false, enabled: true },
-        { title: "Care & use", body: "Add your own care or usage notes here.", source: "custom", open: false, enabled: true },
-        { title: "Additional information", body: "Add size, weight or packaging notes here.", source: "custom", open: false, enabled: true },
+        { title: "Compound", body: "Ceramides, squalane and oat lipids.", source: "custom", open: false, enabled: true },
+        { title: "Application", body: "Massage a small amount into clean skin morning and evening.", source: "custom", open: false, enabled: true },
+        { title: "Additional information", body: "50 ml | 1.7 fl. oz.", source: "custom", open: false, enabled: true },
       ],
     },
     cart_drawer: {

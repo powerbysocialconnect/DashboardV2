@@ -19,8 +19,12 @@ import { getThemeByCode } from "./registry";
 import type { CartDrawerConfig, ProductPageConfig } from "./storefrontConfig";
 import type { ThemeDefinition } from "./types";
 import { applyDemoFields } from "./demoFields";
+import { isConfirmationHonoured } from "./sampleClaims";
 
 export * from "./sampleClaims";
+
+/** Themes explicitly off-limits from Ready-out-of-the-box changes (founder ruling). */
+const EXEMPT_LEGACY_THEMES: ReadonlySet<string> = new Set(["la-famous-boutique"]);
 
 export function normalizeSampleText(value: unknown): string {
   return String(value ?? "")
@@ -78,13 +82,13 @@ const RETIRED_ANNOUNCEMENT_PROMISES: ReadonlyMap<string, string> = new Map([
   ["free delivery on your first order", "New arrivals are here"],
   ["free delivery on orders over £90", "New arrivals are here"],
   ["10% off your first order when you spend £100", "New arrivals are here"],
-  ["20% off your first order with firstpass", "New pieces added regularly"],
+  ["20% off your first order with firstpass", "Explore the collection"],
 ]);
 
 const RETIRED_MARQUEE_SECOND_PROMISES: ReadonlyMap<string, string> = new Map([
   ["easy returns", "Explore the collection"],
   ["free delivery on qualifying orders", "Explore the collection"],
-  ["20% off your first order with firstpass", "New pieces added regularly"],
+  ["20% off your first order with firstpass", "Explore the collection"],
 ]);
 
 const RETIRED_SCALAR_PROMISES: Record<string, ReadonlyMap<string, string>> = {
@@ -93,12 +97,6 @@ const RETIRED_SCALAR_PROMISES: Record<string, ReadonlyMap<string, string>> = {
   ]),
   caption: new Map([
     ["left until the end of the sale", "Limited seasonal edit"],
-  ]),
-  body: new Map([
-    [
-      "small-batch formulas, honest ingredients, and a routine that takes minutes.",
-      "Everyday essentials chosen for simple, considered routines.",
-    ],
   ]),
   text: new Map([
     ["free delivery on orders over £90", "The new collection"],
@@ -125,7 +123,7 @@ const RETIRED_SERVICE_FEATURE_REPLACEMENTS: ReadonlyMap<string, { title: string;
 
 /** Safe replacement for retired promise items in Peg & Gable trust_bar. */
 const RETIRED_TRUST_BAR_REPLACEMENTS: ReadonlyMap<string, string> = new Map([
-  ["free delivery on larger orders", "New arrivals weekly"],
+  ["free delivery on larger orders", "New arrivals are here"],
   ["30-day returns", "Curated essentials"],
 ]);
 
@@ -313,6 +311,23 @@ function sanitizeSectionForLive(
   const code = normalizeThemeCode(themeCode);
   const sectionType = String(section.type ?? "");
   const sectionId = String(section.id ?? sectionType);
+
+  // Exempt themes (e.g. la-famous-boutique) keep exact pre-28-Dec live behavior untouched.
+  if (EXEMPT_LEGACY_THEMES.has(code)) {
+    let legacyNext: Record<string, any> = {
+      ...applyDemoFields(getThemeByCode(code), section, (key, value) => isConfirmationHonoured(sectionType, section, key, value)),
+    };
+    if (sectionType === "announcement_bar" && (legacyNext.text !== undefined || legacyNext.marqueeSecondText !== undefined)) {
+      const hasPrimary = Boolean(normalizeSampleText(legacyNext.text));
+      const hasSecondary = Boolean(normalizeSampleText(legacyNext.marqueeSecondText));
+      if (!hasPrimary && !hasSecondary) {
+        legacyNext = { ...legacyNext, text: "", marqueeSecondText: "", enabled: false };
+      } else if (!hasPrimary && hasSecondary) {
+        legacyNext = { ...legacyNext, text: String(legacyNext.marqueeSecondText), marqueeSecondText: "" };
+      }
+    }
+    return legacyNext;
+  }
 
   // 0. Brand-name fallbacks & preview-only stall socials (Rule 6)
   let next: Record<string, any> = {
@@ -587,6 +602,7 @@ export function auditThemeDefaultsCoverage(
   ]);
 
   for (const theme of themes) {
+    if (EXEMPT_LEGACY_THEMES.has(normalizeThemeCode(theme.code))) continue;
     // 1. Product page trust row items
     const trustItems = ((theme.productPage as any)?.trustRowItems ?? []) as Array<{ label?: string }>;
     trustItems.forEach((item, idx) => {

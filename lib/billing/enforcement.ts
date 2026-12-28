@@ -68,6 +68,15 @@ export async function isUnlimitedItemsStore(supabase: SupabaseClient, storeId: s
   }
 }
 
+async function countNonDemoProducts(supabase: SupabaseClient, storeId: string): Promise<number> {
+  const q = supabase
+    .from("products")
+    .select("id", { count: "exact", head: true })
+    .eq("store_id", storeId) as any;
+  const res = typeof q?.eq === "function" ? await q.eq("is_demo", false) : await q;
+  return res?.count ?? 0;
+}
+
 export async function getStoreEntitlements(
   supabase: SupabaseClient,
   storeId: string,
@@ -138,12 +147,7 @@ export async function getStoreEntitlements(
       : plan.maxProducts === -1
         ? null
         : withKeptItemLimit(resolved.slug, plan.maxProducts, await readKeptItemLimit(supabase, storeId));
-  const { count } = await supabase
-    .from("products")
-    .select("id", { count: "exact", head: true })
-    .eq("store_id", storeId);
-
-  const currentProducts = count ?? 0;
+  const currentProducts = await countNonDemoProducts(supabase, storeId);
   const remaining = maxProducts === null ? null : Math.max(0, maxProducts - currentProducts);
   const isAtLimit = maxProducts !== null && currentProducts >= maxProducts;
   const isNearLimit =
@@ -201,12 +205,7 @@ export async function checkProductLimit(
   }
 
   const limit = withKeptItemLimit(slug, plan.maxProducts, await readKeptItemLimit(supabase, storeId)) ?? plan.maxProducts;
-  const { count } = await supabase
-    .from("products")
-    .select("id", { count: "exact", head: true })
-    .eq("store_id", storeId);
-
-  const currentCount = count || 0;
+  const currentCount = await countNonDemoProducts(supabase, storeId);
 
   if (currentCount >= limit) {
     return {

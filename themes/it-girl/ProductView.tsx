@@ -207,22 +207,22 @@ export default function ItGirlProductView({
       id: "details",
       title: labels.details || "Details",
       html: descIsHtml ? descHtml : null,
-      plain: !descIsHtml && descText ? descText : ctx.isPreview && !descText ? "Designed for an effortless evening silhouette." : null,
+      plain: !descIsHtml && descText ? descText : null,
     },
     {
       id: "materials",
       title: labels.materials || "Fabric & fit",
-      plain: content.materials || (ctx.isPreview ? "Check garment label for exact fabric composition and fit notes." : null),
+      plain: content.materials || null,
     },
     {
       id: "care",
       title: labels.sizeFit || "Care",
-      plain: content.sizeFit || (ctx.isPreview ? "Follow garment care label instructions." : null),
+      plain: content.sizeFit || null,
     },
     {
       id: "delivery",
       title: labels.shippingReturns || "Delivery & returns",
-      plain: content.shippingReturns || (ctx.isPreview ? "Delivery options and pricing are confirmed in your bag before Stripe checkout." : null),
+      plain: content.shippingReturns || null,
     },
   ].filter((acc) => Boolean(acc.html || acc.plain));
 

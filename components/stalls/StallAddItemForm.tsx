@@ -9,10 +9,21 @@ import { StallFieldSelect } from "@/components/stalls/StallFieldSelect";
 import { StallPresetPicker } from "@/components/stalls/StallPresetPicker";
 import { StallVariantEditor } from "@/components/stalls/StallVariantEditor";
 import { StallConfirm } from "@/components/stalls/StallSheet";
-import { EMPTY_VARIANTS, type VariantsState } from "@/components/dashboard/products/variantsData";
 import { PlanBadge, StallMessage, StallPageHead, UpgradeLink } from "@/components/stalls/StallDashboardShell";
 import { useDraft } from "@/components/stalls/useDraft";
-import { DIGITAL_NOT_READY, STALL_ITEM_CONDITIONS } from "@/lib/stalls/itemInput";
+import { DIGITAL_NOT_READY } from "@/lib/stalls/itemInput";
+import {
+  EMPTY_ITEM_FORM,
+  NEW_CATEGORY,
+  PRESET_CATEGORY,
+  readPounds,
+  readStallItemForm,
+  stallConditionChoices,
+  stallItemFormFromSaved,
+  stallItemPayload,
+  type StallItemFormValues,
+  type StallSavedItem,
+} from "@/lib/stalls/itemForm";
 import {
   buildStallCategoryTree,
   splitCategorySelection,
@@ -42,141 +53,7 @@ import {
 } from "@/lib/stalls/pricing";
 import { useStallSay } from "@/components/stalls/useActiveStall";
 
-/** One row from GET /api/dashboard/stores/[id]/stall-items. */
-export interface StallSavedItem {
-  id: string;
-  name: string;
-  price: number;
-  compare_at_price: number | null;
-  category: string | null;
-  category_id?: string | null;
-  description: string | null;
-  care_notes?: string | null;
-  image_url: string | null;
-  image_urls: string[] | null;
-  stock: number;
-  status: string;
-  condition: string | null;
-  size_label: string | null;
-  sizes: string[] | null;
-  colors: string[] | null;
-  item_type: string | null;
-  one_of_one: boolean | null;
-  accept_offers: boolean | null;
-  pinned: boolean | null;
-  postage_price: number | null;
-  postage_service: string | null;
-  free_postage?: boolean | null;
-  item_preset?: string | null;
-  item_facts?: StallItemFact[] | null;
-  item_option_photos?: unknown;
-  created_at?: string | null;
-  product_option_groups?: Parameters<typeof stallVariantsFromItem>[0] extends infer R ? (R extends { product_option_groups?: infer G } ? G : never) : never;
-  product_variants?: Array<{ id: string; price: number | null; stock: number | null; image_url: string | null; active?: boolean | null }> | null;
-}
-
-interface FormValues {
-  preset: StallItemPreset;
-  /** Brand, Model and other short facts, by label. */
-  facts: Record<string, string>;
-  /** "Comes in more than one colour or size". Off keeps `variants` here, so switching back loses nothing. */
-  multi: boolean;
-  variants: VariantsState;
-  photos: string[];
-  title: string;
-  price: string;
-  was: string;
-  now: string;
-  category: string;
-  subcategoryId: string;
-  newCategory: string;
-  description: string;
-  careNotes: string;
-  itemType: "physical" | "digital";
-  condition: string;
-  size: string;
-  quantity: string;
-  oneOfOne: boolean;
-  postage: string;
-  postageService: string;
-  freePostage: boolean;
-  acceptOffers: boolean;
-  pinned: boolean;
-}
-
-const NEW_CATEGORY = "__new__";
-/** "Create Clothing": made only when the item is saved. */
-const PRESET_CATEGORY = "__preset__";
-
-const EMPTY: FormValues = {
-  preset: "custom",
-  facts: {},
-  multi: false,
-  variants: EMPTY_VARIANTS,
-  photos: [],
-  title: "",
-  price: "",
-  was: "",
-  now: "",
-  category: "",
-  subcategoryId: "",
-  newCategory: "",
-  description: "",
-  careNotes: "",
-  itemType: "physical",
-  condition: "",
-  size: "",
-  quantity: "1",
-  oneOfOne: true,
-  postage: "",
-  postageService: "",
-  freePostage: false,
-  acceptOffers: true,
-  pinned: false,
-};
-
-function fromSaved(item: StallSavedItem): FormValues {
-  const price = Number(item.price);
-  const old = Number(item.compare_at_price) || 0;
-  const onSale = old > price;
-  const pounds = (n: number) => n.toFixed(2);
-  const variants = stallVariantsFromItem(item).state;
-  return {
-    preset: readStallPreset(item.item_preset) ?? "custom",
-    facts: Object.fromEntries(readStallItemFacts(item.item_facts).map((f) => [f.label, f.value])),
-    multi: variants.groups.length > 0,
-    variants,
-    photos: item.image_urls?.length ? item.image_urls : item.image_url ? [item.image_url] : [],
-    title: item.name,
-    price: pounds(onSale ? old : price),
-    was: onSale ? pounds(old) : "",
-    now: onSale ? pounds(price) : "",
-    category: item.category ?? "",
-    subcategoryId: "",
-    newCategory: "",
-    description: item.description ?? "",
-    careNotes: item.care_notes ?? "",
-    itemType: item.item_type === "digital" ? "digital" : "physical",
-    condition: item.condition ?? "",
-    size: item.size_label ?? "",
-    quantity: String(item.stock),
-    oneOfOne: item.one_of_one === true,
-    postage: pounds(Number(item.postage_price) || 0),
-    postageService: item.postage_service ?? "",
-    freePostage: item.free_postage === true,
-    acceptOffers: item.accept_offers !== false,
-    pinned: item.pinned === true,
-  };
-}
-
-/** Reads "£1,200.50", "$12" or "12,50" (how some phone keyboards type a decimal). */
-function readPounds(raw: string): number {
-  const clean = raw.replace(/[£$€\s]/g, "").replace(/,(\d{1,2})$/, ".$1").replace(/,/g, "");
-  const n = Number(clean);
-  return clean && Number.isFinite(n) && n > 0 ? n : 0;
-}
-
-const moneyOrNull = (raw: string) => (raw.trim() ? readPounds(raw) || raw.trim() : null);
+export type { StallSavedItem };
 
 /** The dropdown needs a value for "nothing chosen". */
 const NONE = "__none";
@@ -220,16 +97,11 @@ export function StallAddItemForm({
   const router = useRouter();
   const limits = itemLimitsFor(planName, itemRoom);
   const categoryTree = buildStallCategoryTree(categoryRows ?? []);
-  const initialSplit = item ? splitCategorySelection(item.category_id, item.category, categoryTree) : { mainId: "", subId: "" };
-  const initialMainName = initialSplit.mainId ? categoryTree.find((n) => n.id === initialSplit.mainId)?.name ?? "" : "";
-  const blank: FormValues = lastPreset ? { ...EMPTY, preset: lastPreset } : EMPTY;
-  const { value: form, setValue, update, restored, discard, markSaved } = useDraft<FormValues>(
+  const blank: StallItemFormValues = lastPreset ? { ...EMPTY_ITEM_FORM, preset: lastPreset } : EMPTY_ITEM_FORM;
+  const { value: form, setValue, update, restored, discard, markSaved } = useDraft<StallItemFormValues>(
     `item:${storeId}:${item?.id ?? "new"}`,
     item
-      ? {
-          ...fromSaved(item),
-          ...(initialMainName ? { category: initialMainName, subcategoryId: initialSplit.subId } : {}),
-        }
+      ? stallItemFormFromSaved(item, categoryTree)
       : blank
   );
   const [uploading, setUploading] = useState(false);
@@ -239,30 +111,28 @@ export function StallAddItemForm({
 
   const digital = form.itemType === "digital";
   const preset = STALL_PRESET_CONFIG[form.preset];
-  const saved = stallVariantsFromItem(item);
-  // An old item keeps its plain size and colour lists until the seller gives them stock.
-  const untouchedOldLists = form.multi && saved.legacy && JSON.stringify(saved.state) === JSON.stringify(form.variants);
-  const multi = limits.allowOptions && form.multi;
-  const hasOptions = multi && form.variants.groups.length > 0;
-  const stockPerOption = multi && !untouchedOldLists;
+  const {
+    saved,
+    untouchedOldLists,
+    multi,
+    stockPerOption,
+    factLabels,
+    sizeBelow,
+    canCreatePreset,
+    addingCategory,
+    creatingPreset,
+    selectedMainNode,
+  } = readStallItemForm(form, { item, limits, categoryTree, categories });
   const lockedWithVariants = !limits.allowOptions && saved.state.rows.some((row) => row.id);
-  const optionNames = new Set(hasOptions ? form.variants.groups.map((g) => g.name.trim().toLowerCase()) : []);
-  // Fields the preset asks for, plus anything already filled in, so switching never hides what was typed.
-  const factLabels = [
-    ...new Set([...preset.facts, ...Object.keys(form.facts).filter((label) => form.facts[label]?.trim())]),
-  ].filter((label) => !optionNames.has(label.toLowerCase()));
   // With options on, colour and size are chosen in the options. What was typed before stays, as a line with Clear.
   const askedBelow = new Set(multi ? preset.axes.map((a) => a.name.toLowerCase()) : []);
   const factFields = factLabels.filter((label) => !askedBelow.has(label.toLowerCase()));
-  const sizeBelow = optionNames.has(preset.sizeLabel.toLowerCase());
   const keptValues = !multi
     ? []
     : [
         ...factLabels.filter((label) => !factFields.includes(label) && form.facts[label]?.trim()).map((label) => ({ label, value: form.facts[label] })),
         ...(form.size.trim() && !sizeBelow ? [{ label: preset.sizeLabel, value: form.size }] : []),
       ];
-  const presetCategory = matchPresetCategory(form.preset, categoryTree.length > 0 ? categoryTree : categories.map((name) => ({ name })));
-  const canCreatePreset = Boolean(preset.category) && !presetCategory;
   const sellingPrice = (limits.allowSalePrice && readPounds(form.now)) || readPounds(form.price);
   const freePostage = limits.freePostageRules && form.freePostage;
   const postage = digital || freePostage ? 0 : readPounds(form.postage);
@@ -271,13 +141,6 @@ export function StallAddItemForm({
   const atLimit = !item && !unlimitedItems && existingItemCount >= limits.maxItems;
   const pinsUsed = existingPinnedCount - (item?.pinned ? 1 : 0);
   const pinsFull = pinsUsed >= limits.maxPinnedItems;
-  const addingCategory = form.category === NEW_CATEGORY;
-  const creatingPreset = form.category === PRESET_CATEGORY && canCreatePreset;
-  const selectedMainNode = categoryTree.find((n) => n.name === form.category || n.id === form.category) ?? null;
-  const selectedSubNode =
-    selectedMainNode && form.subcategoryId
-      ? selectedMainNode.children.find((c) => c.id === form.subcategoryId) ?? null
-      : null;
   const isLive = item?.status === "active";
 
   function choosePreset(next: StallItemPreset) {
@@ -310,44 +173,13 @@ export function StallAddItemForm({
         : stallVariantsProblem(form.variants) ??
           (form.variants.rows.length === 0 ? `Add the choices buyers can pick, or switch off "${preset.multiLabel}".` : null);
     if (problem) return setMessage({ ok: false, text: problem });
-    const oldList = (name: string) =>
-      untouchedOldLists ? form.variants.groups.find((g) => g.name === name)?.values.map((v) => v.value) ?? [] : [];
     setSaving(status);
     setMessage(null);
     try {
       const res = await fetch(`/api/dashboard/stores/${storeId}/stall-items`, {
         method: item ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          itemId: item?.id,
-          title: form.title,
-          price: moneyOrNull(form.price),
-          compareAtPrice: limits.allowSalePrice ? moneyOrNull(form.was) : null,
-          salePrice: limits.allowSalePrice ? moneyOrNull(form.now) : null,
-          category: creatingPreset ? preset.category : addingCategory ? form.newCategory : selectedSubNode?.name ?? selectedMainNode?.name ?? form.category,
-          categoryId: creatingPreset || addingCategory ? null : selectedSubNode?.id ?? selectedMainNode?.id ?? null,
-          description: form.description,
-          careNotes: digital ? "" : form.careNotes,
-          photos: form.photos,
-          itemType: form.itemType,
-          condition: form.condition,
-          preset: form.preset,
-          facts: factLabels.map((label) => ({ label, value: form.facts[label] ?? "" })),
-          size: sizeBelow && stockPerOption ? "" : form.size,
-          quantity: Number(form.quantity),
-          oneOfOne: form.oneOfOne && !stockPerOption,
-          postagePrice: moneyOrNull(form.postage),
-          postageService: form.postageService,
-          // Not sent on a plan without the offer: what was saved stays.
-          ...(limits.freePostageRules ? { freePostage: !digital && form.freePostage } : {}),
-          sizeOptions: limits.allowOptions ? oldList("Size") : [],
-          colourOptions: limits.allowOptions ? oldList("Colour") : [],
-          // Not sent on a plan without options: what was saved stays.
-          ...(limits.allowOptions && !untouchedOldLists ? { variants: stallVariantsPayload(multi ? form.variants : EMPTY_VARIANTS) } : {}),
-          acceptOffers: form.acceptOffers,
-          pinned: limits.maxPinnedItems > 0 && form.pinned,
-          status,
-        }),
+        body: JSON.stringify(stallItemPayload(form, status, { item, limits, categoryTree, categories })),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -355,7 +187,7 @@ export function StallAddItemForm({
         setSaving(null);
         return;
       }
-      markSaved(item ? form : { ...EMPTY, preset: form.preset });
+      markSaved(item ? form : { ...EMPTY_ITEM_FORM, preset: form.preset });
       router.push(`/dashboard/stall/items?saved=${status === "draft" ? "draft" : item && isLive ? "changes" : "published"}`);
     } catch {
       setMessage({
@@ -497,7 +329,7 @@ export function StallAddItemForm({
                     aria-label="Condition"
                     value={form.condition || NONE}
                     onValueChange={(v) => v && update({ condition: v === NONE ? "" : v })}
-                    options={[{ value: NONE, label: "Choose" }, ...STALL_ITEM_CONDITIONS.map((c) => ({ value: c, label: c }))]}
+                    options={[{ value: NONE, label: "Choose" }, ...stallConditionChoices(item?.condition).map((c) => ({ value: c, label: c }))]}
                   />
                 </div>
                 {factFields.map((label) => (

@@ -141,7 +141,7 @@ const productPage: ThemeSectionDefinition = {
       if (f.key === "addToCartLabel") return { ...f, buttonColour: true };
       if (f.key === "sizeGuideLabel") return { ...f, label: "Size guide heading" };
       if (f.key === "deliveryLines") {
-        return { ...f, isDemo: true, isSample: true, defaultValue: [{ text: "Sample line: add your delivery times and returns policy here." }] };
+        return { ...f, isDemo: true, isSample: true, defaultValue: [{ text: "Delivery options and prices are shown at checkout." }] };
       }
       return f;
     }),

@@ -78,7 +78,8 @@ export default function BeautyKlubThemeLayout(props: ThemeLayoutProps) {
   // above only holds the newest 200, so it is a stand-in until the answer arrives (or if it fails).
   const askedSale = useBkHasSale(String(store?.subdomain ?? ""), Boolean(props.isPreview) || isSiteMode);
   const listSale = catalog ? catalog.some((p) => isOnSale(p)) : null;
-  const hasSale = askedSale === undefined ? (listSale === true ? true : null) : askedSale ?? listSale;
+  // The demo's old prices are samples and a new store runs no sale, so the demo has no Sale tab.
+  const hasSale = store?.isShowcase === true ? false : askedSale === undefined ? (listSale === true ? true : null) : askedSale ?? listSale;
   const header = sections.find((s: any) => s?.type === "header") || {};
   // Secondary accent for the whole page (header, footer, bag); only colour-safe characters pass.
   const strong = /^[#\w\s(),.%-]+$/.test(String(header.highlightColor ?? "")) ? String(header.highlightColor) : "";

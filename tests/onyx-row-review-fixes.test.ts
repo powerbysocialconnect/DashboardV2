@@ -31,9 +31,9 @@ describe("Onyx Row footer links", () => {
     assert.equal(shownFooterLinks(links, { ...site, isPreview: true }).length, 2);
   });
 
-  it("renames only the untouched sample rows", () => {
+  it("keeps the demo's own shop links on a new store", () => {
     const samples = [link("Bundles", "/collections/all"), link("Lace wigs", "/collections/all")];
-    assert.deepEqual(shown(samples), ["Shop all /collections/all"]);
+    assert.deepEqual(shown(samples), ["Bundles /collections/all", "Lace wigs /collections/all"]);
   });
 
   it("keeps the names an owner gave their own shop links", () => {

@@ -103,7 +103,7 @@ const SAMPLE_FAQ = [
 const SAMPLE_PRODUCT_ROWS = [
   {
     rowTitle: "Hair details",
-    rowText: "Sample copy for this preview. Each style lists its fibre, finish and weight on the live store.",
+    rowText: "Read the description on this page for the details of this piece.",
     rowSource: true,
     rowOpen: false,
   },
@@ -121,7 +121,7 @@ const SAMPLE_PRODUCT_ROWS = [
   },
   {
     rowTitle: "Delivery and returns",
-    rowText: "Delivery times and returns terms are set by the store before launch.",
+    rowText: "Delivery options and prices are shown at checkout.",
     rowSource: true,
     rowOpen: false,
   },
@@ -203,7 +203,7 @@ const marqueeStrip: ThemeSectionDefinition = {
   defaultEnabled: true,
   reorderable: true,
   fields: [
-    text("text", "Strip message", "FREE DELIVERY ON ORDERS OVER £90", {
+    text("text", "Strip message", "THE NEW COLLECTION", {
       isDemo: true,
       isSample: true,
       liveValue: "THE NEW COLLECTION",
@@ -260,7 +260,7 @@ const qualityBanner: ThemeSectionDefinition = {
     text("headingScript", "Heading, handwritten pink word", "Soft", { isDemo: true, isSample: true, liveValue: "Every" }),
     text("headingInitial", "Heading, large first letter", "D", { isDemo: true, isSample: true, liveValue: "D" }),
     text("headingCaps", "Heading, rest of the word in capitals", "IFFERENCE", { isDemo: true, isSample: true, liveValue: "AY" }),
-    text("subtext", "Line under the heading", "The Lacelle finish", { isDemo: true, isSample: true, liveValue: "" }),
+    text("subtext", "Line under the heading", "Our signature finish", { isDemo: true, isSample: true, liveValue: "" }),
   ],
 };
 
@@ -302,7 +302,7 @@ const studioSocial: ThemeSectionDefinition = {
   reorderable: true,
   fields: [
     text("headingLine1", "Heading, plain word", "in the", { isDemo: true, isSample: true, liveValue: "our" }),
-    text("headingScript", "Heading, handwritten pink word", "Lacelle", { isDemo: true, isSample: true, liveValue: "Hair" }),
+    text("headingScript", "Heading, handwritten pink word", "Hair", { isDemo: true, isSample: true, liveValue: "Hair" }),
     text("headingInitial", "Heading, large first letter", "S", { isDemo: true, isSample: true, liveValue: "S" }),
     text("headingCaps", "Heading, rest of the word in capitals", "TUDIO", { isDemo: true, isSample: true, liveValue: "TUDIO" }),
     text("handle", "Social handle", "@lacellehair", {
@@ -363,9 +363,9 @@ const latestPosts: ThemeSectionDefinition = {
   id: "latest_posts",
   type: "latest_posts",
   label: "Latest posts",
-  description: "Blog stories on the homepage. Shown only on plans with the blog.",
+  description: "Blog stories on the homepage. Off until you switch it on; shown only on plans with the blog.",
   supportsToggle: true,
-  defaultEnabled: true,
+  defaultEnabled: false,
   reorderable: true,
   fields: [
     text("heading", "Heading", "The Hair Journal", { isDemo: true, isSample: true, liveValue: "Journal" }),
@@ -395,7 +395,7 @@ const newsletter: ThemeSectionDefinition = {
   reorderable: true,
   fields: [
     text("headingLine1", "Heading, plain word", "the", { isDemo: true, isSample: true, liveValue: "join" }),
-    text("headingScript", "Heading, handwritten pink word", "Lacelle", { isDemo: true, isSample: true, liveValue: "Our" }),
+    text("headingScript", "Heading, handwritten pink word", "Hair", { isDemo: true, isSample: true, liveValue: "Our" }),
     text("headingInitial", "Heading, large first letter", "L", { isDemo: true, isSample: true, liveValue: "L" }),
     text("headingCaps", "Heading, rest of the word in capitals", "ETTER", { isDemo: true, isSample: true, liveValue: "IST" }),
     textarea("subtext", "Line under the heading", "New textures, restocks\nand hair notes in your inbox", { isDemo: true, isSample: true, liveValue: "Sign up for updates." }),
@@ -707,7 +707,7 @@ export const lacelleTheme: ThemeDefinition = {
   uiStrings: { searchPlaceholder: "Search products", addToCart: "Add to bag", shoppingCart: "Your bag", cartEmptyTitle: "Your bag is empty", discountCodePlaceholder: "Discount code", defaultVariant: "" },
   cartDrawer: {
     cartType: "drawer",
-    freeDeliveryEnabled: true,
+    freeDeliveryEnabled: false,
     // Preview only: a live bag uses the store's own free delivery rate or saved amount.
     freeDeliveryThreshold: 90,
     freeDeliveryRemainingMessage: "Add {amount} more for free delivery",

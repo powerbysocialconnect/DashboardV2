@@ -1,5 +1,6 @@
 import { ShopReportLink } from "@/components/storefront/ShopReport";
 import { getThemeLane } from "@/lib/billing/plans";
+import { withDemoImages } from "@/lib/products/demoImages";
 import type { PublicStallInfo } from "@/lib/stalls/publicStall";
 import { Metadata } from "next";
 import { headers } from "next/headers";
@@ -39,7 +40,7 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
 
   const { data: product } = await supabase
     .from("products")
-    .select("id, handle, name, description, meta_title, meta_description, image_urls")
+    .select("id, handle, name, description, meta_title, meta_description, image_urls, is_demo")
     .eq(isUuid(params.id) ? "id" : "handle", params.id.toLowerCase())
     .eq("store_id", store.id)
     .eq("active", true)
@@ -60,6 +61,7 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
   return {
     title: product.meta_title || `${product.name} | ${store.name}`,
     description,
+    ...((product as { is_demo?: boolean }).is_demo ? { robots: { index: false, follow: false } } : {}),
     alternates: {
       canonical: canonicalUrl,
     },
@@ -250,7 +252,7 @@ export default async function ProductPage(props: PageProps) {
       posts={posts}
     >
       <ProductDetailView
-        product={product}
+        product={withDemoImages(product)}
         store={store}
         subdomain={params.subdomain}
         storeCustomContent={storeCustomContent}

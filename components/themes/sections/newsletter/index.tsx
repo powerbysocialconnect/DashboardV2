@@ -31,6 +31,7 @@ export function NewsletterSection({
 }) {
   const storefront = useStorefrontOptional();
   const isPreview = previewOverride ?? Boolean(storefront?.isPreview);
+  const isShowcase = isPreview && Boolean(storefront?.store?.isShowcase);
   const form = resolveNewsletterFormConfig(settings, isPreview);
   const consentText =
     typeof settings.consentText === "string" && settings.consentText.trim()
@@ -74,7 +75,7 @@ export function NewsletterSection({
   const bcStyle = readButtonColour(settings, "buttonLabel").custom ? bc.style : { ...bc.style, ...buttonStyle };
   const quote = settings.quote ?? "";
   const quoteCaption = settings.quoteCaption ?? "";
-  const statusText = signup.message || (isPreview ? "Preview only: sign-ups are not saved." : "");
+  const statusText = signup.message || (isShowcase ? "This is a demo: sign-ups are not sent." : isPreview ? "Preview only: sign-ups are not saved." : "");
 
   // Stalls: one compact panel that follows the stall's own corners, type and button style.
   if (variant === "stall") {

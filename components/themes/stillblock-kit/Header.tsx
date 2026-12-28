@@ -25,6 +25,8 @@ export default function Header() {
 
   const typed = str(h.logoText).trim();
   const name = (typed && typed !== sampleLogo ? typed : str(store?.name)) || typed;
+  // The sample name just fits a phone in full size; other names of this length may not.
+  const longName = name.length > 8 && name !== sampleLogo;
   const account = useShopperAccount(h);
   const searchLabel = str(h.searchLabel) || "Search";
   const menuLabel = str(h.menuLabel) || "Menu";
@@ -39,7 +41,7 @@ export default function Header() {
     <img src={store.logo_url} alt={name} />
   ) : (
     <>
-      <span {...editable(isPreview, "logoText")}>{name}</span>
+      <span data-long={longName || undefined} {...editable(isPreview, "logoText")}>{name}</span>
       {h.showLogoMark !== false ? <i aria-hidden="true" /> : null}
     </>
   );

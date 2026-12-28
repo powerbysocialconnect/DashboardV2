@@ -11,9 +11,9 @@ import { appendUnlinkedFooterPages, resolveVeluneRenderSection, resolveLiveFoote
 test("velune: fresh store defaults contain no fake delivery, return, placeholder, or UGC claims", () => {
   const { sections } = mergeThemeConfigWithDefaults(veluneTheme, null);
 
-  assert.equal((sections.announcement_bar as any).enabled, false);
+  assert.equal((sections.announcement_bar as any).enabled, true);
   assert.doesNotMatch(String((sections.announcement_bar as any).text), /free delivery|easy returns/i);
-  assert.equal((sections.service_features as any).enabled, false);
+  assert.equal((sections.service_features as any).enabled, true);
   assert.doesNotMatch(JSON.stringify(sections.service_features), /carefully sourced/i);
   assert.doesNotMatch(String((sections.hero as any).subheading), /s-wave/i);
   assert.doesNotMatch(String((sections.brand_statement as any).body), /human hair/i);
@@ -26,7 +26,7 @@ test("velune: fresh store defaults contain no fake delivery, return, placeholder
   assert.equal(veluneTheme.cartDrawer?.freeDeliveryEnabled, true);
   assert.equal(veluneTheme.cartDrawer?.freeDeliveryThreshold, 0);
 
-  // Demo showcase keeps preview-only sections intact.
+  // Demo showcase keeps its demo editorial copy while dropping delivery/returns promises.
   assert.equal((veluneShowcase.sections?.announcement_bar as any)?.enabled, true);
   assert.equal((veluneShowcase.sections?.service_features as any)?.enabled, true);
   assert.match(String((veluneShowcase.sections?.hero as any)?.subheading), /s-wave/i);
@@ -55,11 +55,11 @@ test("velune: live store respects enabled newsletter, hides empty social/promo t
   assert.equal(listSocialLinks({ instagram: "https://instagram.com/velune" }).length, 1);
   assert.equal(listSocialLinks({}).length, 0);
 
-  // Footer uses listSocialLinks (not Array.isArray) and falls back to store.footer_description with ||.
+  // Footer uses listSocialLinks (not Array.isArray) and falls back to store.footer_description.
   const footerSrc = fs.readFileSync(path.join(process.cwd(), "themes/velune/Footer.tsx"), "utf8");
   assert.match(footerSrc, /listSocialLinks\(store\?\.social_links\)/);
   assert.doesNotMatch(footerSrc, /Array\.isArray\(store\?\.social_links\)/);
-  assert.match(footerSrc, /footerSection\.brandDescription\s*\|\|\s*store\?\.footer_description/);
+  assert.match(footerSrc, /footerLine\(footerSection\.brandDescription, store\?\.footer_description\)/);
 
   // Footer linkColumns: real routes stay, missing store pages drop on live stores and return when pages exist.
   assert.equal(resolveLiveFooterHref({ label: "All products", href: "/collections/all" }, false, []), "/collections/all");

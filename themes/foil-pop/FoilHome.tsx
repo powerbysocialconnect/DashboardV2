@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import type { StallItemData } from "@/lib/stalls/item";
+import { isSamplePinned, type StallItemData } from "@/lib/stalls/item";
 import { stallCardPostageMajor } from "@/lib/stalls/shipping";
 import {
   assignSampleSubcategories,
@@ -173,12 +173,12 @@ export function FoilHome({ preset, items, sections, sec, pick, header, link, ite
     href: sampleHref,
     sample: real,
   };
-  const pinnedCards = !pinnedOn ? [] : isSample ? [demoPinned] : realPinned.map(card);
+  const pinnedCards = !pinnedOn ? [] : isSample ? [demoPinned] : realPinned.map((i) => (isSamplePinned(i, sample) ? { ...card(i), meta: sample.pinnedMeta, image: sample.pinnedImage } : card(i)));
 
   const DEFAULT_DETAIL = "/themes/foil-pop/pinned/foil-detail.webp";
   const ownDetail = image(pinned.secondaryImage, DEFAULT_DETAIL);
   const detailFor = (index: number) => {
-    if (isSample) return ownDetail;
+    if (isSample || isSamplePinned(realPinned[index], sample)) return ownDetail;
     if (index === 0 && ownDetail && ownDetail !== DEFAULT_DETAIL) return ownDetail;
     return realPinned[index]?.photos[1] ?? "";
   };
@@ -201,7 +201,8 @@ export function FoilHome({ preset, items, sections, sec, pick, header, link, ite
   const subtitle = worded(profile.heroSubtitle, sample.heroSubtitle, "", real);
   const heroButton = worded(profile.heroButtonLabel, "Browse items", "Browse all items", real);
   const banner = image(profile.bannerImage, sample.bannerImage);
-  const bio = real ? str(profile.bio) || stall?.bio || "" : worded(profile.bio, sample.bio, "", false);
+  const ownBio = str(profile.bio);
+  const bio = real ? (ownBio && ownBio !== sample.bio ? ownBio : stall?.bio || ownBio) : worded(profile.bio, sample.bio, "", false);
   const closed = stall?.open === false || profile.isOpen === false;
   const socials = stall
     ? stall.socials?.items ?? []

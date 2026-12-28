@@ -81,6 +81,13 @@ export const showcase: ThemeShowcase = {
     { id: "ox-nav-shop", title: "Shop", slug: "collections/all", href: "/collections/all" },
     { id: "ox-nav-contact", title: "Contact", slug: "contact", href: "/contact" },
   ],
+  // The pages every new store starts with; the phone menu lists the ones the menu above leaves out.
+  footerPages: [
+    { id: "ox-foot-delivery", title: "Delivery", slug: "delivery" },
+    { id: "ox-foot-returns", title: "Return Policy", slug: "return-policy" },
+    { id: "ox-foot-contact", title: "Contact", slug: "contact" },
+    { id: "ox-foot-about", title: "About", slug: "about" },
+  ],
   products: [
     hair("ss", "Silk Straight 24-inch", 68, "silk-straight", "detail-weft", "A sleek, natural-black finish with movement from root to tip.", "Straight", "24 in"),
     hair("bw", "Body Wave Set", 124, "body-wave", "detail-finish", "Soft body wave with a full, bouncy finish.", "Body wave", "20 in"),

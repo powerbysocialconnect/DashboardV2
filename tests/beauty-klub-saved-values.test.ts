@@ -27,7 +27,7 @@ test("beauty-klub: every sample item is a field default", () => {
   const resolved = mergeThemeConfigWithDefaults(beautyKlubTheme, null);
   assert.equal(resolved.sections.hero_wordmark.image, "/themes/beauty-klub/hero-cream.webp");
   assert.equal((resolved.sections.brand_strip.items as unknown[]).length, 6);
-  assert.equal(resolved.sections.brand_strip.enabled, false, "brand strip stays off by default");
+  assert.equal(resolved.sections.brand_strip.enabled, true, "brand strip is on by default to match demo");
   assert.equal((resolved.sections.category_circles.items as unknown[]).length, 7);
 });
 

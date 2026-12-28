@@ -160,10 +160,6 @@ export const SNEAKER_FLARE_PRESET: StallThemePresetOptions = {
       { label: "Size", value: "UK 8" },
       { label: "Condition", value: "Like new" },
     ],
-    shippingServices: [
-      { id: "rm-48", carrierName: "Royal Mail", serviceName: "Royal Mail Tracked 48", speed: "Standard", tracked: true, priceMinor: 449, days: "2–3 working days" },
-      { id: "dpd-next", carrierName: "DPD", serviceName: "DPD Next Day", speed: "Express", tracked: true, priceMinor: 795, days: "Next working day" },
-    ],
     pinnedGallery: [
       "/themes/sneaker-flare/phase-pair.png",
       "/themes/sneaker-flare/phase-mesh.png",

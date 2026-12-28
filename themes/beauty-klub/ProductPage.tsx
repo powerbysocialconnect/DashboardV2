@@ -11,6 +11,7 @@ import {
   resolveImage,
   resolveInventory,
   resolvePrice,
+  valuesInOrder,
 } from "@/lib/commerce/productUtils";
 import { resolveModifiers, describeModifiers, type ProductModifier } from "@/lib/commerce/modifiers";
 import { cartLineId } from "@/lib/commerce/cartLine";
@@ -162,7 +163,7 @@ export default function BeautyKlubProductPage({ product }: { product: any }) {
         .map((og: any) => ({
           id: og.id,
           name: og.name,
-          values: (og.product_option_values || []).map((ov: any) => ({ id: ov.id, value: ov.value })),
+          values: valuesInOrder<any>(og.product_option_values).map((ov) => ({ id: ov.id, value: ov.value })),
         })),
     [product.product_option_groups]
   );

@@ -242,7 +242,7 @@ export function StallItemPage({ item, moreItems, reviews: initialReviews = EMPTY
         ) : (
         <section className="pc-stall-details">
           <div className="pc-stall-item-kicker">
-            <span className="pc-stall-category-label">{item.category}</span>
+            <span className="pc-stall-category-label">{item.ref || item.category}</span>
             <span className="pc-stall-stock-pill">{stockLabel}</span>
           </div>
           <h1>{item.title}</h1>

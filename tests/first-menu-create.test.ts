@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { applySampleHeaderMenu } from "@/lib/menus/applySampleHeaderMenu";
 import { seedMenuFromPageFlags } from "@/lib/menus/seedFromPageFlags";
 
 const pages = [
@@ -8,6 +10,7 @@ const pages = [
 
 function fakeAdmin(opts: { existingItems?: number; rpcError?: string }) {
   const rpcCalls: any[] = [];
+  const updates: any[] = [];
   const admin: any = {
     from(table: string) {
       const q: any = {
@@ -16,6 +19,11 @@ function fakeAdmin(opts: { existingItems?: number; rpcError?: string }) {
           return q;
         },
         eq: () => q,
+        limit: () => q,
+        update: (values: any) => {
+          updates.push({ table, values });
+          return q;
+        },
         maybeSingle: async () => ({ data: { id: "m1", store_id: "s1", handle: "header-menu", title: "Header menu", location: "header" }, error: null }),
         then: (resolve: (v: unknown) => unknown) => {
           if (table === "store_menu_items") return resolve({ data: null, count: opts.existingItems ?? 0, error: null });
@@ -30,7 +38,7 @@ function fakeAdmin(opts: { existingItems?: number; rpcError?: string }) {
       return opts.rpcError ? { data: null, error: { message: opts.rpcError } } : { data: [], error: null };
     },
   };
-  return { admin, rpcCalls };
+  return { admin, rpcCalls, updates };
 }
 
 test("a new header menu is filled with the pages the store already shows", async () => {
@@ -55,4 +63,21 @@ test("custom menus are never seeded", async () => {
   const { admin, rpcCalls } = fakeAdmin({});
   assert.equal(await seedMenuFromPageFlags(admin, { storeId: "s1", menuId: "m1", location: "custom" }), 0);
   assert.equal(rpcCalls.length, 0);
+});
+
+test("Painter's sample header menu is marked as sample, so the next theme switch can replace it", async () => {
+  const { admin, updates } = fakeAdmin({});
+  const result = await applySampleHeaderMenu(admin, "s1", "painter");
+  assert.equal(result.seeded, true);
+  assert.deepEqual(updates, [{ table: "store_menus", values: { is_demo: true } }]);
+
+  const owned = fakeAdmin({ existingItems: 2 });
+  assert.equal((await applySampleHeaderMenu(owned.admin, "s1", "painter")).seeded, false);
+  assert.deepEqual(owned.updates, [], "an owner's menu is never marked");
+});
+
+test("every way to switch a theme clears the old samples before it adds the new menu and drafts", () => {
+  const src = readFileSync("lib/themes/applyThemeStarterPages.ts", "utf8");
+  const seed = src.indexOf("await seedThemeDemoContent(");
+  assert.ok(seed > 0 && seed < src.indexOf("await ensureThemeStarterPages(") && seed < src.indexOf("await applySampleHeaderMenu("));
 });

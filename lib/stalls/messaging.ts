@@ -56,6 +56,8 @@ export interface ChatStall {
   storeCheckout?: boolean;
 }
 
+import { DEMO_ITEM_PURCHASE_ERROR } from "@/lib/commerce/demoGuard";
+
 export interface ChatItem {
   /** The stall is a store now: a waiting offer can only be declined. */
   offersEnded?: boolean;
@@ -81,6 +83,8 @@ export interface ChatItem {
   variantLabel: string;
   /** The item comes in options and none was chosen, so there is no single price to make an offer on. */
   needsVariant: boolean;
+  /** Seeded sample item: never purchasable or offerable until edited by the owner. */
+  isDemo?: boolean;
 }
 
 export interface ThreadRow {
@@ -177,7 +181,7 @@ export async function loadStallLook(admin: SupabaseClient, storeId: string): Pro
   return resolveStallLook(theme, mergeThemeConfigWithDefaults(theme, sanitized).tokens as Record<string, unknown>);
 }
 
-const ITEM_COLUMNS = `id, name, handle, price, compare_at_price, postage_price, image_url, image_urls, size_label, condition, stock, active, one_of_one, accept_offers, item_type, free_postage, ${STALL_VARIANT_SELECT}`;
+const ITEM_COLUMNS = `id, name, handle, price, compare_at_price, postage_price, image_url, image_urls, size_label, condition, stock, active, one_of_one, accept_offers, item_type, free_postage, is_demo, ${STALL_VARIANT_SELECT}`;
 
 /** "Linen dress (Clay / S)", used in chats, offers and their emails. */
 export const chatItemTitle = (title: string, variantLabel?: string | null) =>
@@ -238,6 +242,7 @@ export async function loadChatItems(admin: SupabaseClient, storeId: string, ids:
       variantId: null,
       variantLabel: "",
       needsVariant: readStallVariants(row).variants.length > 0,
+      isDemo: (row as any).is_demo === true,
       row,
     });
   }
@@ -416,6 +421,7 @@ export async function assertCanOffer(
   amountPence: number
 ) {
   if (stall.blocked) throw new ChatError(siteWords(Boolean(stall.storeCheckout))("This stall is not taking messages or offers right now."), 409);
+  if (item?.isDemo) throw new ChatError(DEMO_ITEM_PURCHASE_ERROR, 400);
   if (item?.needsVariant && !item.sold && item.acceptOffers) {
     throw new ChatError("This item comes in options. Pick the one you want on the item page, then make your offer.", 409);
   }

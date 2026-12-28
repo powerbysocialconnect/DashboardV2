@@ -14,6 +14,7 @@ import { getThemeByCode } from "@/lib/themes/registry";
 import { EDITOR_MESSAGE_TYPES, isEditorPreviewContext } from "@/lib/themes/editorPreviewBridge";
 import { parseEditorDraftMessage, resolvePreviewDraft, type EditorDraft } from "@/lib/themes/previewDraft";
 import { sanitizePreviewLogoUrl } from "@/lib/themes/previewAccess";
+import { withCategoryNames } from "@/lib/themes/showcase";
 import WishlistView from "@/app/store/[subdomain]/wishlist/WishlistView";
 
 function PreviewProductPage({ product }: { product: any }) {
@@ -289,7 +290,7 @@ export function ThemePreviewClient({
       isPreview
     >
       {page === "product" && selectedProduct && (
-        <ProductDetailView product={selectedProduct} store={fixture.store} />
+        <ProductDetailView product={withCategoryNames(selectedProduct, fixture.categories)} store={fixture.store} />
       )}
       {page === "cart" && (
         <PageViewSlot view="cart" data={{ store: fixture.store, subdomain: fixture.store?.subdomain ?? "" }}>

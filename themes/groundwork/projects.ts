@@ -68,6 +68,8 @@ export const SAMPLE_PROJECTS: PortfolioProject[] = [
 /** A project the owner added in the dashboard. The list carries the cover and the gallery; the project text loads on the project page. */
 export function fromSummary(p: ProjectSummary): PortfolioProject {
   const image = { src: p.coverUrl, alt: p.title };
+  // A sample project that still has its sample cover keeps the demo's own photos on Home and in the list.
+  const sample = SAMPLE_PROJECTS.find((s) => s.slug === p.slug && (s.cover.src === p.coverUrl || s.homeImage.src === p.coverUrl));
   return {
     slug: p.slug,
     title: p.title,
@@ -75,8 +77,8 @@ export function fromSummary(p: ProjectSummary): PortfolioProject {
     summary: p.subtitle,
     storyTitle: "",
     paragraphs: [],
-    homeImage: image,
-    listImage: image,
+    homeImage: sample ? { ...sample.homeImage, alt: p.title } : image,
+    listImage: sample ? { ...sample.listImage, alt: p.title } : image,
     cover: image,
     gallery: (p.gallery ?? [])
       .filter((g) => g.url !== p.coverUrl)

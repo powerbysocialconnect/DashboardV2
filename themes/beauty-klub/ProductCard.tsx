@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { ShoppingBag } from "lucide-react";
-import { getCardPrice, resolveImage } from "@/lib/commerce/productUtils";
+import { getCardPrice, resolveImage, valuesInOrder } from "@/lib/commerce/productUtils";
 import { productPath } from "@/lib/products/handle";
 import { useWishlist } from "@/lib/wishlist/useWishlist";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
@@ -72,7 +72,7 @@ export function useCardSettings() {
 function productOptionValues(product: any): string[] {
   const groups = Array.isArray(product?.product_option_groups) ? product.product_option_groups.slice() : [];
   groups.sort((a: any, b: any) => (a?.position || 0) - (b?.position || 0));
-  return list<any>(groups[0]?.product_option_values)
+  return valuesInOrder<any>(groups[0]?.product_option_values)
     .map((v) => str(v?.value).trim())
     .filter(Boolean)
     .slice(0, 4);

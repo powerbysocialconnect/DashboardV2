@@ -178,7 +178,7 @@ export const showcase: ThemeShowcase = {
         id: "demo-story",
         type: "image_text",
         heading: "Goods with a job to do",
-        content: "Peg & Gable brings together practical fittings, usable tools and finishes with a bit of character.",
+        content: "We bring together practical fittings, usable tools and finishes with a bit of character.",
         image_url: "",
       },
       {
@@ -218,6 +218,11 @@ export const showcase: ThemeShowcase = {
     },
   })),
   socialLinks: { instagram: "https://www.instagram.com/" },
+  sections: {
+    split_hero: {
+      spotProducts: ["showcase-prod-1", "showcase-prod-3"],
+    },
+  },
   headerPages: [
     {
       title: "Shop",

@@ -6,7 +6,9 @@ import { STALL_THEME_CODES } from "@/lib/billing/plans";
 import { getStoreConfig } from "@/lib/stores/getStoreConfig";
 import { loadResolvedStoreMenus } from "@/lib/menus/resolveStoreMenus";
 import { menuItemsToNavPages, type NavPage } from "@/lib/menus/navPageHelpers";
+import { withDemoImages } from "@/lib/products/demoImages";
 import { applyLiveMenuLinks } from "@/lib/storefront/liveMenus";
+import { CARD_OPTION_THEMES } from "@/lib/storefront/cardOptionThemes";
 import { beautyKlubProductList } from "@/lib/storefront/beautyKlubProductList";
 import {
   countAllStorefrontCategoryProducts,
@@ -61,10 +63,9 @@ export async function resolveStorefront(supabase: SupabaseClient, storeId: strin
   const config = await getStoreConfig(supabase, storeId);
   if (!config) return null;
 
-  // REPVALE, Peg & Gable and Overprint cards show colour dots, so they need the options too.
-  // Stall cards show "From" and the item pages switch photo and price per colour. Fresh and Fit filters by size.
+  // Stall cards show "From" and the item pages switch photo and price per colour, so stalls need the options too.
   const cardTheme = String(config.themeConfig?.theme_code);
-  const cardsNeedOptions = ["repvale", "pegandgable", "overprint", "fresh-and-fit"].includes(cardTheme) || STALL_THEME_CODES.has(cardTheme);
+  const cardsNeedOptions = CARD_OPTION_THEMES.includes(cardTheme) || STALL_THEME_CODES.has(cardTheme);
   const productColumns: string = cardsNeedOptions
     ? "*, product_categories(category_id), product_modifiers(id), product_option_groups(id, name, position, product_option_values(id, value, position)), product_variants(id, stock, active, is_default, price, compare_at_price, sale_price, image_url, position, product_variant_options(option_value_id, product_option_values(id, value, option_group_id)))"
     : "*, product_categories(category_id), product_variants(id, stock, active, is_default, price, compare_at_price, sale_price)";
@@ -92,7 +93,7 @@ export async function resolveStorefront(supabase: SupabaseClient, storeId: strin
   const failedRead = [productsRes, categoriesRes].find((result) => result.error);
   if (failedRead?.error) throw failedRead.error;
 
-  const loadedProducts = (productsRes.data || []) as unknown as Product[];
+  const loadedProducts = ((productsRes.data || []) as unknown as Product[]).map(withDemoImages);
   const categoryCounts =
     loadedProducts.length >= STOREFRONT_PRODUCT_LIMIT
       ? await countAllStorefrontCategoryProducts(supabase, config.store.id)

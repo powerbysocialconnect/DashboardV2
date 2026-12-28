@@ -56,7 +56,8 @@ function AnimatedStatValue({ value, countUp, active }: { value: string; countUp:
 
 /** Numbers bar block: 2 to 4 key numbers or milestones with short labels. */
 export function NumbersBarSection({ section }: { section: PageSection & Record<string, any> }) {
-  const isPreview = Boolean(useStorefrontOptional()?.isPreview);
+  const ctx = useStorefrontOptional();
+  const isPreview = Boolean(ctx?.isPreview);
   const data = readNumbersBar(section);
   const filled = filledNumberItems(data.items);
   const ref = useRef<HTMLElement>(null);
@@ -83,7 +84,7 @@ export function NumbersBarSection({ section }: { section: PageSection & Record<s
   }, [data.countUp, filled.length]);
 
   if (filled.length === 0) {
-    if (!isPreview) return null;
+    if (!isPreview || ctx?.store?.isShowcase) return null;
     return (
       <section className="mx-auto max-w-[1400px] px-6 py-10 md:px-[54px] md:py-14">
         <div className="mx-auto max-w-xl rounded-[var(--pc-radius)] border border-dashed border-[var(--pc-border)] bg-[var(--pc-surface)] px-6 py-8 text-center">

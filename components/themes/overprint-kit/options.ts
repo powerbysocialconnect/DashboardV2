@@ -1,5 +1,5 @@
 /** Reading a product's options and variants for the cards and the product page. */
-import { getActiveVariants, resolveImage } from "@/lib/commerce/productUtils";
+import { getActiveVariants, resolveImage, valuesInOrder } from "@/lib/commerce/productUtils";
 
 export interface OptionGroup {
   id: string;
@@ -13,7 +13,7 @@ export function optionGroups(product: any): OptionGroup[] {
     .map((group: any) => ({
       id: String(group.id),
       name: String(group.name ?? ""),
-      values: (group.product_option_values ?? []).map((v: any) => ({ id: String(v.id), value: String(v.value ?? "") })),
+      values: valuesInOrder<any>(group.product_option_values).map((v: any) => ({ id: String(v.id), value: String(v.value ?? "") })),
     }))
     .filter((group) => group.values.length > 0);
 }

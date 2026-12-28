@@ -80,7 +80,7 @@ export const showcase: ThemeShowcase = {
         id: "demo-story",
         type: "image_text",
         heading: "Made for studio time",
-        content: "Repvale makes clothing for training, warming up and getting on with your day.",
+        content: "We make clothing for training, warming up and getting on with your day.",
         image_url: `${IMG}/about.webp`,
         image_alt: "Training with dumbbells in a sunlit studio",
         image_position: "left",
@@ -100,12 +100,11 @@ export const showcase: ThemeShowcase = {
     description:
       item.slug === "studio-rib-tank"
         ? "A close-fitting rib tank with a square neckline. Wear it for a studio session or as a base under a layer."
-        : "A sample product description. Yours comes from Dashboard > Products.",
+        : `${item.name} from the ${item.line} collection, designed for studio training and everyday movement.`,
     extra: {
       ...options(item.slug, item.price, item.was ?? null, item.colours),
       new_arrival: Boolean(item.isNew),
       bag_image: `${IMG}/${item.slug}-flat.webp`,
-      ...(item.slug === "studio-rib-tank" ? { product_categories: [{ categories: { name: "Training tops" } }] } : {}),
       categories: { id: `demo-${item.line}`, name: item.line, slug: item.line.toLowerCase().replace(/\s+/g, "-") },
     },
   })),

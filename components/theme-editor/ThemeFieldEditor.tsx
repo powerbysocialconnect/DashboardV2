@@ -63,12 +63,6 @@ import {
   getFontOptionsForValue,
   resolveTokenColorDisplay,
 } from "@/lib/themes/tokenFieldMeta";
-import {
-  getLiveSampleFieldState,
-  isLiveSampleListItem,
-  isUnconfirmedSample,
-  toggleConfirmedSample,
-} from "@/lib/themes/liveHonestWords";
 
 /** Path segments of a validation error, e.g. "sections.hero.cards[2].title" -> ["sections","hero","cards","2","title"]. */
 function pathSegments(path: string): string[] {
@@ -1381,82 +1375,13 @@ export function SectionFieldGroup({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [errorKey, focusHere?.nonce]);
 
-  const sectionContext = { ...values, id: section.id, type: section.type };
-  const sampleStateOf = (field: ThemeFieldDefinition, value: unknown = values[field.key] ?? field.defaultValue) =>
-    field.type === "text" ||
-    field.type === "textarea" ||
-    field.type === "richtext" ||
-    field.type === "repeater"
-      ? getLiveSampleFieldState(themeCode, section.type, section.id, field.key, value, sectionContext)
-      : null;
-  // A field behind the closed "More options" line that still holds unconfirmed sample words.
-  const moreHasSample = more.some((f) => isUnconfirmedSample(sampleStateOf(f)));
-
   function renderField(field: ThemeFieldDefinition) {
-    const currentVal = values[field.key] ?? field.defaultValue;
-    const liveSampleState = sampleStateOf(field, currentVal);
-    const liveSampleHint = liveSampleState?.text ?? null;
-    // Goes through onChange, so the editor's own undo/redo history records it.
-    const setSampleWordsKept = (keep: boolean) =>
-      onChange("_confirmedSamples", toggleConfirmedSample(values, field.key, keep));
     const staticHint = field.hint || field.helpText;
-    // If the owner typed non-sample text or confirmed the sample words, suppress a static "Sample words." hint.
-    const isConfirmed =
-      Array.isArray(values._confirmedSamples) &&
-      (values._confirmedSamples as string[]).includes(field.key);
-    const suppressStaticSampleHint =
-      !liveSampleHint &&
-      (isConfirmed || Boolean(String(currentVal ?? "").trim())) &&
-      typeof staticHint === "string" &&
-      staticHint.startsWith("Sample words.");
-    const hint = liveSampleHint || (suppressStaticSampleHint ? undefined : staticHint);
-    const hintBlock = liveSampleState ? (
-      <div
-        className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 rounded-md border border-border/70 bg-muted/40 px-2.5 py-1.5"
-        data-testid={`sample-hint-${section.id}-${field.key}`}
-        data-sample-state={
-          liveSampleState.kind === "confirmed"
-            ? "confirmed"
-            : liveSampleState.canConfirm
-              ? "sample"
-              : "claim"
-        }
-      >
-        <p
-          className="min-w-0 flex-1 text-[11px] leading-snug text-muted-foreground"
-          aria-live="polite"
-        >
-          {liveSampleState.text}
-        </p>
-        {liveSampleState.kind === "confirmed" ? (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setSampleWordsKept(false)}
-            data-testid={`undo-sample-${section.id}-${field.key}`}
-            className={SAMPLE_ACTION_BUTTON_CLASS}
-          >
-            <Undo2 className="h-3 w-3" aria-hidden="true" />
-            Undo
-          </Button>
-        ) : liveSampleState.canConfirm ? (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setSampleWordsKept(true)}
-            data-testid={`confirm-sample-${section.id}-${field.key}`}
-            className={SAMPLE_ACTION_BUTTON_CLASS}
-          >
-            <Check className="h-3 w-3" aria-hidden="true" />
-            Use these words
-          </Button>
-        ) : null}
-      </div>
-    ) : (
-      hint && <p className="text-[11px] text-muted-foreground">{hint}</p>
-    );
+    const hint =
+      typeof staticHint === "string" && staticHint.startsWith("Sample words.")
+        ? undefined
+        : staticHint;
+    const hintBlock = hint ? <p className="text-[11px] text-muted-foreground">{hint}</p> : null;
     if (field.type === "boolean") {
       return (
         <div key={field.key} className="flex items-start justify-between gap-4 mb-4">
@@ -1496,11 +1421,6 @@ export function SectionFieldGroup({
             focus={focusHere}
             onCategoryCreated={onCategoryCreated}
             onProductCreated={onProductCreated}
-            isSampleItem={
-              isUnconfirmedSample(liveSampleState)
-                ? (item) => isLiveSampleListItem(themeCode, section.type, section.id, field.key, item, sectionContext)
-                : undefined
-            }
           />
         </div>
       );
@@ -1679,11 +1599,6 @@ export function SectionFieldGroup({
               onClick={() => setMoreOpen((v) => !v)}
             >
               More options
-              {!moreOpen && moreHasSample && (
-                <span className="ml-auto">
-                  <SampleWordsMarker />
-                </span>
-              )}
               {moreOpen ? (
                 <ChevronUp className="h-4 w-4 shrink-0" aria-hidden="true" />
               ) : (

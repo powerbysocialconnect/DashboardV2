@@ -47,7 +47,7 @@ export async function GET(request: Request, props: { params: Promise<{ id: strin
       : "product_categories(category_id,categories(id,name))";
 
     const variantSelect = includeVariants
-      ? "product_option_groups(id,name,position,product_option_values(id,value)),product_variants(id,sku,price,compare_at_price,stock,image_url,active,is_default,product_variant_options(option_value_id,product_option_values(id,value,option_group_id)))"
+      ? "product_option_groups(id,name,position,product_option_values(id,value,position)),product_variants(id,sku,price,compare_at_price,stock,image_url,active,is_default,product_variant_options(option_value_id,product_option_values(id,value,option_group_id)))"
       : "product_variants(price,compare_at_price,stock,active)";
 
     let query = supabase

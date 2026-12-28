@@ -13,7 +13,7 @@ test("portfolio: the demo and editor preview keep the sample designer's words", 
   assert.ok(demo.includes("Leeds"));
 });
 
-test("portfolio: an untouched live site shows the same sample data as the demo, with the store's own email", () => {
+test("portfolio: an untouched live site shows the same sample data as the demo, with its own name and email", () => {
   const live: any = resolveContent(undefined, { isPreview: false, store });
   const demo: any = resolveContent(undefined, { isPreview: true, store });
   assert.ok(live.clients.items.length > 0);
@@ -22,8 +22,18 @@ test("portfolio: an untouched live site shows the same sample data as the demo, 
   assert.ok(live.services.items.length > 0);
   assert.ok(live.skills.items.length > 0);
   assert.equal(live.contact_page.email, "maya@example.com");
-  assert.deepEqual({ ...live, contact_page: 0 }, { ...demo, contact_page: 0 });
+  // Everything matches the demo except the lines that name its sample designer.
+  const NAMED: Record<string, string[]> = { header: ["brandName"], hero: ["firstName", "lastName", "photoAlt"], about_intro: ["text", "photoAlt"], about_page: ["title", "photoAlt"], contact_page: ["email", "phone", "location"] };
+  const unnamed = (content: any) =>
+    Object.fromEntries(Object.entries(content).map(([id, v]: [string, any]) => [id, Object.fromEntries(Object.entries(v).filter(([key]) => !NAMED[id]?.includes(key)))]));
+  assert.deepEqual(unnamed(live), unnamed(demo));
+  assert.equal(live.header.brandName, "MAYA OKOYE STUDIO");
+  assert.deepEqual([live.hero.firstName, live.hero.lastName], ["MAYA", "OKOYE STUDIO"]);
+  assert.doesNotMatch(JSON.stringify(live), /Nina|Calder/i);
   assert.equal(demo.contact_page.email, "hello@ninacalder.example");
+  // Nobody can ring or visit the sample designer, so a live site leaves these out until the owner adds theirs.
+  assert.deepEqual([live.contact_page.phone, live.contact_page.location], ["", ""]);
+  assert.deepEqual([demo.contact_page.phone, demo.contact_page.location], ["0113 496 0184", "Leeds, United Kingdom"]);
 });
 
 test("portfolio: words the owner changed are kept on the live site", () => {
@@ -262,6 +272,4 @@ test("groundwork theme id/name and portfolio fallback resolve to Groundwork", as
   assert.ok(!getAllThemes().some((t) => t.code === "portfolio"));
   assert.ok(THEME_PORTFOLIO_VIEWS.groundwork?.Project);
   assert.ok(THEME_PORTFOLIO_VIEWS.portfolio?.Project);
-  assert.ok(THEME_SCALAR_RULES.groundwork);
-  assert.ok(THEME_SCALAR_RULES.portfolio);
 });

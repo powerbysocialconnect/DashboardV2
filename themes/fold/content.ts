@@ -1,4 +1,6 @@
 import theme from "./definition";
+import { swapOldSamples, type OldSamples } from "../../lib/themes/oldSamples";
+import { blankSampleContacts } from "../../lib/themes/sampleContact";
 
 export type Section = Record<string, any>;
 export type Content = Record<string, Section>;
@@ -13,11 +15,53 @@ export function defaultContent(): Content {
   return out;
 }
 
+const OLD_STATS = [
+  { number: "6 years", label: "Open" },
+  { number: "840", label: "Cups a week" },
+  { number: "4.8", label: "Google rating" },
+];
+
+/** The sample staff older Fold websites still have saved; they never show on a live website. */
+const OLD_TEAM = [
+  { name: "Maya Patel", role: "Head barista" },
+  { name: "Ellis Clarke", role: "Kitchen lead" },
+  { name: "Ruth Morgan", role: "Front of house" },
+];
+
+/** The sample words Fold shipped with before 28 Dec 2026. */
+const OLD_SAMPLES: OldSamples = {
+  story: { stats: OLD_STATS, statsNote: "Sample café figures" },
+  about_story: { stats: OLD_STATS, statsNote: "Sample café figures" },
+  menu_preview: { eyebrow: "From the kitchen · Sample menu" },
+  menu_hero: { eyebrow: "Sample menu · Fold Café" },
+  gallery: { followLabel: "Follow @foldcafe" },
+  reviews: {
+    eyebrow: "What people say · Sample reviews",
+    ratingNumber: "4.8",
+    ratingCount: "126 sample Google reviews",
+    ratingNote: "Illustrative rating",
+    items: [
+      { quote: "I came for a quick flat white and stayed for the rösti. Get a seat by the window if you can." },
+      { quote: "A proper bacon roll and a coffee before the bus. Just the job." },
+      { quote: "The pear granola tastes like someone makes it at home." },
+      { quote: "Met my sister for lunch and we both ordered the toastie again the following week." },
+      { quote: "Lovely staff and a really good flat white. I'll be back." },
+    ],
+  },
+  about_team: { eyebrow: "Sample team" },
+  visit_map: { caption: "Illustrative map · Sample location" },
+  footer: { note: "Sample contact details" },
+};
+
 type LiveStore = { name?: string | null; contact_email?: string | null };
 
-function sameList(a: unknown, b: unknown): boolean {
-  return JSON.stringify(a ?? []) === JSON.stringify(b ?? []);
-}
+/**
+ * Ready out of the box (Founder rule, 28 Dec 2026):
+ * Demo, editor preview and a fresh live website share the same safe sample content.
+ * Only brand name, copyright, map pin label and contact email fall back to the website's own details.
+ * The sample phone number, address and staff never show on a live website.
+ */
+const SAMPLE_CAFE = "Fold Café";
 
 export function resolveContent(
   stored: unknown[] | undefined,
@@ -32,89 +76,42 @@ export function resolveContent(
 
   if (isPreview) return content;
 
+  // 4.8 is only the sample score while its sample count is still there; an owner's own 4.8 stays.
+  const ownRating = String(content.reviews?.ratingCount ?? "").trim() !== "126 sample Google reviews";
+  const rating = content.reviews?.ratingNumber;
+  swapOldSamples(content, demo, OLD_SAMPLES);
+  if (ownRating && content.reviews) content.reviews.ratingNumber = rating;
+  if (Array.isArray(content.about_team?.members)) {
+    content.about_team.members = content.about_team.members.filter(
+      (m: Section) => m && !OLD_TEAM.some((d) => d.name === m.name && d.role === m.role)
+    );
+  }
+
   const siteName = (store.name ?? "").trim();
   const email = (store.contact_email ?? "").trim();
 
-  // Brand name and copyright fall back to the website's own name when untouched, or blank if the site has no name.
+  // Untouched samples only: an owner's own words stay, and a field the owner emptied stays empty.
   if (content.header?.brandName === demo.header.brandName) content.header.brandName = siteName;
   if (content.hero?.wordmark === demo.hero.wordmark) content.hero.wordmark = siteName;
   if (content.footer?.brandName === demo.footer.brandName) content.footer.brandName = siteName;
   if (content.footer?.copyrightText === demo.footer.copyrightText) {
     content.footer.copyrightText = siteName ? `© ${new Date().getFullYear()} ${siteName}` : "";
   }
-
-  // Hide untouched sample claims (location, hours, prices, stats, reviews, rating, team, FAQs, social links, sample address/phone/email) on a live site.
-  if (content.hero?.location === demo.hero.location) content.hero.location = "";
-  if (content.menu_hero) {
-    if (content.menu_hero.eyebrow === demo.menu_hero.eyebrow) content.menu_hero.eyebrow = "";
-    if (content.menu_hero.hoursLine === demo.menu_hero.hoursLine) content.menu_hero.hoursLine = "";
-  }
-  if (content.menu_preview) {
-    if (content.menu_preview.eyebrow === demo.menu_preview.eyebrow) content.menu_preview.eyebrow = "";
-    if (content.menu_preview.featuredPrice === demo.menu_preview.featuredPrice) content.menu_preview.featuredPrice = "";
-    if (Array.isArray(content.menu_preview.categories) && Array.isArray(demo.menu_preview.categories)) {
-      content.menu_preview.categories = content.menu_preview.categories.map((cat: any, idx: number) => {
-        const dCat = demo.menu_preview.categories[idx];
-        if (!cat || !dCat) return cat;
-        const nextCat = { ...cat };
-        if (nextCat.featuredName === dCat.featuredName && nextCat.featuredPrice === dCat.featuredPrice) {
-          nextCat.featuredPrice = "";
+  if (siteName) {
+    if (content.visit_map?.pinLabel === demo.visit_map.pinLabel) content.visit_map.pinLabel = siteName;
+    // The other untouched lines that name the sample café ("Our menu · Fold Café") say the website's name.
+    for (const [id, values] of Object.entries(demo)) {
+      for (const [key, words] of Object.entries(values)) {
+        if (typeof words === "string" && words.includes(SAMPLE_CAFE) && content[id]?.[key] === words) {
+          content[id][key] = words.replaceAll(SAMPLE_CAFE, siteName);
         }
-        if (Array.isArray(nextCat.items) && Array.isArray(dCat.items)) {
-          nextCat.items = nextCat.items.map((item: any, j: number) => {
-            const dItem = dCat.items[j];
-            if (item && dItem && item.name === dItem.name && item.price === dItem.price) {
-              return { ...item, price: "" };
-            }
-            return item;
-          });
-        }
-        return nextCat;
-      });
+      }
     }
-  }
-  if (content.gallery) {
-    if (content.gallery.followLabel === demo.gallery.followLabel) content.gallery.followLabel = "";
-    if (content.gallery.followUrl === demo.gallery.followUrl) content.gallery.followUrl = "";
-  }
-  if (content.story && sameList(content.story.stats, demo.story.stats)) {
-    content.story.stats = [];
-    if (content.story.statsNote === demo.story.statsNote) content.story.statsNote = "";
-  }
-  if (content.about_story && sameList(content.about_story.stats, demo.about_story.stats)) {
-    content.about_story.stats = [];
-    if (content.about_story.statsNote === demo.about_story.statsNote) content.about_story.statsNote = "";
-  }
-  if (content.reviews) {
-    if (content.reviews.eyebrow === demo.reviews.eyebrow) content.reviews.eyebrow = "";
-    if (content.reviews.ratingNumber === demo.reviews.ratingNumber) content.reviews.ratingNumber = "";
-    if (content.reviews.ratingCount === demo.reviews.ratingCount) content.reviews.ratingCount = "";
-    if (content.reviews.ratingNote === demo.reviews.ratingNote) content.reviews.ratingNote = "";
-    if (sameList(content.reviews.items, demo.reviews.items)) content.reviews.items = [];
-  }
-  if (content.about_team && sameList(content.about_team.members, demo.about_team.members)) {
-    content.about_team.members = [];
-  }
-  if (content.visit_map) {
-    if (content.visit_map.caption === demo.visit_map.caption) content.visit_map.caption = "";
-    if (content.visit_map.pinLabel === demo.visit_map.pinLabel) content.visit_map.pinLabel = siteName;
-  }
-  if (content.visit_faq && sameList(content.visit_faq.items, demo.visit_faq.items)) {
-    content.visit_faq.items = [];
-  }
-  if (content.footer) {
-    if (content.footer.addressLine1 === demo.footer.addressLine1) content.footer.addressLine1 = "";
-    if (content.footer.addressLine2 === demo.footer.addressLine2) content.footer.addressLine2 = "";
-    if (content.footer.phone === demo.footer.phone) content.footer.phone = "";
-    if (content.footer.hoursLine1 === demo.footer.hoursLine1) content.footer.hoursLine1 = "";
-    if (content.footer.hoursLine2 === demo.footer.hoursLine2) content.footer.hoursLine2 = "";
-    if (content.footer.note === demo.footer.note) content.footer.note = "";
-    if (content.footer.instagramUrl === demo.footer.instagramUrl) content.footer.instagramUrl = "";
-    if (content.footer.facebookUrl === demo.footer.facebookUrl) content.footer.facebookUrl = "";
   }
   if (content.visit_booking && content.visit_booking.cardEmail === demo.visit_booking.cardEmail) {
     content.visit_booking.cardEmail = email;
   }
+  blankSampleContacts(theme, content);
 
   return content;
 }

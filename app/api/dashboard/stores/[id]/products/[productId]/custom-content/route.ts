@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { assertContentAccess, loadGlobalContent, validationContext } from "@/lib/custom-storefront/server"
 import { validateContent } from "@/lib/custom-storefront/validate"
 import type { ContentDoc } from "@/lib/custom-storefront/types"
+import { CLAIMED_SAMPLE_COLUMNS, isQuotaError, SAMPLE_CLAIM_QUOTA_MESSAGE, shouldClearDemoFlag } from "@/lib/commerce/demoGuard"
 
 /**
  * GET /api/dashboard/stores/[id]/products/[productId]/custom-content
@@ -40,7 +41,7 @@ export async function PUT(req: NextRequest, props: Params) {
   const access = await assertContentAccess(id)
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status })
 
-  const { data: product } = await access.admin.from("products").select("id").eq("id", productId).eq("store_id", id).maybeSingle()
+  const { data: product } = await access.admin.from("products").select("id, is_demo, custom_content").eq("id", productId).eq("store_id", id).maybeSingle()
   if (!product) return NextResponse.json({ error: "Product not found" }, { status: 404 })
 
   const body = (await req.json().catch(() => null)) as { content?: unknown } | null
@@ -57,7 +58,17 @@ export async function PUT(req: NextRequest, props: Params) {
     }
   }
 
-  const { error } = await access.admin.from("products").update({ custom_content: result.content }).eq("id", productId).eq("store_id", id)
+  // A sample keeps its own pictures in here. They are not content the owner can edit.
+  const { demo_images: _demoImages, ...before } = (product.custom_content ?? {}) as Record<string, unknown>
+  const isSample = product.is_demo === true
+  const claims = isSample && shouldClearDemoFlag({ custom_content: before }, { custom_content: result.content })
+  // Saved without a change: the sample stays as it was seeded, pictures included.
+  if (isSample && !claims) return NextResponse.json({ schemaKey: access.schema.key, content: result.content })
+
+  const { error } = await access.admin
+    .from("products")
+    .update({ custom_content: result.content, ...(claims ? CLAIMED_SAMPLE_COLUMNS : {}) }).eq("id", productId).eq("store_id", id)
+  if (claims && isQuotaError(error)) return NextResponse.json({ error: SAMPLE_CLAIM_QUOTA_MESSAGE }, { status: 403 })
   if (error) {
     console.error("[PRODUCT CUSTOM CONTENT SAVE ERROR]", error.code)
     return NextResponse.json({ error: "Could not save content" }, { status: 500 })

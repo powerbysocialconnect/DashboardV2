@@ -181,6 +181,9 @@ export function CartDrawer(props: CartDrawerProps = {}) {
     !shippingQuote.nothingToShip &&
     (!shippingQuote.settled || Boolean(shippingQuote.error) || checkout.options.length > 0 || shippingQuote.countries.length > 1 || checkout.needsPostcode);
 
+  // Why the bag cannot be delivered or bought is never folded away.
+  const foldOpen = deliveryOpen || (shippingQuote.settled && Boolean(shippingQuote.error));
+
   const awaitingDelivery = Boolean(look?.chooseDeliveryButton) && !ctx?.isPreview && checkout.mustChoose;
   const discountShown = !look?.discountCollapsed || discountOpen || Boolean(discount) || Boolean(couponError);
 
@@ -497,16 +500,16 @@ export function CartDrawer(props: CartDrawerProps = {}) {
               {isCartOpen && <PriceCheckNotice currency={currency} />}
               {ctx?.isPreview || look?.deliveryBeforeDiscount ? null : look?.deliveryToggle ? (
                 deliveryToFold ? (
-                  <div data-pc-bag="delivery-fold" data-open={deliveryOpen || undefined}>
-                    <button type="button" data-pc-bag="delivery-toggle" aria-expanded={deliveryOpen} onClick={() => setDeliveryOpen((prev) => !prev)}>
+                  <div data-pc-bag="delivery-fold" data-open={foldOpen || undefined}>
+                    <button type="button" data-pc-bag="delivery-toggle" aria-expanded={foldOpen} onClick={() => setDeliveryOpen((prev) => !prev)}>
                       {look.deliveryToggle.icon}
                       <span>{look.deliveryToggle.label}</span>
-                      {!deliveryOpen && checkout.selected ? (
+                      {!foldOpen && checkout.selected ? (
                         <b className="tabular-nums">{checkout.selected.amount > 0 ? formatPrice(checkout.selected.amount, currency) : "Free"}</b>
                       ) : null}
-                      {deliveryOpen ? look.deliveryToggle.openIcon : look.deliveryToggle.closedIcon}
+                      {foldOpen ? look.deliveryToggle.openIcon : look.deliveryToggle.closedIcon}
                     </button>
-                    {deliveryOpen ? (
+                    {foldOpen ? (
                       <DeliveryPicker checkout={checkout} money={(n) => formatPrice(n, currency)} hideChooseNote={Boolean(look.chooseDeliveryButton)} />
                     ) : null}
                   </div>
@@ -596,7 +599,7 @@ export function CartDrawer(props: CartDrawerProps = {}) {
                 onClick={() => void checkout.pay()}
               >
                 {checkout.paying && <Loader2 className="inline w-4 h-4 mr-2 animate-spin" aria-hidden />}
-                {ctx?.isPreview ? "Preview only" : checkout.paying ? t.goingToPayment : awaitingDelivery ? look?.chooseDeliveryButton : t.goToCheckout}
+                {ctx?.isPreview && !ctx.store?.isShowcase ? "Preview only" : checkout.paying ? t.goingToPayment : awaitingDelivery ? look?.chooseDeliveryButton : t.goToCheckout}
                 {awaitingDelivery ? null : look?.actionIcon}
               </button>
               {look?.footNote ? <p data-pc-bag="note">{look.footNote}</p> : null}

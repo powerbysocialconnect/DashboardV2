@@ -74,7 +74,7 @@ export default function NorthformHeader() {
           {store?.logo_url ? (
             <img src={store.logo_url} alt={storeName} className={cn(STOREFRONT_LOGO_HEADER_CLASSES, "min-w-0 max-w-full")} />
           ) : (
-            <span title={storeName} className={cn("block min-w-0 max-w-full text-sm sm:text-base md:text-lg font-extrabold tracking-[0.12em] md:tracking-[0.16em] uppercase text-[var(--pc-text)] whitespace-nowrap truncate", nameFit && "pc-store-name tracking-[0.04em]", nameFit?.className)} style={nameFit?.style}>
+            <span title={storeName} className={cn("block min-w-0 max-w-full text-[13px] sm:text-base md:text-lg font-extrabold tracking-[0.08em] md:tracking-[0.16em] uppercase text-[var(--pc-text)] leading-tight break-words text-center", nameFit && "pc-store-name tracking-[0.04em]", nameFit?.className)} style={nameFit?.style}>
               {storeName}
             </span>
           )}

@@ -43,7 +43,7 @@ export const showcase: ThemeShowcase = {
     price,
     image: `${IMG}/product-${i + 1}.svg`,
     gallery: [`${IMG}/product-${((i + 2) % 8) + 1}.svg`, `${IMG}/product-${((i + 4) % 8) + 1}.svg`],
-    description: "A sample product description. Yours comes from Dashboard > Products.",
+    description: `${name}, crafted for everyday use with clean lines and durable materials.`,
     ...(i === 0 ? { extra: sized(price) } : {}),
   })),
   headerPages: [

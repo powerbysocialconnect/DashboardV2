@@ -46,7 +46,7 @@ export function sanitizePhotoOverridesMap(raw: unknown): Record<string, string> 
 
 // ─── Build complete default config from a theme schema ──────────────────────
 
-function resolveFieldDefault(field: ThemeFieldDefinition, live = false): unknown {
+function resolveFieldDefault(field: ThemeFieldDefinition, live = false, themeCode = ""): unknown {
   if (
     field.type === "repeater" ||
     field.type === "product_multi" ||
@@ -61,7 +61,7 @@ function resolveFieldDefault(field: ThemeFieldDefinition, live = false): unknown
   if (field.type === "number") {
     return field.defaultValue ?? 0;
   }
-  if (live && field.liveValue !== undefined) {
+  if (live && themeCode === "la-famous-boutique" && field.liveValue !== undefined) {
     return field.liveValue;
   }
   return field.defaultValue ?? "";
@@ -83,7 +83,7 @@ export function buildDefaultThemeConfig(
       enabled: section.defaultEnabled !== false,
     };
     for (const field of section.fields) {
-      sectionData[field.key] = resolveFieldDefault(field, live);
+      sectionData[field.key] = resolveFieldDefault(field, live, themeDef.code);
     }
     sections[section.id] = sectionData;
   }

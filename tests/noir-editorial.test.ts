@@ -17,8 +17,8 @@ test("noir-editorial uses neutral live wording and keeps demo wording in default
   const getField = (secId: string, key: string) =>
     sections.find((s) => s.id === secId)?.fields.find((f) => f.key === key);
 
-  assert.equal(getField("announcement_bar", "text")?.defaultValue, "New drops weekly");
-  assert.equal(getField("announcement_bar", "text")?.liveValue, "Welcome to our stall");
+  assert.equal(getField("announcement_bar", "text")?.defaultValue, "New drops at the stall");
+  assert.equal(getField("announcement_bar", "text")?.liveValue, "New drops at the stall");
   assert.equal(getField("profile", "heroTitle")?.liveValue, "The collection");
   assert.equal(getField("profile", "heroScript")?.liveValue, "");
   assert.equal(getField("profile", "heroWatermark")?.liveValue, "");
@@ -43,27 +43,11 @@ test("noir-editorial totals respect Buyer Protection ON and OFF", () => {
   assert.equal(headlineOff.formattedAllIn, "£320.00");
 });
 
-test("noir-editorial applyDemoFields swaps every field whose liveValue differs from defaultValue", () => {
-  const checked: string[] = [];
-  for (const section of noirEditorialTheme.editableSections ?? []) {
-    for (const field of section.fields) {
-      if (field.type === "repeater") continue;
-      if (field.liveValue === undefined) continue;
-      const defNorm = String(field.defaultValue ?? "").replace(/\s+/g, " ").trim().toLowerCase();
-      const liveNorm = String(field.liveValue ?? "").replace(/\s+/g, " ").trim().toLowerCase();
-      if (!defNorm || defNorm === liveNorm) continue;
-
-      const input = { id: section.id, type: section.type, [field.key]: field.defaultValue };
-      const out = applyDemoFields(noirEditorialTheme, input, () => false);
-      assert.equal(
-        out[field.key],
-        field.liveValue,
-        `expected ${section.id}.${field.key} to swap "${String(field.defaultValue)}" -> "${String(field.liveValue)}"`
-      );
-      checked.push(`${section.id}.${field.key}`);
-    }
-  }
-  assert.ok(checked.length >= 8, `expected at least 8 swapped fields, got ${checked.length}`);
+test("noir-editorial applyDemoFields keeps sample copy live and blanks brand/url fallback fields", () => {
+  const headerOut = applyDemoFields(noirEditorialTheme, { id: "header", type: "stall_header", stallName: "Vesper Assembly" }, () => false);
+  assert.equal(headerOut.stallName, "");
+  const annOut = applyDemoFields(noirEditorialTheme, { id: "announcement_bar", type: "announcement_bar", text: "New drops at the stall" }, () => false);
+  assert.equal(annOut.text, "New drops at the stall");
 });
 
 test("noir-editorial header exposes editable nav labels", () => {

@@ -394,7 +394,7 @@ export default function BeautyKlubCartDrawer() {
             aria-busy={checkout.paying}
             onClick={() => void checkout.pay()}
           >
-            {isPreview ? str(s.previewCheckoutLabel) : checkout.paying ? "Going to payment..." : str(s.checkoutLabel)} <Icon name="right" />
+            {isPreview && !store?.isShowcase ? str(s.previewCheckoutLabel) : checkout.paying ? "Going to payment..." : str(s.checkoutLabel)} <Icon name="right" />
           </button>
           <button
             type="button"

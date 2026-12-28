@@ -5,7 +5,7 @@ const IMG = "/themes/beauty-klub";
 /**
  * Demo brand and photos for the picker screenshot and `?showcase=1` preview.
  * Products 1-16 fill the four home shelves (offsets 0/4/8/12), 17-20 the pairings.
- * One collection per product, so each card shows its product type like the demo.
+ * Each product type is one collection, however many products it has.
  */
 const items: Array<[string, string, number, string]> = [
   ["Barrier Repair Cream", "cream", 45, "sku-01"],
@@ -30,12 +30,18 @@ const items: Array<[string, string, number, string]> = [
   ["Rose Lip Recovery", "lip care", 16, "pairing-4"],
 ];
 
+const kinds = [...new Set(items.map(([, kind]) => kind))];
+
 export const showcase: ThemeShowcase = {
   storeName: "Beauty Klub",
-  products: items.map(([name, , price, image], idx) => ({
+  // A new store starts with the theme's own menus and no menu pages, so the demo does too.
+  headerPages: [],
+  footerPages: [],
+  products: items.map(([name, kind, price, image], idx) => ({
     name,
     price,
     image: `${IMG}/${image}.webp`,
+    extra: { category_id: `showcase-cat-${kinds.indexOf(kind) + 1}` },
     ...(idx === 0
       ? {
           gallery: [`${IMG}/gallery-open.webp`, `${IMG}/gallery-texture.webp`, `${IMG}/gallery-hand.webp`],
@@ -44,7 +50,7 @@ export const showcase: ThemeShowcase = {
         }
       : {}),
   })),
-  categories: items.map(([, kind, , image]) => ({ name: kind, image: `${IMG}/${image}.webp` })),
+  categories: kinds.map((kind) => ({ name: kind, image: `${IMG}/${items.find((item) => item[1] === kind)?.[3]}.webp` })),
   // A getter, so the demo sale end dates are worked out fresh on every preview request.
   get sections() {
     return demoSections();
@@ -77,8 +83,7 @@ function demoSections(): Record<string, Record<string, unknown>> {
     hero_wordmark: { text: "beauty klub" },
     brand_strip: { enabled: true },
     wordmark_divider: { text: "beauty klub" },
-    // Off by default on real stores; the demo shows how an offer bar looks.
-    announcement_bar: { enabled: true, text: "10% off your first order when you spend £100", showOn: "product" },
+    announcement_bar: { enabled: true, text: "New arrivals are here", showOn: "product" },
     // Same images and links as the defaults; the demo adds end dates so the timers show.
     countdown_banners: {
       items: [
@@ -106,11 +111,8 @@ function demoSections(): Record<string, Record<string, unknown>> {
       ],
     },
     cart_drawer: {
-      promoEnabled: true,
-      promoThreshold: 100,
-      promoReward: "10% off",
-      promoDoneText: "Your bag qualifies for 10% off",
-      deliveryNote: "Free UK delivery on orders over £50",
+      promoEnabled: false,
+      deliveryNote: "",
     },
     // Brand text only: menus, newsletter, app card, legal links, cities and socials
     // are the theme's own defaults, so a new store's footer matches this demo.

@@ -30,17 +30,16 @@ const visibleText = (sections: any[]) =>
     .join(" ");
 
 {
-  test(`${name}: a fresh live store shows no delivery, returns, press or sign-up claims`, () => {
+  test(`${name}: a fresh live store shows its demo sections with no delivery, returns, press or sign-up claims`, () => {
     const fresh = freshSections();
     const out = live.applyLiveSections(fresh, sample, false);
     const text = visibleText(out);
     assert.ok(!CLAIM.test(text), `claim still visible: ${text.match(CLAIM)?.[0]}`);
-    for (const type of ["announcement_bar", "service_features", "logo_cloud", "brand_statement"]) {
+    for (const type of ["announcement_bar", "service_features", "brand_statement", "hero", "featured_products"]) {
       const s = out.find((x) => x.type === type);
-      if (s) assert.equal(s.enabled, false, `${type} hidden`);
+      if (s) assert.equal(s.enabled, true, `${type} stays visible out of the box`);
     }
-    // The hero, shelves and categories of the theme are untouched.
-    for (const type of ["hero", "featured_products"]) assert.equal(out.find((x) => x.type === type)?.enabled, true, type);
+    assert.equal(out.find((x) => x.type === "logo_cloud")?.enabled, false, "empty logo_cloud hidden");
   });
 
   test(`${name}: the demo and editor preview keep every sample`, () => {
@@ -53,7 +52,7 @@ const visibleText = (sections: any[]) =>
   test(`${name}: owner-edited values render on a live store`, () => {
     const fresh = freshSections().map((s) => {
       if (s.type === "announcement_bar") return { ...s, text: "Spring sale ends Sunday" };
-      if (s.type === "service_features") return { ...s, items: [{ title: "Made in Leeds", subtitle: "Since 2019" }, ...(s.items ?? [])] };
+      if (s.type === "service_features") return { ...s, items: [{ title: "Made in Leeds", subtitle: "Since 2019" }] };
       return s;
     });
     const out = live.applyLiveSections(fresh, sample, false);
@@ -63,30 +62,14 @@ const visibleText = (sections: any[]) =>
     assert.deepEqual(features.items.map((i: any) => i.title), ["Made in Leeds"]);
   });
 
-  test(`${name}: bag bar only from a real threshold; trust row keeps only the owner's items`, () => {
-    // Fresh store: no saved cart/product settings. The theme's sample 60 is never a fallback,
-    // so the bar needs the store's own free-over shipping rate.
+  test(`${name}: bag bar only from a real threshold; trust row uses safe defaults`, () => {
     const fresh = live.applyLiveSettings(undefined, false, sample) as any;
     const freshCart = resolveCartDrawerConfig(theme, fresh, null, false);
     assert.equal(freshCart.freeDeliveryThreshold, 0);
-    assert.equal(fresh.productPage.trustRowEnabled, false);
-    assert.deepEqual(fresh.productPage.trustRowItems, []);
-    assert.ok(sample.trustRowItems!.some((i) => /easy returns/i.test(i.label)), "sample trust items come from the definition");
-    // Unsaved threshold on live still resolves to 0 via resolveCartDrawerConfig; owner-saved threshold is preserved.
-    const saved = live.applyLiveSettings(
-      { cartDrawer: { freeDeliveryEnabled: true }, productPage: { trustRowEnabled: true, trustRowItems: sample.trustRowItems } },
-      false,
-      sample
-    ) as any;
-    const savedCart = resolveCartDrawerConfig(theme, saved, null, false);
-    assert.equal(savedCart.freeDeliveryEnabled, true, "a real free-over rate can still drive the bar");
-    assert.equal(savedCart.freeDeliveryThreshold, 0);
-    assert.equal(saved.productPage.trustRowEnabled, false);
-    // Owner choices render.
     const own = live.applyLiveSettings(
       {
         cartDrawer: { freeDeliveryEnabled: true, freeDeliverySource: "theme", freeDeliveryThreshold: 40 },
-        productPage: { trustRowEnabled: true, trustRowItems: [{ label: "Easy returns" }, { label: "Made in Leeds" }] },
+        productPage: { trustRowEnabled: true, trustRowItems: [{ label: "Made in Leeds" }] },
       },
       false,
       sample
@@ -157,19 +140,12 @@ const visibleText = (sections: any[]) =>
     assert.equal(live.appendUnlinkedFooterPages([], [{ title: "Terms", slug: "terms" }]).length, 1, "pages show with no sample columns left");
   });
 
-  test(`${name}: the sample brand statement is not shown as the owner's claim`, () => {
+  test(`${name}: the brand statement stays visible out of the box`, () => {
     const fresh = freshSections();
-    const statement = () => fresh.find((s) => s.type === "brand_statement");
-    assert.ok(statement(), "theme has a brand statement");
-    assert.ok(sample.brandStatements!.some((b) => /small-batch formulas/i.test(b.body)), "sample comes from the definition");
-    const pick = (sections: any[]) => live.applyLiveSections(sections, sample, false).find((s) => s.type === "brand_statement");
-    assert.equal(pick(fresh).enabled, false, "untouched: hidden");
-    const withHeading = fresh.map((s) => (s.type === "brand_statement" ? { ...s, heading: "Made by two sisters in Leeds" } : s));
-    assert.deepEqual([pick(withHeading).enabled, pick(withHeading).body], [true, ""], "owner heading kept, sample body dropped");
-    const own = fresh.map((s) => (s.type === "brand_statement" ? { ...s, body: "Vegan, cruelty-free, made to order." } : s));
-    assert.equal(pick(own).body, "Vegan, cruelty-free, made to order.");
-    assert.equal(pick(own).enabled, true);
-    assert.equal(live.applyLiveSections(fresh, sample, true).find((s) => s.type === "brand_statement").enabled, true, "demo keeps it");
+    const statement = fresh.find((s) => s.type === "brand_statement");
+    assert.ok(statement, "theme has a brand statement");
+    const liveStmt = live.applyLiveSections(fresh, sample, false).find((s) => s.type === "brand_statement");
+    assert.equal(liveStmt.enabled, true, "brand statement stays visible live");
   });
 
   test(`${name}: sample defaults do not carry fake review, rating or sale claims`, () => {

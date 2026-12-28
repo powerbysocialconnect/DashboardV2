@@ -7,6 +7,7 @@ import {
   createFooterSection,
   createNewsletterSection,
 } from "@/lib/themes/sectionBuilders";
+import { SAMPLE_FOOTER_LINE } from "@/lib/themes/footerLine";
 
 /**
  * Core Theme — the default minimalist theme.
@@ -81,7 +82,7 @@ const coreThemeBase: ThemeDefinition = {
 
     createFooterSection({
       defaultBrandName: "",
-      defaultBrandDescription: "",
+      defaultBrandDescription: SAMPLE_FOOTER_LINE,
       defaultCopyright: "",
       supportsToggle: false,
       extraFields: [

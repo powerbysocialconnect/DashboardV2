@@ -6,8 +6,9 @@ import { ThemeFrame, useStoreLink, useStorefront, type ThemeLayoutProps } from "
 import { getThemeByCode } from "@/lib/themes/registry";
 import { productPath } from "@/lib/products/handle";
 import { buildStallThemeCategoryTree, type StallCategoryRow } from "@/lib/stalls/categories";
-import { toStallItem, type StallItemData } from "@/lib/stalls/item";
+import { sampleItemRef, sampleMoreItems, samplePinnedFacts, toStallItem, type StallItemData } from "@/lib/stalls/item";
 import { resolveStallLogoUrl } from "@/lib/stalls/logo";
+import { untouchedStallMark } from "@/lib/stalls/initialMark";
 import { stallCardPostageMajor } from "@/lib/stalls/shipping";
 import { resolveStallLook, stallSectionBackground, STALL_MAIN_COLOUR_KEYS, type StallLook } from "@/lib/stalls/look";
 import type { PublicStallInfo } from "@/lib/stalls/publicStall";
@@ -78,21 +79,14 @@ function samplePinnedItem(preset: StallThemePresetOptions): StallItemData {
     postageService: s.pinnedPostageService,
     stock: s.pinnedOneOfOne ? 1 : 12,
     oneOfOne: s.pinnedOneOfOne,
-    acceptOffers: true,
+    acceptOffers: s.acceptOffers !== false,
     digital: s.pinnedDigital,
     pinned: true,
     sizes: s.itemPage?.sizes ?? [],
     colours: s.itemPage?.colours ?? [],
     size: s.pinnedSize,
     condition: s.pinnedCondition,
-    facts: s.pinnedFacts
-      ? s.pinnedFacts
-      : s.pinnedOneOfOne
-        ? []
-        : [
-            { label: "Format", value: s.pinnedSize },
-            { label: "Pressing", value: s.pinnedCondition },
-          ],
+    facts: samplePinnedFacts(s),
     description: s.pinnedDescription,
     photos: s.pinnedGallery,
   };
@@ -125,8 +119,12 @@ function StallInner({ preset, look, props }: StallInnerProps) {
     if (!stall) return [];
     const names = new Map((props.categories ?? []).map((c) => [String(c.id), c.name]));
     const saleContext = stall && (stall.sales?.length ?? 0) > 0 ? { sales: stall.sales, asOf: stall.salesAsOf } : undefined;
-    return (props.products ?? []).map((p) => toStallItem(p, names, saleContext, stall));
-  }, [stall, props.products, props.categories]);
+    return (props.products ?? []).map((p) => {
+      const item = toStallItem(p, names, saleContext, stall);
+      const ref = preset.lookbook ? sampleItemRef(item, sample) : "";
+      return ref ? { ...item, ref } : item;
+    });
+  }, [stall, props.products, props.categories, preset.lookbook, sample]);
   // A live stall with no items keeps the example look, but never example prices, names or links.
   const isLiveEmpty = isLiveEmptyStall({ stall, isPreview, itemCount: items.length });
   const isSample = showsExampleContent({ stall, isPreview, itemCount: items.length });
@@ -157,12 +155,18 @@ function StallInner({ preset, look, props }: StallInnerProps) {
   const name =
     pick(sec("profile").stallName, sample.stallName, stall ? storeName : "") || storeName || sample.stallName;
   const location = pick(sec("profile").location, sample.location, stall?.location);
-  const avatar = resolveStallLogoUrl({
-    profileAvatar: str(sec("profile").avatarImage),
+  const profileAvatar = str(sec("profile").avatarImage);
+  const isLaFamous = preset.code === "la-famous-boutique";
+  const ownLogo = resolveStallLogoUrl({
+    profileAvatar,
     sampleAvatar: sample.avatarImage,
     storeLogoUrl: stall ? str(store.logo_url) : "",
-    isSample,
+    isSample: isSample || (!isLaFamous && Boolean(profileAvatar)),
   });
+  const avatar =
+    !isLaFamous && ownLogo === sample.avatarImage
+      ? untouchedStallMark({ sampleAvatar: sample.avatarImage, name, isSample })
+      : ownLogo;
 
   const previewHref = (view: string, id?: string) => {
     const params = new URLSearchParams(search?.toString() ?? "");
@@ -205,6 +209,7 @@ function StallInner({ preset, look, props }: StallInnerProps) {
     sidebarCategories: preset.sidebarCategories,
     categories: categoryTree,
     lookbook: preset.lookbook,
+    itemRef: preset.lookbook ? (item) => sampleItemRef(item, sample) : undefined,
     postage:
       preset.lookbook || preset.allInCart
         ? {
@@ -271,12 +276,7 @@ function StallInner({ preset, look, props }: StallInnerProps) {
     const wanted =
       items.find((i) => i.id === search?.get("item")) ?? items.find((i) => i.pinned) ?? items[0] ?? null;
     const more = isSample
-      ? sample.items
-          // Available items first, so "More from this stall" leads with things you can buy.
-          .filter((m) => !m.sold)
-          .concat(sample.items.filter((m) => m.sold))
-          .slice(0, 3)
-          .map((m) => ({ id: m.id, title: m.title, image: m.image, href: previewHref("product"), price: m.price, postage: sample.pinnedPostage, was: null, digital: false }))
+      ? sampleMoreItems(sample, sample.items).map((m) => ({ id: m.id, title: m.title, image: m.image, href: previewHref("product"), price: m.price, postage: m.postage, was: null, digital: false }))
       : items
           .filter((i) => i.id !== wanted?.id)
           .sort((a, b) => Number(a.stock <= 0) - Number(b.stock <= 0))

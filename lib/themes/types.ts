@@ -89,6 +89,8 @@ export interface ThemeFieldDefinition {
   isDemo?: boolean;
   /** What a live website shows instead of an isDemo default; nothing when absent. */
   liveValue?: string;
+  /** A made-up address or place: a live site leaves the untouched default out (see ./sampleContact). */
+  sampleContact?: boolean;
   /** When true on a url field, render a plain web address input instead of the internal LinkPicker. */
   plainUrl?: boolean;
   /** Optional sibling key storing per-product photo override URLs (`Record<productId, url>`) for `product_multi`. */
@@ -257,6 +259,8 @@ export interface ThemeDefinition {
   supportsReviews?: boolean;
   /** Device-only wishlist: hearts on product cards and pages, header count, /wishlist page. */
   supportsWishlist?: boolean;
+  /** Canonical sample payload for stall themes (used by demo content seeding). */
+  stallSample?: Record<string, unknown>;
   /** "editorial" = sentence-case serif headings, left-aligned cards (see components/themes/shared/editorial.css) */
   typography?: "display" | "editorial";
   productPage?: Partial<ProductPageConfig>;

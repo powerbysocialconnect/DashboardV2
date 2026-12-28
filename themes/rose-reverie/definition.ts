@@ -158,10 +158,7 @@ export const ROSE_REVERIE_PRESET: StallThemePresetOptions = {
       { label: "Size", value: "UK 10" },
       { label: "Condition", value: "Like new" },
     ],
-    shippingServices: [
-      { id: "std-48", carrierName: "Royal Mail", serviceName: "Standard", speed: "Standard", tracked: true, priceMinor: 449, days: "2–3 working days" },
-      { id: "exp-24", carrierName: "DPD", serviceName: "Express", speed: "Express", tracked: true, priceMinor: 795, days: "Next working day" },
-    ],
+    itemPage: { sizes: ["UK 10"], colours: ["Rose pink"] },
     pinnedGallery: [
       "/themes/rose-reverie/pinned/rose-midi.webp",
       "/themes/rose-reverie/editorial/staircase.webp",
@@ -259,8 +256,8 @@ if (announcementSection) {
   announcementSection.supportsToggle = true;
   for (const f of announcementSection.fields) {
     if (f.key === "text") {
-      f.defaultValue = "Occasionwear from Maia's wardrobe";
-      f.liveValue = "Welcome to our stall";
+      f.defaultValue = "New pieces at the stall";
+      f.liveValue = "New pieces at the stall";
       f.isDemo = true;
     }
   }

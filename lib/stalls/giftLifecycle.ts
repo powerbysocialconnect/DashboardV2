@@ -116,11 +116,13 @@ export async function processStallGiftLifecycle(
     handle: async (stall) => {
       const oldPlan = stall.current_plan_name;
 
+      // Untouched samples are not on the plan, so they stay and never take the place of an own item.
       // Step 2a: Unpin all items (Basic allows 0 pins)
       const { error: unpinErr } = await admin
         .from("products")
         .update({ pinned: false })
         .eq("store_id", stall.id)
+        .eq("is_demo", false)
         .eq("pinned", true);
 
       if (unpinErr) {
@@ -133,6 +135,7 @@ export async function processStallGiftLifecycle(
         .from("products")
         .select("id, item_type, compare_at_price, options, is_demo")
         .eq("store_id", stall.id)
+        .eq("is_demo", false)
         .eq("active", true)
         .order("created_at", { ascending: false });
 

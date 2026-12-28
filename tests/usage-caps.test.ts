@@ -269,3 +269,20 @@ test("Pro at 150% sends customer 80%/100% notes and internal store_events flag w
   assert.equal(storeEvents[0].event_type, "usage.admin_review");
   assert.equal(emails.length, 1);
 });
+
+test("the usage meter counts the owner's own products, not the samples", async () => {
+  const { getStoreUsage } = await import("@/lib/billing/usage");
+  const products = [...Array(6).fill({ is_demo: true }), ...Array(8).fill({ is_demo: false })];
+  const answer = (table: string, filters: Array<[string, unknown]> = []): any =>
+    new Proxy({}, {
+      get: (_t, name) => {
+        if (name === "then") {
+          const rows = table === "products" ? products.filter((p) => filters.every(([k, v]) => !(k in p) || p[k as "is_demo"] === v)) : [];
+          return (ok: any) => Promise.resolve({ data: [], count: rows.length, error: null }).then(ok);
+        }
+        return (key: string, value: unknown) => answer(table, name === "eq" ? [...filters, [key, value]] : filters);
+      },
+    });
+  const usage: any = await getStoreUsage({ from: (t: string) => answer(t), rpc: async () => ({ data: 0, error: null }) } as any, "s1", new Date());
+  assert.match(JSON.stringify(usage), /"products":(8|\{[^}]*8)/);
+});

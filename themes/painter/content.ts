@@ -1,5 +1,6 @@
 import { getSamplePack, toWebsiteSectionDefaults, type WebsiteSamplePack } from "@/lib/themes/sample-packs";
 import theme from "./definition";
+import { blankSampleContacts } from "../../lib/themes/sampleContact";
 
 export type Section = Record<string, any>;
 export type Content = Record<string, Section>;
@@ -20,6 +21,11 @@ export function defaultContent(): Content {
 
 type LiveStore = { name?: string | null; contact_email?: string | null };
 
+/**
+ * Ready out of the box (Founder rule, 28 Dec 2026):
+ * Demo, editor preview and a fresh live website share the same safe sample content.
+ * Only brand name, copyright and contact email fall back to the website's own details.
+ */
 export function resolveContent(
   stored: unknown[] | undefined,
   { isPreview, store }: { isPreview: boolean; store: LiveStore }
@@ -33,31 +39,48 @@ export function resolveContent(
   const email = (store.contact_email ?? "").trim();
   const storeName = (store.name ?? "").trim();
   if (!isPreview) {
-    if (storeName && content.header && content.header.brandName === demo.header.brandName) {
+    // Replace legacy saved demo/claim items (from pre-28-Dec stores) at render time with safe neutral defaults
+    if (content.trust && Array.isArray(content.trust.items) && Array.isArray(demo.trust?.items)) {
+      content.trust.items = content.trust.items.map((item: Section, idx: number) =>
+        item && (item.isDemo === true || item.isDemo === "true" || item.claim === true || item.claim === "true")
+          ? (demo.trust.items[idx] ?? { title: "Clear scope", subtitle: "Agreed before starting", claim: false, isDemo: false })
+          : item
+      );
+    }
+    if (content.reviews && Array.isArray(content.reviews.items) && Array.isArray(demo.reviews?.items)) {
+      const hadLegacyReviews = content.reviews.items.some(
+        (item: Section) => item && (item.isDemo === true || item.isDemo === "true" || item.claim === true || item.claim === "true")
+      );
+      if (hadLegacyReviews) {
+        content.reviews.items = content.reviews.items.map((item: Section, idx: number) =>
+          item && (item.isDemo === true || item.isDemo === "true" || item.claim === true || item.claim === "true")
+            ? (demo.reviews.items[idx] ?? { rating: "", quote: "Careful preparation and tidy work on every room.", author: "OUR APPROACH", location: "", isDemo: false })
+            : item
+        );
+        if (content.reviews.title === "Customer reviews") content.reviews.title = demo.reviews.title;
+        if (content.reviews.summaryText === "Sample feedback from local decorating projects") {
+          content.reviews.summaryText = demo.reviews.summaryText;
+        }
+      }
+    }
+    // Untouched samples only: an owner's own words stay, and a field the owner emptied stays empty.
+    if (content.header && content.header.brandName === demo.header.brandName) {
       content.header.brandName = storeName;
     }
-    if (content.header && content.header.emergencyPhone === demo.header.emergencyPhone) {
-      content.header.emergencyPhone = "";
-    }
     if (content.footer) {
-      if (storeName && content.footer.copyright === demo.footer.copyright) {
-        content.footer.copyright = `© ${new Date().getFullYear()} ${storeName}`;
+      if (content.footer.copyright === demo.footer.copyright) {
+        const name = String(content.header?.brandName || storeName).trim();
+        content.footer.copyright = name ? `© ${new Date().getFullYear()} ${name}` : "";
       }
-      if (content.footer.phone === demo.footer.phone) content.footer.phone = "";
       if (content.footer.email === demo.footer.email) content.footer.email = email;
-      if (content.footer.area === demo.footer.area) content.footer.area = "";
-      if (content.footer.hours === demo.footer.hours) content.footer.hours = "";
     }
-    if (content.contact_page) {
-      if (email && content.contact_page.email === demo.contact_page.email) {
-        content.contact_page.email = email;
-      }
-      if (content.contact_page.phone === demo.contact_page.phone) content.contact_page.phone = "";
-      if (content.contact_page.location === demo.contact_page.location) content.contact_page.location = "";
+    if (content.contact_page && content.contact_page.email === demo.contact_page.email) {
+      content.contact_page.email = email;
     }
-    if (storeName && content.about_page && content.about_page.title === demo.about_page.title) {
+    if (content.about_page && content.about_page.title === demo.about_page.title) {
       content.about_page.title = storeName;
     }
+    blankSampleContacts(theme, content);
   }
   return content;
 }

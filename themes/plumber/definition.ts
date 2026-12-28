@@ -120,6 +120,9 @@ export const theme: ThemeDefinition = {
       area("intro", "Introduction", "Boilers, leaks and bathrooms across your area. Clear quotes explained before we start."),
       text("callLabel", "Call button label", "Call 01632 960 214", { buttonColour: true }),
       text("callPhone", "Call phone number", "01632 960 214"),
+      text("quoteLabel", "Button label without a phone number", "Get a quote", {
+        helpText: "Shown while no phone number is set. It opens your Contact page.",
+      }),
       img("photo", "Hero photo", HERO_IMG, { helpText: "Recommended: 1400×900px WebP photo under 150 KB" }),
       text("photoAlt", "Photo description", "Plumber fitting pipework under a kitchen sink"),
       text("photoFocalDesktop", "Photo focal point (desktop)", "100% 50%"),
@@ -136,28 +139,28 @@ export const theme: ThemeDefinition = {
       ], [
         {
           icon: "shield-check",
-          title: "Registered engineer",
-          subtitle: "Reg. no. 000000 (demo)",
-          claim: true,
-          hidden: false,
-        },
-        {
-          icon: "star",
-          title: "",
-          subtitle: "Sample rating",
-          claim: true,
-          hidden: false,
-        },
-        {
-          icon: "clock-3",
-          title: "Same-day call-outs",
-          subtitle: "Demo availability",
-          claim: true,
+          title: "Clear quotes",
+          subtitle: "Explained before starting",
+          claim: false,
           hidden: false,
         },
         {
           icon: "check",
-          title: "Fixed prices agreed first",
+          title: "Local team",
+          subtitle: "Domestic plumbing & heating",
+          claim: false,
+          hidden: false,
+        },
+        {
+          icon: "clock-3",
+          title: "Planned & urgent work",
+          subtitle: "Repairs, boilers & bathrooms",
+          claim: false,
+          hidden: false,
+        },
+        {
+          icon: "check",
+          title: "Prices explained first",
           subtitle: "Before work begins",
           claim: false,
           hidden: false,
@@ -295,7 +298,7 @@ export const theme: ThemeDefinition = {
       text("callPhone", "Call phone number", "01632 960 214"),
       text("quoteLabel", "Quote button label", "Get a quote"),
       url("quoteUrl", "Quote button link", "/contact"),
-      text("availabilityNote", "Availability note (hidden on live until edited)", "Same-day call-outs (demo)"),
+      text("availabilityNote", "Availability note", "Call to check availability"),
       text("hoursNote", "Opening hours note (hidden on live until edited)", "Mon–Fri · 8 am–5 pm"),
       text("recentHeading", "Recent jobs heading", "Recent repairs"),
       list("recentItems", "Recent job cards", [
@@ -407,7 +410,7 @@ export const theme: ThemeDefinition = {
       area(
         "intro",
         "Introduction",
-        "Speak directly to a local team. We explain what we find, agree the price before we start and tell you what to expect on the day."
+        "Speak directly to our team. We explain what we find and tell you what to expect on the day."
       ),
       text("buttonLabel", "Primary button", "Get a quote", { buttonColour: true }),
       url("buttonUrl", "Primary button link", "/contact"),
@@ -557,7 +560,7 @@ export const theme: ThemeDefinition = {
         {
           icon: "check",
           title: "Clear prices",
-          text: "Agree the price before work begins.",
+          text: "We explain how the work will be priced before any visit goes ahead.",
           hidden: false,
         },
         {
@@ -574,35 +577,13 @@ export const theme: ThemeDefinition = {
         },
       ], 6),
       text("teamHeading", "Team heading", "Meet the team"),
-      list("team", "Team members (hidden on live until edited)", [
+      list("team", "Team members", [
         text("icon", "Icon (wrench, flame, shower-head)", "wrench"),
         text("name", "Name", ""),
         text("role", "Role", ""),
-        bool("claim", "Sample team member (hidden on live until edited)", true),
+        bool("claim", "Sample team member (hidden on your live website)", false),
         bool("hidden", "Hide member", false),
-      ], [
-        {
-          icon: "wrench",
-          name: "Dan Mercer",
-          role: "Repairs · Sample team member",
-          claim: true,
-          hidden: false,
-        },
-        {
-          icon: "flame",
-          name: "Leah Brooks",
-          role: "Heating · Sample team member",
-          claim: true,
-          hidden: false,
-        },
-        {
-          icon: "shower-head",
-          name: "Sam Ellis",
-          role: "Bathrooms · Sample team member",
-          claim: true,
-          hidden: false,
-        },
-      ], 8),
+      ], [], 8),
       text("areaHeading", "Service area heading", "Areas we cover"),
       text("areaList", "Towns and areas", "Brackenford, Westfield and Brook Green"),
       text("areaNote", "Area note", "Share your postcode and we'll confirm whether we can help."),
@@ -721,7 +702,7 @@ export const theme: ThemeDefinition = {
       text("heading", "Post title", "Planning a radiator replacement"),
       area("intro", "Introduction", "Measurements and questions to bring to your installer."),
       text("buttonLabel", "Read button label", "Read the guide"),
-      text("meta", "Meta line", "Guide · 8 Dec 2026 · 4 min read · Dan Mercer (sample)"),
+      text("meta", "Meta line", "Guide · 8 Dec 2026 · 4 min read"),
       img("coverPhoto", "Cover photo", "/themes/plumber/blog-post/radiator-and-valve.webp", {
         helpText: "Recommended: 1200×1200px WebP photo under 150 KB",
       }),
@@ -818,7 +799,7 @@ export const theme: ThemeDefinition = {
         },
         {
           question: "When will I know the price?",
-          answer: "We agree a fixed price or clear call-out rate before any work begins.",
+          answer: "We explain how the work will be priced before any visit goes ahead.",
           hidden: false,
         },
         {
@@ -844,36 +825,36 @@ export const theme: ThemeDefinition = {
         buttonLabel: "",
       },
     }),
-    section("reviews_quote", "Home: reviews & quick quote", [
-      text("eyebrow", "Small label", "REVIEWS & QUOTES"),
-      text("title", "Reviews heading", "What customers say"),
-      text("ratingSummary", "Rating summary (hidden on live until edited)", ""),
-      list("items", "Featured reviews (hidden on live until edited)", [
-        area("quote", "Quote", ""),
-        text("author", "Customer name", ""),
-        text("location", "Town or area", ""),
-        bool("claim", "Requires owner verification (hidden on live until edited)", true),
-        bool("hidden", "Hide review", false),
+    section("reviews_quote", "Home: highlights & quick quote", [
+      text("eyebrow", "Small label", "HOW WE HELP"),
+      text("title", "Section heading", "Straightforward plumbing"),
+      text("ratingSummary", "Rating summary (optional)", ""),
+      list("items", "Highlights or customer reviews", [
+        area("quote", "Note or quote", ""),
+        text("author", "Label or customer name", ""),
+        text("location", "Town or area (optional)", ""),
+        bool("claim", "Sample item", false),
+        bool("hidden", "Hide item", false),
       ], [
         {
-          quote: "They found the leak and explained the repair before starting.",
-          author: "Dani F.",
-          location: "Brackenford",
-          claim: true,
+          quote: "Every fault is checked first and the repair is explained clearly before work starts.",
+          author: "Clear repairs",
+          location: "",
+          claim: false,
           hidden: false,
         },
         {
-          quote: "The new radiator heats the room evenly. They left everything tidy.",
-          author: "Rob W.",
-          location: "Westfield",
-          claim: true,
+          quote: "Radiators, valves and heating controls fitted cleanly and tested before leaving.",
+          author: "Heating & boilers",
+          location: "",
+          claim: false,
           hidden: false,
         },
         {
-          quote: "They kept us updated when a bathroom fitting took longer to arrive.",
-          author: "Maya L.",
-          location: "Brook Green",
-          claim: true,
+          quote: "Straightforward updates from quote to completion on planned bathroom work.",
+          author: "Planned projects",
+          location: "",
+          claim: false,
           hidden: false,
         },
       ], 6),

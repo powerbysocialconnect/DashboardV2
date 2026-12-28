@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
-import type { StallItemData } from "@/lib/stalls/item";
+import { isSamplePinned, sampleRowIndex, withoutPinned, type StallItemData } from "@/lib/stalls/item";
+import { stallInitials } from "@/lib/stalls/initialMark";
 import { stallCardPostageMajor } from "@/lib/stalls/shipping";
 import {
   assignSampleSubcategories,
@@ -27,6 +28,8 @@ import { siteWords } from "@/lib/stalls/siteWords";
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 const hasKey = (rec: SectionRecord, key: string) => Object.prototype.hasOwnProperty.call(rec, key);
 
+const DEMO_WATERMARK = "VA";
+
 function colourDotClass(colour?: string): string {
   const key = (colour || "").trim().toLowerCase().replace(/[^a-z]+/g, "-");
   const known = new Set([
@@ -48,6 +51,10 @@ function renderItalicTail(title: string, italicPhrase?: string) {
     </>
   );
 }
+
+const sampleBadge = (condition: string) =>
+  condition === "New in" ? "NEW IN" : condition === "Just dropped" ? "JUST DROPPED" : undefined;
+const sampleColour = (row: number) => (row === 2 ? "Pearl" : row === 3 ? "Graphite" : "Black");
 
 interface HomeCard {
   key: string;
@@ -150,11 +157,9 @@ export function NoirEditorialHome({
     : isSample
       ? "The late edit"
       : "";
-  const heroWatermark = hasKey(profileSec, "heroWatermark")
-    ? str(profileSec.heroWatermark)
-    : isSample
-      ? "VA"
-      : "";
+  // "VA" is the demo seller's own initials, so a real stall shows its own until the owner types some.
+  const ownWatermark = hasKey(profileSec, "heroWatermark") ? str(profileSec.heroWatermark) : DEMO_WATERMARK;
+  const heroWatermark = !isSample && ownWatermark === DEMO_WATERMARK ? stallInitials(name) : ownWatermark;
   const heroBtnLabel = hasKey(profileSec, "heroButtonLabel")
     ? str(profileSec.heroButtonLabel)
     : isSample
@@ -162,7 +167,8 @@ export function NoirEditorialHome({
       : "Browse items";
   const heroBtnUrl = str(profileSec.heroButtonUrl) || "#ne-catalog";
   const bannerImage = str(profileSec.bannerImage) || sample.bannerImage;
-  const bio = hasKey(profileSec, "bio") ? str(profileSec.bio) : pick(profileSec.bio, sample.bio, stall?.bio);
+  const ownBio = hasKey(profileSec, "bio") ? str(profileSec.bio) : sample.bio;
+  const bio = !isSample && ownBio === sample.bio ? str(stall?.bio) || "Going-out fashion." : ownBio;
 
   const catalogSec = sec("catalog");
   const catalogHeading = hasKey(catalogSec, "heading")
@@ -213,10 +219,12 @@ export function NoirEditorialHome({
         image: str(row.image),
         sold: row.sold === true,
         href: sampleHref,
-        badge: str(row.condition) === "New in" ? "NEW IN" : str(row.condition) === "Just dropped" ? "JUST DROPPED" : undefined,
-        colour: i === 2 ? "Pearl" : i === 3 ? "Graphite" : "Black",
+        badge: sampleBadge(str(row.condition)),
+        colour: sampleColour(i),
       }))
-    : items.map((item) => ({
+    : items.map((item) => {
+        const row = sampleRowIndex(item, sample.items);
+        return {
         key: item.id,
         title: item.title,
         category: item.category,
@@ -226,9 +234,10 @@ export function NoirEditorialHome({
         image: item.photos[0] ?? "",
         sold: item.stock <= 0,
         href: itemHref(item),
-        badge: liveTagMap.get(item.id),
-        colour: item.colours[0] ?? undefined,
-      }));
+        badge: row >= 0 && item.stock > 0 ? sampleBadge(item.condition) : liveTagMap.get(item.id),
+        colour: item.colours[0] ?? (row >= 0 ? sampleColour(row) : undefined),
+        };
+      });
 
   const categories = [...new Set(allCards.map((c) => c.category).filter(Boolean))];
   const categoryTree = React.useMemo(
@@ -242,9 +251,12 @@ export function NoirEditorialHome({
     () => (isSample && !isLiveEmpty ? assignSampleSubcategories(allCards, categoryTree) : allCards),
     [isSample, isLiveEmpty, allCards, categoryTree]
   );
+  const pinnedShown = !isSample && !isLiveEmpty && sec("pinned_item").enabled !== false;
   const shownCards =
     activeCategory === "All"
-      ? displayCards
+      ? pinnedShown
+        ? withoutPinned(displayCards.map((c) => ({ ...c, id: c.key })), realPinned?.id)
+        : displayCards
       : displayCards.filter((c) => stallItemMatchesCategoryFilter(c, activeCategory, categoryTree));
   const expandedNode = expandedMainId
     ? categoryTree.find((n) => n.id === expandedMainId && n.children.length > 0) ?? null
@@ -270,10 +282,12 @@ export function NoirEditorialHome({
     : realPinned
       ? {
           title: realPinned.title,
-          meta: [realPinned.size, realPinned.condition].filter(Boolean).join(" · "),
+          meta: isSamplePinned(realPinned, sample)
+            ? sample.pinnedMeta
+            : [realPinned.size, realPinned.condition].filter(Boolean).join(" · "),
           price: realPinned.pricePounds,
           postage: stallCardPostageMajor(realPinned, postage ?? stall?.shipping),
-          image: realPinned.photos[0] ?? "",
+          image: isSamplePinned(realPinned, sample) ? sample.pinnedImage : realPinned.photos[0] ?? "",
           href: itemHref(realPinned),
         }
       : isLiveEmpty
@@ -352,6 +366,12 @@ export function NoirEditorialHome({
     }
   }
 
+  // Each part keeps the demo's own sizes for as long as its content is still the demo's.
+  const same = (a: string, b: string) => a.replace(/\s+/g, " ").trim().toLowerCase() === b.replace(/\s+/g, " ").trim().toLowerCase();
+  const live = !isSample && !isLiveEmpty;
+  const pinnedSample = live && isSamplePinned(realPinned, sample);
+  const sampleClass = (on: boolean) => (live && on ? " is-sample" : "");
+
   return (
     <div className={`ne-page${isSample ? " is-sample" : ""}`}>
       <NoirEditorialHeader
@@ -366,7 +386,7 @@ export function NoirEditorialHome({
 
       {/* ─── Hero Campaign Banner (1600×520 upload slot) ──────────────────── */}
       <section
-        className={`ne-hero${bannerImage === sample.bannerImage ? " is-demo-photo" : ""}`}
+        className={`ne-hero${bannerImage === sample.bannerImage ? " is-demo-photo" : ""}${sampleClass(same(heroTitle, sample.heroTitle))}`}
         data-pc-section="profile"
         data-editor-section={isPreview ? "profile" : undefined}
       >
@@ -440,7 +460,7 @@ export function NoirEditorialHome({
       {/* ─── Pinned Item ──────────────────────────────────────────────────── */}
       {pinnedEnabled && pinnedItem ? (
         <section
-          className="ne-pinned-wrap"
+          className={`ne-pinned-wrap${sampleClass(pinnedSample)}`}
           data-pc-section="pinned_item"
           data-editor-section={isPreview ? "pinned_item" : undefined}
           style={sectionStyle("pinned_item")}
@@ -452,7 +472,7 @@ export function NoirEditorialHome({
             <div className="ne-pinned-copy">
               {pinnedLabel ? <span className="ne-eyebrow">{pinnedLabel}</span> : null}
               <h2 className="ne-pinned-title">
-                {renderItalicTail(pinnedItem.title, isSample ? "Zip Set" : undefined)}
+                {renderItalicTail(pinnedItem.title, isSample || pinnedSample ? "Zip Set" : undefined)}
               </h2>
               {pinnedItem.meta ? <p className="ne-pinned-meta">{pinnedItem.meta}</p> : null}
               {isLiveEmpty ? null : <NoirPriceBlock price={pinnedItem.price} postage={pinnedItem.postage} />}
@@ -522,6 +542,7 @@ export function NoirEditorialHome({
         </div>
 
         {shownCards.length > 0 ? (
+          <div className={`ne-grid-wrap${sampleClass(items.length > 0 && items.every((i) => i.isDemo))}`}>
           <div className="ne-grid">
             {shownCards.map((c) => {
               const inner = (
@@ -550,6 +571,7 @@ export function NoirEditorialHome({
                 </div>
               );
             })}
+          </div>
           </div>
         ) : (
           (() => {
@@ -587,7 +609,7 @@ export function NoirEditorialHome({
           case "stall_promo_banner":
             return (
               <section
-                className="ne-promo"
+                className={`ne-promo${sampleClass(same(promoHeading, "THE NIGHT IS YOURS."))}`}
                 data-pc-section="promo_banner"
                 data-editor-section={isPreview ? "promo_banner" : undefined}
                 style={sectionStyle("promo_banner")}

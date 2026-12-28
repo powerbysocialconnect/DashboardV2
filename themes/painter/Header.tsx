@@ -81,13 +81,22 @@ export default function PainterHeader({
   }));
 
   const followed = followMenuLinks(headerPages, labels, defaults);
-  const toItem = (l: FollowedLink): NavItem => ({
-    key: l.key,
-    label: l.label,
-    href: l.themeKey ? (hasPage(l.themeKey) ? link(PAGE_PATHS[l.themeKey]) : "") : link(l.href),
-    newTab: l.openInNewTab,
-    children: l.children.map(toItem).filter((c) => c.href),
-  });
+  const toItem = (l: FollowedLink): NavItem => {
+    const mappedChildren = l.children.map(toItem).filter((c) => c.href);
+    const children =
+      mappedChildren.length > 0
+        ? mappedChildren
+        : l.themeKey === "services" && serviceChildren.length > 0
+          ? serviceChildren
+          : [];
+    return {
+      key: l.key,
+      label: l.label,
+      href: l.themeKey ? (hasPage(l.themeKey) ? link(PAGE_PATHS[l.themeKey]) : "") : link(l.href),
+      newTab: l.openInNewTab,
+      ...(children.length > 0 ? { children } : {}),
+    };
+  };
 
   const isFixture = Boolean(store?.id?.startsWith("fixture-"));
   const baseMenu: NavItem[] = followed
@@ -351,7 +360,7 @@ export default function PainterHeader({
               </Link>
             ) : null}
             {(() => {
-              const phone = String(s.emergencyPhone || content.contact_page?.phone || "01632 960 146").trim();
+              const phone = String(s.emergencyPhone || content.contact_page?.phone || "").trim();
               const digits = phone.replace(/[^+\d]/g, "");
               return phone && digits ? (
                 <a className="ao-mobile-phone" href={`tel:${digits}`} onClick={() => setOpen(false)}>

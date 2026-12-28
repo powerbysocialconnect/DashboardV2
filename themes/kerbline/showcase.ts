@@ -75,7 +75,7 @@ const items: Array<{
     groups: [colour("Black", "Charcoal"), size],
     colourLabel: "Black",
     description:
-      "Three-layer nylon utility jacket with storm flap, concealed zip pockets and adjustable hem drawcord. Sample copy: replace with your own product details.",
+      "Three-layer nylon utility jacket with storm flap, concealed zip pockets and adjustable hem drawcord.",
     extra: { new_arrival: true },
     content: {
       collection_label: "Drop 01 / Switchyard",
@@ -194,7 +194,8 @@ export const showcase: ThemeShowcase = {
     price: item.price,
     image: file(item.photos[0]),
     gallery: item.photos.slice(1).map((p) => file(p)),
-    description: item.description ?? "A sample product description. Yours comes from Dashboard > Products.",
+    description:
+      item.description ?? `${item.name} in ${item.colourLabel.toLowerCase()}, cut for everyday city layering and movement.`,
     extra: {
       ...options(item.slug, item.price, item.groups, "M"),
       category_id: `showcase-cat-${item.category}`,
@@ -210,7 +211,7 @@ export const showcase: ThemeShowcase = {
         id: "demo-story",
         type: "image_text",
         heading: "BUILT FOR THE CITY.",
-        content: "Kerbline designs small-batch utility layers, nylon shells and heavyweight jersey built for everyday movement.",
+        content: "We design small-batch utility layers, nylon shells and heavyweight jersey built for everyday movement.",
         image_url: `${IMG}/featured-drop.png`,
         image_alt: "Model seated in black technical shell jacket and charcoal cargo trousers",
         image_position: "left",

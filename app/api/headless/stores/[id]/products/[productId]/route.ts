@@ -21,7 +21,7 @@ export async function OPTIONS(
 }
 
 const PRODUCT_DETAIL_SELECT =
-  "id,name,handle,description,price,compare_at_price,sale_price,sale_starts_at,sale_ends_at,image_urls,stock,active,visibility,category,new_arrival,custom_content,product_option_groups(id,name,position,product_option_values(id,value)),product_variants(id,sku,price,compare_at_price,stock,image_url,active,is_default,product_variant_options(option_value_id,product_option_values(id,value,option_group_id)))";
+  "id,name,handle,description,price,compare_at_price,sale_price,sale_starts_at,sale_ends_at,image_urls,stock,active,visibility,category,new_arrival,custom_content,product_option_groups(id,name,position,product_option_values(id,value,position)),product_variants(id,sku,price,compare_at_price,stock,image_url,active,is_default,product_variant_options(option_value_id,product_option_values(id,value,option_group_id)))";
 
 export async function GET(
   request: NextRequest,

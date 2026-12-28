@@ -54,17 +54,17 @@ const DEFAULT_PILLARS = [
 ];
 
 const DEFAULT_STATS = [
-  { number: "6 years", label: "Open" },
-  { number: "840", label: "Cups a week" },
-  { number: "4.8", label: "Google rating" },
+  { number: "Daily", label: "Freshly brewed" },
+  { number: "Sit in", label: "Or take away" },
+  { number: "Seasonal", label: "Kitchen menu" },
 ];
 
 const DEFAULT_REVIEWS = [
-  { quote: "I came for a quick flat white and stayed for the rösti. Get a seat by the window if you can.", author: "Sample guest review", dark: true },
-  { quote: "A proper bacon roll and a coffee before the bus. Just the job.", author: "Sample guest review", dark: false },
-  { quote: "The pear granola tastes like someone makes it at home.", author: "Sample guest review", dark: false },
-  { quote: "Met my sister for lunch and we both ordered the toastie again the following week.", author: "Sample guest review", dark: true },
-  { quote: "Lovely staff and a really good flat white. I'll be back.", author: "Sample guest review", dark: false },
+  { quote: "Pull up a chair by the window for a flat white and something warm from the kitchen.", author: "Morning coffee", rating: 0, dark: true },
+  { quote: "Breakfast plates, thick toast and fresh bakes served straight from the counter.", author: "From the kitchen", rating: 0, dark: false },
+  { quote: "Seasonal granola, pastries and fruit made for slow starts.", author: "Counter favourites", rating: 0, dark: false },
+  { quote: "Toasties, salads and soups ready for a quick lunch break or a catch-up.", author: "Lunchtime", rating: 0, dark: true },
+  { quote: "Coffee to order and a warm welcome every time you drop in.", author: "Takeaway & sit in", rating: 0, dark: false },
 ];
 
 const foldTheme: ThemeDefinition = {
@@ -162,7 +162,7 @@ const foldTheme: ThemeDefinition = {
       helpTip: { text: "Edit hero text, photos and visibility for this section." },
       supportsToggle: true,
       fields: [
-        text("location", "Left caption", "14 Orchard Fold · Bristol"),
+        text("location", "Left caption", "14 Orchard Fold · Bristol", { sampleContact: true }),
         text("highlights", "Right caption", "Breakfast · Coffee · Lunch"),
         text("wordmark", "Hero masthead", "Fold Café"),
         img("image", "Barista cutout photo", "/themes/fold/barista-cutout.webp"),
@@ -195,7 +195,7 @@ const foldTheme: ThemeDefinition = {
             text("label", "Label", ""),
           ],
         },
-        text("statsNote", "Stats note", "Sample café figures"),
+        text("statsNote", "Stats note", ""),
       ],
     },
     {
@@ -207,7 +207,7 @@ const foldTheme: ThemeDefinition = {
       helpTip: { text: "Edit menu (categories & items) text, photos and visibility for this section." },
       supportsToggle: true,
       fields: [
-        text("eyebrow", "Eyebrow", "From the kitchen · Sample menu", { pages: ["home"] }),
+        text("eyebrow", "Eyebrow", "From the kitchen", { pages: ["home"] }),
         text("title", "Heading", "The", { pages: ["home"] }),
         text("titleAccent", "Italic word", "menu.", { pages: ["home"] }),
         text("aside", "Right intro", "Eggs before noon, toasties after. Choose a category to see what's on.", { pages: ["home"] }),
@@ -290,7 +290,7 @@ const foldTheme: ThemeDefinition = {
         text("eyebrow", "Eyebrow", "Around the café"),
         text("title", "Heading", "A day at"),
         text("titleAccent", "Italic word", "Fold."),
-        text("followLabel", "Follow button label", "Follow @foldcafe"),
+        text("followLabel", "Follow button label", "Follow us"),
         url("followUrl", "Follow button link", "https://www.instagram.com/"),
         {
           key: "items",
@@ -321,22 +321,22 @@ const foldTheme: ThemeDefinition = {
       helpTip: { text: "Edit reviews text, photos and visibility for this section." },
       supportsToggle: true,
       fields: [
-        text("eyebrow", "Eyebrow", "What people say · Sample reviews"),
-        text("title", "Heading", "Overheard at"),
-        text("titleAccent", "Italic word", "Fold."),
-        text("ratingNumber", "Rating number", "4.8", { hint: "Leave blank to hide the rating badge." }),
-        text("ratingCount", "Rating count text", "126 sample Google reviews"),
-        text("ratingNote", "Rating note", "Illustrative rating"),
+        text("eyebrow", "Eyebrow", "Around the counter"),
+        text("title", "Heading", "Made for"),
+        text("titleAccent", "Italic word", "everyday visits."),
+        text("ratingNumber", "Rating number", "", { hint: "Leave blank to hide the rating badge." }),
+        text("ratingCount", "Rating count text", ""),
+        text("ratingNote", "Rating note", ""),
         {
           key: "items",
-          label: "Guest quotes",
+          label: "Notes or guest quotes",
           type: "repeater",
           maxItems: 8,
           defaultValue: DEFAULT_REVIEWS,
           itemFields: [
-            area("quote", "Quote", ""),
-            text("author", "Guest / label", "Sample guest review"),
-            { key: "rating", label: "Star rating (1–5, or 0 to hide)", type: "number", defaultValue: 5, min: 0, max: 5, step: 1 },
+            area("quote", "Quote or note", ""),
+            text("author", "Label or guest name", ""),
+            { key: "rating", label: "Star rating (1–5, or 0 to hide)", type: "number", defaultValue: 0, min: 0, max: 5, step: 1 },
             { key: "dark", label: "Dark espresso card", type: "boolean", defaultValue: false },
           ],
         },
@@ -417,7 +417,7 @@ const foldTheme: ThemeDefinition = {
       helpTip: { text: "Edit menu hero text, photos and visibility for this section." },
       supportsToggle: true,
       fields: [
-        text("eyebrow", "Eyebrow", "Sample menu · Fold Café"),
+        text("eyebrow", "Eyebrow", "Our menu · Fold Café"),
         text("title", "Heading", "The"),
         text("titleAccent", "Italic word", "menu."),
         area("lede", "Intro", "Slow breakfasts, coffee to go and lunch when you need it."),
@@ -500,7 +500,7 @@ const foldTheme: ThemeDefinition = {
             text("label", "Label", ""),
           ],
         },
-        text("statsNote", "Stats note", "Sample café figures"),
+        text("statsNote", "Stats note", ""),
       ],
     },
     {
@@ -512,7 +512,7 @@ const foldTheme: ThemeDefinition = {
       helpTip: { text: "Edit team text, photos and visibility for this section." },
       supportsToggle: true,
       fields: [
-        text("eyebrow", "Eyebrow", "Sample team"),
+        text("eyebrow", "Eyebrow", "Our team"),
         text("title", "Heading", "The people behind the"),
         text("titleAccent", "Italic word", "counter."),
         {
@@ -520,11 +520,8 @@ const foldTheme: ThemeDefinition = {
           label: "Team members",
           type: "repeater",
           maxItems: 9,
-          defaultValue: [
-            { photo: "/themes/fold/team-maya.webp", name: "Maya Patel", role: "Head barista", bio: "" },
-            { photo: "/themes/fold/team-ellis.webp", name: "Ellis Clarke", role: "Kitchen lead", bio: "" },
-            { photo: "/themes/fold/team-ruth.webp", name: "Ruth Morgan", role: "Front of house", bio: "" },
-          ],
+          // No invented staff: the section shows once the owner adds a real person.
+          defaultValue: [],
           itemFields: [
             img("photo", "Photo", ""),
             text("name", "Name", ""),
@@ -703,7 +700,7 @@ const foldTheme: ThemeDefinition = {
         text("titleAccent", "Italic word", "corner."),
         img("image", "Illustrative map image (optional)", "", { hint: "Optional custom map picture; uses the built-in illustrated map when empty." }),
         text("pinLabel", "Pin label", "Fold Café"),
-        text("caption", "Caption", "Illustrative map · Sample location"),
+        text("caption", "Caption", "Find us"),
         text("directionsLabel", "Directions link label", "Get directions"),
       ],
     },
@@ -902,12 +899,12 @@ const foldTheme: ThemeDefinition = {
         }),
         text("exploreHeading", "Column 1 heading", "Explore"),
         text("visitHeading", "Column 2 heading", "Visit"),
-        text("addressLine1", "Street address", "14 Orchard Fold"),
-        text("addressLine2", "City / postcode", "Bristol"),
+        text("addressLine1", "Street address", "14 Orchard Fold", { sampleContact: true }),
+        text("addressLine2", "City / postcode", "Bristol", { sampleContact: true }),
         text("phone", "Phone number", "0117 496 0128"),
         text("hoursLine1", "Weekday hours", "Mon–Fri 07:30–16:00"),
         text("hoursLine2", "Weekend hours", "Sat–Sun 08:00–15:00"),
-        text("note", "Contact details note", "Sample contact details"),
+        text("note", "Contact details note", ""),
         text("followHeading", "Column 3 heading", "Follow"),
         url("instagramUrl", "Instagram link", "https://www.instagram.com/"),
         url("facebookUrl", "Facebook link", "https://www.facebook.com/"),

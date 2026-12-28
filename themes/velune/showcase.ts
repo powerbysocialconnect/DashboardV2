@@ -18,7 +18,7 @@ export const showcase: ThemeShowcase = {
   sections: {
     announcement_bar: {
       enabled: true,
-      text: "Free delivery on qualifying orders",
+      text: "New seasonal edit available now",
     },
     hero: {
       eyebrow: "The Texture Edit",
@@ -28,8 +28,8 @@ export const showcase: ThemeShowcase = {
     service_features: {
       enabled: true,
       items: [
-        { title: "UK delivery", subtitle: "" },
-        { title: "Easy returns", subtitle: "" },
+        { title: "Curated edit", subtitle: "" },
+        { title: "New arrivals", subtitle: "" },
         { title: "Shop the collection", subtitle: "" },
       ],
     },

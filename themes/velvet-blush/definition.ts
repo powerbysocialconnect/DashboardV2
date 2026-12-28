@@ -159,10 +159,6 @@ export const VELVET_BLUSH_PRESET: StallThemePresetOptions = {
       { label: "Size", value: "UK 10" },
       { label: "Condition", value: "Very good" },
     ],
-    shippingServices: [
-      { id: "rm-48", carrierName: "Royal Mail", serviceName: "Royal Mail Tracked 48", speed: "Standard", tracked: true, priceMinor: 449, days: "2–3 working days" },
-      { id: "dpd-next", carrierName: "DPD", serviceName: "DPD Next Day", speed: "Express", tracked: true, priceMinor: 795, days: "Next working day" },
-    ],
     pinnedGallery: [
       "/themes/velvet-blush/item-gallery/rose-drape.png",
       "/themes/velvet-blush/item-gallery/cowl-detail.png",

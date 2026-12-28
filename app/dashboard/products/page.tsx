@@ -68,6 +68,7 @@ function statusBadges(product: any): { label: string; variant: "default" | "seco
   if (status === "draft") out.push({ label: "Draft", variant: "secondary" });
   else if (status === "archived") out.push({ label: "Archived", variant: "outline" });
   else out.push({ label: "Active", variant: "default" });
+  if (product.is_demo === true) out.push({ label: "Sample", variant: "secondary" });
   if (product.visibility === "catalog_hidden") out.push({ label: "Link only", variant: "outline" });
   else if (product.visibility === "hidden") out.push({ label: "Hidden", variant: "outline" });
   return out;
@@ -112,6 +113,8 @@ export default function ProductsPage() {
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [selected, setSelected] = useState<string[]>([]);
   const [archiving, setArchiving] = useState(false);
+  const [removingDemo, setRemovingDemo] = useState(false);
+  const [demoCount, setDemoCount] = useState(0);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [entitlements, setEntitlements] = useState<StoreEntitlements | null>(null);
   const router = useRouter();
@@ -144,9 +147,17 @@ export default function ProductsPage() {
         query = query.filter("product_categories.category_id", "eq", catId);
       }
 
-      const { data, count } = await query;
+      const [{ data, count }, { count: sampleCount }] = await Promise.all([
+        query,
+        supabase
+          .from("products")
+          .select("id", { count: "exact", head: true })
+          .eq("store_id", storeId)
+          .eq("is_demo", true),
+      ]);
       setProducts((data || []) as Product[]);
       setTotalCount(count ?? 0);
+      setDemoCount(sampleCount ?? 0);
     },
     [supabase]
   );
@@ -291,6 +302,26 @@ export default function ProductsPage() {
     );
   }
 
+  const handleRemoveDemoProducts = async () => {
+    if (!store) return;
+    setRemovingDemo(true);
+    try {
+      const res = await fetch(`/api/dashboard/stores/${store.id}/demo-products`, {
+        method: "DELETE",
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(json.error || "Could not remove sample products.");
+        return;
+      }
+      toast.success(`Removed ${json.removedCount ?? 0} sample product${json.removedCount === 1 ? "" : "s"}.`);
+      await loadProducts(store.id, 0, search, categoryFilter, statusFilter);
+      setPage(0);
+    } finally {
+      setRemovingDemo(false);
+    }
+  };
+
   const noPlan = hasNoProductPlan(entitlements);
 
   return (
@@ -304,6 +335,30 @@ export default function ProductsPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          {demoCount > 0 && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="outline" className="min-h-11" disabled={removingDemo}>
+                  <Trash2 className="mr-2 h-4 w-4" />
+                  Remove sample products
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Remove sample products?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This removes the {demoCount} untouched sample product{demoCount === 1 ? "" : "s"} added with your theme. Any product you edited or added yourself is never touched.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction onClick={handleRemoveDemoProducts}>
+                    Remove sample products
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
           {!noPlan && (
             <Button asChild variant="outline" className="min-h-11">
               <Link href="/dashboard/import">

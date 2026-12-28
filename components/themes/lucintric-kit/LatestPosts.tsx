@@ -31,7 +31,7 @@ export default function LatestPosts({ s }: { s: KitSection }) {
           {str(s.title)}
         </h2>
       ) : null}
-      {view.note ? (
+      {view.note && !store?.isShowcase ? (
         <p className="lc-posts-note" role="note">
           {view.note}
         </p>

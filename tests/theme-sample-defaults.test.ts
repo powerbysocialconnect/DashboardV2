@@ -117,10 +117,9 @@ test("beauty-klub: only home sections that really render count as link targets",
   }));
   const products = Array.from({ length: 16 }, (_, i) => ({ id: `p${i}`, name: `P${i}`, created_at: new Date(2026, 0, 16 - i).toISOString() }));
 
-  // Fresh store with products: shelves, sale and footer are targets; the brand strip is off.
+  // Fresh store with products: shelves, brand strip, sale and footer are targets.
   const fresh = renderedAnchors(list, products);
-  for (const id of ["new", "serums", "sale", "hair", "body", "footer"]) assert.ok(fresh.has(id), id);
-  assert.ok(!fresh.has("brands"), "brand strip off");
+  for (const id of ["new", "serums", "sale", "hair", "body", "footer", "brands"]) assert.ok(fresh.has(id), id);
   assert.ok(!fresh.has("pairings"), "product page only");
 
   // Sale banners off and a store without products: those links are hidden on a live store.

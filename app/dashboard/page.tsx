@@ -285,7 +285,8 @@ export default function DashboardPage() {
       supabase
         .from("products")
         .select("id, stock")
-        .eq("store_id", currentStore.id),
+        .eq("store_id", currentStore.id)
+        .eq("is_demo", false),
       supabase
         .from("orders")
         .select("id, total, created_at, status")

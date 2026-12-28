@@ -141,7 +141,7 @@ export function LookbookDetails({
   /** Left out when offers are off, or one is already accepted. */
   onOffer?: () => void;
 }) {
-  const { look, stall, postage, storeId } = useStall();
+  const { look, stall, postage, storeId, itemRef } = useStall();
   const currency = normalizeStallCurrency(stall?.currency);
   // Admin switch per stall. Off: headline = item price, no fee wording.
   const bpOn = stall?.buyerProtection !== false;
@@ -155,7 +155,7 @@ export function LookbookDetails({
   return (
     <section className="pc-stall-details">
       <div className="pc-stall-item-kicker">
-        <span className="pc-stall-category-label">{item.category}</span>
+        <span className="pc-stall-category-label">{item.ref || itemRef?.(item) || item.category}</span>
         {sold || item.stock === 1 ? (
           <span className="pc-stall-stock-pill">{stockLabel}</span>
         ) : null}

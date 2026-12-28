@@ -3,7 +3,7 @@
 /** The Home page blocks of Peg & Gable. */
 import React from "react";
 import Link from "next/link";
-import { ArrowRight, Headphones, RotateCcw, Star, SwatchBook, Truck } from "lucide-react";
+import { ArrowRight, Headphones, Layers, RotateCcw, Sparkles, Star, SwatchBook, Truck } from "lucide-react";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { editable, kitHref, list, str, useKitDefault, type KitSection } from "@/components/themes/shop-kit/shared";
 import { sliderProducts } from "@/components/themes/shop-kit/sections";
@@ -14,7 +14,6 @@ import { productPath } from "@/lib/products/handle";
 import { formatPrice } from "@/lib/currency";
 import ProductCard from "./ProductCard";
 import QuickAdd from "./QuickAdd";
-import { Stars } from "./ProductView";
 
 /** A typed percentage, kept on the photo. */
 const percent = (value: unknown): string => {
@@ -112,7 +111,14 @@ function Hero({ s }: { s: KitSection }) {
   );
 }
 
-const TRUST_ICONS: Record<string, typeof Truck> = { delivery: Truck, returns: RotateCcw, samples: SwatchBook, support: Headphones };
+const TRUST_ICONS: Record<string, typeof Truck> = {
+  delivery: Truck,
+  returns: RotateCcw,
+  samples: SwatchBook,
+  support: Headphones,
+  sparkles: Sparkles,
+  layers: Layers,
+};
 
 function TrustBar({ s }: { s: KitSection }) {
   const items = list(s.items).filter((row) => str(row.text).trim());
@@ -242,27 +248,15 @@ function Materials({ s }: { s: KitSection }) {
   );
 }
 
-/**
- * Customer words. The theme's sample quotes show in previews only; a live website shows
- * the quotes its owner typed, without a made-up average.
- */
+/** Customer words, without a made-up average. The demo and a new store show the same. */
 function HomeReviews({ s }: { s: KitSection }) {
-  const { isPreview } = useStorefront();
   const rows = list(s.rows)
     .map((r) => ({ name: str(r.name), text: str(r.text), rating: Math.min(5, Math.max(0, Math.round(Number(r.rating) || 0))) }))
     .filter((r) => r.text.trim());
   if (rows.length === 0) return null;
-  const average = rows.reduce((sum, r) => sum + r.rating, 0) / rows.length;
   return (
     <section className="pg-home-reviews kit-wrap">
-      <Head s={s}>
-        {isPreview ? (
-          <p className="pg-score">
-            <Stars average={average} />
-            {average.toFixed(1)} / 5 · {str(s.countLabel).replace("{count}", String(rows.length))}
-          </p>
-        ) : null}
-      </Head>
+      <Head s={s} />
       <ul>
         {rows.map((review, i) => (
           <li key={i}>

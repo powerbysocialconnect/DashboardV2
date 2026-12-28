@@ -2,7 +2,7 @@
 
 import type { StallSaleMark } from "@/lib/stalls/saleDisplay";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { StallItemData } from "@/lib/stalls/item";
+import { isSamplePinned, sampleRowIndex, type StallItemData } from "@/lib/stalls/item";
 import { stallCardPostageMajor } from "@/lib/stalls/shipping";
 import {
   assignSampleSubcategories,
@@ -259,6 +259,8 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
     }
   }
 
+  const ownRows = sec("catalog").items;
+  const sampleRows = (Array.isArray(ownRows) ? ownRows : sample.items) as Array<Record<string, unknown>>;
   const toCard = (item: StallItemData): CardItem => ({
     key: item.id,
     title: item.title,
@@ -273,13 +275,33 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
     image: item.photos[0] ?? "",
     sold: item.stock <= 0,
     href: itemHref(item),
-    ref: item.category,
+    ref: item.ref || item.category,
+    tag: lookbook ? str(sampleRows[sampleRowIndex(item, sampleRows)]?.tag) : "",
     specs: [item.size, item.condition].filter(Boolean).join(" · "),
     altImage: item.photos[1],
   });
 
-  const ownRows = sec("catalog").items;
-  const sampleRows = (Array.isArray(ownRows) ? ownRows : sample.items) as Array<Record<string, unknown>>;
+  const featuredPinnedId =
+    !isSample &&
+    !isLiveEmpty &&
+    preset.code !== "la-famous-boutique" &&
+    sec("pinned_item").enabled !== false &&
+    (stall?.maxPinned ?? 0) > 0
+      ? items.find((i) => i.pinned)?.id ?? null
+      : null;
+
+  // The lookbook demo also lists its pinned item in the catalogue, with its own two photos.
+  const storeCards = () => {
+    const listed = items.filter((i) => i.id !== featuredPinnedId).map(toCard);
+    const pinned = lookbook ? items.find((i) => i.id === featuredPinnedId) : undefined;
+    const at = pinned && isSamplePinned(pinned, sample) ? sampleRowIndex(pinned, sampleRows) : -1;
+    if (pinned && at >= 0) {
+      const row = sampleRows[at];
+      listed.splice(at, 0, { ...toCard(pinned), image: str(row.image), altImage: str(row.altImage) });
+    }
+    return listed;
+  };
+
   // A live stall with no items keeps the demo photos, with neutral words and no price, link or cart action.
   const cards: CardItem[] = isLiveEmpty
     ? sampleRows.slice(0, 3).map((row, i) => ({
@@ -311,7 +333,7 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
         tag: str(row.tag),
         altImage: str(row.altImage),
       }))
-    : items.map(toCard);
+    : storeCards();
   const categoryTree = React.useMemo(() => {
     if (ctxCategories && ctxCategories.length > 0) return ctxCategories;
     return buildStallThemeCategoryTree({
@@ -391,16 +413,19 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
         </div>
       );
     }
-    if (!isSample) return null;
+    const isLaFamous = preset.code === "la-famous-boutique";
+    if (!isSample && isLaFamous) return null;
     const rows = (Array.isArray(s.socials) ? s.socials : sample.socials) as Array<Record<string, unknown>>;
+    if (!rows.length) return null;
     return (
       <div className="pc-stall-social" data-shape={str(s.socialShape) || sample.socialShape}>
         {rows.map((row, i) => (
           <span
             key={`${str(row.slug)}-${i}`}
             className="pc-stall-social-link"
+            aria-disabled={!isSample ? "true" : undefined}
             style={colours(sanitizeHex(str(row.bgColor), ""), sanitizeHex(str(row.fgColor), ""))}
-            title={`${str(row.label) || "Social"} (example)`}
+            title={isSample ? `${str(row.label) || "Social"} (example)` : `${str(row.label) || "Social"} (add your link in Settings)`}
             dangerouslySetInnerHTML={{ __html: SAMPLE_SOCIAL_SVGS[str(row.slug)] ?? SAMPLE_SOCIAL_SVGS.website }}
           />
         ))}
@@ -411,16 +436,41 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
   function renderProfile() {
     const s = sec("profile");
     const { style, ...marks } = shell("profile");
-    const heroTitle = balanceTitle(pick(s.heroTitle, sample.heroTitle, stall ? name : ""));
-    const subtitle = pick(s.heroSubtitle, sample.heroSubtitle);
-    const heroSubline = str(s.heroSubline) || (isSample ? str(sample.heroSubline) : "");
-    const heroCtaLabel = str(s.heroCtaLabel) || (isSample ? str(sample.heroCtaLabel) : "");
-    const bio = pick(s.bio, sample.bio, stall?.bio);
+    const isLaFamous = preset.code === "la-famous-boutique";
+    const usesNameAsHero =
+      isLaFamous ||
+      preset.code === "bubblegum-pop" ||
+      preset.code === "replay-rack" ||
+      preset.code === "static-fm";
+    // A line the owner emptied stays empty; the sample shows only when nothing was ever saved.
+    const ownOr = (key: string, example: unknown) => (typeof s[key] === "string" ? str(s[key]) : str(example));
+    const heroTitle = balanceTitle(
+      usesNameAsHero
+        ? pick(s.heroTitle, sample.heroTitle, stall ? name : "")
+        : ownOr("heroTitle", sample.heroTitle)
+    );
+    const subtitle = isLaFamous
+      ? pick(s.heroSubtitle, sample.heroSubtitle)
+      : ownOr("heroSubtitle", sample.heroSubtitle);
+    const heroSubline = isLaFamous
+      ? str(s.heroSubline) || (isSample ? str(sample.heroSubline) : "")
+      : ownOr("heroSubline", sample.heroSubline);
+    const heroCtaLabel = isLaFamous
+      ? str(s.heroCtaLabel) || (isSample ? str(sample.heroCtaLabel) : "")
+      : ownOr("heroCtaLabel", sample.heroCtaLabel);
+    const bio = isLaFamous
+      ? pick(s.bio, sample.bio, stall?.bio)
+      : str(stall?.bio) || ownOr("bio", sample.bio);
     const longest = Math.max(1, ...heroTitle.split("\n").map((l) => l.length));
     const heroFitKey = `${look.headingFont}|${JSON.stringify(look.vars)}`;
     const open = stall?.open !== false && s.isOpen !== false;
     const contact = stall?.trader ? stall.contact : null;
     const banner = str(s.bannerImage);
+    // The brand part of the sample line follows the stall's own name.
+    const heroKicker =
+      stall && str(s.heroKicker) === sample.heroKicker
+        ? str(s.heroKicker).replace(sample.stallName, name)
+        : str(s.heroKicker);
     const heroVars = {
       "--hero-fit": Math.min(1, 7 / longest),
       ...(str(s.bannerFocus) ? { "--stall-hero-focus": str(s.bannerFocus) } : {}),
@@ -431,7 +481,7 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
           {banner ? <img src={banner} alt="" /> : null}
           {heroTitle || subtitle || heroSubline || heroCtaLabel ? (
             <div className="pc-stall-hero-type">
-              {lookbook && str(s.heroKicker) ? <span className="pc-stall-hero-kicker">{str(s.heroKicker)}</span> : null}
+              {lookbook && heroKicker ? <span className="pc-stall-hero-kicker">{heroKicker}</span> : null}
               {heroTitle ? <StallHeroTitle text={heroTitle} fitKey={heroFitKey} /> : null}
               {subtitle ? <small>{subtitle}</small> : null}
               {heroSubline ? <p className="pc-stall-hero-subline">{heroSubline}</p> : null}
@@ -588,10 +638,12 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
     if (!isSample && !isLiveEmpty && pinned.length === 0) return null;
     const first: StallItemData | undefined = pinned[0];
     const title = first ? first.title : isLiveEmpty ? "Your item" : str(s.title) || sample.pinnedTitle;
-    const meta = first
+    const meta = isSamplePinned(first, sample)
+      ? sample.pinnedMeta
+      : first
       ? [first.size ? `Size ${first.size}` : "", first.condition].filter(Boolean).join(" · ")
       : isLiveEmpty ? "" : str(s.meta) || sample.pinnedMeta;
-    const image = first ? (first.photos[0] ?? "") : str(s.image) || sample.pinnedImage;
+    const image = first ? (isSamplePinned(first, sample) ? sample.pinnedImage : first.photos[0] ?? "") : str(s.image) || sample.pinnedImage;
     const href = first ? itemHref(first) : isLiveEmpty ? null : sampleHref;
     const label = str(s.buttonLabel) || "View item";
     return (

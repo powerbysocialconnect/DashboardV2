@@ -379,7 +379,7 @@ const productPage = section(
     text("zoomLabel", "Zoom button (read aloud)", "Zoom photo"),
     text("imageAlt", "Photo description ({product} is the name, {number} the photo)", "{product}"),
     sample(text("noteTitle", "Delivery note: title (empty hides the note)", "UK standard delivery"), ""),
-    sample(text("noteText", "Delivery note: words", "£3.95 · Free standard delivery from £75"), ""),
+    sample(text("noteText", "Delivery note: words", "Delivery options shown at checkout"), ""),
     text("detailsHeading", "Details heading", "Details"),
     text("fabricHeading", "Fabric heading", "Fabric and care"),
     text("deliveryHeading", "Delivery heading", "Delivery and returns"),
@@ -390,8 +390,8 @@ const productPage = section(
     text("reviewCountOne", "One review ({count})", "{count} review"),
     text("reviewCountMany", "Several reviews ({count})", "{count} reviews"),
     text("relatedHeading", "Related products heading", "YOU MAY ALSO LIKE"),
-    sample(text("sampleRating", "Sample rating (previews only)", "5.0")),
-    sample(text("sampleCountLabel", "Sample review count (previews only)", "2 sample reviews")),
+    sample(text("sampleRating", "Sample rating (optional)", "")),
+    sample(text("sampleCountLabel", "Sample review count (optional)", "")),
     {
       key: "sampleReviews",
       label: "Sample reviews (previews only; real reviews replace them)",
@@ -488,7 +488,7 @@ const kit: ThemeDefinition = {
   cartDrawer: {
     ...base.cartDrawer,
     orderNoteEnabled: false,
-    freeDeliveryEnabled: true,
+    freeDeliveryEnabled: false,
     freeDeliveryThreshold: 75,
     upsellEnabled: false,
   },

@@ -62,7 +62,7 @@ export default function HeroEditorial({ settings = {} }: HeroEditorialProps) {
   const getStoreLink = useStoreLink();
   const { isPreview } = useStorefront();
   const banner = BANNER_DEFAULTS[String(settings.id)];
-  const demo = banner ? { ...(isPreview ? banner.demo : banner.live), image: banner.image } : undefined;
+  const demo = banner ? { ...banner.demo, image: banner.image } : undefined;
   const isUnset = (value: unknown) => !value || NEUTRAL_DEFAULTS.includes(String(value));
   const rawHeading = settings.overlayHeading ?? settings.heading ?? "";
   const rawEyebrow = settings.eyebrow ?? "";

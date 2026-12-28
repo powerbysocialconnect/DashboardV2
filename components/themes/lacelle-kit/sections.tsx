@@ -425,7 +425,7 @@ function LatestPostsSection({ section }: { section: KitSection }) {
           ) : null}
         </div>
       ) : null}
-      {view.note ? <p className="lc-muted">{view.note}</p> : null}
+      {view.note && !store?.isShowcase ? <p className="lc-muted">{view.note}</p> : null}
       <div className="lc-journal-grid">
         {shown.map((post) => {
           const cover = post.coverUrl || "";

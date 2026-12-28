@@ -83,6 +83,8 @@ function ItemsScreen() {
     savedText ? { ok: true, text: savedText } : null
   );
   const [deleting, setDeleting] = useState<StallSavedItem | null>(null);
+  const [confirmRemoveDemo, setConfirmRemoveDemo] = useState(false);
+  const [removingDemo, setRemovingDemo] = useState(false);
   const [query, setQuery] = useState(params?.get("q") ?? "");
   const [status, setStatus] = useState("all");
   const [category, setCategory] = useState("all");
@@ -207,6 +209,30 @@ function ItemsScreen() {
   const pinsFull = Boolean(data && limits.maxPinnedItems > 0 && data.pinnedCount >= limits.maxPinnedItems);
 
   const atLimit = Boolean(data && !unlimited && data.itemCount >= limits.maxItems);
+  const demoItemCount = (data?.items ?? []).filter((item) => (item as StallSavedItem & { is_demo?: boolean }).is_demo === true).length;
+
+  async function removeDemoItems() {
+    setRemovingDemo(true);
+    setMessage(null);
+    try {
+      const res = await fetch(`/api/dashboard/stores/${stall.id}/demo-products`, { method: "DELETE" });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok) {
+        await reload();
+        setMessage({
+          ok: true,
+          text: json.removedCount ? `Removed ${json.removedCount} sample item${json.removedCount === 1 ? "" : "s"}.` : "No sample items left to remove.",
+        });
+      } else {
+        setMessage({ ok: false, text: json.error || "Could not remove sample items." });
+      }
+    } catch {
+      setMessage({ ok: false, text: "We could not reach the server. Nothing was changed." });
+    } finally {
+      setRemovingDemo(false);
+      setConfirmRemoveDemo(false);
+    }
+  }
 
   function rowMenu(item: StallSavedItem) {
     const menu = actionsFor(item);
@@ -258,27 +284,39 @@ function ItemsScreen() {
             loading={!data}
           />
         </div>
-        {stall.itemRoom && atLimit ? (
-          // No stall plan to move to here: only the owner can make room, with a bigger Store plan.
-          <button type="button" className="pc-owner-btn is-primary" disabled aria-describedby="items-full">
-            <Plus {...ADMIN_ICON} aria-hidden="true" />
-            <span>Add item</span>
-          </button>
-        ) : stall.coOwner && atLimit ? null : (
-          <Link
-            href={atLimit ? "/dashboard/stall/plan" : "/dashboard/stall/items/new"}
-            className="pc-owner-btn is-primary"
-          >
-            {atLimit ? (
-              "Get more room"
-            ) : (
-              <>
-                <Plus {...ADMIN_ICON} aria-hidden="true" />
-                <span>Add item</span>
-              </>
-            )}
-          </Link>
-        )}
+        <div className="flex items-center gap-2">
+          {demoItemCount > 0 ? (
+            <button
+              type="button"
+              className="pc-owner-btn"
+              disabled={busy || removingDemo}
+              onClick={() => setConfirmRemoveDemo(true)}
+            >
+              Remove sample items ({demoItemCount})
+            </button>
+          ) : null}
+          {stall.itemRoom && atLimit ? (
+            // No stall plan to move to here: only the owner can make room, with a bigger Store plan.
+            <button type="button" className="pc-owner-btn is-primary" disabled aria-describedby="items-full">
+              <Plus {...ADMIN_ICON} aria-hidden="true" />
+              <span>Add item</span>
+            </button>
+          ) : stall.coOwner && atLimit ? null : (
+            <Link
+              href={atLimit ? "/dashboard/stall/plan" : "/dashboard/stall/items/new"}
+              className="pc-owner-btn is-primary"
+            >
+              {atLimit ? (
+                "Get more room"
+              ) : (
+                <>
+                  <Plus {...ADMIN_ICON} aria-hidden="true" />
+                  <span>Add item</span>
+                </>
+              )}
+            </Link>
+          )}
+        </div>
       </div>
       <StallMessage message={message} />
       {stall.itemRoom && atLimit ? (
@@ -381,6 +419,9 @@ function ItemsScreen() {
                         <td className="c-price">{formatStallMoney(poundsToPence(Number(item.price)), currency)}</td>
                         <td className="c-status">
                           <StatusTag state={state} />
+                          {(item as StallSavedItem & { is_demo?: boolean }).is_demo ? (
+                            <span className="pc-owner-tag is-draft" style={{ marginLeft: 6 }}>Sample</span>
+                          ) : null}
                         </td>
                         <td className="c-action">{rowMenu(item)}</td>
                       </tr>
@@ -438,6 +479,17 @@ function ItemsScreen() {
           </section>
         </>
       )}
+
+      <StallConfirm
+        open={confirmRemoveDemo}
+        title="Remove sample items?"
+        body={`This removes ${demoItemCount} untouched sample item${demoItemCount === 1 ? "" : "s"}. Any item you edited or added yourself stays untouched.`}
+        confirmLabel={removingDemo ? "Removing..." : "Remove sample items"}
+        onClose={() => setConfirmRemoveDemo(false)}
+        onConfirm={() => {
+          void removeDemoItems();
+        }}
+      />
 
       <StallConfirm
         open={deleting !== null}

@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { resolveSampleLink } from "@/lib/themes/samplePageLinks";
 import { liveLinkTarget } from "./homeAnchors";
 
+export { useHasSale as useBkHasSale } from "@/lib/storefront/useHasSale";
 export { BK_SALE_PATH, isOnSale, liveLinkTarget, pickProducts, renderedAnchors } from "./homeAnchors";
 
 /* ─── page context (which page, every section incl. the announcement bar) ─── */
@@ -91,24 +92,36 @@ export function useBkHref(): (value: unknown) => string {
   );
 }
 
+/** The pages a new Beauty Klub store starts with; the public demo links to these and no others. */
+const STARTER_PAGES = ["delivery", "return-policy", "gift-card", "loyalty-program", "about-us", "reviews", "contacts", "stores"];
+
 /**
  * Every merchant link (menus, footer, buttons, cards). A sample "/#footer" link opens the
  * store's own page of the same name when it exists. On a live store a link that would
- * lead nowhere returns null and the caller hides it (see liveLinkTarget); the demo and the
- * editor preview keep every sample link so the theme still shows as designed.
+ * lead nowhere returns null and the caller hides it (see liveLinkTarget). The public demo
+ * follows the same rule with the pages a new store starts with, so it shows only what a new
+ * store shows; the editor preview keeps every sample link.
  */
 export function useBkLink(): (link: { label?: unknown; url?: unknown }) => string | null {
   const href = useBkHref();
-  const { headerPages, footerPages, isPreview } = useStorefront();
+  const { store, headerPages, footerPages, isPreview, settings } = useStorefront();
   const { anchors, hasSale } = useBk();
+  const showcase = store?.isShowcase === true;
+  const published = showcase ? STARTER_PAGES : (settings?.publishedPageSlugs as string[] | undefined);
+  const keepSamples = Boolean(isPreview) && !showcase;
   return useCallback(
     (link) => {
-      const pages = [...(footerPages ?? []), ...(headerPages ?? [])];
-      if (isPreview) return href(resolveSampleLink({ label: str(link.label), url: str(link.url) }, pages));
+      // Published pages count too, so a footer link finds its page without the owner adding it to a menu.
+      const pages = [
+        ...(footerPages ?? []),
+        ...(headerPages ?? []),
+        ...(published ?? []).map((slug) => ({ title: slug.replace(/-/g, " "), slug })),
+      ];
+      if (keepSamples) return href(resolveSampleLink({ label: str(link.label), url: str(link.url) }, pages));
       const target = liveLinkTarget(link, { anchors: anchors ?? null, pages, hasSale: hasSale ?? null });
       return target === null ? null : href(target);
     },
-    [href, headerPages, footerPages, isPreview, anchors, hasSale]
+    [href, headerPages, footerPages, published, keepSamples, anchors, hasSale]
   );
 }
 
@@ -119,50 +132,6 @@ export function useBkLink(): (link: { label?: unknown; url?: unknown }) => strin
  */
 const CATALOG_SELECT =
   "id, price, compare_at_price, sale_price, sale_starts_at, sale_ends_at, category_id, product_categories(category_id), product_variants(price, compare_at_price, sale_price, active)";
-
-/**
- * Whether the store runs a sale right now, asked of the server (the whole catalogue, not just the
- * newest 200). undefined = still asking, null = could not be read (callers fall back to the list
- * they have). The answer is kept for one minute per visit, so a sale that starts or ends shows
- * within a minute at most.
- */
-const SALE_ANSWER_MS = 60_000;
-export function useBkHasSale(subdomain: string, skip: boolean): boolean | null | undefined {
-  const [answer, setAnswer] = useState<boolean | null | undefined>(undefined);
-  useEffect(() => {
-    if (skip || !subdomain) return;
-    const key = `bk-sale-v1:${subdomain}`;
-    try {
-      const cached = JSON.parse(sessionStorage.getItem(key) || "null");
-      if (cached && Date.now() - cached.at < SALE_ANSWER_MS && typeof cached.value === "boolean") {
-        setAnswer(cached.value);
-        return;
-      }
-    } catch {
-      /* storage blocked */
-    }
-    let live = true;
-    fetch(`/api/storefront/sale?subdomain=${encodeURIComponent(subdomain)}`, { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((body) => {
-        if (!live) return;
-        const value = typeof body?.hasSale === "boolean" ? body.hasSale : null;
-        setAnswer(value);
-        if (value !== null) {
-          try {
-            sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), value }));
-          } catch {
-            /* storage full or blocked */
-          }
-        }
-      })
-      .catch(() => live && setAnswer(null));
-    return () => {
-      live = false;
-    };
-  }, [subdomain, skip]);
-  return answer;
-}
 
 export function useBkCatalog(storeId: string, known: any[] | null, skip: boolean): any[] | null {
   const [fetched, setFetched] = useState<any[] | null>(null);

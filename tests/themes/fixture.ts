@@ -132,8 +132,9 @@ export function buildThemeFixture(options?: {
       subdomain: "fixture-shop",
       currency,
       logo_url: showLogo ? PIXEL_SVG : null,
-      footer_headline: "Crafted for modern wardrobes",
-      footer_description: "Independent design studio and storefront.",
+      // Like a new store: the footer words come from the theme's own defaults.
+      footer_headline: "",
+      footer_description: "",
       social_links: {
         instagram: "https://instagram.com/fixturestudio",
         x: "https://x.com/fixturestudio",

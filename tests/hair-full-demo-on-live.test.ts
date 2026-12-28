@@ -32,7 +32,8 @@ describe("a fresh hair store shows every demo section", () => {
     const faq = fields.find((f) => /human hair/i.test(JSON.stringify(f.defaultValue)));
     assert.equal(Boolean(faq.isDemo), false);
     assert.equal(faq.defaultValue.length, 4);
-    const strip = fields.find((f) => typeof f.defaultValue === "string" && /free delivery/i.test(f.defaultValue) && f.liveValue);
-    assert.match(strip.liveValue, /new collection/i);
+    const strip = fields.find((f) => f.key === "text" && typeof f.defaultValue === "string" && /new collection/i.test(f.defaultValue));
+    assert.ok(strip, "lacelle marquee strip uses ready-to-keep neutral default");
+    assert.doesNotMatch(strip.defaultValue, /free delivery/i);
   });
 });

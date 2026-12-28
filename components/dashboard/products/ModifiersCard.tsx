@@ -24,6 +24,7 @@ import {
 import { ui } from "@/components/dashboard/dashboard-shell";
 import ProductModifiers, { type ModifierValues } from "@/components/themes/shared/ProductModifiers";
 import { resolveModifiers, type ModifierKind, type ProductModifier } from "@/lib/commerce/modifiers";
+import { claimSampleProduct } from "@/lib/commerce/demoGuard";
 import { SortableList } from "./SortableList";
 
 export const MODIFIER_KIND_LABELS: Record<ModifierKind, string> = {
@@ -183,6 +184,13 @@ export function ModifiersCard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [productId]);
 
+  /** An add-on on a sample makes it the owner's own product. False when the plan has no room for it. */
+  const claim = async () => {
+    const { error } = await claimSampleProduct(supabase, productId!);
+    if (error) toast.error(error);
+    return !error;
+  };
+
   const save = async () => {
     if (!editing) return;
     const parsed = draftToRow(editing.draft);
@@ -199,6 +207,10 @@ export function ModifiersCard({
       return;
     }
     setSaving(true);
+    if (!(await claim())) {
+      setSaving(false);
+      return;
+    }
     const { error } = editing.id
       ? await supabase.from("product_modifiers").update(parsed.row).eq("id", editing.id)
       : await supabase.from("product_modifiers").insert({ ...parsed.row, product_id: productId, position: list.length ? Math.max(...list.map((m) => m.position ?? 0)) + 1 : 0 });
@@ -218,6 +230,7 @@ export function ModifiersCard({
       setList(list.filter((x) => x.id !== m.id));
       return;
     }
+    if (!(await claim())) return;
     const { error } = await supabase.from("product_modifiers").delete().eq("id", m.id);
     if (error) {
       toast.error("Could not delete the add-on");
@@ -232,6 +245,10 @@ export function ModifiersCard({
     setList(positioned);
     if (!live) return;
     const changed = positioned.filter((m) => list.find((x) => x.id === m.id)?.position !== m.position);
+    if (changed.length > 0 && !(await claim())) {
+      reload();
+      return;
+    }
     const results = await Promise.all(changed.map((m) => supabase.from("product_modifiers").update({ position: m.position }).eq("id", m.id)));
     if (results.some((r) => r.error)) {
       toast.error("Could not save the new order");

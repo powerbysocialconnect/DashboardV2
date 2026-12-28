@@ -39,6 +39,8 @@ export interface StallContextValue {
   sidebarCategories?: boolean;
   /** The editorial layout, see StallThemePresetOptions.lookbook. */
   lookbook?: boolean;
+  /** The lookbook's style reference of an untouched sample item, such as "FN-01 / Outerwear", or "". */
+  itemRef?: (item: StallItemData) => string;
   /** Lookbook only: the seller's postage services and the buyer's choice, shared by item page and cart. */
   postage?: StallPostageChoice;
   /** Resolved 2-level category tree (main > subcategories) for this stall or its theme sample. */
@@ -168,7 +170,7 @@ export function useStallCart(
     return items.map((line) => {
       const item = now.get(line.id.split("|")[0]);
       return item
-        ? { ...line, digital: item.digital, postagePounds: item.postagePounds, freePostage: item.freePostage === true }
+        ? { ...line, digital: item.digital, isDemo: item.isDemo === true, postagePounds: item.postagePounds, freePostage: item.freePostage === true }
         : { ...line, freePostage: false };
     });
   }, [items, catalogue]);

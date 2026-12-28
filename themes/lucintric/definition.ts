@@ -139,7 +139,7 @@ const story = section(
     focus("focus", "Keep in view", "center top"),
     sample(text("heading", "Heading", "Activewear redefined"), "About us"),
     sample(area("text", "Words", "Clean lines, considered fits and soft fabrics you’ll reach for from the first set to the last stretch.")),
-    sample(text("linkLabel", "Button words", "About Lucintric"), "About us"),
+    sample(text("linkLabel", "Button words", "About us"), "About us"),
     link("link", "Button link", "/about"),
   ],
   block
@@ -196,9 +196,9 @@ const contactPage = section("contact_words", "Contact page", "Form words and the
   shown(image("cardImage", "Card photo", `${IMG}/contact-studio.webp`)),
   shown(text("cardImageAlt", "Card photo description", "Folded sweatshirts beside a steel water bottle")),
   text("cardHeading", "Card heading", "Customer care"),
-  sample(text("careEmail", "Customer care email", "care@lucintric.example")),
+  sample(text("careEmail", "Customer care email", "care@store.example")),
   sample(text("careHours", "Opening hours", "Monday to Friday, 9 am–5 pm UK time")),
-  sample(text("careLocation", "Location", "London, United Kingdom")),
+  sample({ ...text("careLocation", "Location", "London, United Kingdom"), sampleContact: true }),
   text("deliveryLabel", "Delivery link words", "Delivery"),
   link("deliveryLink", "Delivery page (empty hides the link)", "/delivery"),
   text("returnsLabel", "Returns link words", "Returns"),
@@ -273,9 +273,9 @@ const PRODUCT_FIELDS: ThemeFieldDefinition[] = [
   text("reviewCountOne", "One review ({count})", "{count} review"),
   text("reviewCountMany", "Several reviews ({count})", "{count} reviews"),
   text("ratedLabel", "Rating, read aloud ({average})", "Rated {average} out of 5"),
-  sample(text("sampleRating", "Sample rating (previews only)", "4.8")),
-  sample(text("sampleCountLabel", "Sample review count (previews only)", "12 sample reviews")),
-  sample(text("sampleNote", "Note under the sample rating (previews only)", "Sample reviews for this design preview.")),
+  sample(text("sampleRating", "Sample rating (optional)", "")),
+  sample(text("sampleCountLabel", "Sample review count (optional)", "")),
+  sample(text("sampleNote", "Note under the rating (optional)", "")),
   { key: "lookProducts", label: "Products in Complete the look (empty picks them for you)", type: "product_multi", defaultValue: [] },
 ];
 
@@ -396,7 +396,7 @@ function adapt(s: ThemeSectionDefinition): ThemeSectionDefinition[] {
       if (s.id === "footer" && f.key === "brandDescription")
         return sample({ ...f, defaultValue: "Functional activewear with a studio point of view." });
       if (s.id === "footer" && f.key === "linksHeading") return { ...f, defaultValue: "Quick links" };
-      if (s.id === "footer" && f.key === "address") return sample({ ...f, defaultValue: "London, UK" });
+      if (s.id === "footer" && f.key === "address") return sample({ ...f, defaultValue: "London, UK", sampleContact: true });
       if (s.type === "size_guide" && f.key === "title") return { ...f, defaultValue: "Size guide" };
       if (s.type === "product_page" && f.key === "addToCartLabel") return { ...f, defaultValue: "Add to cart" };
       if (s.type === "product_page" && f.key === "relatedHeading") return { ...f, defaultValue: "Complete the look" };

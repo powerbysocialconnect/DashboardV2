@@ -12,6 +12,7 @@ import {
 import { stallBagPostage } from "@/lib/stalls/shipping";
 import { upgradedPostageService } from "@/lib/stalls/upgradedStorefront";
 import { useShippingQuote } from "@/lib/shipping/useShippingQuote";
+import { stallCheckoutBlock, stallSampleItemNote } from "@/lib/stalls/cartBlock";
 import { DEMO_STALL_NOTE, useStall } from "./StallContext";
 import { LookbookCartBody } from "./StallLookbook";
 import { StallIcon } from "./StallIcons";
@@ -34,6 +35,8 @@ export interface StallCartItem {
   /** How many the seller has. */
   stock?: number;
   digital?: boolean;
+  /** Still the theme's sample item: it cannot be bought. Read from the stall, never from the saved bag. */
+  isDemo?: boolean;
   /** "Free postage on this item", as the item page read it from the stall. */
   freePostage?: boolean;
   /** Set when the price is an accepted offer; checkout checks it again on the server. */
@@ -91,7 +94,9 @@ function OpenCartDrawer() {
   const [selectedServiceId, setSelectedServiceId] = useState("");
   const [digitalWaiver, setDigitalWaiver] = useState(false);
   const [checkoutBusy, setCheckoutBusy] = useState(false);
-  const [checkoutMessage, setCheckoutMessage] = useState("");
+  const [message, setCheckoutMessage] = useState("");
+  // A real stall says at once that a sample item cannot be bought, before anyone presses Checkout.
+  const checkoutMessage = message || (isPreview || isSample ? "" : stallSampleItemNote(items));
   const panelRef = useRef<HTMLElement | null>(null);
   const { setOpen, setQuantity: onUpdateQty, remove: onRemove } = cart;
   const onClose = useCallback(() => setOpen(false), [setOpen]);
@@ -159,12 +164,9 @@ function OpenCartDrawer() {
       setCheckoutMessage(isDemo ? DEMO_STALL_NOTE : "This is a sample preview. Checkout opens on live stalls.");
       return;
     }
-    if (!stall.checkoutReady) {
-      setCheckoutMessage(
-        stall.trader && !stall.traderVerified
-          ? "This business seller is completing verification before checkout opens."
-          : "This seller has not finished setting up payouts yet."
-      );
+    const blocked = stallCheckoutBlock(items, stall);
+    if (blocked) {
+      setCheckoutMessage(blocked);
       return;
     }
     if (hasDigital && !digitalWaiver) {

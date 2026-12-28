@@ -112,7 +112,7 @@ export const REPLAY_RACK_PRESET: StallThemePresetOptions = {
     embedArtist: "",
     embedCover: "",
     catalogHeading: "On the rack",
-    categories: ["Tops", "Outerwear", "Denim"],
+    categories: ["Outerwear", "Tops", "Denim"],
     items: [
       {
         id: "navy-football-shirt",

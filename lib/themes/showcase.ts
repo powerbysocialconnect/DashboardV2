@@ -39,6 +39,8 @@ export interface ThemeShowcase {
   socialLinks?: Record<string, string>;
   /** A demo menu (with submenus); default: the fixture's flat one. */
   headerPages?: NavPage[];
+  /** The pages the footer lists; default: the fixture's. An empty list is a new store without any. */
+  footerPages?: NavPage[];
   /** Demo blog posts, for a theme with a "Latest posts" section. */
   posts?: PostSummary[];
   /** Demo owner pages, shown at ?page=<name> on the theme preview. */
@@ -52,6 +54,23 @@ function slugify(value: string): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
+}
+
+/** The product page's product with its category names joined on, as a live store loads it. */
+export function withCategoryNames(product: any, categories: Array<{ id: string; name: string }> | null | undefined): any {
+  if (!product || product.categories?.name) return product;
+  const nameOf = (id: unknown) => categories?.find((c) => c.id === id)?.name;
+  const links = Array.isArray(product.product_categories) ? product.product_categories : [];
+  if (links.length > 0) {
+    return {
+      ...product,
+      product_categories: links.map((link: any) =>
+        link.categories?.name ? link : { ...link, categories: { name: nameOf(link.category_id) } }
+      ),
+    };
+  }
+  const name = nameOf(product.category_id);
+  return name ? { ...product, categories: { name } } : product;
 }
 
 /** Replaces the store name, products and categories of a base fixture with showcase data. */
@@ -71,7 +90,6 @@ export function applyShowcase(base: ThemeFixtureData, showcase: ThemeShowcase): 
     price: product.price,
     compare_at_price: product.compareAtPrice ?? null,
     stock: 10,
-    sku: `SHOW-${100 + idx + 1}`,
     image_urls: [product.image, ...(product.gallery ?? [])],
     images: [product.image, ...(product.gallery ?? [])],
     category_id: categories.length > 0 ? categories[idx % categories.length].id : null,
@@ -81,11 +99,13 @@ export function applyShowcase(base: ThemeFixtureData, showcase: ThemeShowcase): 
 
   return {
     ...base,
-    store: { ...base.store, name: showcase.storeName, social_links: showcase.socialLinks ?? {} },
+    // isShowcase: the public demo, which shows only what a new store shows (the editor preview shows more).
+    store: { ...base.store, name: showcase.storeName, social_links: showcase.socialLinks ?? {}, isShowcase: true },
     products,
     categories,
     ...(showcase.posts ? { posts: showcase.posts } : {}),
     ...(showcase.demoPages ? { demoPages: showcase.demoPages } : {}),
     ...(showcase.headerPages ? { headerPages: showcase.headerPages as ThemeFixtureData["headerPages"] } : {}),
+    ...(showcase.footerPages ? { footerPages: showcase.footerPages as ThemeFixtureData["footerPages"] } : {}),
   };
 }

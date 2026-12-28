@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { seedThemeDemoContent } from "@/lib/themes/seedDemoContent";
 import type {
   VisionForm,
   ThemeSettings,
@@ -221,6 +222,11 @@ export async function generateStoreConfigFromVision(
       throw new Error("Failed to create theme config");
     }
     themeConfigId = newConfig.id;
+
+    // Seed full editable, non-buyable demo content on newly provisioned stores only (never existing stores).
+    await seedThemeDemoContent(supabase, storeId, themeCode, { mode: "create" }).catch((err) => {
+      console.error("[vision-store] demo content seed failed", err);
+    });
   }
 
   // Update vision form status and remember the site it was built on

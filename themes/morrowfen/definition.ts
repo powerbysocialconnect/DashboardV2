@@ -51,7 +51,7 @@ const morrowfenThemeBase: ThemeDefinition = {
     soldOutStyle: "strike-label",
     trustRowEnabled: true,
     trustRowStyle: "text",
-    trustRowItems: [{ label: "UK delivery" }, { label: "Easy returns" }],
+    trustRowItems: [{ label: "Secure checkout" }, { label: "Direct support" }],
     relatedHeading: "You may also like",
     relatedCtaLabel: "Explore all",
     relatedCount: 3,
@@ -60,7 +60,7 @@ const morrowfenThemeBase: ThemeDefinition = {
   cartDrawer: {
     cartType: "drawer",
     title: "Your bag",
-    freeDeliveryEnabled: true,
+    freeDeliveryEnabled: false,
     freeDeliveryThreshold: 75,
     freeDeliveryRemainingMessage: "{amount} away from complimentary UK delivery",
     freeDeliveryUnlockedMessage: "Complimentary UK delivery unlocked",
@@ -88,7 +88,7 @@ const morrowfenThemeBase: ThemeDefinition = {
 
   editableSections: [
     createAnnouncementBarSection({
-      defaultText: "Free delivery on qualifying orders",
+      defaultText: "New arrivals are here",
       defaultBg: "#2E2820",
       defaultTextColor: "#FFFFFF",
     }),
@@ -129,8 +129,8 @@ const morrowfenThemeBase: ThemeDefinition = {
       createServiceFeaturesSection({
         defaultEnabled: true,
         defaults: [
-          { title: "UK DELIVERY", subtitle: "" },
-          { title: "EASY RETURNS", subtitle: "" },
+          { title: "NEW ARRIVALS", subtitle: "" },
+          { title: "CURATED EDIT", subtitle: "" },
           { title: "SHOP THE COLLECTION", subtitle: "" },
         ],
       }),

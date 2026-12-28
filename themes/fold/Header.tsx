@@ -87,11 +87,14 @@ export default function FoldHeader({
   const brandName = String(s.brandName || store?.name || (isPreview ? "Fold Café" : "")).trim();
   const logoUrl = String(s.logoUrl ?? "").trim();
 
-  const extraLinks = ownerHeaderLinks(headerPages, ["", "menu", "about", "visit", "contact", "blog", "book"]).map((p) => ({
-    key: p.key,
-    label: p.label,
-    href: link(p.path),
-  }));
+  const isFixture = Boolean(store?.id?.startsWith("fixture-"));
+  const extraLinks = isFixture
+    ? []
+    : ownerHeaderLinks(headerPages, ["", "menu", "about", "visit", "contact", "blog", "book"]).map((p) => ({
+        key: p.key,
+        label: p.label,
+        href: link(p.path),
+      }));
 
   return (
     <header className="site-header">
@@ -121,7 +124,9 @@ export default function FoldHeader({
                 onError={() => setLogoFailed(true)}
               />
             ) : (
-              brandName
+              <span className="mob-name" data-long={brandName.length > 12 || undefined}>
+                {brandName}
+              </span>
             )}
           </Link>
 

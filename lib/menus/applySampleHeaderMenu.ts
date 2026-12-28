@@ -111,6 +111,13 @@ export async function applySampleHeaderMenu(
       items,
     });
     if (!saved.ok) return { seeded: false, count: 0, error: saved.error };
+    // Mark it as sample, so the next theme switch may replace it. Any owner save clears the mark.
+    const { error: markError } = await admin
+      .from("store_menus")
+      .update({ is_demo: true })
+      .eq("id", menuId)
+      .eq("store_id", storeId);
+    if (markError) return { seeded: true, count: items.length, error: markError.message };
     return { seeded: true, count: items.length };
   } catch (err) {
     return { seeded: false, count: 0, error: err instanceof Error ? err.message : "Failed to seed sample menu" };

@@ -310,6 +310,15 @@ test("downgrade hides digital items without Pro and keeps the oldest items", () 
   assert.equal(planDowngrade(items, "pro").hide.size, 0);
 });
 
+test("samples never push out the seller's own items: 6 samples and 8 own items all stay on Basic", () => {
+  const row = (id: string, is_demo: boolean, day: number) => ({ id, is_demo, status: "active", item_type: "physical", pinned: false, created_at: `2026-01-${String(day).padStart(2, "0")}` });
+  const samples = Array.from({ length: 6 }, (_, i) => row(`sample${i}`, true, i + 1));
+  const own = Array.from({ length: 8 }, (_, i) => row(`own${i}`, false, i + 10));
+  assert.deepEqual([...planDowngrade([...samples, ...own], "basic").hide], []);
+  const more = [...own, row("own8", false, 20), row("own9", false, 21), row("own10", false, 22)];
+  assert.deepEqual([...planDowngrade([...samples, ...more], "basic").hide], ["own10"], "the 11th own item, never fewer");
+});
+
 test("the Store upgrade needs a real Store subscription and never charges", () => {
   const sub = { stripe_subscription_id: "sub_s", subscription_plan: "growth-store", subscription_status: "active", subscription_frequency: "monthly" };
   assert.equal(stallUpgradeEligibility({ sitePlan: "stall-plus", billing: null, account: null, ownerSiteCount: 1 }).eligible, false);

@@ -24,17 +24,14 @@ test("Foil Pop is locked below Pro", () => {
   assert.equal(renderableStallThemeConfig(saved, "stall-pro"), saved);
 });
 
-test("a live stall shows neutral words and none of the demo details", () => {
+test("a live stall keeps its demo copy out of the box while falling back on brand name and hiding sample socials", () => {
   const { sections } = buildDefaultThemeConfig(foilPop);
   const list = Object.entries(sections).map(([id, data]) => ({ ...(data as Record<string, unknown>), id, type: id }));
   const live = applyLiveHonestWords({ themeCode: "foil-pop", sections: list, settings: {}, isPreview: false }).sections;
   const s = Object.fromEntries(live.map((section: any) => [section.id, section]));
-  assert.equal(s.profile.heroTitle, "The collection");
-  assert.equal(s.profile.heroButtonLabel, "Browse all items");
-  assert.equal(s.profile.heroEyebrow, "");
-  assert.equal(s.profile.location, "");
-  assert.equal(s.pinned_item.detailCaption, "Photo 2");
-  assert.equal(s.item_page.detailsHeading, "Item details");
+  assert.equal(s.header.stallName, "");
+  assert.deepEqual(s.profile.socials, []);
+  assert.equal(s.profile.heroTitle, "Dress to\nflash.");
   assert.ok(s.profile.bannerImage, "the demo photo stays");
 });
 
@@ -87,13 +84,13 @@ test("free postage over the seller's amount shows on the item page, and One size
   assert.doesNotMatch(page(), /One size/);
 });
 
-test("the extra banner, photo and background slots start off and stay honest when switched on", () => {
+test("the extra banner, photo and background slots start off and keep their copy when switched on", () => {
   const { sections } = buildDefaultThemeConfig(foilPop);
   const ids = ["promo_banner", "promo_banner_2", "section_photos", "page_background"];
   for (const id of ids) assert.equal((sections as any)[id].enabled, false, id);
   const list = ids.map((id) => ({ ...(sections as any)[id], id, type: id }));
   const live = applyLiveHonestWords({ themeCode: "foil-pop", sections: list, settings: {}, isPreview: false }).sections as any[];
   const s = Object.fromEntries(live.map((section) => [section.id, section]));
-  assert.equal(s.promo_banner.heading, "The collection");
-  assert.equal(s.section_photos.secondCaption, "Photo 2");
+  assert.equal(s.promo_banner.heading, "Mirror finish");
+  assert.equal(s.section_photos.secondCaption, "Lens detail");
 });

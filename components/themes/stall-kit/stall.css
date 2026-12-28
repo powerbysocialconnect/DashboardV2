@@ -314,6 +314,11 @@
   color: var(--stall-ink);
 }
 
+/* No location set: the bio follows the name directly, so it keeps the gap the location line gave it. */
+.pc-stall-root:not([data-stall-theme="la-famous-boutique"], [data-stall-theme="editorial-lookbook"]) .pc-stall-title-row + .pc-stall-bio {
+  margin-top: 8px;
+}
+
 .pc-stall-social {
   margin-top: 12px;
   gap: 7px;

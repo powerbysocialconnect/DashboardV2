@@ -4,7 +4,7 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Plus, ShoppingBag } from "lucide-react";
 import { formatPrice } from "@/lib/currency";
-import { getCardPrice, isProductSoldOut, quickAddLine } from "@/lib/commerce/productUtils";
+import { getCardPrice, isProductSoldOut, quickAddLine, valuesInOrder } from "@/lib/commerce/productUtils";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useStorefront, useStoreLink, useUIStrings } from "@/components/themes/shared/ThemeFrame";
@@ -15,9 +15,7 @@ function getProductSizes(product: any): string[] {
   if (!Array.isArray(groups) || groups.length === 0) return [];
   const sizeGroup =
     groups.find((g: any) => /size/i.test(g.name || "")) || groups[0];
-  const values = sizeGroup?.product_option_values;
-  if (!Array.isArray(values)) return [];
-  return values.map((v: any) => String(v.value || "")).filter(Boolean).slice(0, 6);
+  return valuesInOrder<any>(sizeGroup?.product_option_values).map((v) => String(v.value || "")).filter(Boolean).slice(0, 6);
 }
 
 export function EditorialProductCard({
@@ -170,12 +168,12 @@ export default function FeaturedProductsEditorial({
     return list;
   }, [products, sourceType, productIds, categoryId, sortBy, settings.hideSoldOut]);
 
-  // On a live store the second shelf starts after the first one, so the same
-  // products never repeat back to back. When nothing is left, it is hidden.
+  // The second shelf starts after the first one on both demo and live stores so the same
+  // products never repeat back to back. When nothing is left, it is hidden on live stores.
   const isSecondShelf = settings.id === "featured_products_2";
   const pool = useMemo(
-    () => (!ctx.isPreview && isSecondShelf && sourceType === "latest" ? filtered.slice(limit) : filtered),
-    [ctx.isPreview, isSecondShelf, sourceType, filtered, limit]
+    () => (isSecondShelf && sourceType === "latest" && filtered.length > limit ? filtered.slice(limit) : filtered),
+    [isSecondShelf, sourceType, filtered, limit]
   );
   const [offset, setOffset] = useState(0);
   const totalPool = pool.length;

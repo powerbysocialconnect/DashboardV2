@@ -27,24 +27,24 @@
 }
 
 /* Section rhythm: the mockup sits sections ~40px apart, not 80-100px */
-[data-pc-theme="morrowfen"] [data-pc-section="category_grid"] > section { padding-top: 2.5rem !important; padding-bottom: 1rem !important; }
-[data-pc-theme="morrowfen"] [data-pc-section="promotional_banner"] > section > div { margin-top: 1rem !important; margin-bottom: 1rem !important; }
-[data-pc-theme="morrowfen"] [data-pc-section="featured_products"] > section { padding-top: 2.5rem !important; padding-bottom: 3.5rem !important; }
-[data-pc-theme="morrowfen"] [data-pc-section="featured_products"] > section > div:first-child { margin-bottom: 1.25rem !important; }
+[data-pc-theme="morrowfen"] :is([data-pc-section="category_grid"], [data-pc-section="category_grid"] > [data-pc-section-marker]) > section { padding-top: 2.5rem !important; padding-bottom: 1rem !important; }
+[data-pc-theme="morrowfen"] :is([data-pc-section="promotional_banner"], [data-pc-section="promotional_banner"] > [data-pc-section-marker]) > section > div { margin-top: 1rem !important; margin-bottom: 1rem !important; }
+[data-pc-theme="morrowfen"] :is([data-pc-section="featured_products"], [data-pc-section="featured_products"] > [data-pc-section-marker]) > section { padding-top: 2.5rem !important; padding-bottom: 3.5rem !important; }
+[data-pc-theme="morrowfen"] :is([data-pc-section="featured_products"], [data-pc-section="featured_products"] > [data-pc-section-marker]) > section > div:first-child { margin-bottom: 1.25rem !important; }
 @media (min-width: 768px) {
-  [data-pc-theme="morrowfen"] [data-pc-section="featured_products"] > section > div:first-child { align-items: flex-end; flex-direction: row; }
+  [data-pc-theme="morrowfen"] :is([data-pc-section="featured_products"], [data-pc-section="featured_products"] > [data-pc-section-marker]) > section > div:first-child { align-items: flex-end; flex-direction: row; }
 }
 @media (max-width: 767px) {
-  [data-pc-theme="morrowfen"] [data-pc-section="featured_products"] > section > div:first-child {
+  [data-pc-theme="morrowfen"] :is([data-pc-section="featured_products"], [data-pc-section="featured_products"] > [data-pc-section-marker]) > section > div:first-child {
     flex-direction: column !important;
     align-items: stretch !important;
     gap: 0.75rem !important;
   }
-  [data-pc-theme="morrowfen"] [data-pc-section="featured_products"] > section > div:first-child > div:last-child {
+  [data-pc-theme="morrowfen"] :is([data-pc-section="featured_products"], [data-pc-section="featured_products"] > [data-pc-section-marker]) > section > div:first-child > div:last-child {
     justify-content: space-between;
     width: 100%;
   }
-  [data-pc-theme="morrowfen"] [data-pc-section="featured_products"] > section > div:first-child a {
+  [data-pc-theme="morrowfen"] :is([data-pc-section="featured_products"], [data-pc-section="featured_products"] > [data-pc-section-marker]) > section > div:first-child a {
     white-space: nowrap;
   }
 }

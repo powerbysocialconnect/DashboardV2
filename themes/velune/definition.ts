@@ -12,6 +12,7 @@ import {
   createSocialGallerySection,
   createFooterSection,
 } from "@/lib/themes/sectionBuilders";
+import { SAMPLE_FOOTER_LINE } from "@/lib/themes/footerLine";
 
 /** Sets default values on fields a builder already declares (image paths, select defaults). */
 function withFieldDefaults(
@@ -57,7 +58,7 @@ const veluneThemeBase: ThemeDefinition = {
 
   editableSections: [
     createAnnouncementBarSection({
-      defaultEnabled: false,
+      defaultEnabled: true,
       defaultText: "New seasonal edit available now",
       defaultBg: "#331E40",
       defaultTextColor: "#FFFFFF",
@@ -100,7 +101,7 @@ const veluneThemeBase: ThemeDefinition = {
 
     withFieldDefaults(
       createServiceFeaturesSection({
-        defaultEnabled: false,
+        defaultEnabled: true,
         defaults: [
           { title: "Curated edit", subtitle: "" },
           { title: "New arrivals", subtitle: "" },
@@ -152,7 +153,7 @@ const veluneThemeBase: ThemeDefinition = {
     withFieldDefaults(
       createFooterSection({
         defaultBrandName: "",
-        defaultBrandDescription: "",
+        defaultBrandDescription: SAMPLE_FOOTER_LINE,
         defaultCopyright: "",
         supportsToggle: false,
         extraFields: [

@@ -24,7 +24,7 @@ import { BathIcon, BoilerIcon, BurstPipeIcon, TapRepairIcon } from "./icons";
 import { usePlumber } from "./usePlumber";
 
 function HeroSection() {
-  const { content } = usePlumber();
+  const { content, link } = usePlumber();
   const hero = content.hero ?? {};
   if (hero.enabled === false) return null;
 
@@ -35,6 +35,9 @@ function HeroSection() {
   const callDigits = String(hero.callPhone ?? "").replace(/[^+\d]/g, "");
   const callHref = callDigits ? `tel:${callDigits}` : "";
   const callLabel = String(hero.callLabel || (hero.callPhone ? `Call ${String(hero.callPhone)}` : "")).trim();
+  // No number to call yet: the same button asks for a quote, as long as the website has a Contact page.
+  const quoteHref = callHref ? "" : link("/contact");
+  const quoteLabel = String(hero.quoteLabel ?? "").trim();
 
   const focalDesktop = String(hero.photoFocalDesktop || "100% 50%");
   const focalMobile = String(hero.photoFocalMobile || "90% 50%");
@@ -57,6 +60,16 @@ function HeroSection() {
                   <span>{callLabel}</span>
                   <Phone size={18} aria-hidden />
                 </a>
+              </div>
+            ) : quoteLabel && quoteHref ? (
+              <div className="bp-hero-actions">
+                <Link
+                  className={`bp-pill bp-pill--dark ${callBtn.className}`.trim()}
+                  style={callBtn.style}
+                  href={quoteHref}
+                >
+                  <span>{quoteLabel}</span>
+                </Link>
               </div>
             ) : null}
           </div>

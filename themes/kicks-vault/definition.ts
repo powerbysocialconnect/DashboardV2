@@ -160,10 +160,6 @@ export const KICKS_VAULT_PRESET: StallThemePresetOptions = {
       { label: "Size", value: "UK 8" },
       { label: "Condition", value: "Very good" },
     ],
-    shippingServices: [
-      { id: "rm-48", carrierName: "Royal Mail", serviceName: "Royal Mail Tracked 48", speed: "Standard", tracked: true, priceMinor: 449, days: "2–3 working days" },
-      { id: "dpd-next", carrierName: "DPD", serviceName: "DPD Next Day", speed: "Express", tracked: true, priceMinor: 795, days: "Next working day" },
-    ],
     pinnedGallery: [
       "/themes/kicks-vault/oxblood-pair.png",
       "/themes/kicks-vault/oxblood-toe.png",
@@ -178,7 +174,7 @@ export const KICKS_VAULT_PRESET: StallThemePresetOptions = {
     embedArtist: "",
     embedCover: "",
     catalogHeading: "BROWSE PAIRS",
-    categories: ["Runners", "Court & skate"],
+    categories: ["Court & skate", "Runners"],
     items: [
       {
         id: "slate-runner",

@@ -17,6 +17,8 @@ export interface StallItemData {
   handle: string;
   title: string;
   category: string;
+  /** A sample item's style reference in the lookbook, such as "FN–02 / Knitwear". */
+  ref?: string;
   categoryId?: string | null;
   pricePounds: number;
   /** The price before the sale, only when it is higher. */
@@ -52,6 +54,60 @@ export interface StallItemData {
   careNotes?: string;
   photos: string[];
   createdAt?: string;
+  /** Still the theme's sample item. */
+  isDemo?: boolean;
+}
+
+/** The pinned item is still the theme's own untouched sample, so the demo's own line and photos fit it. */
+export function isSamplePinned(
+  item: Pick<StallItemData, "isDemo" | "title" | "size" | "condition"> | null | undefined,
+  sample: { pinnedTitle?: string; pinnedSize?: string; pinnedCondition?: string }
+): boolean {
+  return Boolean(
+    item?.isDemo &&
+      item.title === text(sample.pinnedTitle) &&
+      item.size === text(sample.pinnedSize) &&
+      item.condition === text(sample.pinnedCondition)
+  );
+}
+
+/** The detail rows on the demo's pinned item: its own list, or Format and Pressing for a record sold more than once. */
+export function samplePinnedFacts(sample: {
+  pinnedFacts?: Array<{ label: string; value: string }>;
+  pinnedOneOfOne?: boolean;
+  pinnedSize?: string;
+  pinnedCondition?: string;
+}): Array<{ label: string; value: string }> {
+  if (sample.pinnedFacts) return sample.pinnedFacts;
+  if (sample.pinnedOneOfOne !== false) return [];
+  return [
+    { label: "Format", value: text(sample.pinnedSize) },
+    { label: "Pressing", value: text(sample.pinnedCondition) },
+  ].filter((fact) => fact.value);
+}
+
+/** The style reference the demo shows on this untouched sample item, or "" for the owner's items. */
+export function sampleItemRef(
+  item: Pick<StallItemData, "isDemo" | "title" | "size" | "condition" | "category">,
+  sample: { pinnedTitle?: string; pinnedSize?: string; pinnedCondition?: string; pinnedCategory?: string; items?: ReadonlyArray<Record<string, unknown>> }
+): string {
+  const rows = sample.items ?? [];
+  const ref = isSamplePinned(item, sample) ? text(sample.pinnedCategory) : text(rows[sampleRowIndex(item, rows)]?.ref);
+  return ref.split("/").pop()?.trim() === item.category ? ref : "";
+}
+
+/** The list under the pinned card: the pinned item is not shown a second time, unless it is the only item. */
+export function withoutPinned<T extends { id: string }>(items: T[], pinnedId: string | null | undefined): T[] {
+  if (!pinnedId || items.length < 2) return items;
+  return items.filter((i) => i.id !== pinnedId);
+}
+
+/** Where an untouched sample item sits in the theme's own demo list, or -1 for the owner's items. */
+export function sampleRowIndex(
+  item: Pick<StallItemData, "isDemo" | "title">,
+  rows: ReadonlyArray<{ title?: unknown }>
+): number {
+  return item.isDemo ? rows.findIndex((r) => text(r.title) === item.title) : -1;
 }
 
 type Row = Record<string, unknown>;
@@ -118,8 +174,11 @@ export function toStallItem(
   const sizeLabel = stallSizeLabel(p.item_preset);
   const digital = p.item_type === "digital";
   const ownFacts = digital ? [] : readStallItemFacts(p.item_facts);
+  // A sample item's rows are the demo's rows, complete and with the demo's own labels.
   const facts =
-    ownFacts.length > 0 || (size && sizeLabel !== "Size")
+    p.is_demo === true && ownFacts.length > 0
+      ? ownFacts
+      : ownFacts.length > 0 || (size && sizeLabel !== "Size")
       ? [
           ...ownFacts,
           ...(size ? [{ label: sizeLabel, value: size }] : []),
@@ -149,6 +208,7 @@ export function toStallItem(
     acceptOffers: p.accept_offers === true && !stall?.storeCheckout,
     digital: p.item_type === "digital",
     pinned: p.pinned === true,
+    ...(p.is_demo === true ? { isDemo: true } : {}),
     // The old lists had no stock of their own; variants replace them.
     sizes: hasVariants ? [] : list(p.sizes),
     colours: hasVariants ? [] : list(p.colors),
@@ -164,4 +224,20 @@ export function toStallItem(
     photos,
     ...(text(p.created_at) ? { createdAt: text(p.created_at) } : {}),
   };
+}
+
+/**
+ * "More from this stall" on a demo item page: the items a new stall with this theme shows there.
+ * Same choice (not the pinned item, sold ones last, three at most) and the same postage as the seeder saves.
+ */
+export function sampleMoreItems<T extends { title?: unknown; sold?: unknown; postage?: unknown }>(
+  sample: { pinnedTitle?: string; pinnedPostage: number },
+  rows: T[]
+): Array<T & { postage: number }> {
+  const pinned = (sample.pinnedTitle ?? "").trim().toLowerCase();
+  return rows
+    .filter((r) => String(r.title ?? "").trim().toLowerCase() !== pinned)
+    .sort((a, b) => Number(a.sold === true) - Number(b.sold === true))
+    .slice(0, 3)
+    .map((r) => ({ ...r, postage: typeof r.postage === "number" && r.postage > 0 ? r.postage : sample.pinnedPostage }));
 }

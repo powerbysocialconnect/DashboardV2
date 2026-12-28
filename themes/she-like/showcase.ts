@@ -105,7 +105,10 @@ export const showcase: ThemeShowcase = {
       ...(item.was ? { compareAtPrice: item.was } : {}),
       image: isCherry ? `${cherry}/front.jpg` : `${IMG}/collections/${item.folder}/${item.slug}.jpg`,
       gallery: isCherry ? ["side", "back", "ruching", "staircase"].map((n) => `${cherry}/${n}.jpg`) : [],
-      description: isCherry ? "A ruched long-sleeve mini with a wide neckline." : "A sample product description. Yours comes from Dashboard > Products.",
+      description:
+        isCherry
+          ? "A ruched long-sleeve mini with a wide neckline."
+          : `${item.name} in ${item.colour.toLowerCase()}, cut for an easy, flattering fit.`,
       extra: {
         ...options(item.slug, item.price, item.was ?? null, colours, item.colour, item.size ?? "UK 10", isCherry ? ["UK 14"] : []),
         category_id: `showcase-cat-${catOf(item.folder)}`,
@@ -120,7 +123,7 @@ export const showcase: ThemeShowcase = {
                 tabs: {
                   details: { intro: "A ruched long-sleeve mini with a wide neckline." },
                   materials: "Stretch jersey. Machine wash cold, inside out. Do not tumble dry.",
-                  shipping_returns: "Standard delivery 3 to 5 working days. Express 1 to 2 working days. Free returns within 14 days.",
+                  shipping_returns: "Delivery options and returns details are shown at checkout.",
                 },
               }
             : {}),
@@ -159,7 +162,7 @@ export const showcase: ThemeShowcase = {
         { label: "Contact", link: "/contact" },
       ],
       col3Links: [
-        { label: "About She Like", link: "/about" },
+        { label: "About us", link: "/about" },
         { label: "Terms", link: "/terms" },
         { label: "Privacy Policy", link: "/privacy-policy" },
       ],
@@ -167,16 +170,16 @@ export const showcase: ThemeShowcase = {
   },
   demoPages: {
     faq: demoPage("demo-faq", "FAQ", [
-      ["How long does delivery take?", "Standard delivery takes 3 to 5 working days. Express takes 1 to 2."],
-      ["Can I return an order?", "Yes. Free returns within 14 days, items unworn with tags."],
-      ["Is this a real store?", "No. This is a demo of the She Like theme for PixeoCommerce."],
+      ["How long does delivery take?", "Delivery options and estimated times are shown at checkout."],
+      ["Can I return an order?", "Returns information is listed on the Delivery & returns page."],
+      ["How do I choose a size?", "Use the size options on each product page to pick your fit."],
     ]),
     contact: [{ id: "demo-contact", type: "contact_form", form_heading: "CONTACT" }],
     delivery: demoPage("demo-delivery", "Delivery and returns", [
-      ["Delivery", "Standard £3.95 (free from £75), 3 to 5 working days. Express £6.95, 1 to 2 working days."],
-      ["Returns", "Free returns within 14 days. Items must be unworn with tags."],
+      ["Delivery", "Delivery choices and prices are shown at checkout before you pay."],
+      ["Returns", "Returns details and conditions are set by the store owner in the dashboard."],
     ]),
-    about: demoPage("demo-about", "Our story", [["She Like", "Fast fashion for big nights, matching sets and the group chat. This page is sample text for the demo."]]),
+    about: demoPage("demo-about", "Our story", [["Who we are", "Fast fashion for big nights, matching sets and the group chat."]]),
     terms: demoPage("demo-terms", "Terms", [["Demo terms", "Sample text. Your store's real terms go here."]]),
     privacy: demoPage("demo-privacy", "Privacy policy", [["Demo privacy policy", "Sample text. Your store's real privacy policy goes here."]]),
   },

@@ -5,6 +5,9 @@
  * drafts), and pins over the new limit are unpinned. Moving back up does not bring them back by itself:
  * the seller publishes what they want again, which the normal item limits check. Extra photos on an item
  * are kept; the seller trims them when they next edit it.
+ *
+ * Untouched samples are left out of all of this: they are not on the plan, so they never take the place
+ * of an item or a pin of the seller.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
@@ -33,8 +36,9 @@ export interface DowngradeResult {
 }
 
 /** Plain decision for the rows, so it can be tested without a database. */
-export function planDowngrade(items: readonly ItemRow[], tier: StallPlanTier, opts: { unlimitedItems?: boolean } = {}) {
+export function planDowngrade(rows: readonly ItemRow[], tier: StallPlanTier, opts: { unlimitedItems?: boolean } = {}) {
   const limits = STALL_PLAN_LIMITS[tier];
+  const items = rows.filter((row) => row.is_demo !== true);
   const byAge = [...items].sort((a, b) => (a.created_at ?? "").localeCompare(b.created_at ?? ""));
   const hide = new Set<string>();
   let kept = 0;

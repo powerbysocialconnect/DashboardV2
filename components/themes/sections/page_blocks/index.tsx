@@ -266,11 +266,12 @@ export function ContactSection({ section }: { section: PageSection & Record<stri
 
 
 export function TestimonialsSection({ section }: { section: PageSection & Record<string, any> }) {
-  const isPreview = Boolean(useStorefrontOptional()?.isPreview);
+  const ctx = useStorefrontOptional();
+  const isPreview = Boolean(ctx?.isPreview);
   const repeaterKey = Array.isArray(section.testimonials) ? "testimonials" : "items";
   const list = section.testimonials || section.items || [];
   if (list.length === 0) {
-    if (!isPreview) return null;
+    if (!isPreview || ctx?.store?.isShowcase) return null;
     return (
       <section className="px-4 md:px-8 lg:px-12 py-12 md:py-16 bg-[var(--pc-bg)]">
         <div className="mx-auto max-w-[1600px] text-center">
@@ -648,10 +649,11 @@ export function PromotionalBannerSection({ section }: { section: Record<string, 
 }
 
 export function LogoCloudSection({ section }: { section: Record<string, any> }) {
-  const isPreview = Boolean(useStorefrontOptional()?.isPreview);
+  const ctx = useStorefrontOptional();
+  const isPreview = Boolean(ctx?.isPreview);
   const logos = Array.isArray(section.logos) ? section.logos : [];
   if (logos.length === 0) {
-    if (!isPreview) return null;
+    if (!isPreview || ctx?.store?.isShowcase) return null;
     return (
       <section className="w-full py-10 md:py-14 bg-[var(--pc-bg)]">
         <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12 text-center">

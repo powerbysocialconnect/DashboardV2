@@ -7,7 +7,7 @@ export const STATIC_FM_PRESET: StallThemePresetOptions = {
   code: "static-fm",
   name: "Static FM",
   description:
-    "Late-night music & merch stall theme in deep velvet maroon with Gel duotone icons, Spotify embed bar, and peach accents.",
+    "Late-night music & merch stall theme in deep velvet maroon with Gel duotone icons, an optional music player, and peach accents.",
   look: {
     headingFont: "Georgia",
     bodyFont: "Arial",
@@ -98,7 +98,7 @@ export const STATIC_FM_PRESET: StallThemePresetOptions = {
     pinnedPrice: 26,
     pinnedImage: "/themes/static-fm/pinned-item.jpg",
     pinnedPostage: 3.49,
-    pinnedPostageService: "",
+    pinnedPostageService: "Royal Mail Tracked 48",
     pinnedCategory: "Vinyl",
     pinnedDescription:
       "The After Hours EP on translucent red vinyl, in a cream sleeve with a black optical print.",
@@ -110,15 +110,15 @@ export const STATIC_FM_PRESET: StallThemePresetOptions = {
       "/themes/static-fm/detail-2.jpg",
     ],
     pinnedOneOfOne: false,
-    pinnedDigital: true,
-    embedEnabled: true,
+    pinnedDigital: false,
+    embedEnabled: false,
     embedUrl: "",
-    embedProviderLabel: "Spotify · Embed preview",
-    embedTitle: "After Hours",
-    embedArtist: "Static FM",
-    embedCover: "/themes/static-fm/after-hours-cover.jpg",
+    embedProviderLabel: "",
+    embedTitle: "",
+    embedArtist: "",
+    embedCover: "",
     catalogHeading: "Merch table",
-    categories: ["Tees", "Hoodies", "Extras"],
+    categories: ["Vinyl", "Tees", "Hoodies", "Extras"],
     items: [
       {
         id: "signal-tee",

@@ -75,7 +75,7 @@ const onyxRowThemeBase: ThemeDefinition = {
   cartDrawer: {
     cartType: "drawer",
     title: "Your bag",
-    freeDeliveryEnabled: true,
+    freeDeliveryEnabled: false,
     // Preview only: a live bag uses the store's own free delivery rate or saved amount.
     freeDeliveryThreshold: 90,
     freeDeliveryRemainingMessage: "Add {amount} more for free delivery",
@@ -139,7 +139,7 @@ const onyxRowThemeBase: ThemeDefinition = {
     ]),
 
     section("onyx_strip", "Announcement strip", [
-      text("text", "Message", "Free delivery on orders over £90", { ...demo, liveValue: "The new collection" }), // pc-allow: sample demo offer, live stores show neutral words
+      text("text", "Message", "The new collection", { ...demo, liveValue: "The new collection" }),
       url("url", "Link (optional)"),
       toggle("animate", "Scroll the message", true),
       number("speed", "Seconds for one loop", 60),
@@ -198,7 +198,7 @@ const onyxRowThemeBase: ThemeDefinition = {
       select("order", "Which posts", "newest", [["newest", "Newest first"], ["chosen", "Posts I choose"]]),
       number("limit", "How many", 3),
       text("chosen", "Chosen posts", "", { type: "post_multi", defaultValue: [], visibleWhen: { field: "order", equals: "chosen" } }),
-    ]),
+    ], { defaultEnabled: false }),
 
     section("onyx_mailing", "Mailing list", [
       text("eyebrow", "Small line", "Be first to hear about new drops"),
@@ -266,7 +266,7 @@ const onyxRowThemeBase: ThemeDefinition = {
         label: "Drop-downs",
         type: "repeater",
         maxItems: 6,
-        // A live website keeps the rows; the untouched sample text is never shown.
+        // Every line is ready to keep: buyers see it until the owner writes their own.
         isDemo: true,
         itemFields: [
           text("rowTitle", "Title", "", sample),
@@ -281,10 +281,10 @@ const onyxRowThemeBase: ThemeDefinition = {
           toggle("rowOpen", "Open to start with", false),
         ],
         defaultValue: [
-          { rowTitle: "Hair details", rowSource: "details", rowText: "Sample text. Say what the hair is, how it is finished and what comes in the box.", rowOpen: false },
-          { rowTitle: "Length guide", rowSource: "size", rowText: "Sample text. Lengths are measured from the root to the tip with the hair pulled straight.", rowOpen: false },
-          { rowTitle: "Care", rowSource: "materials", rowText: "Sample text. Wash gently, use little heat and store it brushed.", rowOpen: false },
-          { rowTitle: "Delivery and returns", rowSource: "shipping", rowText: "Sample text. Add your delivery times, prices and returns rules here.", rowOpen: false },
+          { rowTitle: "Hair details", rowSource: "details", rowText: "Read the description on this page for the details of this piece.", rowOpen: false },
+          { rowTitle: "Length guide", rowSource: "size", rowText: "Lengths are measured from the root to the tip with the hair pulled straight.", rowOpen: false },
+          { rowTitle: "Care", rowSource: "materials", rowText: "Wash gently, use little heat and store it brushed.", rowOpen: false },
+          { rowTitle: "Delivery and returns", rowSource: "shipping", rowText: "Delivery options and prices are shown at checkout.", rowOpen: false },
         ],
       } as ThemeFieldDefinition,
     ], { pages: ["product"], reorderable: false }),

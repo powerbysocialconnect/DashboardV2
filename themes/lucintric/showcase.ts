@@ -76,7 +76,7 @@ const items: Array<{
     category: 1,
     groups: [colour("Slate", "Black", "Clay", "Deep olive", "Chalk"), size],
     description:
-      "A scoop front and slim crossed straps keep the fit light for studio sessions. Cut from a smooth stretch fabric with a wide underband. This is sample copy: yours comes from Dashboard > Products.",
+      "A scoop front and slim crossed straps keep the fit light for studio sessions. Cut from a smooth stretch fabric with a wide underband.",
     extra: { new_arrival: true },
     content: {
       collection_label: "Light-support studio bra",
@@ -130,7 +130,8 @@ export const showcase: ThemeShowcase = {
     price: item.price,
     image: file(item.photos[0]),
     gallery: item.photos.slice(1).map(file),
-    description: item.description ?? "A sample product description. Yours comes from Dashboard > Products.",
+    description:
+      item.description ?? `${item.name} cut from smooth stretch fabric for studio sessions and everyday comfort.`,
     extra: {
       ...options(item.slug, item.price, item.groups, "S"),
       category_id: `showcase-cat-${item.category}`,
@@ -148,7 +149,7 @@ export const showcase: ThemeShowcase = {
         id: "demo-story",
         type: "image_text",
         heading: "Activewear redefined",
-        content: "Lucintric makes studio clothing with clean lines and considered fits.",
+        content: "We make studio clothing with clean lines and considered fits.",
         image_url: `${IMG}/editorial.webp`,
         image_alt: "Two women in studio layers walking down a stone hall",
         image_position: "left",

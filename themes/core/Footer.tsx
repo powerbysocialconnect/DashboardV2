@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { STOREFRONT_LOGO_FOOTER_CLASSES } from "@/components/themes/core/storefrontLogo";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
+import { footerLine } from "@/lib/themes/footerLine";
 import { StorefrontNavLink } from "@/components/themes/shared/StorefrontNavLink";
 import { SocialLinks } from "@/components/themes/shared/SocialLinks";
 import { resolveOptionalCopy } from "./footerCopy";
@@ -15,7 +16,7 @@ export default function CoreFooter() {
   const footerSection = sections?.find((s: any) => s.type === "footer") || {};
   const storeName = store?.name || footerSection.brandName || "";
   const headline = store?.footer_headline || "";
-  const description = resolveOptionalCopy(footerSection.brandDescription, store?.footer_description);
+  const description = footerLine(footerSection.brandDescription, store?.footer_description);
   const showSocial = footerSection.showSocialLinks !== false;
   const copyrightText =
     resolveOptionalCopy(footerSection.copyrightText, `© ${new Date().getFullYear()} ${storeName}`);

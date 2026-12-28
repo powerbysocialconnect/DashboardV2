@@ -102,7 +102,6 @@ test("the shared lists get one entry each, keep their line ends, and are not wir
   const n = websiteThemeNames("studio-north");
   const cases: [string, (s: string) => string, RegExp][] = [
     ["components/portfolio/themeViews.ts", (s) => wireThemeViews(s, n), /"studio-north": \{ Project: StudioNorthProjectView, Work: StudioNorthWorkView \}/],
-    ["lib/themes/liveHonestWords.ts", (s) => wireLiveRules(s, n), /"studio-north": STUDIO_NORTH_LIVE_RULES,/],
     ["lib/billing/plans.ts", (s) => wireThemeTier(s, n), /"studio-north": 0,/],
   ];
   for (const [file, wire, entry] of cases) {

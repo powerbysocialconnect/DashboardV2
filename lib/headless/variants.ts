@@ -1,3 +1,5 @@
+import { valuesInOrder } from "../commerce/productUtils";
+
 export interface RawOptionGroup {
   id: string;
   name: string;
@@ -5,6 +7,7 @@ export interface RawOptionGroup {
   product_option_values?: Array<{
     id: string;
     value: string;
+    position?: number | null;
   }>;
 }
 
@@ -96,7 +99,7 @@ export function pruneOptionGroups(
   return (optionGroups || [])
     .map((group) => ({
       ...group,
-      product_option_values: (group.product_option_values || []).filter((val) =>
+      product_option_values: valuesInOrder(group.product_option_values).filter((val) =>
         usedOptionValueIds.has(val.id)
       ),
     }))

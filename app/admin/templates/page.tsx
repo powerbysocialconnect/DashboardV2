@@ -1,6 +1,7 @@
 "use client";
 
 import { listAdminThemes, type AdminTheme } from "@/lib/themes/adminThemeList";
+import { type ThemeLane } from "@/lib/billing/plans";
 import { getThemeCodes, resolveThemeCode } from "@/lib/themes/registry";
 
 import { useEffect, useState, useMemo } from "react";
@@ -101,12 +102,39 @@ const EMPTY_FORM: TemplateFormData = {
 
 const PLAN_CHOICES = ["starter", "premium", "pro", "maintenance", "store"];
 
+const ADMIN_THEME_LANES: ReadonlyArray<{
+  value: ThemeLane;
+  label: string;
+  subtitle: string;
+  emptyTitle: string;
+}> = [
+  {
+    value: "store",
+    label: "Store",
+    subtitle: "Manage store templates available to merchants",
+    emptyTitle: "No store templates found",
+  },
+  {
+    value: "website",
+    label: "Website",
+    subtitle: "Manage website templates available to owners",
+    emptyTitle: "No website templates found",
+  },
+  {
+    value: "stall",
+    label: "Stall",
+    subtitle: "Manage stall templates available to stall sellers",
+    emptyTitle: "No stall templates found",
+  },
+];
+
 export default function TemplatesPage() {
   const supabase = createClient();
   const [templates, setTemplates] = useState<HeadlessTemplate[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const [activeLane, setActiveLane] = useState<ThemeLane>("store");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState<HeadlessTemplate | null>(null);
@@ -147,13 +175,26 @@ export default function TemplatesPage() {
 
   const adminThemes = useMemo(() => listAdminThemes(templates), [templates]);
 
-  const categories = useMemo(() => {
-    const cats = new Set(adminThemes.map((t) => t.category).filter((c): c is string => !!c));
-    return Array.from(cats).sort();
+  const laneCounts = useMemo(() => {
+    const counts: Record<ThemeLane, number> = { store: 0, website: 0, stall: 0 };
+    for (const theme of adminThemes) {
+      counts[theme.lane] += 1;
+    }
+    return counts;
   }, [adminThemes]);
 
+  const laneThemes = useMemo(
+    () => adminThemes.filter((t) => t.lane === activeLane),
+    [adminThemes, activeLane]
+  );
+
+  const categories = useMemo(() => {
+    const cats = new Set(laneThemes.map((t) => t.category).filter((c): c is string => !!c));
+    return Array.from(cats).sort();
+  }, [laneThemes]);
+
   const filtered = useMemo(() => {
-    let result = adminThemes;
+    let result = laneThemes;
     if (categoryFilter !== "all") {
       result = result.filter((t) => t.category === categoryFilter);
     }
@@ -162,11 +203,29 @@ export default function TemplatesPage() {
       result = result.filter(
         (t) =>
           t.name.toLowerCase().includes(q) ||
-          t.description?.toLowerCase().includes(q)
+          t.description?.toLowerCase().includes(q) ||
+          t.theme_code.toLowerCase().includes(q)
       );
     }
     return result;
-  }, [adminThemes, categoryFilter, searchQuery]);
+  }, [laneThemes, categoryFilter, searchQuery]);
+
+  const activeLaneMeta =
+    ADMIN_THEME_LANES.find((lane) => lane.value === activeLane) ?? ADMIN_THEME_LANES[0];
+
+  function handleLaneChange(value: string) {
+    const nextLane = value as ThemeLane;
+    setActiveLane(nextLane);
+    setCurrentPage(1);
+    const nextCategories = new Set(
+      adminThemes
+        .filter((t) => t.lane === nextLane && t.category)
+        .map((t) => t.category as string)
+    );
+    if (categoryFilter !== "all" && !nextCategories.has(categoryFilter)) {
+      setCategoryFilter("all");
+    }
+  }
 
   const totalPages = Math.ceil(filtered.length / itemsPerPage);
   
@@ -182,7 +241,10 @@ export default function TemplatesPage() {
 
   function openAddDialog() {
     setEditingTemplate(null);
-    setFormData(EMPTY_FORM);
+    setFormData({
+      ...EMPTY_FORM,
+      theme_code: laneThemes[0]?.theme_code || EMPTY_FORM.theme_code,
+    });
     setDialogOpen(true);
   }
 
@@ -527,19 +589,36 @@ export default function TemplatesPage() {
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Templates</h1>
           <p className="text-muted-foreground mt-1">
-            Manage store templates available to merchants
+            {activeLaneMeta.subtitle}
           </p>
         </div>
         <Button onClick={openAddDialog}>Add Template</Button>
       </div>
+
+      <Tabs value={activeLane} onValueChange={handleLaneChange} className="w-full">
+        <TabsList className="h-auto w-full justify-start gap-6 rounded-none border-b bg-transparent p-0 pb-px">
+          {ADMIN_THEME_LANES.map((lane) => (
+            <TabsTrigger
+              key={lane.value}
+              value={lane.value}
+              className="rounded-none border-b-2 border-transparent px-0 pb-3 pt-1 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground focus-visible:!outline-none focus-visible:ring-0 focus-visible:ring-offset-0 data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none"
+            >
+              <span>{lane.label}</span>
+              <span className="ml-2 rounded-[4px] bg-muted px-1.5 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
+                {laneCounts[lane.value]}
+              </span>
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex flex-1 flex-wrap items-end gap-4">
           <div className="relative w-full sm:max-w-sm">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Search templates..."
-              className="pl-9"
+              placeholder={`Search ${activeLaneMeta.label.toLowerCase()} templates...`}
+              className="pl-9 focus-visible:![outline-style:none] focus-visible:!outline-offset-0 focus-visible:!ring-0 focus-visible:!ring-offset-0 focus-visible:!shadow-none focus-visible:border-foreground"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
@@ -564,11 +643,11 @@ export default function TemplatesPage() {
       </div>
 
       {filtered.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed bg-muted/20 py-20 text-center">
-          <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-muted">
+        <div className="flex flex-col items-center justify-center rounded-md border-2 border-dashed bg-muted/20 py-20 text-center">
+          <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-md bg-muted">
             <Search className="h-6 w-6 text-muted-foreground" />
           </div>
-          <p className="text-lg font-medium">No templates found</p>
+          <p className="text-lg font-medium">{activeLaneMeta.emptyTitle}</p>
           <p className="text-sm text-muted-foreground">
             Try adjusting your search or filters to find what you&apos;re looking for.
           </p>
@@ -603,32 +682,35 @@ export default function TemplatesPage() {
                     </Button>
                   </div>
                   {!template.installed && (
-                    <Badge variant="destructive" className="absolute right-2 top-2 shadow-sm">
+                    <Badge variant="destructive" className="absolute right-2 top-2 !rounded-[4px] shadow-sm">
                       Not installed
                     </Badge>
                   )}
                 </div>
                 <CardHeader className="pb-2">
-                  <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 space-y-1.5">
                     <CardTitle className="line-clamp-1 text-base group-hover:text-primary transition-colors">{template.name}</CardTitle>
-                    <div className="flex flex-col items-end gap-1">
-                      <Badge variant="outline" className="shrink-0 text-[10px] uppercase font-bold py-0 h-5">
+                    <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 min-w-0">
+                      <span
+                        data-slot="theme-code-badge"
+                        className="inline-flex max-w-full items-center rounded-[4px] border border-border px-1.5 py-0.5 text-[10px] font-bold uppercase leading-tight tracking-wide text-foreground break-all"
+                      >
                         {template.theme_code}
-                      </Badge>
-                      <span className="text-[10px] text-muted-foreground font-medium">v{template.version || "1.0.0"}</span>
+                      </span>
+                      <span className="shrink-0 text-[10px] text-muted-foreground font-medium">v{template.version || "1.0.0"}</span>
                     </div>
                   </div>
                   <CardDescription className="line-clamp-1 h-5 text-xs text-primary font-medium">
                     {template.category || "Uncategorized"}
                   </CardDescription>
-                  <CardDescription className="line-clamp-2 h-10 text-xs mt-1">
+                  <CardDescription className="line-clamp-2 min-h-[2rem] text-xs leading-4 mt-1">
                     {template.description || "V2 Headless template for modern commerce."}
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="flex-1 pb-4">
                   <div className="flex flex-wrap gap-1">
                     {(template.required_plans || []).map((plan) => (
-                      <Badge key={plan} variant="secondary" className="text-[10px] uppercase font-bold bg-primary/10 text-primary border-none">
+                      <Badge key={plan} variant="secondary" className="!rounded-[4px] text-[10px] uppercase font-bold bg-primary/10 text-primary border-none">
                         {plan}
                       </Badge>
                     ))}

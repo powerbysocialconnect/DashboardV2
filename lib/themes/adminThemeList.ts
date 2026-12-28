@@ -1,4 +1,5 @@
 import type { HeadlessTemplate } from "@/types/database";
+import { getThemeLane, type ThemeLane } from "@/lib/billing/plans";
 import { isCustomStallTheme } from "@/lib/stalls/themeShop";
 import { getAllThemes } from "./registry";
 
@@ -17,6 +18,7 @@ export interface AdminTheme {
   version: string | null;
   is_system: boolean;
   required_plans: string[] | null;
+  lane: ThemeLane;
 }
 
 export function listAdminThemes(rows: HeadlessTemplateRow[]): AdminTheme[] {
@@ -38,12 +40,19 @@ export function listAdminThemes(rows: HeadlessTemplateRow[]): AdminTheme[] {
       version: row?.version || String(theme.version),
       is_system: row?.is_system ?? false,
       required_plans: row?.required_plans ?? null,
+      lane: getThemeLane(theme.code, theme.websiteOnly, theme.stallOnly),
     };
   });
 
   const uninstalled = rows
     .filter((row) => !isCustomStallTheme(row.theme_code) && !installedCodes.has(row.theme_code.trim().toLowerCase()))
-    .map((row): AdminTheme => ({ ...row, key: row.id, installed: false, row }));
+    .map((row): AdminTheme => ({
+      ...row,
+      key: row.id,
+      installed: false,
+      row,
+      lane: getThemeLane(row.theme_code),
+    }));
 
   return [...installed, ...uninstalled];
 }

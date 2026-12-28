@@ -17,6 +17,7 @@ export type NavIconName =
   | "theme"
   | "settings"
   | "message"
+  | "mail"
   | "star"
   | "calendar";
 
@@ -58,6 +59,7 @@ export const DASHBOARD_NAV: NavItem[] = [
   { label: "Customers", href: "/dashboard/customers", icon: "users", commerceOnly: true },
   { label: "Reviews", href: "/dashboard/reviews", icon: "star", commerceOnly: true },
   { label: "Discounts", href: "/dashboard/discounts", icon: "discount", commerceOnly: true },
+  { label: "Subscribers", href: "/dashboard/subscribers", icon: "mail" },
   { label: "Messages", href: "/dashboard/messages", icon: "message" },
   {
     label: "Online Store",

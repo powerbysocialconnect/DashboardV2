@@ -1,23 +1,39 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { NEWSLETTER_CLOSED_TEXT, resolveNewsletterFormConfig } from "@/lib/themes/newsletterTarget";
+import { resolveNewsletterFormConfig } from "@/lib/themes/newsletterTarget";
 import { validSocialUrl } from "./socials";
 import { PAGE_PATHS, useFold } from "./useFold";
+import { useStorefrontOptional } from "@/components/themes/shared/ThemeFrame";
+import {
+  DEFAULT_NEWSLETTER_CONSENT,
+  useNewsletterSignup,
+} from "@/components/themes/shared/useNewsletterSignup";
 
 export default function FoldFooter() {
   const { content, hasPage, isPreview, link } = useFold();
+  const storefront = useStorefrontOptional();
   const s = content.footer;
   const hd = content.header;
-  const [newsStatus, setNewsStatus] = useState("");
-  if (!s || s.enabled === false) return null;
-
   const form = resolveNewsletterFormConfig(
-    { newsletterAction: s.newsletterAction, newsletterFieldName: s.newsletterFieldName },
+    { newsletterAction: s?.newsletterAction, newsletterFieldName: s?.newsletterFieldName },
     isPreview
   );
+  const consentText =
+    typeof s?.consentText === "string" && s.consentText.trim()
+      ? s.consentText.trim()
+      : DEFAULT_NEWSLETTER_CONSENT;
+  const signup = useNewsletterSignup({
+    storeId: storefront?.store?.id ?? null,
+    subdomain: storefront?.subdomain ?? null,
+    isPreview,
+    action: form.action,
+    fieldName: form.fieldName,
+    consentText,
+  });
+  if (!s || s.enabled === false) return null;
 
   const homeHref = link(PAGE_PATHS.home);
   const menuHref = link(PAGE_PATHS.menu);
@@ -42,35 +58,25 @@ export default function FoldFooter() {
             {s.blurb ? <p className="ft-blurb">{s.blurb}</p> : null}
             {form.visible ? (
               <>
-                <form
-                  className="news"
-                  method="post"
-                  action={form.action}
-                  target={form.action ? "_blank" : undefined}
-                  onSubmit={(e) => {
-                    if (isPreview) {
-                      e.preventDefault();
-                      setNewsStatus("Preview only: sign-ups are not sent.");
-                    } else if (form.closed) {
-                      e.preventDefault();
-                      setNewsStatus(NEWSLETTER_CLOSED_TEXT);
-                    }
-                  }}
-                >
+                <form className="news" noValidate onSubmit={signup.handleSubmit}>
+                  <input {...signup.honeypotProps} />
                   <input
                     type="email"
                     name={form.fieldName}
                     required
+                    value={signup.email}
+                    onChange={(e) => signup.setEmail(e.target.value)}
                     placeholder={String(s.newsletterPlaceholder || "Email for café news")}
                     aria-label={String(s.newsletterPlaceholder || "Email for café news")}
                     autoComplete="email"
                   />
-                  <button type="submit" aria-label="Subscribe">
+                  <button type="submit" disabled={signup.submitting} aria-label="Subscribe">
                     <ArrowRight className="ico" aria-hidden />
                   </button>
                 </form>
+                <p className="form-status small" style={{ opacity: 0.75 }}>{consentText}</p>
                 <p className="form-status small" role="status">
-                  {newsStatus}
+                  {signup.message}
                 </p>
               </>
             ) : null}

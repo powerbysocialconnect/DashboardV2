@@ -1,7 +1,7 @@
 "use client";
 
 /** News sign-up, links, social icons, copyright and the large name across the bottom. */
-import React, { useState } from "react";
+import React from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
@@ -11,15 +11,27 @@ import { editable, kitHref, list, str, useKitSection } from "@/components/themes
 import { listSocialLinks } from "@/lib/social/links";
 import { planHasBlog } from "@/lib/blog/plan";
 import { isUnpublishedPageLink } from "@/lib/themes/pageLinks";
-import { resolveNewsletterFormConfig, NEWSLETTER_CLOSED_TEXT } from "@/lib/themes/newsletterTarget";
+import { resolveNewsletterFormConfig } from "@/lib/themes/newsletterTarget";
 import { resolveNavPageLink } from "@/lib/menus/navPageHelpers";
+import {
+  DEFAULT_NEWSLETTER_CONSENT,
+  useNewsletterSignup,
+} from "@/components/themes/shared/useNewsletterSignup";
 
 function News() {
   const s = useKitSection("newsletter");
-  const { isPreview } = useStorefront();
-  const [status, setStatus] = useState("");
-  if (!s.type || s.enabled === false) return null;
+  const { store, subdomain, isPreview } = useStorefront();
   const form = resolveNewsletterFormConfig(s, Boolean(isPreview));
+  const consentText = str(s.consentText).trim() || DEFAULT_NEWSLETTER_CONSENT;
+  const signup = useNewsletterSignup({
+    storeId: store?.id ?? null,
+    subdomain: subdomain ?? null,
+    isPreview: Boolean(isPreview),
+    action: form.action,
+    fieldName: form.fieldName,
+    consentText,
+  });
+  if (!s.type || s.enabled === false) return null;
   if (!form.visible) return null;
   const label = str(s.buttonLabel) || "Sign up";
   const hint = str(s.placeholder);
@@ -31,27 +43,25 @@ function News() {
         {str(s.heading)}
       </h2>
       {str(s.subheading) ? <p {...editable(isPreview, "subheading")}>{str(s.subheading)}</p> : null}
-      <form
-        method="post"
-        action={form.action}
-        target={form.action ? "_blank" : undefined}
-        onSubmit={(e) => {
-          if (isPreview) {
-            e.preventDefault();
-            setStatus("Preview only: sign-ups are not sent.");
-          } else if (form.closed) {
-            e.preventDefault();
-            setStatus(NEWSLETTER_CLOSED_TEXT);
-          }
-        }}
-      >
-        <input type="email" name={form.fieldName} required placeholder={hint} aria-label={hint || label} autoComplete="email" />
-        <button type="submit" aria-label={label}>
+      <form noValidate onSubmit={signup.handleSubmit}>
+        <input {...signup.honeypotProps} />
+        <input
+          type="email"
+          name={form.fieldName}
+          required
+          value={signup.email}
+          onChange={(e) => signup.setEmail(e.target.value)}
+          placeholder={hint}
+          aria-label={hint || label}
+          autoComplete="email"
+        />
+        <button type="submit" disabled={signup.submitting} aria-label={label}>
           <ArrowRight aria-hidden="true" />
         </button>
       </form>
+      <p className="sb-news-status" style={{ opacity: 0.75 }}>{consentText}</p>
       <p className="sb-news-status" role="status">
-        {status}
+        {signup.message}
       </p>
       </div>
     </SectionColourScope>

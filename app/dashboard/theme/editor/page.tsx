@@ -99,12 +99,10 @@ export default function MerchantThemeEditorPage() {
     );
   }
 
-  // Locked unless the plan includes the newsletter (no add-on can be bought yet).
   const isStall = isStallStore({ current_plan_name: planName });
-  const newsletterLocked = !isNewsletterAllowed({ planName, hasAddon: false });
 
   return (
-    <NewsletterPlanProvider locked={newsletterLocked}>
+    <NewsletterPlanProvider locked={false}>
       <ThemeEditor
         storeId={storeId}
         mode="merchant"

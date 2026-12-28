@@ -5,7 +5,11 @@ import Link from "next/link";
 import { useStorefront } from "@/components/themes/shared/ThemeFrame";
 import { editable, list, str, useKitSection, type KitSection } from "@/components/themes/shop-kit/shared";
 import { categoryHref, resolveCategoryTiles } from "@/lib/themes/catalogPicker";
-import { NEWSLETTER_CLOSED_TEXT, resolveNewsletterFormConfig } from "@/lib/themes/newsletterTarget";
+import { resolveNewsletterFormConfig } from "@/lib/themes/newsletterTarget";
+import {
+  DEFAULT_NEWSLETTER_CONSENT,
+  useNewsletterSignup,
+} from "@/components/themes/shared/useNewsletterSignup";
 import { usePageHref } from "./links";
 import { Icon } from "./icons";
 import ProductCard from "./ProductCard";
@@ -191,10 +195,19 @@ function Categories({ s }: { s: KitSection }) {
 }
 
 function Newsletter({ s }: { s: KitSection }) {
-  const { isPreview } = useStorefront();
+  const { store, subdomain, isPreview } = useStorefront();
   const form = resolveNewsletterFormConfig(s, Boolean(isPreview));
   const cardWords = useKitSection("product_cards");
-  const [note, setNote] = useState("");
+  const consentText = str(s.consentText).trim() || DEFAULT_NEWSLETTER_CONSENT;
+  const signup = useNewsletterSignup({
+    storeId: store?.id ?? null,
+    subdomain: subdomain ?? null,
+    isPreview: Boolean(isPreview),
+    action: form.action,
+    fieldName: form.fieldName,
+    consentText,
+    previewMessage: str(cardWords.signupNote, "Preview only: sign-ups are not saved."),
+  });
   const style: React.CSSProperties = {};
   if (str(s.backgroundColor)) style.background = str(s.backgroundColor);
   if (str(s.textColor)) style.color = str(s.textColor);
@@ -205,27 +218,25 @@ function Newsletter({ s }: { s: KitSection }) {
         {str(s.subheading) ? <p className="nl__s" {...editable(isPreview, "subheading")}>{str(s.subheading)}</p> : null}
       </div>
       <div className="nl__r">
-        <form
-          className="nl__f"
-          method="post"
-          action={form.action}
-          target={form.action ? "_blank" : undefined}
-          rel={form.action ? "noopener" : undefined}
-          onSubmit={(event) => {
-            if (isPreview || form.closed) {
-              event.preventDefault();
-              setNote(form.closed ? NEWSLETTER_CLOSED_TEXT : str(cardWords.signupNote, "Preview only: sign-ups are not sent."));
-            }
-          }}
-        >
-          <input type="email" name={form.fieldName} required placeholder={str(s.placeholder)} aria-label={str(s.placeholder) || str(s.heading)} />
+        <form className="nl__f" noValidate onSubmit={signup.handleSubmit}>
+          <input {...signup.honeypotProps} />
+          <input
+            type="email"
+            name={form.fieldName}
+            required
+            value={signup.email}
+            onChange={(e) => signup.setEmail(e.target.value)}
+            placeholder={str(s.placeholder)}
+            aria-label={str(s.placeholder) || str(s.heading)}
+          />
           {str(s.buttonLabel) ? (
-            <button className="btn" type="submit">
+            <button className="btn" type="submit" disabled={signup.submitting}>
               <span {...editable(isPreview, "buttonLabel")}>{str(s.buttonLabel)}</span>
             </button>
           ) : null}
         </form>
-        <p className="nl__ok" role="status">{note}</p>
+        <p className="nl__ok" style={{ opacity: 0.75 }}>{consentText}</p>
+        <p className="nl__ok" role="status">{signup.message}</p>
       </div>
     </section>
   );

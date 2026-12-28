@@ -61,7 +61,7 @@ test("Lacelle newsletter uses real action config and removes fake thank-you", ()
   assert.equal(SAFE_NEUTRAL_DEFAULTS.has("thank you for signing up."), false);
 
   const liveNoUrl = resolveNewsletterFormConfig({}, false);
-  assert.equal(liveNoUrl.closed, true);
+  assert.equal(liveNoUrl.closed, false);
   assert.equal(liveNoUrl.action, undefined);
 
   const liveWithUrl = resolveNewsletterFormConfig({ newsletterAction: "https://example.com/subscribe" }, false);

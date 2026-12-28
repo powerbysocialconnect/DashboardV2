@@ -17,12 +17,14 @@ import { StallEmbed } from "./StallEmbed";
 import { StallArrowRight, StallIcon } from "./StallIcons";
 import { StallAvatar, StallFooter, StallMasthead, StallPhoto, StallPrice } from "./StallParts";
 import { StallQRCode, downloadStallQR } from "./StallQRCode";
+import { NewsletterSection } from "@/components/themes/sections/newsletter";
+import { EditorSectionMarker } from "@/components/themes/shared/EditorSectionMarker";
 import type { StallThemePresetOptions } from "./StallThemeDefinition";
 import { SAMPLE_SOCIAL_SVGS } from "./sampleSocials";
 
 export type SectionRecord = Record<string, unknown> & { id?: string; enabled?: boolean };
 
-const BODY_ORDER = ["profile", "pinned_item", "media_embed", "catalog", "reviews", "share_stall"];
+const BODY_ORDER = ["profile", "pinned_item", "media_embed", "catalog", "reviews", "newsletter", "share_stall"];
 
 /** The sections a seller can move, by id, with the type that renders them. */
 const SECTION_TYPES: Record<string, string> = {
@@ -31,6 +33,7 @@ const SECTION_TYPES: Record<string, string> = {
   media_embed: "stall_media_embed",
   catalog: "stall_catalog",
   reviews: "stall_reviews",
+  newsletter: "newsletter",
   share_stall: "stall_share",
 };
 const SAMPLE_ITEM_NOTE = "This is a sample item. Add your first item to replace it.";
@@ -942,6 +945,12 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
       case "stall_reviews":
         // Hidden until real buyer reviews exist. Never show made-up stars.
         return null;
+      case "newsletter":
+        return (
+          <EditorSectionMarker key="newsletter" sectionId="newsletter" isPreview={Boolean(isPreview)}>
+            <NewsletterSection settings={sec("newsletter")} isPreview={Boolean(isPreview)} />
+          </EditorSectionMarker>
+        );
       case "stall_share":
         return renderShare();
       case "stall_footer":

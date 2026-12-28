@@ -4,7 +4,11 @@ import React, { useState } from "react";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import Link from "next/link";
 import { latestPostsView } from "@/lib/blog/latestPosts";
-import { NEWSLETTER_CLOSED_TEXT, resolveNewsletterFormConfig } from "@/lib/themes/newsletterTarget";
+import { resolveNewsletterFormConfig } from "@/lib/themes/newsletterTarget";
+import {
+  DEFAULT_NEWSLETTER_CONSENT,
+  useNewsletterSignup,
+} from "@/components/themes/shared/useNewsletterSignup";
 import OxCard, { pickProducts } from "./ProductCard";
 import { field, Icon, Mark, OxLink, rows, str, useSection } from "./parts";
 
@@ -266,32 +270,45 @@ export function LatestPosts({ section }: Props) {
 }
 
 export function Mailing({ section }: Props) {
-  const { isPreview } = useStorefront();
+  const { store, subdomain, isPreview } = useStorefront();
   const form = resolveNewsletterFormConfig(
     { newsletterAction: section.newsletterAction, newsletterFieldName: section.newsletterFieldName },
     Boolean(isPreview)
   );
-  const [note, setNote] = useState("");
   const emailLabel = str(section.emailLabel, "Email address");
-
-  const submit = (e: React.FormEvent<HTMLFormElement>) => {
-    const input = e.currentTarget.elements.namedItem(form.fieldName) as HTMLInputElement | null;
-    const valid = Boolean(input?.value && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(input.value.trim()));
-    setNote(!valid ? str(section.errorText, "Please enter a valid email address.") : form.closed ? NEWSLETTER_CLOSED_TEXT : "");
-    if (!valid || form.closed || !form.action) e.preventDefault();
-  };
+  const consentText = str(section.consentText, DEFAULT_NEWSLETTER_CONSENT);
+  const signup = useNewsletterSignup({
+    storeId: store?.id ?? null,
+    subdomain: subdomain ?? null,
+    isPreview: Boolean(isPreview),
+    action: form.action,
+    fieldName: form.fieldName,
+    consentText,
+    invalidEmailMessage: str(section.errorText, "Please enter a valid email address."),
+  });
 
   return (
     <section className="ox-mailing">
       {str(section.eyebrow) ? <p className="ox-mailing__eyebrow" {...field(isPreview, "eyebrow")}>{str(section.eyebrow)}</p> : null}
       <h2 className="ox-display ox-mailing__title" {...field(isPreview, "heading")}>{str(section.heading)}</h2>
-      <form action={form.action} method="post" target="_blank" noValidate onSubmit={submit}>
-        <input className="bg-transparent" type="email" name={form.fieldName} aria-label={emailLabel} placeholder={emailLabel} autoComplete="email" onChange={() => setNote("")} />
-        <button type="submit" aria-label={str(section.buttonLabel, "Sign up")}>
+      <form noValidate onSubmit={signup.handleSubmit}>
+        <input {...signup.honeypotProps} />
+        <input
+          className="bg-transparent"
+          type="email"
+          name={form.fieldName}
+          aria-label={emailLabel}
+          placeholder={emailLabel}
+          autoComplete="email"
+          value={signup.email}
+          onChange={(e) => signup.setEmail(e.target.value)}
+        />
+        <button type="submit" disabled={signup.submitting} aria-label={str(section.buttonLabel, "Sign up")}>
           <Icon name="arrow" />
         </button>
       </form>
-      <p className="ox-mailing__note" role="status">{note}</p>
+      <p className="ox-mailing__note" style={{ opacity: 0.75 }}>{consentText}</p>
+      <p className="ox-mailing__note" role="status">{signup.message}</p>
     </section>
   );
 }

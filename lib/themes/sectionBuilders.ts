@@ -596,12 +596,20 @@ export function createNewsletterSection(
         { key: "subheading", label: "Subheading", type: "textarea", defaultValue: opts.defaultSubheading ?? "Sign up for our newsletter." },
         { key: "buttonLabel", label: "Button Text", type: "text", buttonColour: true, defaultValue: opts.defaultButtonLabel ?? "Subscribe" },
         {
+          key: "consentText",
+          label: "Privacy consent line",
+          type: "text",
+          defaultValue: "",
+          placeholder: "By signing up, you agree to receive email updates. You can unsubscribe at any time.",
+          helpText: "Shown below the sign-up box and recorded with each sign-up.",
+        },
+        {
           key: "newsletterAction",
           label: "Newsletter Form Action URL",
           type: "url",
           placeholder: "https://...",
           helpText:
-            "POST endpoint for your email marketing form. Until it is set, the live newsletter shows \"Sign-ups open soon.\" on submit and sends nothing.",
+            "Optional. Sign-ups always save to your Subscribers list. Add an HTTPS form link here only if you also want to forward them to an outside email tool.",
         },
         {
           key: "newsletterFieldName",

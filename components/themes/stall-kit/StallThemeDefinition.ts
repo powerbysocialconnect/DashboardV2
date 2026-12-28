@@ -14,7 +14,7 @@ import type {
   ThemeSectionDefinition,
   ThemeTokenDefinition,
 } from "@/lib/themes/types";
-import { createAnnouncementBarSection } from "@/lib/themes/sectionBuilders";
+import { createAnnouncementBarSection, createNewsletterSection } from "@/lib/themes/sectionBuilders";
 import type { StallButtonStyle, StallCardStyle, StallIconSetName } from "@/lib/stalls/look";
 
 const text = (
@@ -616,6 +616,14 @@ export function createStallThemeDefinition(opts: StallThemePresetOptions): Theme
         { key: "showSort", label: "Show sort menu", type: "boolean", defaultValue: true },
         { key: "pageSize", label: "Items per page", type: "number", defaultValue: 24 },
       ],
+    },
+    {
+      ...createNewsletterSection({
+        defaultEnabled: false,
+        defaultBg: palette.surface,
+        defaultTextColor: palette.text,
+      }),
+      pages: ["home"],
     },
     {
       id: "footer",

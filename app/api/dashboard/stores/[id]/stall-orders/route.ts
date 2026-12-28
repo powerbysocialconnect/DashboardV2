@@ -113,9 +113,17 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ id: stri
         readError: !completedSalesRes.ok,
       }),
     },
-    orders: (orders ?? []).map((o: { problem_reason: string | null }) => ({ ...o, problem_reason: publicProblemReason(o.problem_reason) })),
+    orders: (orders ?? []).map((o: { problem_reason: string | null; products?: unknown }) => ({
+      ...o,
+      problem_reason: publicProblemReason(o.problem_reason),
+      products: withLinePhotos(o.products),
+    })),
   });
 }
+
+/** Store checkout saves a line's photo as `image`; these screens read `image_url`. */
+const withLinePhotos = (lines: unknown) =>
+  Array.isArray(lines) ? lines.map((l) => ({ ...l, image_url: l?.image_url ?? l?.image ?? null })) : lines;
 
 const seesStoreOrders = (store: Parameters<typeof readStallUpgrade>[0], role: StallActorRole) =>
   role === "co_owner" && readStallUpgrade(store) !== null;

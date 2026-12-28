@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { StallItemMeter } from "@/components/stalls/StallItemMeter";
 import { StallPhotos } from "@/components/stalls/StallPhotos";
+import { StallFieldSelect } from "@/components/stalls/StallFieldSelect";
 import { StallPresetPicker } from "@/components/stalls/StallPresetPicker";
 import { StallVariantEditor } from "@/components/stalls/StallVariantEditor";
 import { StallConfirm } from "@/components/stalls/StallSheet";
@@ -175,6 +176,8 @@ function readPounds(raw: string): number {
 }
 
 const moneyOrNull = (raw: string) => (raw.trim() ? readPounds(raw) || raw.trim() : null);
+
+const NO_CHOICE = "__none__";
 
 export function StallAddItemForm({
   storeId,
@@ -395,46 +398,38 @@ export function StallAddItemForm({
             <h2>What are you selling?</h2>
             <StallPresetPicker value={form.preset} onChange={choosePreset} />
             <div className="pc-sd-group">
-              <label className="pc-sd-field">
-                <span>Category</span>
-                <select
-                  value={form.category === PRESET_CATEGORY && !canCreatePreset ? "" : form.category}
-                  onChange={(e) => update({ category: e.target.value, subcategoryId: "" })}
-                >
-                  <option value="">No category</option>
-                  {canCreatePreset ? <option value={PRESET_CATEGORY}>Create {preset.category}</option> : null}
-                  {categoryTree.length > 0
-                    ? categoryTree.map((node) => (
-                        <option key={node.id} value={node.name}>
-                          {node.name}
-                        </option>
-                      ))
-                    : [...new Set([...categories, ...(item?.category ? [item.category] : [])])].map((name) => (
-                        <option key={name} value={name}>
-                          {name}
-                        </option>
-                      ))}
-                  <option value={NEW_CATEGORY}>+ New category</option>
-                </select>
-              </label>
+              <div className="pc-sd-field">
+                <label htmlFor="stall-item-category">Category</label>
+                <StallFieldSelect
+                  id="stall-item-category"
+                  value={form.category === PRESET_CATEGORY && !canCreatePreset ? NO_CHOICE : form.category || NO_CHOICE}
+                  onValueChange={(value) => update({ category: value === NO_CHOICE ? "" : value, subcategoryId: "" })}
+                  options={[
+                    { value: NO_CHOICE, label: "No category" },
+                    ...(canCreatePreset ? [{ value: PRESET_CATEGORY, label: `Create ${preset.category}` }] : []),
+                    ...(categoryTree.length > 0
+                      ? categoryTree.map((node) => ({ value: node.name, label: node.name }))
+                      : [...new Set([...categories, ...(item?.category ? [item.category] : [])])].map((name) => ({ value: name, label: name }))),
+                    { value: NEW_CATEGORY, label: "+ New category" },
+                  ]}
+                />
+              </div>
               {creatingPreset ? (
                 <p className="pc-sd-hint">{preset.category} becomes a tab on your stall when you save this item.</p>
               ) : null}
               {selectedMainNode && selectedMainNode.children.length > 0 ? (
-                <label className="pc-sd-field">
-                  <span>Subcategory (optional)</span>
-                  <select
-                    value={form.subcategoryId}
-                    onChange={(e) => update({ subcategoryId: e.target.value })}
-                  >
-                    <option value="">All {selectedMainNode.name}</option>
-                    {selectedMainNode.children.map((sub) => (
-                      <option key={sub.id} value={sub.id}>
-                        {sub.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <div className="pc-sd-field">
+                  <label htmlFor="stall-item-subcategory">Subcategory (optional)</label>
+                  <StallFieldSelect
+                    id="stall-item-subcategory"
+                    value={form.subcategoryId || NO_CHOICE}
+                    onValueChange={(value) => update({ subcategoryId: value === NO_CHOICE ? "" : value })}
+                    options={[
+                      { value: NO_CHOICE, label: `All ${selectedMainNode.name}` },
+                      ...selectedMainNode.children.map((sub) => ({ value: sub.id, label: sub.name })),
+                    ]}
+                  />
+                </div>
               ) : null}
               {addingCategory ? (
                 <label className="pc-sd-field">
@@ -489,17 +484,16 @@ export function StallAddItemForm({
             <section className="pc-sd-card">
               <h2>Details and stock</h2>
               <div className="pc-sd-field-pair">
-                <label className="pc-sd-field">
-                  <span>Condition</span>
-                  <select value={form.condition} onChange={(e) => update({ condition: e.target.value })}>
-                    <option value="">Choose</option>
-                    {STALL_ITEM_CONDITIONS.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <div className="pc-sd-field">
+                  <label htmlFor="stall-item-condition">Condition</label>
+                  <StallFieldSelect
+                    id="stall-item-condition"
+                    value={form.condition}
+                    placeholder="Choose"
+                    onValueChange={(value) => update({ condition: value })}
+                    options={STALL_ITEM_CONDITIONS.map((c) => ({ value: c, label: c }))}
+                  />
+                </div>
                 {factFields.map((label) => (
                   <label key={label} className="pc-sd-field">
                     <span>{label}</span>

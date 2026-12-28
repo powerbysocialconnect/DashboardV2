@@ -255,7 +255,7 @@ export function PageEditor({ pageId: initialPageId, initialTitle = "" }: { pageI
     return (
       <div className={`${ui.panel} p-8`}>
         <p className="font-semibold">{loadError}</p>
-        <Link href="/dashboard/pages" className={`${ui.button} mt-4`}>
+        <Link href="/dashboard/pages" data-own-back className={`${ui.button} mt-4`}>
           <ArrowLeft className="h-4 w-4" /> Back to pages
         </Link>
       </div>
@@ -280,7 +280,7 @@ export function PageEditor({ pageId: initialPageId, initialTitle = "" }: { pageI
     <div className="pb-16">
       <div className="sticky top-0 z-20 -mx-4 mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E0DA] bg-[#FAFAFA]/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
         <div className="flex min-w-0 items-center gap-3">
-          <Link href="/dashboard/pages" className={`${ui.button} min-h-10 px-3`} aria-label="Back to pages">
+          <Link href="/dashboard/pages" className={`${ui.button} min-h-10 px-3`} data-own-back aria-label="Back to pages">
             <ArrowLeft className="h-4 w-4" />
             <span className="hidden sm:inline">Pages</span>
           </Link>

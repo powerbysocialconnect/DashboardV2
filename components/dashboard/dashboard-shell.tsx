@@ -12,6 +12,7 @@ import {
   isGroupOpen,
   isPathActive,
 } from "@/lib/dashboard/navigation";
+import { HomeScreenCard, HomeScreenEntry, StandaloneBackBar } from "@/components/dashboard/home-screen/HomeScreenControls";
 
 /** Shared presentation tokens from OpenDesign handoff. */
 export const ui = {
@@ -27,7 +28,7 @@ export const ui = {
   primary:
     "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#141312] px-5 py-3 text-base font-semibold tracking-[0.02em] text-white transition-colors duration-150 hover:bg-[#332E2A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141312] focus-visible:ring-4 focus-visible:ring-[#F4B6A6] disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none",
   input:
-    "block min-h-12 w-full rounded-lg border border-[#B8AEA7] bg-white px-3 py-2 text-base text-[#141312] outline-none transition-colors duration-150 placeholder:text-[#756D67] hover:border-[#756D67] focus:border-[#141312] focus:ring-4 focus:ring-[#F4B6A6] disabled:bg-[#F5F3F1] disabled:text-[#6B625D] aria-[invalid=true]:border-[#A32929] aria-[invalid=true]:ring-1 aria-[invalid=true]:ring-[#A32929] motion-reduce:transition-none",
+    "block min-h-12 w-full rounded-lg border border-[#B8AEA7] bg-white px-3 py-2 text-base text-[#141312] outline-none transition-colors duration-150 placeholder:text-[#756D67] hover:border-[#756D67] focus:border-[#141312] disabled:bg-[#F5F3F1] disabled:text-[#6B625D] aria-[invalid=true]:border-[#A32929] aria-[invalid=true]:ring-1 aria-[invalid=true]:ring-[#A32929] motion-reduce:transition-none",
   label: "mb-2 block font-medium tracking-[0.02em]",
   error: "mt-2 text-sm text-[#A32929]",
   skeleton: "animate-pulse rounded-md bg-[#EDE9E5] motion-reduce:animate-none",
@@ -382,6 +383,7 @@ export default function DashboardShell({
               Admin Dashboard
             </Link>
           )}
+          {mobile ? <HomeScreenEntry variant="store" onBeforeOpen={close} /> : null}
           <button
             type="button"
             onClick={() => {
@@ -433,10 +435,12 @@ export default function DashboardShell({
             <ViewStoreButton storeUrl={storeUrl} isSiteMode={isSiteMode} />
           </div>
         )}
+        <StandaloneBackBar variant="store" />
         <main
           id="main-content"
           className="mx-auto max-w-[1600px] p-4 sm:p-6 lg:p-8 xl:p-10"
         >
+          <HomeScreenCard variant="store" noun={isSiteMode ? "website" : "store"} />
           {children}
         </main>
       </div>

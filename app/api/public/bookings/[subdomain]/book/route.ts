@@ -9,13 +9,8 @@ import {
   loadStoreAvailabilityData,
   rankStaffForDate,
 } from "@/lib/bookings/db";
-import {
-  calculateBookingPriceAndDeposit,
-  deriveManageToken,
-  generateBookingReference,
-  hashClientIp,
-  hashManageToken,
-} from "@/lib/bookings/rules";
+import { calculateBookingPriceAndDeposit } from "@/lib/bookings/rules";
+import { deriveManageToken, generateBookingReference, hashClientIp, hashManageToken } from "@/lib/bookings/rules.server";
 import {
   createBookingDepositCheckoutSession,
   freeExpiredSlotsForWebsite,

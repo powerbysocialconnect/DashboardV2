@@ -14,7 +14,7 @@ import {
   sweepPendingBookingWork,
   type BookingStripeClient,
 } from "@/lib/bookings/payments";
-import { deriveManageToken, hashManageToken } from "@/lib/bookings/rules";
+import { deriveManageToken, hashManageToken } from "@/lib/bookings/rules.server";
 import type { BookingRecord, BookingRefundRecord } from "@/lib/bookings/types";
 
 /**

@@ -87,7 +87,7 @@ export default function MerchantThemeEditorPage() {
     return (
       <div className="max-w-3xl mx-auto space-y-4">
         <Button variant="ghost" size="sm" asChild>
-          <Link href="/dashboard/theme">
+          <Link href="/dashboard/theme" data-own-back>
             <ArrowLeft className="mr-2 h-4 w-4" />
             Back to Theme &amp; Design
           </Link>

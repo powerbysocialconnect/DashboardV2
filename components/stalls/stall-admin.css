@@ -3105,6 +3105,48 @@ body:has(.pc-owner-page) .pc-fs-item { min-height: 36px; font-size: 13px; font-w
   background: var(--ad-card);
 }
 
+/* Messages: the inbox is 365px wide, so the open thread needs about 1081px of window (with the sidebar open) to get
+   its own 400px. Below that, one pane at a time, as on a phone: inbox first, then the thread with Back to inbox. */
+@media (max-width: 1080px) {
+  .pc-owner-msgs {
+    display: block;
+    height: auto;
+    min-height: 0;
+  }
+
+  .pc-owner-msgs.is-list .pc-owner-thread-wrap,
+  .pc-owner-msgs.is-thread .pc-owner-inbox {
+    display: none;
+  }
+
+  .pc-owner-inbox {
+    overflow: visible;
+  }
+
+  .pc-owner-inbox-note.is-phone {
+    display: block;
+  }
+
+  .pc-owner-thread-none {
+    display: none;
+  }
+
+  .pc-owner-inbox-list {
+    padding-bottom: 14px;
+  }
+
+  .pc-owner-msgs.is-thread .pc-owner-thread-wrap {
+    max-height: max(440px, calc(100dvh - 252px));
+    min-height: 440px;
+  }
+
+  .pc-owner-back.is-inbox {
+    display: inline-flex;
+    margin: -5px 0 11px;
+    line-height: 18px;
+  }
+}
+
 @media (max-width: 767px) {
   .pc-sd-page {
     margin-left: 0;

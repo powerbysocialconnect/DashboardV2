@@ -379,6 +379,7 @@ function ProjectForm({
         <button
           type="button"
           onClick={onBack}
+          data-own-back
           className={`inline-flex min-h-11 items-center gap-2 rounded-lg ${ui.muted} hover:text-[#141312] ${ui.focus}`}
         >
           <ArrowLeft aria-hidden="true" className="h-4 w-4" />

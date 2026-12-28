@@ -58,6 +58,8 @@ export type { StallSavedItem };
 /** The dropdown needs a value for "nothing chosen". */
 const NONE = "__none";
 
+const NO_CHOICE = "__none__";
+
 export function StallAddItemForm({
   storeId,
   stallName,
@@ -141,6 +143,12 @@ export function StallAddItemForm({
   const atLimit = !item && !unlimitedItems && existingItemCount >= limits.maxItems;
   const pinsUsed = existingPinnedCount - (item?.pinned ? 1 : 0);
   const pinsFull = pinsUsed >= limits.maxPinnedItems;
+  const savedCategoryMissing =
+    categoryTree.length > 0 &&
+    form.category !== "" &&
+    form.category !== NEW_CATEGORY &&
+    form.category !== PRESET_CATEGORY &&
+    !categoryTree.some((n) => n.name === form.category || n.id === form.category);
   const isLive = item?.status === "active";
 
   function choosePreset(next: StallItemPreset) {
@@ -237,18 +245,21 @@ export function StallAddItemForm({
             <StallPresetPicker value={form.preset} onChange={choosePreset} />
             <div className="pc-sd-group">
               <div className="pc-sd-field">
-                <span>Category</span>
+                <label htmlFor="stall-item-category">Category</label>
                 <StallFieldSelect
-                  aria-label="Category"
-                  value={(form.category === PRESET_CATEGORY && !canCreatePreset ? "" : form.category) || NONE}
-                  onValueChange={(v) => v && update({ category: v === NONE ? "" : v, subcategoryId: "" })}
+                  id="stall-item-category"
+                  value={form.category === PRESET_CATEGORY && !canCreatePreset ? NO_CHOICE : form.category || NO_CHOICE}
+                  onValueChange={(value) => update({ category: value === NO_CHOICE ? "" : value, subcategoryId: "" })}
                   options={[
-                    { value: NONE, label: "No category" },
+                    { value: NO_CHOICE, label: "No category" },
                     ...(canCreatePreset ? [{ value: PRESET_CATEGORY, label: `Create ${preset.category}` }] : []),
                     ...(categoryTree.length > 0
-                      ? categoryTree.map((node) => node.name)
-                      : [...new Set([...categories, ...(item?.category ? [item.category] : [])])]
-                    ).map((name) => ({ value: name, label: name })),
+                      ? [
+                          ...categoryTree.map((node) => ({ value: node.name, label: node.name })),
+                          // A saved category that no longer exists still shows, so the owner sees what is set.
+                          ...(savedCategoryMissing ? [{ value: form.category, label: form.category }] : []),
+                        ]
+                      : [...new Set([...categories, ...(item?.category ? [item.category] : [])])].map((name) => ({ value: name, label: name }))),
                     { value: NEW_CATEGORY, label: "+ New category" },
                   ]}
                 />
@@ -258,13 +269,13 @@ export function StallAddItemForm({
               ) : null}
               {selectedMainNode && selectedMainNode.children.length > 0 ? (
                 <div className="pc-sd-field">
-                  <span>Subcategory (optional)</span>
+                  <label htmlFor="stall-item-subcategory">Subcategory (optional)</label>
                   <StallFieldSelect
-                    aria-label="Subcategory"
-                    value={form.subcategoryId || NONE}
-                    onValueChange={(v) => v && update({ subcategoryId: v === NONE ? "" : v })}
+                    id="stall-item-subcategory"
+                    value={form.subcategoryId || NO_CHOICE}
+                    onValueChange={(value) => update({ subcategoryId: value === NO_CHOICE ? "" : value })}
                     options={[
-                      { value: NONE, label: `All ${selectedMainNode.name}` },
+                      { value: NO_CHOICE, label: `All ${selectedMainNode.name}` },
                       ...selectedMainNode.children.map((sub) => ({ value: sub.id, label: sub.name })),
                     ]}
                   />
@@ -324,12 +335,13 @@ export function StallAddItemForm({
               <h2>Details and stock</h2>
               <div className="pc-sd-field-pair">
                 <div className="pc-sd-field">
-                  <span>Condition</span>
+                  <label htmlFor="stall-item-condition">Condition</label>
                   <StallFieldSelect
-                    aria-label="Condition"
-                    value={form.condition || NONE}
-                    onValueChange={(v) => v && update({ condition: v === NONE ? "" : v })}
-                    options={[{ value: NONE, label: "Choose" }, ...stallConditionChoices(item?.condition).map((c) => ({ value: c, label: c }))]}
+                    id="stall-item-condition"
+                    value={form.condition || NO_CHOICE}
+                    placeholder="Choose"
+                    onValueChange={(value) => update({ condition: value === NO_CHOICE ? "" : value })}
+                    options={[{ value: NO_CHOICE, label: "Choose" }, ...stallConditionChoices(item?.condition).map((c) => ({ value: c, label: c }))]} 
                   />
                 </div>
                 {factFields.map((label) => (

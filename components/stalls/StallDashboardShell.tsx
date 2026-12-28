@@ -31,6 +31,7 @@ import { SignOutConfirmDialog } from "@/components/auth/SignOutConfirmDialog";
 import { DashIcon } from "@/components/stalls/StallIcon";
 import { siteWords } from "@/lib/stalls/siteWords";
 import { ActiveStallContext, useStallSay } from "@/components/stalls/useActiveStall";
+import { HomeScreenCard, HomeScreenEntry, StandaloneBackBar } from "@/components/dashboard/home-screen/HomeScreenControls";
 import {
   ADMIN_ICON,
   AdminMenu,
@@ -315,6 +316,7 @@ export function StallDashboardShell({
           ))}
         </nav>
         <div className="pc-owner-owner">
+          <HomeScreenEntry variant="stall" onBeforeOpen={closeDrawer} />
           <AdminMenu
             label="Account"
             side="top"
@@ -416,7 +418,9 @@ export function StallDashboardShell({
             </span>
           )}
         </header>
+        <StandaloneBackBar variant="stall" />
         <main id="main-content" className="pc-sd-shell">
+          {bare ? null : <HomeScreenCard variant="stall" noun="stall" />}
           {children}
         </main>
       </div>
@@ -447,7 +451,7 @@ export function StallPageHead({
     <>
       {back ? (
         <div className="pc-sd-crumb">
-          <Link href={back.href} prefetch={false} className="pc-sd-crumb-link">
+          <Link href={back.href} prefetch={false} className="pc-sd-crumb-link" data-own-back>
             <DashIcon name="back" />
             <span>{back.label}</span>
           </Link>

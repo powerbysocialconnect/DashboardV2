@@ -266,7 +266,7 @@ function OrdersScreen() {
   if (openId) {
     const order = list.find((o) => o.id === openId);
     const back = (
-      <Link href={pathname} className="pc-owner-link-accent pc-owner-back">
+      <Link href={pathname} className="pc-owner-link-accent pc-owner-back" data-own-back>
         Back to orders
       </Link>
     );

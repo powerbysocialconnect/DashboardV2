@@ -2,7 +2,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { sendResendEmail, type ResendSendResult } from "@/lib/email/resend";
 import type { BookingRecord } from "./types";
 import { buildBookingIcs } from "./ics";
-import { deriveManageToken, formatMoneyMinor, verifyManageTokenHash } from "./rules";
+import { formatMoneyMinor } from "./rules";
+import { deriveManageToken, verifyManageTokenHash } from "./rules.server";
 import { getLocalDateParts, getTimezoneShortName, pad2 } from "./timezone";
 
 export type BookingEmailType =

@@ -1,0 +1,341 @@
+/*
+ * Owner dashboard "Add to Home Screen": card, menu entry, steps sheet and the back bar for the installed app.
+ * Two skins: data-variant="store" (stores and websites) and "stall", each matching its own shell.
+ * Everything here is phone only (under 768px) except the back bar, which follows the installed app at any width.
+ */
+
+[data-variant="store"] {
+  --hs-ink: #141312;
+  --hs-muted: #6b625d;
+  --hs-line: #e5e0da;
+  --hs-hover: #f5f3f1;
+  --hs-accent: #141312;
+  --hs-accent-hover: #332e2a;
+  --hs-radius: 12px;
+  --hs-btn-radius: 8px;
+  --hs-surface: #ffffff;
+}
+
+[data-variant="stall"] {
+  --hs-ink: #222124;
+  --hs-muted: #615e65;
+  --hs-line: #e8e8ec;
+  --hs-hover: #f5f6f8;
+  --hs-accent: #984a39;
+  --hs-accent-hover: #86402f;
+  --hs-radius: 12px;
+  --hs-btn-radius: 8px;
+  --hs-surface: #ffffff;
+}
+
+/* Buttons */
+.pc-hs-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 1px solid var(--hs-accent);
+  border-radius: var(--hs-btn-radius);
+  background: var(--hs-accent);
+  color: #ffffff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.pc-hs-btn:hover {
+  background: var(--hs-accent-hover);
+}
+
+.pc-hs-icon-btn {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: var(--hs-btn-radius);
+  background: transparent;
+  color: var(--hs-muted);
+  cursor: pointer;
+}
+
+.pc-hs-icon-btn:hover,
+.pc-hs-icon-btn:focus-visible {
+  outline: none;
+  background: var(--hs-hover);
+  color: var(--hs-ink);
+}
+
+/* Card on the dashboard home */
+.pc-hs-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 16px 8px 16px 16px;
+  border: 1px solid var(--hs-line);
+  border-radius: var(--hs-radius);
+  background: var(--hs-surface);
+  color: var(--hs-ink);
+}
+
+.pc-hs-card-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.pc-hs-card h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 22px;
+  letter-spacing: -0.01em;
+}
+
+.pc-hs-card p {
+  margin: 4px 0 14px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hs-muted);
+}
+
+.pc-hs-card-close {
+  margin-top: -6px;
+}
+
+/* Menu entry (sits with the other menu rows, so it borrows their size and spacing) */
+.pc-hs-entry {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pc-hs-entry[data-variant="store"] {
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 0 8px;
+  border-radius: 8px;
+  color: #a8a29e;
+}
+
+.pc-hs-entry[data-variant="store"]:hover,
+.pc-hs-entry[data-variant="store"]:focus-visible {
+  outline: none;
+  background: #2a2725;
+  color: #ffffff;
+}
+
+.pc-hs-entry[data-variant="stall"] {
+  height: 30px;
+  padding: 0 3px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--hs-muted);
+}
+
+.pc-hs-entry[data-variant="stall"]:hover,
+.pc-hs-entry[data-variant="stall"]:focus-visible {
+  outline: none;
+  background: var(--hs-hover);
+  color: var(--hs-ink);
+}
+
+/* Steps sheet: rises from the bottom of the phone */
+.pc-hs-sheet {
+  position: fixed;
+  inset: auto 0 0 0;
+  width: 100%;
+  max-width: none;
+  max-height: 85dvh;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 16px 16px 0 0;
+  background: var(--hs-surface);
+  color: var(--hs-ink);
+  overflow: auto;
+}
+
+.pc-hs-sheet::backdrop {
+  background: rgba(20, 19, 18, 0.45);
+}
+
+.pc-hs-sheet-body {
+  padding: 20px 20px calc(20px + env(safe-area-inset-bottom));
+}
+
+.pc-hs-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.pc-hs-sheet-head h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 24px;
+  letter-spacing: -0.01em;
+}
+
+.pc-hs-sheet-head .pc-hs-icon-btn {
+  margin-right: -10px;
+}
+
+.pc-hs-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pc-hs-steps li {
+  display: flex;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--hs-line);
+  font-size: 15px;
+  line-height: 24px;
+}
+
+.pc-hs-step-num {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--hs-line);
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 22px;
+  text-align: center;
+  color: var(--hs-muted);
+}
+
+.pc-hs-inline-icon {
+  display: inline-block;
+  vertical-align: -4px;
+  margin: 0 1px;
+  color: var(--hs-ink);
+}
+
+.pc-hs-nowrap {
+  white-space: nowrap;
+}
+
+.pc-hs-note,
+.pc-hs-text {
+  margin: 4px 0 16px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--hs-muted);
+}
+
+.pc-hs-text {
+  color: var(--hs-ink);
+  font-size: 15px;
+  line-height: 24px;
+}
+
+.pc-hs-sheet .pc-hs-btn {
+  width: 100%;
+}
+
+/* Phones only: the card, the entry and the sheet never show on wider screens. */
+@media (min-width: 768px) {
+  .pc-hs-card,
+  .pc-hs-entry,
+  .pc-hs-sheet {
+    display: none !important;
+  }
+}
+
+/* Back bar, only in the installed app */
+.pc-hs-back {
+  position: sticky;
+  top: var(--pc-hs-banner, 0px);
+  z-index: 19;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--hs-line);
+  background: #ffffff;
+}
+
+.pc-hs-back[data-variant="stall"] {
+  top: 64px;
+}
+
+.pc-hs-back button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--hs-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pc-hs-back button:hover,
+.pc-hs-back button:focus-visible {
+  outline: none;
+  background: var(--hs-hover);
+}
+
+/* A page that has its own back arrow or link (marked data-own-back) hides the Back bar, so there are never two. */
+*:has(> #main-content [data-own-back]) > .pc-hs-back {
+  display: none;
+}
+
+/* Stall messages: from 1081px the inbox sits beside the open thread and its own "Back to inbox" is hidden,
+   so the Back bar returns there. Below that the page shows one pane and has its own back control. */
+@media (min-width: 1081px) {
+  *:has(> #main-content .pc-owner-back.is-inbox) > .pc-hs-back {
+    display: flex;
+  }
+}
+
+/* The Back bar is sticky, so page headers that stick to the top must stop under it, not behind it.
+   Headers inside their own scroll areas (tables, drawers, dialogs) keep their own top. */
+.pc-hs-back[data-variant="store"] ~ #main-content:not(:has([data-own-back]))
+  .sticky.top-0:not(:is(.overflow-auto, .overflow-x-auto, .overflow-y-auto, .overflow-scroll, [role="dialog"], dialog, table) *) {
+  top: calc(var(--pc-hs-banner, 0px) + 44px);
+}
+
+/* Pages without the Back bar: headers only need to clear the admin banner, if there is one. */
+html[data-pc-standalone] #main-content:has([data-own-back])
+  .sticky.top-0:not(:is(.overflow-auto, .overflow-x-auto, .overflow-y-auto, .overflow-scroll, [role="dialog"], dialog, table) *) {
+  top: var(--pc-hs-banner, 0px);
+}
+
+/* Stall Add item: the Publish and Save draft bar sits under the top bar (64px) and the Back bar (44px). */
+@media (min-width: 768px) {
+  .pc-hs-back[data-variant="stall"] ~ #main-content:not(:has([data-own-back])) .has-savebar > .pc-sd-savebar {
+    top: 108px;
+  }
+}
+
+/* Installed app: stop the page bouncing past its edges. */
+html[data-pc-standalone] {
+  overscroll-behavior-y: none;
+}

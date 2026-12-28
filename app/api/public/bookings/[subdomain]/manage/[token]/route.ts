@@ -1,11 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { bookingErrorResponse, BookingApiError } from "@/lib/bookings/serverAuth";
-import {
-  evaluateClientCancellation,
-  evaluateClientReschedule,
-  hashManageToken,
-} from "@/lib/bookings/rules";
+import { evaluateClientCancellation, evaluateClientReschedule } from "@/lib/bookings/rules";
+import { hashManageToken } from "@/lib/bookings/rules.server";
 import { storeHasBookingsAddon } from "@/lib/bookings/addon";
 import type { BookingRecord } from "@/lib/bookings/types";
 

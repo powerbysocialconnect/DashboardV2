@@ -43,6 +43,7 @@ import { signOutHere } from "@/lib/auth/signOutHere";
 import { markLocalManualSignOut } from "@/lib/dev-login/clientSignOut";
 import { invalidateStallDataCache } from "@/lib/stalls/stallDataCache";
 import { buildLoginRedirectSearch } from "@/lib/auth/callbackNext";
+import { HomeScreenProvider } from "@/components/dashboard/home-screen/HomeScreenProvider";
 
 // The stall screens a store that was a stall still needs, each linked from its store page.
 const UPGRADED_STALL_LINKS: Record<string, { href: string; label: string } | undefined> = {
@@ -57,7 +58,7 @@ const isUpgradedStallScreen = (pathname: string) =>
   pathname === UPGRADED_PAYOUTS ||
   Object.values(UPGRADED_STALL_LINKS).some((l) => l && (pathname === l.href || pathname.startsWith(`${l.href}/`)));
 
-export default function DashboardLayout({
+function DashboardLayoutBody({
   children,
 }: {
   children: React.ReactNode;
@@ -624,5 +625,13 @@ export default function DashboardLayout({
         </SiteModeContext.Provider>
       )}
     </DashboardShell>
+  );
+}
+
+export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <HomeScreenProvider>
+      <DashboardLayoutBody>{children}</DashboardLayoutBody>
+    </HomeScreenProvider>
   );
 }

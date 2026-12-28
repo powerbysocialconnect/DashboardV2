@@ -321,7 +321,7 @@ export function AdminDomainsPanel({
               key={item.key}
               type="button"
               onClick={() => setFilter(item.key)}
-              className={`min-h-[44px] rounded-full px-3.5 text-sm font-semibold ${
+              className={`min-h-[44px] rounded px-3.5 text-sm font-semibold ${
                 filter === item.key
                   ? "bg-slate-900 text-white"
                   : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
@@ -344,7 +344,7 @@ export function AdminDomainsPanel({
               key={item.key}
               type="button"
               onClick={() => setLaneFilter(item.key)}
-              className={`min-h-[36px] rounded-full px-3 text-xs font-semibold ${
+              className={`min-h-[36px] rounded px-3 text-xs font-semibold ${
                 laneFilter === item.key
                   ? "bg-slate-800 text-white"
                   : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
@@ -403,30 +403,30 @@ export function AdminDomainsPanel({
                         {ord.domain}
                       </strong>
                       <span
-                        className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${
+                        className={`rounded border px-2 py-0.5 text-xs font-semibold ${
                           (LANE_META[ord.lane ?? "stall"] ?? LANE_META.stall).badgeClass
                         }`}
                       >
                         {(LANE_META[ord.lane ?? "stall"] ?? LANE_META.stall).label}
                       </span>
                       <span
-                        className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${meta.badgeClass}`}
+                        className={`rounded border px-2.5 py-0.5 text-xs font-semibold ${meta.badgeClass}`}
                       >
                         {meta.label}
                       </span>
                       {ord.availability === "unconfirmed" ? (
-                        <span className="rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-900">
+                        <span className="rounded border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-900">
                           availability not confirmed
                         </span>
                       ) : null}
                       <span
-                        className="rounded-full border border-slate-300 bg-white px-2.5 py-0.5 text-xs font-semibold capitalize text-slate-800"
+                        className="rounded border border-slate-300 bg-white px-2.5 py-0.5 text-xs font-semibold capitalize text-slate-800"
                         data-testid="domain-lane"
                       >
                         {ord.lane ?? "stall"}
                       </span>
                       {ord.renewal_due ? (
-                        <span className="rounded-full border border-orange-300 bg-orange-50 px-2.5 py-0.5 text-xs font-semibold text-orange-900">
+                        <span className="rounded border border-orange-300 bg-orange-50 px-2.5 py-0.5 text-xs font-semibold text-orange-900">
                           {typeof ord.days_to_expiry === "number" && ord.days_to_expiry < 0
                             ? "Renewal overdue"
                             : `Renew in ${ord.days_to_expiry ?? "?"} days`}

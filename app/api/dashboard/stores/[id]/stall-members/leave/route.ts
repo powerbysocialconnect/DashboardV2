@@ -41,7 +41,7 @@ export async function POST(_request: NextRequest, props: Props) {
   }
 
   const [{ data: store }, { data: ownerUser }] = await Promise.all([
-    access.admin.from("stores").select("name, owner_id").eq("id", storeId).maybeSingle(),
+    access.admin.from("stores").select("name, owner_id, stall_upgrade").eq("id", storeId).maybeSingle(),
     access.store.owner_id
       ? access.admin.auth.admin.getUserById(access.store.owner_id).catch(() => ({ data: { user: null } }))
       : Promise.resolve({ data: { user: null } }),
@@ -52,7 +52,8 @@ export async function POST(_request: NextRequest, props: Props) {
 
   await sendStallMemberRemovedEmails({
     eventId: `leave-${revoked.id}-${Date.now()}`,
-    stallName: store?.name || "the stall",
+    stallName: store?.name || (store?.stall_upgrade ? "the store" : "the stall"),
+    upgraded: Boolean(store?.stall_upgrade),
     coOwnerEmail,
     ownerEmail,
     leftBySelf: true,

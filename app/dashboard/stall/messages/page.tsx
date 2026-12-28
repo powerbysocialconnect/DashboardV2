@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { ArrowLeft, MessageCircle } from "lucide-react";
 import { ProjectChatWidget } from "@/components/dashboard/ProjectChatWidget";
 import { StallLoadState } from "@/components/stalls/StallDashboardShell";
-import { useActiveStall, useStallData } from "@/components/stalls/useActiveStall";
+import { useActiveStall, useStallData, useStallSay } from "@/components/stalls/useActiveStall";
 import { ChatThreadView } from "@/components/stalls/chat/ChatThreadView";
 import { useChat } from "@/components/stalls/chat/useChat";
 import type { ThreadSummary } from "@/lib/stalls/messaging";
@@ -112,6 +112,7 @@ function ThreadPane({
 
 function MessagesInner() {
   const stall = useActiveStall();
+  const say = useStallSay();
   const params = useSearchParams();
   const wantBuyer = params.get("buyer")?.trim().toLowerCase() ?? "";
   const wantThread = params.get("thread") ?? "";
@@ -151,29 +152,32 @@ function MessagesInner() {
           <h1>Messages</h1>
         </div>
       </div>
-      <div className="pc-owner-utabs is-page" role="tablist" aria-label="Messages">
-        {tabs.map((t) => (
-          <button
-            key={t.id}
-            id={`tab-${t.id}`}
-            type="button"
-            role="tab"
-            aria-selected={tab === t.id}
-            onClick={() => {
-              setTab(t.id);
-              // Opening the support chat marks its replies read.
-              if (t.id === "support") setSupportUnread(0);
-            }}
-          >
-            {t.label}
-            {t.unread ? (
-              <span className="pc-owner-count is-inline" aria-label={`${t.unread} new`}>
-                {t.unread > 9 ? "9+" : t.unread}
-              </span>
-            ) : null}
-          </button>
-        ))}
-      </div>
+      {/* A store has its own support chat on its Messages page. */}
+      {stall.upgraded && !stall.coOwner ? null : (
+        <div className="pc-owner-utabs is-page" role="tablist" aria-label="Messages">
+          {tabs.map((t) => (
+            <button
+              key={t.id}
+              id={`tab-${t.id}`}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.id}
+              onClick={() => {
+                setTab(t.id);
+                // Opening the support chat marks its replies read.
+                if (t.id === "support") setSupportUnread(0);
+              }}
+            >
+              {t.label}
+              {t.unread ? (
+                <span className="pc-owner-count is-inline" aria-label={`${t.unread} new`}>
+                  {t.unread > 9 ? "9+" : t.unread}
+                </span>
+              ) : null}
+            </button>
+          ))}
+        </div>
+      )}
 
       {tab === "support" ? (
         <SupportPanel storeId={stall.id} />
@@ -183,7 +187,7 @@ function MessagesInner() {
         <section className="pc-owner-card pc-owner-msg-empty">
           <MessageCircle size={20} strokeWidth={1.6} aria-hidden="true" />
           <h2>No buyer messages yet</h2>
-          <p>Questions and offers from your stall and item pages show here.</p>
+          <p>Questions and offers from your {stall.upgraded ? "store" : "stall"} and item pages show here.</p>
         </section>
       ) : (
         <div className={`pc-owner-msgs${openId ? " is-thread" : " is-list"}`}>
@@ -212,7 +216,7 @@ function MessagesInner() {
                     type="button"
                     className={`pc-owner-inbox-row${t.id === openId || isAttention(t) ? " is-active" : ""}`}
                     aria-current={t.id === openId ? "true" : undefined}
-                    aria-label={`Open thread with ${t.buyerName} about ${t.itemTitle ?? "your stall"}`}
+                    aria-label={`Open thread with ${t.buyerName} about ${t.itemTitle ?? say("your stall")}`}
                     onClick={() => {
                       setPicked(t.id);
                       setOpened(true);
@@ -230,7 +234,7 @@ function MessagesInner() {
                         <strong>{t.buyerName}</strong>
                         <time dateTime={t.at}>{threadTime(t.at)}</time>
                       </span>
-                      <span className="pc-owner-inbox-item">{t.itemTitle ?? "About your stall"}</span>
+                      <span className="pc-owner-inbox-item">{t.itemTitle ?? say("About your stall")}</span>
                       <span className="pc-owner-inbox-last">
                         <span>{t.lastText || "Sent an offer"}</span>
                         {t.offerPence !== null ? (

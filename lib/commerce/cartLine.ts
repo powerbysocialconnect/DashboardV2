@@ -13,6 +13,8 @@ export interface CartLineLike {
   price?: number;
   modifiers?: ModifierInput[] | null;
   modifier_key?: string | null;
+  /** An accepted offer's private token (stores that were stalls). The server checks it and sets the price. */
+  offerToken?: string | null;
 }
 
 /** FNV-1a, enough to keep line ids short and stable. */
@@ -35,6 +37,7 @@ export interface CheckoutItemPayload {
   variantId: string | null;
   quantity: number;
   modifiers?: ModifierInput[];
+  offerToken?: string;
 }
 
 export function toCheckoutItem(item: CartLineLike): CheckoutItemPayload {
@@ -46,5 +49,6 @@ export function toCheckoutItem(item: CartLineLike): CheckoutItemPayload {
   if (Array.isArray(item.modifiers) && item.modifiers.length > 0) {
     out.modifiers = item.modifiers.map((m) => ({ id: m.id, value: m.value }));
   }
+  if (item.offerToken) out.offerToken = item.offerToken;
   return out;
 }

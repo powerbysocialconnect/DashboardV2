@@ -6,7 +6,7 @@ import { parseChatToken } from "@/lib/stalls/chatToken";
 import { loadStallLook, loadThread } from "@/lib/stalls/messaging";
 
 export const metadata: Metadata = {
-  title: "Your stall chat",
+  title: "Your chat",
   robots: { index: false, follow: false },
   // The private token is in the address, so it must not travel to other sites.
   referrer: "no-referrer",

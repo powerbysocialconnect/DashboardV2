@@ -42,7 +42,7 @@ export default async function BuyingOrdersPage({
   const { data, error } = await admin
     .from("orders")
     .select(
-      "id, store_id, created_at, total, currency, products, payment_status, fulfillment_status, payout_status, problem_reported_at, withdrawal_status, is_stall_order, tracking_number, shipping_carrier, fulfilled_at, delivered_at, refunded_amount, payout_released_at, buyer_confirmed_at, withdrawal_requested_at, status, release_at, payout_hold_days, shipping_tracked"
+      "id, store_id, created_at, total, currency, products, payment_status, fulfillment_status, payout_status, lost_dispute_id, problem_reported_at, withdrawal_status, is_stall_order, tracking_number, shipping_carrier, fulfilled_at, delivered_at, refunded_amount, payout_released_at, buyer_confirmed_at, withdrawal_requested_at, status, release_at, payout_hold_days, shipping_tracked"
     )
     .eq("buyer_user_id", buyer.userId)
     .not("payment_status", "in", "(pending,failed,unpaid)")
@@ -129,8 +129,8 @@ export default async function BuyingOrdersPage({
       noHold: order.is_stall_order && isNoHoldStall(order.store_id),
       policy,
     });
-    const sellerKind = order.is_stall_order ? "stall" : "store";
-    const sellerName = store?.name || (order.is_stall_order ? "Stall" : "Store");
+    const sellerKind = order.is_stall_order && !store?.upgraded ? "stall" : "store";
+    const sellerName = store?.name || (sellerKind === "stall" ? "Stall" : "Store");
 
     return {
       id: order.id,

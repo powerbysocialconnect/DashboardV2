@@ -4,6 +4,8 @@ import React, { useRef, useState } from "react";
 import { STALL_REPORT_REASONS, type StallReportReason } from "@/lib/stalls/moderation";
 import { useStall } from "./StallContext";
 import { StallIcon } from "./StallIcons";
+import { siteWords } from "@/lib/stalls/siteWords";
+import { compressReportPhoto, MAX_REPORT_PHOTOS, sendBuyerReport } from "@/lib/stalls/reportClient";
 
 interface StallReportSheetProps {
   open: boolean;
@@ -18,60 +20,9 @@ interface PendingPhoto {
   file: File;
 }
 
-const MAX_REPORT_PHOTOS = 3;
-const MAX_IMAGE_DIM = 1400;
-
-async function compressReportPhoto(file: File): Promise<File> {
-  if (typeof window === "undefined" || !file.type.startsWith("image/")) return file;
-  if (file.size <= 160 * 1024 && (file.type === "image/jpeg" || file.type === "image/webp")) {
-    return file;
-  }
-  return new Promise((resolve) => {
-    const objectUrl = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => {
-      try {
-        const scale = Math.min(1, MAX_IMAGE_DIM / Math.max(img.width, img.height, 1));
-        const width = Math.max(1, Math.round(img.width * scale));
-        const height = Math.max(1, Math.round(img.height * scale));
-        const canvas = document.createElement("canvas");
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext("2d");
-        if (!ctx) {
-          URL.revokeObjectURL(objectUrl);
-          resolve(file);
-          return;
-        }
-        ctx.drawImage(img, 0, 0, width, height);
-        canvas.toBlob(
-          (blob) => {
-            URL.revokeObjectURL(objectUrl);
-            if (!blob) {
-              resolve(file);
-              return;
-            }
-            const baseName = file.name.replace(/\.[^.]+$/, "") || "report-photo";
-            resolve(new File([blob], `${baseName}.jpg`, { type: "image/jpeg" }));
-          },
-          "image/jpeg",
-          0.8
-        );
-      } catch {
-        URL.revokeObjectURL(objectUrl);
-        resolve(file);
-      }
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(objectUrl);
-      resolve(file);
-    };
-    img.src = objectUrl;
-  });
-}
-
 export function StallReportSheet({ open, onClose, productId, title }: StallReportSheetProps) {
-  const { storeId, isPreview, look } = useStall();
+  const { storeId, isPreview, look, stall } = useStall();
+  const say = siteWords(Boolean(stall?.storeCheckout));
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [reason, setReason] = useState<StallReportReason>("not_received");
   const [details, setDetails] = useState("");
@@ -125,49 +76,18 @@ export function StallReportSheet({ open, onClose, productId, title }: StallRepor
     }
     setSubmitting(true);
     setError(null);
-    try {
-      const uploadedUrls: string[] = [];
-      for (const item of photos) {
-        const fd = new FormData();
-        fd.append("storeId", storeId);
-        fd.append("file", item.file);
-        const upRes = await fetch("/api/storefront/stalls/report/upload", {
-          method: "POST",
-          body: fd,
-        });
-        const upJson = await upRes.json().catch(() => ({}));
-        if (!upRes.ok || typeof upJson.url !== "string") {
-          setError(upJson.error || "Could not upload photo. Please try again.");
-          setSubmitting(false);
-          return;
-        }
-        uploadedUrls.push(upJson.url);
-      }
-
-      const res = await fetch("/api/storefront/stalls/report", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          storeId,
-          productId: productId || null,
-          reason,
-          details,
-          orderNumber,
-          reporterEmail,
-          photoUrls: uploadedUrls,
-        }),
-      });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setError(json.error || "Could not send report. Please try again.");
-      } else {
-        setSent(true);
-      }
-    } catch {
-      setError("Network error while sending report.");
-    } finally {
-      setSubmitting(false);
-    }
+    const result = await sendBuyerReport({
+      storeId,
+      productId,
+      reason,
+      details,
+      orderNumber,
+      reporterEmail,
+      files: photos.map((p) => p.file),
+    });
+    if (result.ok) setSent(true);
+    else setError(result.error);
+    setSubmitting(false);
   }
 
   function handleClose() {
@@ -191,7 +111,7 @@ export function StallReportSheet({ open, onClose, productId, title }: StallRepor
       <div className="pc-stall-sheet">
         <div className="pc-stall-sheet-handle" aria-hidden="true" />
         <div className="pc-stall-sheet-head">
-          <h2 id="pc-stall-report-heading">{title || (productId ? "Report item" : "Report stall")}</h2>
+          <h2 id="pc-stall-report-heading">{title || say(productId ? "Report item" : "Report stall")}</h2>
           <button type="button" className="pc-stall-sheet-close" onClick={handleClose} aria-label="Close report">
             <StallIcon set={look.iconSet} name="close" />
           </button>
@@ -200,7 +120,9 @@ export function StallReportSheet({ open, onClose, productId, title }: StallRepor
         {sent ? (
           <div className="pc-stall-sheet-body">
             <p className="pc-stall-sheet-status is-ok" role="status">
-              Report received. Our moderation team reviews every report and will freeze payouts if needed.
+              {stall?.storeCheckout
+                ? "Report received. Our moderation team reviews every report and acts if needed."
+                : "Report received. Our moderation team reviews every report and will freeze payouts if needed."}
             </p>
             <button type="button" className="pc-stall-btn-primary" onClick={handleClose}>
               Done

@@ -19,6 +19,7 @@ import { StallFooter, StallMasthead } from "./StallParts";
 import { StallShopPage } from "./StallShopPage";
 import { isLiveEmptyStall, showsExampleContent } from "./liveEmpty";
 import type { StallThemePresetOptions } from "./StallThemeDefinition";
+import { siteWords } from "@/lib/stalls/siteWords";
 import "./stall.css";
 
 const NO_SECTION: SectionRecord = {};
@@ -196,7 +197,7 @@ function StallInner({ preset, look, props }: StallInnerProps) {
     isLiveEmpty,
     isDemo: demoBase !== null,
     hideBranding: sec("footer").hideBranding === true && (stall ? stall.canHideBranding : true),
-    reportLabel: str(sec("footer").reportLabel) || "Report stall",
+    reportLabel: siteWords(Boolean(stall?.storeCheckout))("Report stall", str(sec("footer").reportLabel) || undefined),
     cartMascot: preset.cartMascot,
     headerNav: preset.headerNav,
     allInCart: preset.allInCart,
@@ -261,7 +262,7 @@ function StallInner({ preset, look, props }: StallInnerProps) {
                 pageSize={typeof shopSec.pageSize === "number" && shopSec.pageSize > 0 ? shopSec.pageSize : 24}
               />
             </main>
-            <StallFooter reportLabel={str(sec("footer").reportLabel) || "Report stall"} />
+            <StallFooter reportLabel={siteWords(Boolean(stall?.storeCheckout))("Report stall", str(sec("footer").reportLabel) || undefined)} />
           </div>
         );
         break;

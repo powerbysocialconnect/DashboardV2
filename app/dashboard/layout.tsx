@@ -27,6 +27,7 @@ import { getNoStoreState } from "@/lib/dashboard/no-store-state";
 import { getPublicStoreUrl } from "@/lib/dashboard/storeUrl";
 import { ENQUIRIES_CHANGED_EVENT, fetchUnreadEnquiryCount } from "@/lib/dashboard/contactEnquiriesClient";
 import { ActiveStallContext } from "@/components/stalls/useActiveStall";
+import type { StallItemRoom } from "@/lib/stalls/plans";
 import { StallDashboardShell } from "@/components/stalls/StallDashboardShell";
 import {
   CO_OWNER_BLOCKED_PATHS,
@@ -35,12 +36,26 @@ import {
   stallDashboardRedirect,
   STALL_SETUP,
 } from "@/lib/stalls/dashboardRoutes";
-import { isStallStore } from "@/lib/stalls/plans";
+import Link from "next/link";
+import { isStallStore, readStallUpgrade } from "@/lib/stalls/plans";
 import { stallCurrencyOf } from "@/lib/stalls/currencies";
 import { signOutHere } from "@/lib/auth/signOutHere";
 import { markLocalManualSignOut } from "@/lib/dev-login/clientSignOut";
 import { invalidateStallDataCache } from "@/lib/stalls/stallDataCache";
 import { buildLoginRedirectSearch } from "@/lib/auth/callbackNext";
+
+// The stall screens a store that was a stall still needs, each linked from its store page.
+const UPGRADED_STALL_LINKS: Record<string, { href: string; label: string } | undefined> = {
+  "/dashboard/messages": { href: "/dashboard/stall/messages", label: "Buyer chats and offers" },
+  "/dashboard/orders": { href: "/dashboard/stall/orders", label: "Orders from before your upgrade" },
+  "/dashboard/discounts": { href: "/dashboard/stall/sales", label: "Sales from before your upgrade" },
+  "/dashboard/settings": { href: "/dashboard/stall/co-owners", label: "Co-owners" },
+};
+// The held money of orders from before the upgrade, linked from those orders.
+const UPGRADED_PAYOUTS = "/dashboard/stall/payouts";
+const isUpgradedStallScreen = (pathname: string) =>
+  pathname === UPGRADED_PAYOUTS ||
+  Object.values(UPGRADED_STALL_LINKS).some((l) => l && (pathname === l.href || pathname.startsWith(`${l.href}/`)));
 
 export default function DashboardLayout({
   children,
@@ -77,7 +92,7 @@ export default function DashboardLayout({
   const storeIdForAlerts = store?.id;
   // Unread buyer chats of a stall, added to its Messages tab.
   const [unreadStallChats, setUnreadStallChats] = useState(0);
-  const stallIdForAlerts = store && isStallStore(store) ? store.id : undefined;
+  const stallIdForAlerts = store && (isStallStore(store) || readStallUpgrade(store)) ? store.id : undefined;
 
   useEffect(() => {
     if (!stallIdForAlerts || !adminEditing) {
@@ -414,6 +429,9 @@ export default function DashboardLayout({
       pathname.startsWith("/dashboard/theme/") ||
       pathname === "/dashboard/stall/social-icons" ||
       pathname.startsWith("/dashboard/stall/social-icons/");
+    // After an upgrade the look belongs to the store, so its co-owners cannot change it here.
+    const isUpgradedCoOwner = coOwner && Boolean((store as { stall_upgrade?: unknown }).stall_upgrade);
+    const isThemePath = isStallStylingPath && !pathname.startsWith("/dashboard/stall/social-icons");
     const stallHiddenHrefs = adminEditing
       ? [
           "/dashboard/stall/messages",
@@ -423,7 +441,7 @@ export default function DashboardLayout({
           ...(adminStallStylingLocked ? ["/dashboard/stall/theme", "/dashboard/stall/social-icons"] : []),
         ]
       : coOwner
-        ? [...CO_OWNER_BLOCKED_PATHS]
+        ? [...CO_OWNER_BLOCKED_PATHS, ...(isUpgradedCoOwner ? ["/dashboard/stall/theme"] : [])]
         : undefined;
 
     return (
@@ -433,6 +451,7 @@ export default function DashboardLayout({
         isAdmin={isAdmin}
         ownerName={ownerName}
         coOwner={coOwner}
+        upgraded={Boolean((store as { stall_upgrade?: unknown }).stall_upgrade)}
         unreadMessages={unreadMessages + unreadStallChats}
         topBanner={adminEditing ? <AdminEditBanner storeName={store.name ?? ""} entityLabel="stall" /> : undefined}
         siteSwitcher={sites.length > 1 ? <SiteSwitcher sites={sites} activeId={store.id} /> : undefined}
@@ -442,16 +461,20 @@ export default function DashboardLayout({
         <ActiveStallContext.Provider
           value={{
             id: store.id,
-            name: store.name ?? "My stall",
+            name: store.name ?? ((store as { stall_upgrade?: unknown }).stall_upgrade ? "My store" : "My stall"),
             planName: store.current_plan_name ?? null,
             planSource: (store as { plan_source?: string | null }).plan_source ?? null,
             giftedUntil: (store as { gifted_until?: string | null }).gifted_until ?? null,
-            unlimitedItems: (store as { unlimited_items?: boolean | null }).unlimited_items === true,
+            unlimitedItems:
+              (store as { unlimited_items?: boolean | null }).unlimited_items === true ||
+              (store as { item_room?: StallItemRoom }).item_room?.maxItems === null,
+            itemRoom: (store as { item_room?: StallItemRoom }).item_room,
             buyerProtection: (store as { buyer_protection_enabled?: boolean | null }).buyer_protection_enabled !== false,
             currency: stallCurrencyOf(store as { country?: string | null; stall_shipping_config?: unknown }).currency,
             url: storeUrl,
             adminEditing,
             coOwner,
+            upgraded: Boolean((store as { stall_upgrade?: unknown }).stall_upgrade),
           }}
         >
           {coOwner ? null : (
@@ -486,6 +509,13 @@ export default function DashboardLayout({
               body="Admins cannot view or change payouts, bank details, custom domains, or plan billing for a stall."
               href="/dashboard/stall"
               linkLabel="Back to stall overview"
+            />
+          ) : isUpgradedCoOwner && isThemePath ? (
+            <AdminEditNotice
+              title="The store owner can change the theme"
+              body="Ask them if you would like the store to look different."
+              href="/dashboard/stall"
+              linkLabel="Back to overview"
             />
           ) : (
             stallRedirect ? null : children
@@ -538,7 +568,29 @@ export default function DashboardLayout({
         </div>
       )}
       <SiteModeContext.Provider value={siteMode}>
-        {isHiddenSiteRoute ? null : isStallPath(pathname) ? (
+        {UPGRADED_STALL_LINKS[pathname] && readStallUpgrade(store) && !adminEditing &&
+        // Only a Pro stall ever ran stall sales, and a Basic one had no co-owners: others would land on an upsell.
+        (pathname !== "/dashboard/discounts" || readStallUpgrade(store)!.plan === "stall-pro") &&
+        (pathname !== "/dashboard/settings" || readStallUpgrade(store)!.plan !== "stall-basic") ? (
+          <Link
+            href={UPGRADED_STALL_LINKS[pathname].href}
+            className="mb-4 flex min-h-11 items-center justify-between rounded-lg border border-[#E5E0DA] bg-white px-4 py-3 text-sm font-medium text-[#141312] hover:bg-[#F5F3F1]"
+          >
+            <span>
+              {UPGRADED_STALL_LINKS[pathname].label}
+              {pathname === "/dashboard/messages" && unreadStallChats > 0 ? ` (${unreadStallChats} unread)` : ""}
+            </span>
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+        ) : null}
+        {isHiddenSiteRoute ? null : store && !adminEditing && isUpgradedStallScreen(pathname) && readStallUpgrade(store) ? (
+          <ActiveStallContext.Provider
+            value={{ id: store.id, name: store.name ?? "", planName: readStallUpgrade(store)!.plan, url: storeUrl, coOwner, upgraded: true, buyerProtection: (store as { buyer_protection_enabled?: boolean | null }).buyer_protection_enabled !== false }}
+          >
+            {/* The stall screens' own colours and controls live under .pc-owner. */}
+            <div className="pc-owner" style={{ background: "transparent" }}>{children}</div>
+          </ActiveStallContext.Provider>
+        ) : isStallPath(pathname) ? (
           <AdminEditNotice
             title="This page is for stalls"
             body="You are working on a store or website now. Switch to your stall in the menu, or set up a free one."

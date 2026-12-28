@@ -11,7 +11,7 @@ import { resolveStorePlan } from "@/lib/billing/resolveStorePlan";
 import { applyThemeStarterPages } from "@/lib/themes/applyThemeStarterPages";
 import { isStoreOnScreen, STORE_CHANGED_ERROR } from "@/lib/admin/editStore";
 import { noteAdminEdit, resolveDashboardStoreId } from "@/lib/admin/editStoreServer";
-import { isStallStore } from "@/lib/stalls/plans";
+import { isStallStore, readStallUpgrade } from "@/lib/stalls/plans";
 import {
   doesSetupRequestAllowStyling,
   STALL_SETUP_STYLING_LOCKED_ERROR,
@@ -26,7 +26,7 @@ async function findOwnedStore(userId: string) {
   if (!storeId) return { adminClient, store: null, adminEdit };
   const { data: store } = await adminClient
     .from("stores")
-    .select("id, owner_id, subdomain, current_plan_name, custom_storefront_url, lane")
+    .select("id, owner_id, subdomain, current_plan_name, custom_storefront_url, lane, stall_upgrade, branding")
     .eq("id", storeId)
     .maybeSingle();
   return { adminClient, store, adminEdit };
@@ -60,6 +60,9 @@ export async function GET() {
       .eq("store_id", store.id)
       .maybeSingle();
     const themes = await loadThemeAccessMap(entitlements.planSlug, savedConfig?.theme_code, isHeadlessStore(store), store.id);
+    // A store that was a stall can always go back to the design it had.
+    const hadTheme = readStallUpgrade(store)?.theme;
+    if (hadTheme && themes[hadTheme]) themes[hadTheme] = { ...themes[hadTheme], allowed: true, requiredPlan: null };
 
     return NextResponse.json({ planSlug: entitlements.planSlug, themes });
   } catch {

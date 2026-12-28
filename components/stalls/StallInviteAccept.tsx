@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { signOutHere } from "@/lib/auth/signOutHere";
 import { buildLoginRedirectSearch } from "@/lib/auth/callbackNext";
 import "./stall-invite.css";
+import { siteWords } from "@/lib/stalls/siteWords";
 
 type Problem = {
   title: string;
@@ -60,7 +61,7 @@ type View =
   | { kind: "ready"; email: string }
   | { kind: "working"; email: string }
   | { kind: "problem"; email: string | null; problem: Problem }
-  | { kind: "done"; stallName: string; storeId: string };
+  | { kind: "done"; stallName: string; storeId: string; upgraded?: boolean };
 
 export function StallInviteAccept() {
   const params = useSearchParams();
@@ -105,7 +106,7 @@ export function StallInviteAccept() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ storeId: json.storeId }),
       }).catch(() => undefined);
-      setView({ kind: "done", stallName: json.stallName || "the stall", storeId: json.storeId });
+      setView({ kind: "done", stallName: json.stallName || (json.upgraded ? "the store" : "the stall"), storeId: json.storeId, upgraded: json.upgraded === true });
     } catch {
       setView({
         kind: "problem",
@@ -208,11 +209,11 @@ export function StallInviteAccept() {
           <>
             <h1>You are now a co-owner</h1>
             <p>
-              <strong>{view.stallName}</strong> is ready. You can switch between your stalls from the stall switcher.
+              <strong>{view.stallName}</strong> is ready. {siteWords(view.upgraded === true)("You can switch between your stalls from the stall switcher.")}
             </p>
             <div className="pc-invite-actions">
               <Link href="/dashboard/stall" className="pc-invite-btn is-primary">
-                Open the stall dashboard
+                {siteWords(view.upgraded === true)("Open the stall dashboard")}
               </Link>
             </div>
           </>

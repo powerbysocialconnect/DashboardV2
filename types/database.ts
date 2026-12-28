@@ -100,6 +100,11 @@ export interface Store {
   disabled_at?: string | null;
   disabled_by?: string | null;
   pause_reason?: string | null;
+  paused_at?: string | null;
+  /** PixeoCommerce's own moderation hold; the owner cannot change these. */
+  stall_paused?: boolean | null;
+  stall_closed_at?: string | null;
+  stall_closed_reason?: string | null;
   trashed_at?: string | null;
   purge_after?: string | null;
   hosted_vercel_project_id?: string | null;

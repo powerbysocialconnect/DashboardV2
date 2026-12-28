@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { assertStoreOwnerOrAdmin } from "@/lib/themes/themeEditorAccess";
 import { isUuid } from "@/lib/products/handle";
-import { isStallStore, stallCoOwnerSeatLimit } from "@/lib/stalls/plans";
+import { stallCoOwnerSeatLimit } from "@/lib/stalls/plans";
+import { stallScreensStore } from "@/lib/stalls/upgraded";
 import { checkStallRateLimit, extractClientIp } from "@/lib/stalls/rateLimit";
 import {
   generateInviteToken,
@@ -52,15 +53,17 @@ export async function POST(request: NextRequest, props: Props) {
 
   const { data: store } = await access.admin
     .from("stores")
-    .select("id, owner_id, name, lane, branding, current_plan_name")
+    .select("id, owner_id, name, lane, branding, current_plan_name, stall_upgrade")
     .eq("id", storeId)
     .maybeSingle();
 
-  if (!store || !isStallStore(store)) {
+  // A store that was a stall keeps its team and the seats of the stall plan it had.
+  const stall = stallScreensStore(store);
+  if (!store || !stall) {
     return NextResponse.json({ error: "This is not a stall." }, { status: 404 });
   }
 
-  const seatLimit = stallCoOwnerSeatLimit(store.current_plan_name);
+  const seatLimit = stallCoOwnerSeatLimit(stall.current_plan_name);
   if (seatLimit <= 0) {
     return NextResponse.json(
       {
@@ -129,7 +132,8 @@ export async function POST(request: NextRequest, props: Props) {
   const inviteId = outcome.id!;
   await sendStallInviteEmails({
     inviteId,
-    stallName: store.name || "your stall",
+    stallName: store.name || (store.stall_upgrade ? "your store" : "your stall"),
+    upgraded: Boolean(store.stall_upgrade),
     inviteeEmail,
     ownerEmail,
     rawToken,

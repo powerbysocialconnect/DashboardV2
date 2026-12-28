@@ -1,8 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { sendResendEmail } from "@/lib/email/resend";
 import { getPlan } from "./plans";
-import { resolveStorePlan } from "./resolveStorePlan";
+import { normalizePlanSlug, resolveStorePlan } from "./resolveStorePlan";
 import { isUnlimitedItemsStore } from "./enforcement";
+import { readKeptItemLimit, withKeptItemLimit } from "./keptItemLimit";
 
 export const FAIR_USE_BANDWIDTH_GB = 2000;
 
@@ -78,9 +79,12 @@ export function computeUsageSummary(input: {
   extraBandwidthGb?: number;
   /** An admin lifted this stall's item cap (stores.unlimited_items): no product limit, no alerts. */
   unlimitedProducts?: boolean;
+  /** Recorded at a Pro stall's upgrade: raises the Entry Store plan's product limit. */
+  keptItemLimit?: number | null;
 }): StoreUsageSummary {
   const plan = getPlan(input.planSlug);
-  const productsLimit = input.unlimitedProducts === true ? null : plan.maxProducts;
+  const productsLimit =
+    input.unlimitedProducts === true ? null : withKeptItemLimit(normalizePlanSlug(input.planSlug), plan.maxProducts, input.keptItemLimit);
   const pagesLimit = plan.maxPages;
   const storageLimit = plan.maxStorageMb;
   const bandwidthLimit =
@@ -249,7 +253,8 @@ export async function getStoreUsage(
   const planSlug = resolveStorePlan(store).slug ?? "none";
 
   const [productsRes, pagesRes, storageMb, dailyRes, creditsRes] = await Promise.all([
-    admin.from("products").select("id", { count: "exact", head: true }).eq("store_id", storeId),
+    // Sample products do not count towards the plan limit.
+    admin.from("products").select("id", { count: "exact", head: true }).eq("store_id", storeId).not("is_demo", "is", true),
     admin.from("store_pages").select("id", { count: "exact", head: true }).eq("store_id", storeId),
     getStoreStorageUsedMb(admin, storeId),
     admin
@@ -276,6 +281,7 @@ export async function getStoreUsage(
     planSlug,
     productCount: productsRes.count ?? 0,
     unlimitedProducts: await isUnlimitedItemsStore(admin, storeId),
+    keptItemLimit: await readKeptItemLimit(admin, storeId),
     pageCount: 1 + (pagesRes.count ?? 0),
     storageMb,
     estBandwidthBytes,

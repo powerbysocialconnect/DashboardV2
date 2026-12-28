@@ -1,3 +1,5 @@
+import { ShopReportLink } from "@/components/storefront/ShopReport";
+import { getThemeLane } from "@/lib/billing/plans";
 import type { PublicStallInfo } from "@/lib/stalls/publicStall";
 import { Metadata } from "next";
 import { headers } from "next/headers";
@@ -254,6 +256,7 @@ export default async function ProductPage(props: PageProps) {
         storeCustomContent={storeCustomContent}
         storeTabs={(storeTabs as any[] | null) ?? null}
       />
+      {getThemeLane(themeCode) !== "stall" ? <ShopReportLink productId={product.id} /> : null}
     </ThemeShell>
   );
 }

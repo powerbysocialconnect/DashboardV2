@@ -100,7 +100,7 @@ export default function SettingsPage() {
 
       const { data, error: storeError } = await supabase
         .from("stores")
-        .select("id, name, description, currency, branding, current_plan_name, stripe_connected, stripe_account_id, subdomain, custom_storefront_url, public_status, billing_status, is_disabled, disabled_reason, access_mode, storefront_page")
+        .select("id, name, description, currency, branding, current_plan_name, stripe_connected, stripe_account_id, subdomain, custom_storefront_url, public_status, billing_status, is_disabled, disabled_reason, paused_at, access_mode, storefront_page")
         .eq(...(await activeStoreFilter(user.id)))
         .order("created_at", { ascending: false })
         .limit(1)
@@ -619,7 +619,9 @@ export default function SettingsPage() {
               </p>
               <p className="text-xs text-muted-foreground">
                 {store?.public_status === "trashed"
-                  ? `Your ${w.site} is currently closed in Trash. Restore it within 30 days to bring it back.`
+                  ? store.paused_at
+                    ? `Your ${w.site} is closed, and it was paused by support. Contact support to restore it.`
+                    : `Your ${w.site} is currently closed in Trash. Restore it within 30 days to bring it back.`
                   : `Closes your ${siteMode ? "website" : "storefront"} with a 30-day restore window before permanent removal.`}
               </p>
             </div>
@@ -627,8 +629,10 @@ export default function SettingsPage() {
               <Button
                 variant="outline"
                 size="sm"
-                disabled={Boolean(
-                  store.disabled_reason && !["owner_request", "unpaid"].includes(store.disabled_reason)
+                disabled={Boolean(store.paused_at) || Boolean(
+                  store.disabled_reason
+                    ? !["owner_request", "unpaid"].includes(store.disabled_reason)
+                    : store.is_disabled
                 )}
                 onClick={() => handleStoreLifecycleAction("restore")}
               >

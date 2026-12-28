@@ -1,4 +1,4 @@
-import { getStallPlanLimits, STALL_ITEM_LIMIT_NUDGE } from "@/lib/stalls/plans";
+import { itemLimitsFor, STALL_ITEM_LIMIT_NUDGE, type StallItemRoom } from "@/lib/stalls/plans";
 
 /**
  * "8 of 10 items" with a bar, and the nudge once the stall is 80% full.
@@ -10,8 +10,11 @@ export function StallItemMeter({
   unlimited = false,
   loading = false,
   variant = "card",
+  room,
 }: {
   planName: string | null;
+  /** A co-owner of a store that was a stall: count against the Store plan. */
+  room?: StallItemRoom;
   count: number;
   unlimited?: boolean;
   /** The count is not known yet, so the unlimited head leaves its line blank instead of saying 0. */
@@ -19,8 +22,8 @@ export function StallItemMeter({
   /** "head" is the one-line meter beside the Items title ("18 of 25 items on your plan"). */
   variant?: "card" | "head";
 }) {
+  const limits = itemLimitsFor(planName, room);
   if (variant === "head") {
-    const limits = getStallPlanLimits(planName);
     if (unlimited) {
       return (
         <div className="pc-owner-meter is-unlimited" data-unlimited-items>
@@ -62,9 +65,11 @@ export function StallItemMeter({
       </div>
     );
   }
-  const limits = getStallPlanLimits(planName);
-  const nudge =
-    limits.tier === "pro" ? "Running out of room? Open a full Store and keep everything." : STALL_ITEM_LIMIT_NUDGE;
+  const nudge = room
+    ? "Running out of room? The store owner can move up a Store plan."
+    : limits.tier === "pro"
+      ? "Running out of room? Open a full Store and keep everything."
+      : STALL_ITEM_LIMIT_NUDGE;
   return (
     <div className="pc-sd-group">
       <strong>

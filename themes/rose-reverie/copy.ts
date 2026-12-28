@@ -11,14 +11,16 @@ export function resolveRoseChromeCopy(opts: {
   isSample: boolean;
   stallName: string;
   itemCategories: string[];
+  /** Says "store" once the stall has moved to a store plan. */
+  say?: (label: string, typed?: unknown) => string;
 }) {
-  const { announcementSec, profileSec, isSample, stallName, itemCategories } = opts;
+  const { announcementSec, profileSec, isSample, stallName, itemCategories, say = (label: string, typed?: unknown) => (typeof typed === "string" ? typed : label) } = opts;
 
   const announcementText = hasRoseKey(announcementSec, "text")
-    ? str(announcementSec.text)
+    ? say("Welcome to our stall", str(announcementSec.text))
     : isSample
       ? "Occasionwear from Maia's wardrobe"
-      : "Welcome to our stall";
+      : say("Welcome to our stall");
 
   const sellerName = hasRoseKey(profileSec, "sellerName")
     ? str(profileSec.sellerName) || stallName

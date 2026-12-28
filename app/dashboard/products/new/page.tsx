@@ -81,6 +81,7 @@ import {
   productFieldsFormShape,
   validateProductFields,
 } from "@/components/dashboard/products/ProductFieldsCards";
+import { useUpgradedStallFields } from "@/components/dashboard/products/useUpgradedStallFields";
 import { toProductColumns } from "@/lib/products/productFields";
 import { saveProductCost } from "@/lib/products/productCost";
 import { getPrimaryStoreOrigin } from "@/lib/stores/origin";
@@ -184,6 +185,7 @@ export default function CreateProductPage() {
 
   // Driptonia-only (custom-store plan): inert for every other store.
   const customContent = useProductContent(store, undefined);
+  const stallExtras = useUpgradedStallFields(supabase, store);
 
 
   useEffect(() => {
@@ -282,6 +284,7 @@ export default function CreateProductPage() {
           image_urls: values.images.map((img) => img.url),
           ...toProductColumns(fields),
           ...shippingColumns,
+          ...stallExtras.columns(values.product_type),
           variants: null, // Clear legacy JSON variants
         })
         .select("id")
@@ -395,7 +398,7 @@ export default function CreateProductPage() {
           <button
             type="submit"
             form="product-form"
-            disabled={submitting}
+            disabled={submitting || stallExtras.uploading}
             className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#141312] px-4 text-sm font-semibold text-white hover:bg-[#332E2A] disabled:cursor-not-allowed disabled:opacity-50 sm:px-5 sm:text-base"
           >
             {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
@@ -546,6 +549,7 @@ export default function CreateProductPage() {
                 stockLockedByVariants={variants.rows.length > 0}
               />
               <ProductShippingCard control={form.control as any} supabase={supabase} storeId={store!.id} />
+              {stallExtras.card(form.watch("product_type"))}
 
             </div>
           </div>

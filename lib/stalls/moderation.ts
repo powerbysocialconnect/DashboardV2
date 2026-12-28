@@ -1,3 +1,4 @@
+import { reportableKind } from "@/lib/stalls/shopKind";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 export const STALL_REPORT_REASONS = [
@@ -18,7 +19,7 @@ export function isValidStallReportReason(value: unknown): value is StallReportRe
 }
 
 /**
- * True when an admin has closed or paused a stall.
+ * True when an admin has closed or paused a shop (stall, store or website).
  * Keep `stall_open` as the seller's own toggle only; public storefronts and checkout
  * must gate on `isStallBlocked(store)`.
  */
@@ -72,9 +73,9 @@ export function countWeightedDistinctReporters(
 }
 
 /**
- * Checks whether a stall has crossed the safety thresholds (3+ distinct/weighted reports
+ * Checks whether a shop has crossed the safety thresholds (3+ distinct/weighted reports
  * in 30 days or average rating < 2.5 across the last 10 published reviews).
- * Auto-flag only places the stall in the admin queue; freezing payouts or closing stays a human action.
+ * Auto-flag only places the shop in the admin queue; freezing payouts or closing stays a human action.
  */
 export async function evaluateStallAutoFlag(
   admin: SupabaseClient,
@@ -82,11 +83,11 @@ export async function evaluateStallAutoFlag(
 ): Promise<{ flagged: boolean; reason: string | null }> {
   const { data: store } = await admin
     .from("stores")
-    .select("id, lane, auto_flagged")
+    .select("id, lane, current_plan_name, branding, stall_upgrade, auto_flagged")
     .eq("id", storeId)
     .maybeSingle();
 
-  if (!store || store.lane !== "stall") {
+  if (!store || !reportableKind(store)) {
     return { flagged: false, reason: null };
   }
 

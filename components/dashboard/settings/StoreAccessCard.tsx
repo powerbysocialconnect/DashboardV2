@@ -31,6 +31,7 @@ export type StoreAccessSettings = StoreStateFields & {
   id: string;
   subdomain: string;
   custom_storefront_url: string | null;
+  paused_at?: string | null;
   disabled_reason?: string | null;
   storefront_page?: { headline?: string; message?: string } | null;
 };
@@ -285,7 +286,7 @@ export function StoreAccessCard({ store, onAccessUpdate, onOffline, onReopen }: 
             </div>
           )}
 
-          {state === "trashed" && <p className="text-sm">Your {w.site} stays closed until you restore it from the Danger Zone.</p>}
+          {state === "trashed" && <p className="text-sm">Your {w.site} stays closed until {store.paused_at ? "support restores it" : "you restore it from the Danger Zone"}.</p>}
           {state === "suspended_unpaid" && (
             <div className="flex flex-wrap items-center gap-3">
               <p className="text-sm">Your {w.site} is offline until your subscription payment is up to date.</p>

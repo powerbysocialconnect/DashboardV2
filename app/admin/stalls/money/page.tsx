@@ -152,7 +152,7 @@ export default function AdminStallsMoneyPage() {
 
   return (
     <main style={{ maxWidth: 960, margin: "0 auto", padding: "20px 16px 64px" }}>
-      <h1 style={{ fontSize: 24, margin: "0 0 12px" }}>Admin — Stalls Money, Tax &amp; Shipping Caps</h1>
+      <h1 style={{ fontSize: 24, margin: "0 0 12px" }}>Admin: Stalls Money, Tax &amp; Shipping Caps</h1>
 
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
         <button
@@ -207,31 +207,34 @@ export default function AdminStallsMoneyPage() {
                   >
                     <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
                       <strong>Order #{o.id.slice(0, 8)}</strong>
-                      <span className="pc-sd-badge">{o.payout_status}</span>
+                      <span className="pc-sd-badge">{o.payout_status === "dispute_lost" ? "Lost dispute" : o.payout_status}</span>
                     </div>
                     <p className="pc-sd-hint" style={{ margin: 0 }}>
                       Seller payout {formatStallMoney(o.seller_payout_minor, o.currency)} · Buyer Protection{" "}
                       {formatStallMoney(o.buyer_protection_fee_minor, o.currency)}
                     </p>
                     {o.problem_reason ? <p style={{ color: "#b91c1c", margin: 0 }}>{o.problem_reason}</p> : null}
-                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                      <button
-                        type="button"
-                        className="pc-sd-btn is-primary"
-                        style={{ minHeight: 44 }}
-                        onClick={() => void resolveOrder("refund", o.id)}
-                      >
-                        Refund 100% (incl. Buyer Protection)
-                      </button>
-                      <button
-                        type="button"
-                        className="pc-sd-btn"
-                        style={{ minHeight: 44 }}
-                        onClick={() => void resolveOrder("release", o.id)}
-                      >
-                        Release payout to seller
-                      </button>
-                    </div>
+                    {/* A lost dispute is finished: the buyer already has the money back through their bank. */}
+                    {o.payout_status === "dispute_lost" ? null : (
+                      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                        <button
+                          type="button"
+                          className="pc-sd-btn is-primary"
+                          style={{ minHeight: 44 }}
+                          onClick={() => void resolveOrder("refund", o.id)}
+                        >
+                          Refund 100% (incl. Buyer Protection)
+                        </button>
+                        <button
+                          type="button"
+                          className="pc-sd-btn"
+                          style={{ minHeight: 44 }}
+                          onClick={() => void resolveOrder("release", o.id)}
+                        >
+                          Release payout to seller
+                        </button>
+                      </div>
+                    )}
                   </article>
                 ))}
               </div>

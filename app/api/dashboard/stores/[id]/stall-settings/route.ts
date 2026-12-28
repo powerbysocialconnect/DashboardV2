@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { assertStoreOwnerOrAdmin } from "@/lib/themes/themeEditorAccess";
-import { getStallPlanLimits, isStallStore } from "@/lib/stalls/plans";
+import { getStallPlanLimits } from "@/lib/stalls/plans";
+import { stallSiteFor } from "@/lib/stalls/upgraded";
 import { validateStallSlug } from "@/lib/stalls/slug";
 import { parseBusinessContact } from "@/lib/stalls/businessContact";
 import { parseSellerPair } from "@/lib/stalls/sellerKind";
@@ -32,7 +33,7 @@ export async function GET(
     access.admin
       .from("stores")
       .select(
-        "id, name, subdomain, lane, current_plan_name, seller_type, trader_kind, business_contact, stall_open, stall_location, stall_bio, stall_social_config, logo_url, branding, country"
+        "id, name, subdomain, lane, current_plan_name, seller_type, trader_kind, business_contact, stall_open, stall_location, stall_bio, stall_social_config, logo_url, branding, country, stall_upgrade"
       )
       .eq("id", storeId)
       .single(),
@@ -43,15 +44,17 @@ export async function GET(
       .order("sort_order", { ascending: true }),
   ]);
 
-  if (!store || !isStallStore(store)) {
+  const stall = stallSiteFor(store, access.memberRole);
+  if (!stall) {
     return NextResponse.json({ error: "This is not a stall." }, { status: 404 });
   }
-  const limits = getStallPlanLimits(store.current_plan_name);
+  const limits = getStallPlanLimits(stall.current_plan_name);
 
   const countryLocked = await stallHasOrders(access.admin, storeId);
 
   return NextResponse.json({
-    store,
+    // A store has no stall open/closed switch, so it always reads as open here.
+    store: store?.stall_upgrade ? { ...stall, stall_open: true } : stall,
     countryLocked,
     limits,
     networks: networks ?? [],
@@ -77,13 +80,14 @@ export async function PATCH(
   }
 
   const body = await request.json().catch(() => ({}));
-  const { data: current } = await access.admin
+  const { data: row } = await access.admin
     .from("stores")
-    .select("id, owner_id, lane, branding, current_plan_name, subdomain, seller_type, trader_kind, business_contact, stall_shipping_config, country")
+    .select("id, owner_id, lane, branding, current_plan_name, subdomain, seller_type, trader_kind, business_contact, stall_shipping_config, country, stall_upgrade")
     .eq("id", storeId)
     .single();
 
-  if (!current || !isStallStore(current)) {
+  const current = stallSiteFor(row, access.memberRole);
+  if (!current) {
     return NextResponse.json({ error: "This is not a stall." }, { status: 404 });
   }
 
@@ -127,7 +131,7 @@ export async function PATCH(
     }
     patch.name = name;
   }
-  if (typeof body.stall_open === "boolean") {
+  if (typeof body.stall_open === "boolean" && !row?.stall_upgrade) {
     patch.stall_open = body.stall_open;
   }
   if (typeof body.stall_location === "string") {

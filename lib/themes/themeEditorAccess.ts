@@ -1,6 +1,6 @@
 import { createServerSupabaseClient, createAdminClient } from "@/lib/supabase/server";
 import { savedResponseLogger } from "@/lib/admin/editStoreServer";
-import { isStallStore } from "@/lib/stalls/plans";
+import { isStallStore, readStallUpgrade } from "@/lib/stalls/plans";
 import { STALL_SETUP_NOT_BOOKED_ERROR } from "@/lib/stalls/setupService";
 import { hasActiveStallSetupAccess } from "@/lib/stalls/setupServiceServer";
 import {
@@ -45,7 +45,7 @@ export async function assertStoreOwnerOrAdmin(
   const [{ data: store }, { data: profile }] = await Promise.all([
     admin
       .from("stores")
-      .select("id, owner_id, public_status, lane, current_plan_name")
+      .select("id, owner_id, public_status, lane, current_plan_name, branding, stall_upgrade")
       .eq("id", storeId)
       .maybeSingle(),
     admin.from("profiles").select("is_admin, email").eq("id", user.id).maybeSingle(),
@@ -58,8 +58,10 @@ export async function assertStoreOwnerOrAdmin(
   const isOwner = store.owner_id === user.id;
   const isAdmin = profile?.is_admin === true;
   const isStall = isStallStore(store);
+  // Co-owners of a stall that became a store keep the access they had.
+  const wasStall = readStallUpgrade(store) !== null;
   const isActiveCoOwner =
-    !isOwner && isStall ? await isActiveStallCoOwner(admin, store.id, user.id) : false;
+    !isOwner && (isStall || wasStall) ? await isActiveStallCoOwner(admin, store.id, user.id) : false;
 
   if (isActiveCoOwner && !isAdmin && opts?.allowCoOwner !== true) {
     return { error: STALL_OWNER_ONLY_ERROR, status: 403 } as const;
@@ -96,7 +98,7 @@ export async function assertStoreOwnerOrAdmin(
       if (memberRole === "admin") {
         await adminLogger(response);
       }
-      if (isStall) {
+      if (isStall || wasStall) {
         await recordStallAudit(admin, {
           storeId: store.id,
           actorUserId: user.id,

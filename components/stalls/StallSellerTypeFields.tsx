@@ -3,6 +3,7 @@
 import { StallFieldSelect } from "@/components/stalls/StallFieldSelect";
 import type { StallBusinessContact } from "@/lib/stalls/businessContact";
 import type { StallSellerChoice, StallSellerType, StallTraderKind } from "@/lib/stalls/sellerKind";
+import { useStallSay } from "@/components/stalls/useActiveStall";
 
 export type { StallSellerChoice, StallSellerType, StallTraderKind };
 
@@ -43,6 +44,7 @@ export function StallSellerTypeFields({
   onSellerChoice: (choice: StallSellerChoice) => void;
   onContact: (contact: StallBusinessContact) => void;
 }) {
+  const say = useStallSay();
   const showContact = sellerChoice === "individual" || sellerChoice === "company" || sellerChoice === null;
 
   return (
@@ -71,7 +73,7 @@ export function StallSellerTypeFields({
         <>
       <h2>Who is selling?</h2>
       <p className="pc-sd-hint">
-        Sole traders must show contact details on their stall. Verification happens automatically when you connect
+        {say("Sole traders must show contact details on their stall.")} Verification happens automatically when you connect
         Stripe.
       </p>
       <div className="pc-sd-group" role="radiogroup" aria-label="Who is selling?">

@@ -378,6 +378,14 @@ export async function releaseStallOrderPayout(
     return { ok: false, error: `Could not verify source charge: ${msg}` };
   }
 
+  // Stripe replays a refused transfer for 24 hours under the same key, so do not try one while the
+  // account cannot take it: the next run after setup is finished then pays straight away.
+  const account = await stripe.accounts?.retrieve(store.stripe_account_id).catch(() => null);
+  const capabilities = account?.capabilities;
+  if (capabilities && ![capabilities.transfers, capabilities.legacy_payments].includes("active")) {
+    return { ok: false, error: "Seller has not finished Stripe setup." };
+  }
+
   // Must-Fix 4: Claim atomically (held/frozen -> releasing) and check affected row count.
   const priorStatus = order.payout_status;
   let claim = admin
@@ -495,7 +503,7 @@ export async function refundStallOrder(
   const { data: order, error } = await admin
     .from("orders")
     .select(
-      "id, store_id, is_stall_order, total, payout_status, stripe_payment_intent_id, stripe_transfer_id, stripe_transfer_reversal_id, issue_seller_deduction_minor"
+      "id, store_id, is_stall_order, total, payout_status, stripe_payment_intent_id, stripe_transfer_id, stripe_transfer_reversal_id, issue_seller_deduction_minor, lost_dispute_id"
     )
     .eq("id", orderId)
     .maybeSingle();
@@ -504,6 +512,10 @@ export async function refundStallOrder(
   if (!order.is_stall_order) return { ok: false, error: "Not a stall order." };
   if (order.payout_status === "refunded") {
     return { ok: true, transferReversalId: order.stripe_transfer_reversal_id ?? null };
+  }
+  // The bank already gave the buyer this money, so refunding would pay it twice.
+  if (order.lost_dispute_id) {
+    return { ok: false, error: "The buyer's bank took this payment back, so it cannot be refunded again." };
   }
   if ((await blockingIssue(admin, order.id)) === "approved") {
     return { ok: false, error: "A refund on this order is already being sent. Try again in a few minutes." };

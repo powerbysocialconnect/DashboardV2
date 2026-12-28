@@ -486,6 +486,6 @@ test("sample projects keep one order everywhere: Low Tide first, Next project fo
 
 test("old /themes/portfolio/ photo addresses redirect to the Groundwork folder", async () => {
   const cfg = (await import("../next.config.mjs")).default as any;
-  const rules = await cfg.redirects();
+  const rules = (await cfg.redirects()).filter((r: any) => r.source.startsWith("/themes/"));
   assert.deepEqual(rules, [{ source: "/themes/portfolio/:path*", destination: "/themes/groundwork/:path*", permanent: true }]);
 });

@@ -51,6 +51,8 @@ import {
   revokeStallSetupServiceByPaymentIntent,
 } from "@/lib/stalls/setupServiceServer";
 import { realPurchaseDeps } from "@/lib/stalls/domainDeps";
+import { markOfferUsed, releaseReservedOffer } from "@/lib/stalls/offers";
+import { countUpgradedCodeUse } from "@/lib/stalls/upgradedCheckout";
 import { autoRegistrar } from "@/lib/stalls/domainRegistrar";
 
 export const runtime = "nodejs";
@@ -389,7 +391,8 @@ async function handleCheckoutCompleted(
       name: stripeProduct.name,
       image: stripeProduct.images?.[0] || null,
       stripe_product_id: stripeProduct.id,
-      stripe_price_id: item.price?.id
+      stripe_price_id: item.price?.id,
+      ...(prodMetadata.digital === "true" && metadata.digital_waiver_at ? { digital: true } : {}),
     };
   });
 
@@ -463,6 +466,19 @@ async function handleCheckoutCompleted(
     customer_note: normalizeOrderNote(metadata.order_note),
   };
 
+  // Downloads (stores that were stalls): the same delivery rules as a stall order.
+  const downloads = productsArray.filter((p) => "digital" in p).length;
+  const onlyDownloads = downloads > 0 && downloads === productsArray.length;
+  // An order with a download in it, paid from outside the UK, is refunded in full and not delivered.
+  const refuseDownload = paid && downloads > 0 && fullSession.customer_details?.address?.country !== "GB";
+  if (paid && downloads > 0 && !refuseDownload) {
+    orderData.digital_waiver_accepted_at = metadata.digital_waiver_at;
+    if (onlyDownloads) {
+      orderData.fulfillment_status = "delivered";
+      orderData.delivered_at = metadata.digital_waiver_at;
+    }
+  }
+
   try {
     if (existingOrder) {
       const { data: current, error: currentErr } = await supabase
@@ -504,6 +520,15 @@ async function handleCheckoutCompleted(
 
       if (orderError) throw orderError;
       order = data;
+
+      // Counted only when the order is first made, so a repeated event never counts twice.
+      if (paid && metadata.discount_code && !refuseDownload) {
+        try {
+          await countUpgradedCodeUse(supabase, resolved.storeId, metadata.discount_code);
+        } catch (err) {
+          console.error("[stripe-webhook] counting the discount code failed (order kept):", err);
+        }
+      }
     }
   } catch (err) {
     console.error(`[stripe-webhook] CRITICAL: Order process failed!`, err);
@@ -573,7 +598,8 @@ async function handleCheckoutCompleted(
       orderItemId = insertedItem.id;
     }
 
-    if (productId && quantity > 0) {
+    // A refused order sends nothing, so nothing leaves stock.
+    if (productId && quantity > 0 && !refuseDownload) {
       const { error: inventoryError } = await supabase.rpc(
         "decrement_order_item_stock",
         { p_order_item_id: orderItemId }
@@ -665,7 +691,23 @@ async function handleCheckoutCompleted(
     console.error("[stripe-webhook] delivery check failed (order kept):", err);
   }
 
-  if (paid) {
+  // A price the seller accepted while this store was a stall is used up by its one paid order.
+  if (paid && metadata.offer_id && !refuseDownload) {
+    await markOfferUsed(supabase, {
+      offerId: metadata.offer_id,
+      storeId: resolved.storeId,
+      itemId: metadata.offer_item_id || undefined,
+    });
+  }
+
+  if (refuseDownload && orderData.stripe_payment_intent_id) {
+    await stripe.refunds.create(
+      { payment_intent: orderData.stripe_payment_intent_id as string },
+      { idempotencyKey: `download-country-${order.id}`, ...(event.account ? { stripeAccount: event.account } : {}) }
+    );
+  }
+
+  if (paid && !refuseDownload) {
     // Sent after the response, so a slow or failing email never delays the order or webhook.
     after(() =>
       sendNewOrderEmails({
@@ -714,6 +756,15 @@ async function handleCheckoutFailed(
 
   const resolved = await resolveStoreFromStripeEvent(supabase, event);
   if (!resolved) return;
+
+  // A carried-over stall offer goes back to "accepted" when its store checkout is not paid.
+  if (session.metadata?.offer_id) {
+    await releaseReservedOffer(supabase, {
+      offerId: session.metadata.offer_id,
+      storeId: resolved.storeId,
+      orderId: session.metadata.checkout_ref,
+    });
+  }
 
   const { data: updatedOrder, error: updateError } = await supabase
     .from("orders")

@@ -8,6 +8,7 @@ import { StallSelect } from "@/components/stalls/StallSelect";
 import { StallDateTime } from "@/components/stalls/StallDateTime";
 import { PromoHead, PromoMenu, PromoMultiSelect, PromoTag, promoRange } from "@/components/stalls/StallPromoUi";
 import { useActiveStall, useStallData } from "@/components/stalls/useActiveStall";
+import { useStallSay } from "@/components/stalls/useActiveStall";
 
 type Scope = "all" | "items" | "categories";
 
@@ -68,6 +69,7 @@ function statusOf(s: Sale): { label: string; ok: boolean } {
 const SCOPE_LABEL: Record<Scope, string> = { all: "Every item", items: "Chosen items", categories: "Chosen categories" };
 
 export default function StallSalePage() {
+  const say = useStallSay();
   const stall = useActiveStall();
   const { data, error, reload } = useStallData<SaleData>(stall.id, "stall-sales");
   const items = useStallData<{ items: ItemRow[] }>(stall.id, "stall-items");
@@ -127,7 +129,7 @@ export default function StallSalePage() {
   async function save() {
     setFormError("");
     const body = {
-      name: draft.name || "Stall sale",
+      name: draft.name || say("Stall sale"),
       percent_off: Number(draft.percent),
       scope: draft.scope,
       product_ids: draft.scope === "items" ? draft.productIds : [],
@@ -140,7 +142,7 @@ export default function StallSalePage() {
     const ok = await call(
       isNew ? base : `${base}/${(editing as Sale).id}`,
       { method: isNew ? "POST" : "PATCH", body: JSON.stringify(body) },
-      isNew ? "Stall sale added." : "Stall sale saved."
+      say(isNew ? "Stall sale added." : "Stall sale saved.")
     );
     if (ok) setEditing(null);
   }
@@ -167,21 +169,21 @@ export default function StallSalePage() {
 
   return (
     <>
-      <PromoHead title="Stall sale" action={data?.allowed ? "Add sale" : undefined} onAction={() => open("new")} />
+      <PromoHead title={say("Stall sale")} action={data?.allowed ? "Add sale" : undefined} onAction={() => open("new")} />
       <StallMessage message={message} />
       {!data ? (
         <StallLoadState error={error} onRetry={reload} />
       ) : !data.allowed ? (
         <StallProLock
-          title="Stall sales come with Pro"
-          body="Run a timed sale across your whole stall, chosen items or categories. Buyers see the old price crossed out and a sale badge. Sale prices on single items stay on Plus."
+          title={say("Stall sales come with Pro")}
+          body={say("Run a timed sale across your whole stall, chosen items or categories. Buyers see the old price crossed out and a sale badge. Sale prices on single items stay on Plus.")}
         />
       ) : data.sales.length === 0 ? (
         <section className="pc-owner-card pc-owner-promo-empty">
           <h2>No sales yet</h2>
           <p>
-            Pick a percentage and a start and end time. Items in the sale show the old price crossed out and a sale
-            badge on your stall, and checkout charges the sale price.
+            Pick a percentage and a start and end time. Items in the sale show the old price crossed out and a sale{" "}
+            {say("badge on your stall,")} and checkout charges the sale price.
           </p>
         </section>
       ) : (
@@ -243,7 +245,7 @@ export default function StallSalePage() {
       <StallSheet
         variant="panel"
         open={editing !== null}
-        title={editing === "new" ? "Add a stall sale" : "Edit stall sale"}
+        title={editing === "new" ? say("Add a stall sale") : say("Edit stall sale")}
         onClose={() => setEditing(null)}
       >
         <form

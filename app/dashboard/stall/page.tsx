@@ -8,14 +8,14 @@ import { OrderThumb, StageTag, orderDate, orderRef, orderTitle, orderTotal, type
 import { StallSetupServiceCard } from "@/components/stalls/StallSetupServiceCard";
 import { StallItemMeter } from "@/components/stalls/StallItemMeter";
 import { StallLoadState } from "@/components/stalls/StallDashboardShell";
-import { useActiveStall, useStallData } from "@/components/stalls/useActiveStall";
+import { useActiveStall, useStallData, useStallSay } from "@/components/stalls/useActiveStall";
 import { formatStallMoney, type StallCurrency } from "@/lib/stalls/currencies";
 import { countStallItemStock } from "@/lib/stalls/itemState";
 import { summarizeStallOrders } from "@/lib/stalls/orderSummary";
-import { getStallPlanLimits } from "@/lib/stalls/plans";
+import { itemLimitsFor } from "@/lib/stalls/plans";
 
 type ItemsData = { items: Array<{ status: string; stock: number }>; itemCount: number };
-type OrdersData = { orders: StallOrder[] };
+type OrdersData = { orders: StallOrder[]; summary?: ReturnType<typeof summarizeStallOrders> };
 type ConnectData = {
   payoutsEnabled: boolean;
   currency: StallCurrency;
@@ -33,16 +33,18 @@ const SEGMENTS = [
 
 export default function StallOverviewPage() {
   const stall = useActiveStall();
+  const say = useStallSay();
   const items = useStallData<ItemsData>(stall.id, "stall-items", { cache: true });
   const settings = useStallData<SettingsData>(stall.id, "stall-settings", { cache: true });
   const orders = useStallData<OrdersData>(stall.id, "stall-orders", { cache: true });
   const connect = useStallData<ConnectData>(stall.id, "stall-connect", { cache: true });
   const [copied, setCopied] = useState<string | null>(null);
-  const limits = getStallPlanLimits(stall.planName);
+  const limits = itemLimitsFor(stall.planName, stall.itemRoom);
 
   const ready = items.data && settings.data;
   const counts = countStallItemStock(items.data?.items ?? []);
-  const summary = summarizeStallOrders(orders.data?.orders);
+  // The server counts every order. The fallback covers a cached reply from before it did.
+  const summary = orders.data?.summary ?? summarizeStallOrders(orders.data?.orders);
   const recent = (orders.data?.orders ?? [])
     .filter((o) => o.payment_status === "paid")
     .sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at))
@@ -154,24 +156,26 @@ export default function StallOverviewPage() {
             </section>
 
             <div className="pc-owner-side">
+              {stall.coOwner ? null : (
+                <section className="pc-owner-card pc-owner-pad">
+                  <h2>Payout status</h2>
+                  <p>
+                    <span className={`pc-owner-tag ${connect.data?.payoutsEnabled ? "is-on-sale" : "is-draft"}`}>
+                      <i aria-hidden="true" />
+                      {connect.data?.payoutsEnabled ? "Connected" : "Setup incomplete"}
+                    </span>
+                  </p>
+                  <p className="pc-owner-line">
+                    {formatStallMoney(connect.data?.balances.heldMinor ?? 0, currency)} {connect.data?.noHold ? "sending" : "held"} ·{" "}
+                    {formatStallMoney(connect.data?.balances.releasedMinor ?? 0, currency)} released
+                  </p>
+                  <Link href="/dashboard/stall/payouts" className="pc-owner-link-accent">
+                    View payouts
+                  </Link>
+                </section>
+              )}
               <section className="pc-owner-card pc-owner-pad">
-                <h2>Payout status</h2>
-                <p>
-                  <span className={`pc-owner-tag ${connect.data?.payoutsEnabled ? "is-on-sale" : "is-draft"}`}>
-                    <i aria-hidden="true" />
-                    {connect.data?.payoutsEnabled ? "Connected" : "Setup incomplete"}
-                  </span>
-                </p>
-                <p className="pc-owner-line">
-                  {formatStallMoney(connect.data?.balances.heldMinor ?? 0, currency)} {connect.data?.noHold ? "sending" : "held"} ·{" "}
-                  {formatStallMoney(connect.data?.balances.releasedMinor ?? 0, currency)} released
-                </p>
-                <Link href="/dashboard/stall/payouts" className="pc-owner-link-accent">
-                  View payouts
-                </Link>
-              </section>
-              <section className="pc-owner-card pc-owner-pad">
-                <h2>{limits.shortLabel} plan</h2>
+                <h2>{stall.itemRoom ? "Store" : limits.shortLabel} plan</h2>
                 {unlimited ? (
                   <StallItemMeter variant="head" planName={stall.planName} count={itemCount} unlimited />
                 ) : (
@@ -195,7 +199,7 @@ export default function StallOverviewPage() {
 
           <section className="pc-owner-card pc-owner-pad pc-owner-yourstall">
             <div className="pc-owner-card-head">
-              <h2>Your stall</h2>
+              <h2>{say("Your stall")}</h2>
               <span className={`pc-owner-tag ${store?.stall_open === false ? "is-draft" : "is-on-sale"}`}>
                 <i aria-hidden="true" />
                 {store?.stall_open === false ? "Closed" : "Open"}
@@ -207,7 +211,7 @@ export default function StallOverviewPage() {
                 <span>Copy link</span>
               </button>
               <Link href="/dashboard/stall/settings" className="pc-owner-link-accent">
-                {store?.stall_open === false ? "Open your stall" : "Change link or hours"}
+                {store?.stall_open === false ? say("Open your stall") : "Change link or hours"}
               </Link>
             </div>
             <p className="pc-owner-hint" role="status">

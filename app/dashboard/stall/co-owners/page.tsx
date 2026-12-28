@@ -46,6 +46,8 @@ function inviteProblem(status: number, code: string | undefined, fallback: strin
 
 export default function StallCoOwnersPage() {
   const stall = useActiveStall();
+  // A stall that became a store is called a store, and its old stall plans are no longer for sale to it.
+  const site = stall.upgraded ? "store" : "stall";
   const { data, error, reload } = useStallData<TeamData>(stall.id, "stall-members");
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
@@ -97,7 +99,7 @@ export default function StallCoOwnersPage() {
       if (!res.ok) {
         const json = await res.json().catch(() => ({}));
         setLeaving(false);
-        setMessage({ ok: false, text: json.error || "We could not remove you from this stall." });
+        setMessage({ ok: false, text: json.error || `We could not remove you from this ${site}.` });
         return;
       }
       // The stall is no longer theirs: reload so the frame picks another site.
@@ -127,8 +129,8 @@ export default function StallCoOwnersPage() {
           </span>
           <h2>Co-owners come with Plus (1) and Pro (3)</h2>
           <p className="pc-sd-hint">
-            Invite someone you trust to run the stall with you. They can add items, ship orders and answer buyers.
-            Billing, payouts and your stall link stay with you.
+            Invite someone you trust to run the {site} with you. They can add items, ship orders and answer buyers.
+            Billing, payouts and your {site} link stay with you.
           </p>
           <Link href="/dashboard/stall/plan?plan=plus" className="pc-sd-btn is-primary">
             Upgrade to Plus
@@ -183,7 +185,7 @@ export default function StallCoOwnersPage() {
                 {full && !data.overSeatLimitNotice ? (
                   <p className="pc-sd-hint">
                     All seats are taken.{" "}
-                    {data.seatLimit < 3 ? <Link href="/dashboard/stall/plan?plan=pro">Pro has 3 seats.</Link> : null}
+                    {data.seatLimit < 3 && !stall.upgraded ? <Link href="/dashboard/stall/plan?plan=pro">Pro has 3 seats.</Link> : null}
                   </p>
                 ) : null}
               </section>
@@ -218,7 +220,7 @@ export default function StallCoOwnersPage() {
 
           <div className="pc-sd-column">
             <section className="pc-sd-card">
-              <h2>Who runs this stall</h2>
+              <h2>Who runs this {site}</h2>
               <ul className="pc-sd-co-list">
                 {data.members.map((m) => (
                   <li key={m.id}>
@@ -244,13 +246,13 @@ export default function StallCoOwnersPage() {
 
             {!isOwner ? (
               <section className="pc-sd-card">
-                <h2>Leave this stall</h2>
+                <h2>Leave this {site}</h2>
                 <p className="pc-sd-hint">
                   You will lose access to {stall.name} straight away. The owner can invite you again later.
                 </p>
                 <div>
                   <button type="button" className="pc-sd-btn is-danger" disabled={busy} onClick={() => setLeaving(true)}>
-                    Leave this stall
+                    Leave this {site}
                   </button>
                 </div>
               </section>
@@ -275,9 +277,9 @@ export default function StallCoOwnersPage() {
       />
       <StallConfirm
         open={leaving}
-        title="Leave this stall?"
+        title={`Leave this ${site}?`}
         body={`You will lose access to ${stall.name} straight away.`}
-        confirmLabel="Leave stall"
+        confirmLabel={`Leave ${site}`}
         danger
         onClose={() => setLeaving(false)}
         onConfirm={() => void leave()}

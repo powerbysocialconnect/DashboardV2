@@ -8,6 +8,8 @@ import DisabledStoreView from "@/components/storefront/DisabledStoreView";
 import StorefrontPasswordPage from "@/components/storefront/StorefrontPasswordPage";
 import { StorefrontHostProvider } from "@/components/storefront/StorefrontHostProvider";
 import { notFound } from "next/navigation";
+import { ShopReportProvider } from "@/components/storefront/ShopReport";
+import { reportableKind } from "@/lib/stalls/shopKind";
 
 export const dynamic = "force-dynamic";
 
@@ -68,6 +70,7 @@ export default async function StorefrontLayout({ params, children }: StorefrontL
 
   const requestHeaders = await headers();
   const shortUrls = Boolean(requestHeaders.get("x-store-pathname"));
+  const reportKind = reportableKind(store);
 
   return (
     <StorefrontHostProvider shortUrls={shortUrls}>
@@ -82,7 +85,13 @@ export default async function StorefrontLayout({ params, children }: StorefrontL
             "This store is currently in browse-only mode. Checkout is temporarily paused."}
         </div>
       )}
-      {children}
+      {reportKind ? (
+        <ShopReportProvider storeId={store.id} kind={reportKind}>
+          {children}
+        </ShopReportProvider>
+      ) : (
+        children
+      )}
     </StorefrontHostProvider>
   );
 }

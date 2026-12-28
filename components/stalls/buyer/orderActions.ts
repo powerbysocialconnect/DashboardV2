@@ -3,6 +3,7 @@ import { productPath } from "@/lib/products/handle";
 import { formatStallMoney, type StallCurrency } from "@/lib/stalls/currencies";
 import { issueDeadline, UNDECIDED, type IssuePolicy, type IssueStatus } from "@/lib/issues/rules";
 import { isNoHoldStall } from "@/lib/stalls/noHold";
+import { shownPayoutStatus } from "@/lib/stalls/openPayouts";
 import { buildStorefrontUrl } from "@/lib/stores/routing";
 import { orderStatus, shortOrderId, type OrderGroup, type OrderTone } from "./orderStatus";
 
@@ -134,6 +135,7 @@ export interface RecentOrderInput {
   payment_status: string;
   fulfillment_status: string | null;
   payout_status: string | null;
+  lost_dispute_id?: string | null;
   withdrawal_status: string | null;
   status?: string | null;
   store_id: string;
@@ -160,7 +162,7 @@ export function buildRecentOrderCards(orders: RecentOrderInput[], limit = 3): Re
       const first = (order.products ?? [])[0];
       const state = orderStatus({
         paymentStatus: order.payment_status,
-        payoutStatus: order.payout_status,
+        payoutStatus: shownPayoutStatus(order),
         fulfillmentStatus: order.fulfillment_status,
         orderStatus: order.status ?? null,
         withdrawalStatus: order.withdrawal_status,
@@ -305,7 +307,7 @@ export function deriveOrderRowActions(input: {
   const digital = products.length > 0 && products.every((p) => p.digital);
   const status = orderStatus({
     paymentStatus: order.payment_status,
-    payoutStatus: order.payout_status,
+    payoutStatus: shownPayoutStatus(order),
     fulfillmentStatus: order.fulfillment_status,
     orderStatus: order.status ?? null,
     withdrawalStatus: order.withdrawal_status,

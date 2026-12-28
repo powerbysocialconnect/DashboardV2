@@ -21,6 +21,7 @@ import { StallFooter, StallMasthead } from "@/components/themes/stall-kit/StallP
 import { StallShopPage } from "@/components/themes/stall-kit/StallShopPage";
 import { RoseReverieHome } from "./RoseReverieHome";
 import { RoseReverieItemPage } from "./RoseReverieItemPage";
+import { siteWords } from "@/lib/stalls/siteWords";
 import "./rose-reverie.css";
 
 const NO_SECTION: SectionRecord = {};
@@ -141,7 +142,7 @@ function RoseReverieInner({ look, props }: { look: StallLook; props: ThemeLayout
     isLiveEmpty,
     isDemo: demoBase !== null,
     hideBranding: sec("footer").hideBranding === true && (stall ? stall.canHideBranding : true),
-    reportLabel: str(sec("footer").reportLabel) || "Report stall",
+    reportLabel: siteWords(Boolean(stall?.storeCheckout))("Report stall", str(sec("footer").reportLabel) || undefined),
     lookbook: false,
     postage: {
       services: stall ? stall.shipping?.services ?? [] : sample.shippingServices ?? [],
@@ -169,6 +170,7 @@ function RoseReverieInner({ look, props }: { look: StallLook; props: ThemeLayout
     profileSec: sec("profile"),
     isSample,
     stallName: name,
+    say: siteWords(Boolean(stall?.storeCheckout)),
     itemCategories,
   });
 
@@ -216,7 +218,7 @@ function RoseReverieInner({ look, props }: { look: StallLook; props: ThemeLayout
             <main>
               <StallShopPage items={shopItems} categories={context.categories ?? []} itemHref={itemHref} heading={str(shopSec.heading) || "Shop all"} initialCategory={search?.get("cat")?.trim() ?? ""} showSort={shopSec.showSort !== false} pageSize={typeof shopSec.pageSize === "number" && shopSec.pageSize > 0 ? shopSec.pageSize : 24} />
             </main>
-            <StallFooter reportLabel={str(sec("footer").reportLabel) || "Report stall"} />
+            <StallFooter reportLabel={siteWords(Boolean(stall?.storeCheckout))("Report stall", str(sec("footer").reportLabel) || undefined)} />
           </div>
         );
         break;

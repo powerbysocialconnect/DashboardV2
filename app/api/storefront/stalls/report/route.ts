@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
+import { reportableKind } from "@/lib/stalls/shopKind";
 import { evaluateStallAutoFlag, isValidStallReportReason } from "@/lib/stalls/moderation";
 import { isAllowedStallAssetUrl } from "@/lib/stalls/look";
 
@@ -42,7 +43,7 @@ function cleanStoragePhotoUrls(rawUrls: unknown, rawSingle: unknown, storeId: st
 
 /**
  * POST /api/storefront/stalls/report
- * Submits a buyer (or seller) report against a stall or item, rate-limited per IP,
+ * Submits a buyer (or seller) report against a stall, a store or one of its items, rate-limited per IP,
  * and triggers automatic safety flagging if thresholds are crossed.
  */
 export async function POST(request: NextRequest) {
@@ -61,7 +62,7 @@ export async function POST(request: NextRequest) {
     const reporterEmail = reporterEmailRaw && reporterEmailRaw.includes("@") ? reporterEmailRaw.slice(0, 254) : null;
 
     if (!storeId) {
-      return NextResponse.json({ error: "Missing stall ID." }, { status: 400 });
+      return NextResponse.json({ error: "Missing shop ID." }, { status: 400 });
     }
     const photoUrls = cleanStoragePhotoUrls(body.photoUrls, body.photoUrl, storeId);
     if (!isValidStallReportReason(reason)) {
@@ -74,15 +75,16 @@ export async function POST(request: NextRequest) {
     const ip = getClientIp(request);
     const admin = createAdminClient();
 
-    // Verify store is a stall
+    // Any shop that sells can be reported
     const { data: store } = await admin
       .from("stores")
-      .select("id, lane")
+      .select("id, lane, current_plan_name, branding, stall_upgrade")
       .eq("id", storeId)
       .maybeSingle();
 
-    if (!store || store.lane !== "stall") {
-      return NextResponse.json({ error: "Stall not found." }, { status: 404 });
+    const kind = reportableKind(store);
+    if (!kind) {
+      return NextResponse.json({ error: "Shop not found." }, { status: 404 });
     }
 
     if (productId) {
@@ -93,7 +95,7 @@ export async function POST(request: NextRequest) {
         .eq("store_id", storeId)
         .maybeSingle();
       if (!product) {
-        return NextResponse.json({ error: "Item not found on this stall." }, { status: 404 });
+        return NextResponse.json({ error: `Item not found on this ${kind}.` }, { status: 404 });
       }
     }
 

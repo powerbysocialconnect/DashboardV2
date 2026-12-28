@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { domainErrorResponse, requireAdminUser } from "@/lib/domains/auth";
+import { isStallOrWasStall } from "@/lib/stalls/upgraded";
 import { normalizeEarlyPayoutPolicy, type StallEarlyPayoutPolicy } from "@/lib/stalls/shipping";
 
 const ALLOWED: readonly StallEarlyPayoutPolicy[] = ["automatic", "always", "never"];
@@ -32,11 +33,11 @@ export async function POST(
 
     const { data: store, error: storeErr } = await admin
       .from("stores")
-      .select("id, lane, current_plan_name, early_payout_policy")
+      .select("id, lane, current_plan_name, branding, stall_upgrade, early_payout_policy")
       .eq("id", storeId)
       .maybeSingle();
 
-    if (storeErr || !store || store.lane !== "stall") {
+    if (storeErr || !store || !isStallOrWasStall(store)) {
       return NextResponse.json({ error: "Stall not found." }, { status: 404 });
     }
 

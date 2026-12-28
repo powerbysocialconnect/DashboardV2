@@ -82,7 +82,7 @@ export function toStallItem(
   categoryNames?: Map<string, string>,
   saleContext?: { sales: readonly PublicStallSale[]; asOf: string },
   /** The stall the item is in. Without it the item never shows free postage. */
-  stall?: { freePostageRules?: boolean } | null
+  stall?: { freePostageRules?: boolean; storeCheckout?: unknown } | null
 ): StallItemData {
   const p = row as Row;
   let price = amount(p.price);
@@ -145,7 +145,8 @@ export function toStallItem(
     postageService: text(p.postage_service),
     stock: Number.isFinite(stock) ? Math.max(0, Math.floor(stock)) : 0,
     oneOfOne: p.one_of_one === true,
-    acceptOffers: p.accept_offers === true,
+    // Store checkout (a stall that became a store) cannot charge an offer price.
+    acceptOffers: p.accept_offers === true && !stall?.storeCheckout,
     digital: p.item_type === "digital",
     pinned: p.pinned === true,
     // The old lists had no stock of their own; variants replace them.

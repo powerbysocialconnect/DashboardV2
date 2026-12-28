@@ -15,8 +15,10 @@ import { isStallStore } from "@/lib/stalls/plans";
 import { ThemeEditor } from "@/components/theme-editor/ThemeEditor";
 import { NewsletterPlanProvider } from "@/components/theme-editor/NewsletterPlanContext";
 import { isNewsletterAllowed } from "@/lib/themes/newsletterPlanLock";
+import { useStallSay } from "@/components/stalls/useActiveStall";
 
 export default function MerchantThemeEditorPage() {
+  const say = useStallSay();
   const w = useSiteWords();
   const router = useRouter();
   const [loading, setLoading] = useState(true);
@@ -113,7 +115,7 @@ export default function MerchantThemeEditorPage() {
         configEndpoint={`/api/dashboard/stores/${storeId}/theme-config`}
         uploadEndpoint={`/api/dashboard/stores/${storeId}/theme-assets`}
         backHref={isStall ? "/dashboard/stall/theme" : "/dashboard/theme"}
-        backLabel={isStall ? "Back to your stall" : "Back to Theme & Design"}
+        backLabel={isStall ? say("Back to your stall") : "Back to Theme & Design"}
         allowThemeSwitch={true}
       />
     </NewsletterPlanProvider>

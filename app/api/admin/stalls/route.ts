@@ -16,10 +16,13 @@ import {
   stallPublicUrl,
   type StallDomainRecord,
 } from "@/lib/admin/stallsList";
+import { readStallUpgrade } from "@/lib/stalls/plans";
+import { buyerStatus, loadModeratedShops } from "@/lib/admin/moderatedShops";
 
 /**
  * GET /api/admin/stalls?search=&filter=all|open|closed|gifted|reported|flagged
- * Lists all Stalls with report counts, moderation flags, open reports queue, and audit log.
+ * Lists all Stalls with report counts and moderation flags, plus the reports, the flagged or held shops
+ * and the audit log for stalls and stores alike.
  */
 export async function GET(request: NextRequest) {
   try {
@@ -34,9 +37,10 @@ export async function GET(request: NextRequest) {
         admin
           .from("stores")
           .select(
-            "id, name, subdomain, owner_id, seller_type, trader_kind, current_plan_name, plan_source, gifted_until, gifted_by, gift_note, unlimited_items, unlimited_items_by, unlimited_items_at, buyer_protection_enabled, buyer_protection_by, buyer_protection_at, early_payout_policy, stall_open, stall_paused, stall_closed_reason, stall_closed_at, payouts_frozen, auto_flagged, auto_flag_reason, auto_flagged_at, created_at"
+            "id, lane, branding, stall_upgrade, name, subdomain, owner_id, seller_type, trader_kind, current_plan_name, plan_source, gifted_until, gifted_by, gift_note, unlimited_items, unlimited_items_by, unlimited_items_at, buyer_protection_enabled, buyer_protection_by, buyer_protection_at, early_payout_policy, stall_open, stall_paused, stall_closed_reason, stall_closed_at, payouts_frozen, auto_flagged, auto_flag_reason, auto_flagged_at, created_at, public_status, billing_status, grace_ends_at, is_disabled, access_mode, trial_ends_at"
           )
-          .eq("lane", "stall")
+          // Stalls, and the stores that were stalls: their reports and tools stay here.
+          .or("lane.eq.stall,stall_upgrade.not.is.null")
           .order("created_at", { ascending: false })
           .limit(200),
         admin
@@ -60,6 +64,9 @@ export async function GET(request: NextRequest) {
 
     type StallRow = {
       id: string;
+      lane: string | null;
+      branding: Record<string, unknown> | null;
+      stall_upgrade: unknown;
       name: string;
       subdomain: string | null;
       owner_id: string;
@@ -216,8 +223,21 @@ export async function GET(request: NextRequest) {
           customDomain: resolvedDomain.customDomain,
           customDomainWorking: resolvedDomain.working,
         });
+        const { lane, branding, stall_upgrade, ...row } = s;
+        const upgraded = readStallUpgrade({
+          lane,
+          current_plan_name: s.current_plan_name,
+          branding,
+          stall_upgrade,
+        }) !== null;
         return {
-          ...s,
+          ...row,
+          upgraded,
+          // A store has no stall open/closed switch: what the seller left there closes nothing.
+          stall_open: upgraded || row.stall_open !== false,
+          status_label: upgraded
+            ? buyerStatus(s)
+            : row.stall_closed_at ? "Closed" : row.stall_paused ? "Paused" : row.stall_open === false ? "Closed" : "Open",
           custom_domain: resolvedDomain.customDomain,
           custom_domain_working: resolvedDomain.working,
           custom_domain_status: resolvedDomain.verificationStatus,
@@ -239,7 +259,7 @@ export async function GET(request: NextRequest) {
           items_count: itemCountByStore.get(s.id) ?? 0,
           open_reports_count: openReportsCount,
           total_reports_count: totalReportsCount,
-          setup_request: latestSetup
+          setup_request: latestSetup && !upgraded
             ? {
                 id: latestSetup.id,
                 status: latestSetup.status,
@@ -258,8 +278,8 @@ export async function GET(request: NextRequest) {
       })
       .filter((s) => {
         if (search && !matchesAdminStallSearch(s, search)) return false;
-        if (filter === "open") return s.stall_open === true && !s.stall_paused && !s.stall_closed_at;
-        if (filter === "closed") return s.stall_open === false || s.stall_paused || Boolean(s.stall_closed_at);
+        if (filter === "open") return s.status_label === "Open";
+        if (filter === "closed") return s.status_label !== "Open";
         if (filter === "gifted") return s.plan_source === "admin_gift";
         if (filter === "reported") return s.open_reports_count > 0;
         if (filter === "flagged") return s.auto_flagged === true;
@@ -267,9 +287,15 @@ export async function GET(request: NextRequest) {
         return true;
       });
 
+    // Reports, flags and the audit log cover ordinary stores too, which the stall list leaves out.
+    const { shops, queue } = await loadModeratedShops(admin, [
+      ...reportsList.map((r) => r.store_id),
+      ...auditList.map((a) => a.store_id),
+    ]);
+
     const enrichedReports = reportsList
       .map((r) => {
-        const st = storeMap.get(r.store_id);
+        const shop = shops.get(r.store_id) ?? null;
         const urls = Array.isArray(r.photo_urls)
           ? r.photo_urls.filter((u): u is string => typeof u === "string" && u.length > 0)
           : [];
@@ -277,8 +303,7 @@ export async function GET(request: NextRequest) {
         return {
           ...r,
           photo_urls: mergedUrls,
-          stall_name: st?.name ?? "Unknown stall",
-          stall_subdomain: st?.subdomain ?? null,
+          shop,
           product_title: r.product_id ? productMap.get(r.product_id) ?? "Removed item" : null,
         };
       })
@@ -290,7 +315,7 @@ export async function GET(request: NextRequest) {
 
     const enrichedAudit = auditList.map((a) => ({
       ...a,
-      stall_name: storeMap.get(a.store_id)?.name ?? "Unknown stall",
+      stall_name: shops.get(a.store_id)?.name ?? "Unknown shop",
       admin_email: a.admin_id ? profileMap.get(a.admin_id)?.email ?? null : "System",
     }));
 
@@ -303,6 +328,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       stalls: enrichedStalls,
       reports: enrichedReports,
+      queue,
       auditLog: enrichedAudit,
       can_founder_override: canFounderOverride,
     });

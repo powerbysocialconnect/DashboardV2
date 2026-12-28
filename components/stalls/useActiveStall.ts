@@ -2,6 +2,8 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import type { StallCurrency } from "@/lib/stalls/currencies";
+import { siteWords } from "@/lib/stalls/siteWords";
+import type { StallItemRoom } from "@/lib/stalls/plans";
 import {
   getStallDataCacheVersion,
   invalidateStallDataCache,
@@ -21,6 +23,8 @@ export interface ActiveStall {
   giftedUntil?: string | null;
   /** An admin lifted the item cap for this stall (stores.unlimited_items). */
   unlimitedItems?: boolean;
+  /** A co-owner of a store that was a stall: the Store plan's item room. */
+  itemRoom?: StallItemRoom;
   /** Admin switch (stores.buyer_protection_enabled). false: no fee and no Buyer Protection wording. */
   buyerProtection?: boolean;
   /** The currency buyers pay in (from the seller country); GBP when unknown. */
@@ -31,6 +35,8 @@ export interface ActiveStall {
   adminEditing?: boolean;
   /** True when the signed-in person is a co-owner, not the owner. Owner-only screens stay hidden. */
   coOwner?: boolean;
+  /** A stall that is a store now, opening the chats it had. */
+  upgraded?: boolean;
 }
 
 export const ActiveStallContext = createContext<ActiveStall | null>(null);
@@ -39,6 +45,11 @@ export function useActiveStall(): ActiveStall {
   const stall = useContext(ActiveStallContext);
   if (!stall) throw new Error("useActiveStall must be used inside the stall dashboard.");
   return stall;
+}
+
+/** Our own wording on stall screens: "store" once the stall is a store. Never pass typed words through it. */
+export function useStallSay() {
+  return siteWords(Boolean(useContext(ActiveStallContext)?.upgraded));
 }
 
 /**
@@ -57,6 +68,7 @@ export function useStallData<T>(
     resolveInitialStallData<T>(stallId, endpoint, useCache)
   );
   const [error, setError] = useState<string | null>(null);
+  const say = useStallSay();
   const seqRef = useRef(0);
   const activeKeyRef = useRef(`${stallId}::${endpoint}`);
   activeKeyRef.current = `${stallId}::${endpoint}`;
@@ -108,5 +120,5 @@ export function useStallData<T>(
     };
   }, [stallId, endpoint, useCache, fetchFresh]);
 
-  return { data, error, loading: !data && !error, reload };
+  return { data, error: error ? say(error) : error, loading: !data && !error, reload };
 }

@@ -12,6 +12,8 @@ export interface StallSummary {
   selling: boolean;
   /** Relative path to the store's published contact page or enabled homepage contact section, if any. */
   contactPath: string | null;
+  /** A stall that has since moved to a store plan. */
+  upgraded: boolean;
 }
 
 export async function stallNames(admin: SupabaseClient, ids: string[]) {
@@ -21,7 +23,7 @@ export async function stallNames(admin: SupabaseClient, ids: string[]) {
     admin
       .from("stores")
       .select(
-        "id, name, subdomain, custom_domain, public_status, billing_status, is_disabled, grace_ends_at, access_mode, current_plan_name, trial_ends_at, created_at, stall_closed_at, stall_paused"
+        "id, name, subdomain, custom_domain, public_status, billing_status, is_disabled, grace_ends_at, access_mode, current_plan_name, trial_ends_at, created_at, stall_closed_at, stall_paused, stall_upgrade"
       )
       .in("id", wanted),
     admin
@@ -56,6 +58,7 @@ export async function stallNames(admin: SupabaseClient, ids: string[]) {
         name: s.name as string,
         subdomain: s.subdomain as string,
         custom_domain: (s.custom_domain as string | null) ?? null,
+        upgraded: Boolean(s.stall_upgrade),
         open: isStorePubliclyAccessible(getEffectiveState(s)),
         selling: canStoreAcceptCheckout(s).allowed,
         contactPath: resolveStoreContactPath(pagesByStore.get(s.id as string), layoutByStore.get(s.id as string)),

@@ -16,6 +16,7 @@ import { StallPhoto } from "@/components/themes/stall-kit/StallParts";
 import { StallReportSheet } from "@/components/themes/stall-kit/StallReportSheet";
 import { StallVariantPicker, useStallVariant } from "@/components/themes/stall-kit/StallVariantPicker";
 import { NoirEditorialHeader } from "./NoirEditorialHeader";
+import { siteWords } from "@/lib/stalls/siteWords";
 
 function truncateAtWord(text: string, maxLen: number): string {
   const clean = text.trim();
@@ -53,6 +54,7 @@ export function NoirEditorialItemPage({
   allLabel,
 }: NoirEditorialItemPageProps) {
   const { name, location, avatar, homeHref, stall, cart, hideBranding, postage, isSample, isDemo } = useStall();
+  const say = siteWords(Boolean(stall?.storeCheckout));
   const currency = normalizeStallCurrency(stall?.currency);
   const bpEnabled = stall?.buyerProtection !== false;
 
@@ -467,7 +469,7 @@ export function NoirEditorialItemPage({
 
         {moreItems.length > 0 ? (
           <section className="ne-more">
-            <h2 className="ne-section-title">More from this stall</h2>
+            <h2 className="ne-section-title">{say("More from this stall")}</h2>
             <div className="ne-more-grid">
               {moreItems.map((m) => {
                 const mh = stallHeadlinePrice(m.price, currency, bpEnabled);

@@ -3,6 +3,8 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { domainErrorResponse, requireAdminUser } from "@/lib/domains/auth";
 import { renderStallModerationNotice } from "@/lib/email/render";
 import { sendResendEmail } from "@/lib/email/resend";
+import { shopKind } from "@/lib/stalls/shopKind";
+import { storesWithHeldMoney } from "@/lib/stalls/heldMoney";
 
 const VALID_ACTIONS = new Set([
   "close",
@@ -17,7 +19,10 @@ const VALID_ACTIONS = new Set([
 
 /**
  * POST /api/admin/stalls/[id]/moderate
- * Executes a moderation action on a stall (and optionally resolves a report) + logs to audit log.
+ * Executes a moderation action on a stall, store or website (and optionally resolves a report) and
+ * logs it. Pause and close set the moderation hold only, so reopening never lifts a billing
+ * suspension or the owner's own pause, disable or trash. `dismiss_report` without a report clears
+ * the auto-flag.
  */
 export async function POST(
   request: NextRequest,
@@ -45,19 +50,29 @@ export async function POST(
 
     const { data: store } = await admin
       .from("stores")
-      .select("id, name, lane, owner_id")
+      .select("id, name, lane, current_plan_name, branding, stall_upgrade, owner_id")
       .eq("id", storeId)
       .maybeSingle();
 
-    if (!store || store.lane !== "stall") {
-      return NextResponse.json({ error: "Stall not found." }, { status: 404 });
+    if (!store) {
+      return NextResponse.json({ error: "Shop not found." }, { status: 404 });
+    }
+    // The owner is told about their stall, store or website, and sent to the matching dashboard.
+    const word = shopKind(store);
+    const dashboardPath = word === "stall" ? "/dashboard/stall" : "/dashboard";
+
+    if (action === "freeze_payouts" && word !== "stall" && !(await storesWithHeldMoney(admin, [storeId])).has(storeId)) {
+      return NextResponse.json(
+        { error: `We hold no money for this ${word}, so there is nothing to freeze.` },
+        { status: 400 }
+      );
     }
 
     const nowIso = new Date().toISOString();
 
     if (action === "close") {
       if (!reason) {
-        return NextResponse.json({ error: "Please provide a reason for closing this stall." }, { status: 400 });
+        return NextResponse.json({ error: `Please provide a reason for closing this ${word}.` }, { status: 400 });
       }
       const { error: modErr } = await admin
         .from("stores")
@@ -69,7 +84,7 @@ export async function POST(
         .eq("id", storeId);
       if (modErr) {
         console.error("[admin/stalls/moderate close]", modErr);
-        return NextResponse.json({ error: "Could not close stall." }, { status: 500 });
+        return NextResponse.json({ error: `Could not close ${word}.` }, { status: 500 });
       }
     } else if (action === "reopen") {
       const { error: modErr } = await admin
@@ -87,7 +102,7 @@ export async function POST(
         .eq("id", storeId);
       if (modErr) {
         console.error("[admin/stalls/moderate reopen]", modErr);
-        return NextResponse.json({ error: "Could not reopen stall." }, { status: 500 });
+        return NextResponse.json({ error: `Could not reopen ${word}.` }, { status: 500 });
       }
     } else if (action === "pause") {
       const { error: modErr } = await admin
@@ -96,7 +111,7 @@ export async function POST(
         .eq("id", storeId);
       if (modErr) {
         console.error("[admin/stalls/moderate pause]", modErr);
-        return NextResponse.json({ error: "Could not pause stall." }, { status: 500 });
+        return NextResponse.json({ error: `Could not pause ${word}.` }, { status: 500 });
       }
     } else if (action === "freeze_payouts") {
       const { error: modErr } = await admin
@@ -154,7 +169,8 @@ export async function POST(
           stallName: store.name,
           kind: "warning",
           reason: warningText,
-          dashboardUrl: `${appUrl}/dashboard/stall`,
+          dashboardUrl: `${appUrl}${dashboardPath}`,
+          siteWord: word,
         });
         await sendResendEmail({
           to: owner.email,
@@ -162,6 +178,17 @@ export async function POST(
           html: rendered.html,
           text: rendered.text,
         });
+      }
+    }
+
+    if (action === "dismiss_report" && !reportId) {
+      const { error: flagErr } = await admin
+        .from("stores")
+        .update({ auto_flagged: false, auto_flag_reason: null, auto_flagged_at: null })
+        .eq("id", storeId);
+      if (flagErr) {
+        console.error("[admin/stalls/moderate clear flag]", flagErr);
+        return NextResponse.json({ error: "Could not clear the flag." }, { status: 500 });
       }
     }
 
@@ -220,11 +247,12 @@ export async function POST(
             reason ||
             note ||
             (noticeKind === "paused"
-              ? "Your stall was paused while our team reviews an issue."
+              ? `Your ${word} was paused while our team reviews an issue.`
               : noticeKind === "payouts_frozen"
                 ? "Payouts were temporarily paused pending a review."
-                : "Your stall was closed by our moderation team."),
-          dashboardUrl: `${appUrl}/dashboard/stall`,
+                : `Your ${word} was closed by our moderation team.`),
+          dashboardUrl: `${appUrl}${dashboardPath}`,
+          siteWord: word,
         });
         await sendResendEmail({
           to: ownerEmail,

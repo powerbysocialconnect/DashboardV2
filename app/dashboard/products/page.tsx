@@ -514,7 +514,7 @@ export default function ProductsPage() {
                         </div>
                         <div className="mt-1 flex flex-wrap gap-1 sm:hidden">
                           {statusBadges(product).map((b) => (
-                            <Badge key={b.label} variant={b.variant}>
+                            <Badge key={b.label} variant={b.variant} className="rounded">
                               {b.label}
                             </Badge>
                           ))}
@@ -557,7 +557,7 @@ export default function ProductsPage() {
                       <TableCell className="hidden sm:table-cell">
                         <div className="flex flex-wrap gap-1">
                           {statusBadges(product).map((b) => (
-                            <Badge key={b.label} variant={b.variant}>
+                            <Badge key={b.label} variant={b.variant} className="rounded">
                               {b.label}
                             </Badge>
                           ))}

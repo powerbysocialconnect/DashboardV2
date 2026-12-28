@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { assertStoreOwnerOrAdmin } from "@/lib/themes/themeEditorAccess";
-import { isStallStore } from "@/lib/stalls/plans";
+import { stallSiteFor } from "@/lib/stalls/upgraded";
 import { handleFromName, isUuid } from "@/lib/products/handle";
 import { buildStallCategoryTree, MAX_STALL_CATEGORY_NAME, type StallCategoryRow } from "@/lib/stalls/categories";
 
@@ -14,10 +14,10 @@ async function openStall(storeId: string, access: Awaited<ReturnType<typeof asse
   if ("error" in access) return { error: fail(access.error ?? "Not allowed.", access.status ?? 403) } as const;
   const { data: store } = await access.admin
     .from("stores")
-    .select("id, lane, branding")
+    .select("id, lane, branding, current_plan_name, stall_upgrade")
     .eq("id", storeId)
     .maybeSingle();
-  if (!store || !isStallStore(store)) return { error: fail("This is not a stall.", 404) } as const;
+  if (!stallSiteFor(store, access.memberRole)) return { error: fail("This is not a stall.", 404) } as const;
   return { access, store } as const;
 }
 

@@ -34,6 +34,7 @@ function ItemScreen() {
       stallName={stall.name}
       planName={stall.planName}
       unlimitedItems={stall.unlimitedItems === true}
+      itemRoom={stall.itemRoom}
       buyerProtection={stall.buyerProtection !== false}
       existingItemCount={data.itemCount}
       existingPinnedCount={data.pinnedCount}

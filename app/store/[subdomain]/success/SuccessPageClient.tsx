@@ -1,5 +1,6 @@
 "use client";
 
+import { clearStallBagOnce } from "@/lib/stalls/clearBagAfterOrder";
 import { useEffect, useState } from "react";
 import { useParams, useSearchParams, useRouter } from "next/navigation";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
@@ -40,6 +41,18 @@ function SuccessContent({
     // earlier is undone when the load puts the paid items back.
     if (isHydrated && sessionId) clearCart();
   }, [isHydrated, sessionId, clearCart]);
+
+  useEffect(() => {
+    // A store that was a stall keeps the stall's own bag. Stripe only sends buyers here after paying.
+    if (!sessionId) return;
+    clearStallBagOnce({
+      storage: window.localStorage,
+      orderId: sessionId,
+      subdomain,
+      paidParam: "1",
+      order: { paymentStatus: "paid" },
+    });
+  }, [sessionId, subdomain]);
 
   useEffect(() => {
     if (!sessionId || order || !subdomain) return;

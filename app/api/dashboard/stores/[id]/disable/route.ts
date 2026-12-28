@@ -18,7 +18,8 @@ type OwnerLifecycleAction = "disable" | "enable" | "close" | "restore";
  * POST /api/dashboard/stores/[id]/disable
  * Allows a store owner (or admin) to disable/re-open or close/restore their own store
  * via service role, since lifecycle fields are protected from direct client updates.
- * Owners cannot re-open admin-disabled or billing-suspended stores.
+ * Owners cannot re-open admin-disabled or billing-suspended stores, and cannot replace a support
+ * disable with their own, which would let them back in. Nor can they lift a pause by closing and restoring.
  * Closing also stops the site's subscription from renewing; restoring turns it back on.
  */
 export async function POST(
@@ -55,7 +56,7 @@ export async function POST(
   const admin = createAdminClient();
   const { data: store, error: storeError } = await admin
     .from("stores")
-    .select("id, owner_id, subdomain, lane, public_status, billing_status, is_disabled, disabled_reason")
+    .select("id, owner_id, subdomain, lane, public_status, billing_status, is_disabled, disabled_reason, paused_at")
     .eq("id", storeId)
     .single();
 
@@ -84,6 +85,14 @@ export async function POST(
   }
 
   const now = new Date().toISOString();
+  // Only the owner's own "take offline" is theirs to change. Some admin actions (billing disable, full
+  // pause, Trash) set is_disabled without a reason, so a missing reason counts as ours too.
+  const notTheirs = store.disabled_reason ? store.disabled_reason !== "owner_request" : Boolean(store.is_disabled);
+  const supportOnly = (verb: string) =>
+    NextResponse.json(
+      { error: `This store was disabled by support. Please contact support to ${verb} it.` },
+      { status: 403 }
+    );
 
   // Null when the billing service did not answer: then nothing is closed or restored.
   const billing = async <T,>(work: () => Promise<T>): Promise<T | null> => {
@@ -103,6 +112,15 @@ export async function POST(
   if (action === "disable") {
     if (store.public_status === "trashed") {
       return NextResponse.json({ error: "Store is already trashed" }, { status: 400 });
+    }
+    if (!isAdmin && notTheirs) {
+      if (store.disabled_reason === "unpaid") {
+        return NextResponse.json(
+          { error: "This store is already offline until a plan is paid. Sort it out in Billing." },
+          { status: 403 }
+        );
+      }
+      return supportOnly("change");
     }
 
     const { error: updateError } = await admin
@@ -139,12 +157,7 @@ export async function POST(
           { status: 403 }
         );
       }
-      if (store.disabled_reason && store.disabled_reason !== "owner_request") {
-        return NextResponse.json(
-          { error: "This store was disabled by support. Please contact support to re-enable it." },
-          { status: 403 }
-        );
-      }
+      if (notTheirs) return supportOnly("re-enable");
     }
 
     const { error: updateError } = await admin
@@ -232,9 +245,12 @@ export async function POST(
   }
   // A site without a paid plan may leave the Trash too: Billing only offers plans for sites that are
   // not in it. It stays offline until a plan is paid.
-  if (!isAdmin && store.disabled_reason && !["owner_request", "unpaid"].includes(store.disabled_reason)) {
+  // With no reason but disabled, restoring would label it "unpaid" and a payment would lift our disable.
+  if (!isAdmin && notTheirs && store.disabled_reason !== "unpaid") return supportOnly("restore");
+  // Restoring writes "active", which would lift our pause. Only admin pause sets paused_at.
+  if (!isAdmin && store.paused_at) {
     return NextResponse.json(
-      { error: "This store was disabled by support. Please contact support to restore it." },
+      { error: "This store was paused by support. Please contact support to restore it." },
       { status: 403 }
     );
   }

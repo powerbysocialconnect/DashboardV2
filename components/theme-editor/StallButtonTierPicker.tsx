@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { ArrowUpRight, Check, Eye, Lock, RotateCcw } from "lucide-react";
+import { useStallSay } from "@/components/stalls/useActiveStall";
 
 export type StallPlanTier = "basic" | "plus" | "pro";
 
@@ -142,6 +143,7 @@ export function StallButtonTierPicker({
   onPreviewChange,
   previewing: externalPreview,
 }: StallButtonTierPickerProps) {
+  const say = useStallSay();
   const [localPreview, setLocalPreview] = useState<{
     label: string;
     requiredTier: "plus" | "pro";
@@ -198,7 +200,7 @@ export function StallButtonTierPicker({
             <Eye className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#763249]" aria-hidden="true" />
             <p className="leading-snug">
               <strong className="font-semibold">Previewing {activePreview.label}</strong> (
-              {planLabel(activePreview.requiredTier)} only) — not saved to your stall.
+              {planLabel(activePreview.requiredTier)} only) — {say("not saved to your stall.")}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -268,7 +270,7 @@ export function StallButtonTierPicker({
         </div>
         {tier === "basic" ? (
           <p className="text-[11px] leading-snug text-[#5F5B54]">
-            Basic stalls pick from these free button presets. Colours follow your stall palette.
+            {say("Basic stalls pick from these free button presets. Colours follow your stall palette.")}
           </p>
         ) : null}
       </div>
@@ -388,8 +390,8 @@ export function StallButtonTierPicker({
               <span className="block text-xs font-semibold text-[#171715]">Mochi Cat buttons</span>
               <span className="block text-[11px] text-[#5F5B54]">
                 {proUnlocked
-                  ? "Cat-ear action buttons across your stall."
-                  : "Tap to preview on your stall (Pro only, not saved)."}
+                  ? say("Cat-ear action buttons across your stall.")
+                  : say("Tap to preview on your stall (Pro only, not saved).")}
               </span>
             </div>
             {proUnlocked && buttonPack === "mochi-cat" ? (

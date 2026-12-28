@@ -13,7 +13,7 @@ import {
   type StallSellerChoice,
 } from "@/components/stalls/StallSellerTypeFields";
 import { choiceToSellerPair, sellerPairToChoice } from "@/lib/stalls/sellerKind";
-import { useActiveStall, useStallData, type ActiveStall } from "@/components/stalls/useActiveStall";
+import { useActiveStall, useStallData, useStallSay, type ActiveStall } from "@/components/stalls/useActiveStall";
 import { ReturnDaysSetting } from "@/components/issues/ReturnDaysSetting";
 import { StallConfirm } from "@/components/stalls/StallSheet";
 import { useDraft } from "@/components/stalls/useDraft";
@@ -33,6 +33,7 @@ type StoreSettings = {
 };
 
 function SettingsForm({ stall, saved, countryLocked }: { stall: ActiveStall; saved: StoreSettings; countryLocked: boolean }) {
+  const say = useStallSay();
   const [savedLink, setSavedLink] = useState(saved.subdomain ?? "");
   const draft = useDraft(`settings:${stall.id}`, {
     name: saved.name ?? "",
@@ -103,15 +104,15 @@ function SettingsForm({ stall, saved, countryLocked }: { stall: ActiveStall; sav
     >
       <div className="pc-sd-column">
         <section className="pc-sd-card">
-          <h2>Stall details</h2>
+          <h2>{say("Stall details")}</h2>
           <div className="pc-sd-group">
             <label className="pc-sd-field">
-              <span>Stall name</span>
+              <span>{say("Stall name")}</span>
               <input value={form.name} maxLength={80} onChange={(e) => set({ name: e.target.value })} required />
             </label>
             {stall.coOwner ? null : (
               <StallLinkField
-                label="Free stall link"
+                label={say("Free stall link")}
                 value={form.subdomain}
                 current={savedLink}
                 onChange={(subdomain) => set({ subdomain })}
@@ -121,7 +122,7 @@ function SettingsForm({ stall, saved, countryLocked }: { stall: ActiveStall; sav
             <StallCountryField
               value={form.country}
               required={false}
-              lockedNote={countryLocked ? COUNTRY_LOCKED_MESSAGE : undefined}
+              lockedNote={countryLocked ? say(COUNTRY_LOCKED_MESSAGE) : undefined}
               onChange={(code) => set({ country: code })}
             />
             <StallPlaceField
@@ -135,18 +136,20 @@ function SettingsForm({ stall, saved, countryLocked }: { stall: ActiveStall; sav
               <span>Short bio</span>
               <textarea value={form.bio} maxLength={400} onChange={(e) => set({ bio: e.target.value })} />
             </label>
-            <label className="pc-sd-toggle">
-              <span>
-                Stall is open
-                {form.open ? null : <small>Your stall shows a Closed badge while you are away.</small>}
-              </span>
-              <input
-                type="checkbox"
-                role="switch"
-                checked={form.open}
-                onChange={(e) => set({ open: e.target.checked })}
-              />
-            </label>
+            {stall.upgraded ? null : (
+              <label className="pc-sd-toggle">
+                <span>
+                  {say("Stall is open")}
+                  {form.open ? null : <small>{say("Your stall shows a Closed badge while you are away.")}</small>}
+                </span>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  checked={form.open}
+                  onChange={(e) => set({ open: e.target.checked })}
+                />
+              </label>
+            )}
           </div>
         </section>
       </div>
@@ -179,7 +182,7 @@ function SettingsForm({ stall, saved, countryLocked }: { stall: ActiveStall; sav
       <StallConfirm
         open={askLink}
         title="Change your link?"
-        body="The old stall link will stop working, including on printed QR codes."
+        body={say("The old stall link will stop working, including on printed QR codes.")}
         confirmLabel="Change link"
         onClose={() => setAskLink(false)}
         onConfirm={() => void save()}

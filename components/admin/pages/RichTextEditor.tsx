@@ -41,6 +41,9 @@ import {
 } from "@/lib/pages/richText";
 import { findColumnsAt, MAX_COLUMNS, MIN_COLUMNS } from "@/lib/pages/columns";
 
+/** One shared empty list: a fresh [] each render restarts the link-picker fetch without end. */
+const NO_PAGES: Array<{ slug: string; title: string }> = [];
+
 export interface InternalLinkOption {
   label: string;
   path: string;
@@ -82,7 +85,7 @@ export function RichTextEditor({
   valueText,
   onChange,
   storeId,
-  storePages = [],
+  storePages = NO_PAGES,
   placeholder = "Start writing rich content...",
   hideAlign = false,
   enableColumns = false,

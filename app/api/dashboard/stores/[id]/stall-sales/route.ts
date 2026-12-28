@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { assertStoreOwnerOrAdmin } from "@/lib/themes/themeEditorAccess";
 import { isUuid } from "@/lib/products/handle";
-import { isStallStore, stallHasFeature } from "@/lib/stalls/plans";
+import { stallHasFeature } from "@/lib/stalls/plans";
+import { stallScreensStore } from "@/lib/stalls/upgraded";
 import { STALL_SALES_REQUIRES_PRO_ERROR } from "@/lib/stalls/discounts";
 
 type Props = { params: Promise<{ id: string }> };
@@ -19,13 +20,14 @@ async function openStall(storeId: string, logAs?: { area: string; detail?: strin
   }
   const { data: store } = await access.admin
     .from("stores")
-    .select("id, owner_id, lane, branding, current_plan_name")
+    .select("id, owner_id, lane, branding, current_plan_name, stall_upgrade")
     .eq("id", storeId)
     .maybeSingle();
-  if (!store || !isStallStore(store)) {
+  const stall = stallScreensStore(store);
+  if (!stall) {
     return { error: NextResponse.json({ error: "This is not a stall." }, { status: 404 }) } as const;
   }
-  return { access, store } as const;
+  return { access, store: stall } as const;
 }
 
 function parseUuidArray(raw: unknown): string[] | null {

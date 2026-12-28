@@ -10,6 +10,7 @@ import {
   verifyOrderBuyerToken,
 } from "@/lib/stalls/money";
 import { canReleaseEarlyOnBuyerConfirm, normalizeEarlyPayoutPolicy } from "@/lib/stalls/shipping";
+import { shownPayoutStatus } from "@/lib/stalls/openPayouts";
 import { isNoHoldStall } from "@/lib/stalls/noHold";
 import { buyerOwnsOrder } from "@/lib/stalls/buyerOrders";
 import { sameOrigin } from "@/lib/stalls/buyerTokens";
@@ -69,7 +70,7 @@ async function loadBuyerOrder(req: NextRequest, orderId: string, token: string |
   const { data: order, error: orderError } = await admin
     .from("orders")
     .select(
-      "id, store_id, created_at, status, payment_status, fulfillment_status, total, subtotal, discount_amount, discount_minor, shipping_cost, tax_minor, currency, products, tracking_number, shipping_carrier, shipping_service_name, shipping_speed, shipping_tracked, fulfilled_at, delivered_at, buyer_protection_fee_minor, seller_payout_minor, buyer_country, payout_status, payout_released_at, release_at, buyer_confirmed_at, problem_reported_at, problem_reason, digital_waiver_accepted_at, digital_download_count, withdrawal_requested_at, withdrawal_reason, withdrawal_status, seller_type_at_purchase"
+      "id, store_id, created_at, status, payment_status, fulfillment_status, total, subtotal, discount_amount, discount_minor, shipping_cost, tax_minor, currency, products, tracking_number, shipping_carrier, shipping_service_name, shipping_speed, shipping_tracked, fulfilled_at, delivered_at, buyer_protection_fee_minor, seller_payout_minor, buyer_country, payout_status, payout_released_at, release_at, buyer_confirmed_at, problem_reported_at, problem_reason, digital_waiver_accepted_at, digital_download_count, withdrawal_requested_at, withdrawal_reason, withdrawal_status, seller_type_at_purchase, lost_dispute_id"
     )
     .eq("id", orderId)
     .eq("is_stall_order", true)
@@ -104,7 +105,7 @@ async function loadBuyerOrder(req: NextRequest, orderId: string, token: string |
 
   const { data: store } = await admin
     .from("stores")
-    .select("id, name, subdomain, seller_type, business_contact")
+    .select("id, name, subdomain, seller_type, business_contact, stall_upgrade")
     .eq("id", order.store_id)
     .maybeSingle();
 
@@ -148,6 +149,8 @@ export async function GET(req: NextRequest, props: { params: Promise<{ orderId: 
   const items = Array.isArray(order.products)
     ? (order.products as Array<{ product_id: string; name: string; quantity: number; price: number; digital?: boolean; meta?: string; image_url?: string | null }>)
     : [];
+  // Orders from the older checkout keep the photo as `image`.
+  const shownItems = items.map((i) => ({ ...i, image_url: i.image_url ?? (i as { image?: string | null }).image ?? null }));
   const isDigitalOnly = items.length > 0 && items.every((i) => i.digital === true);
   const noHold = isNoHoldStall(order.store_id);
   const canWithdrawEu = isEuWithdrawalEligible({
@@ -181,7 +184,7 @@ export async function GET(req: NextRequest, props: { params: Promise<{ orderId: 
         shippingCost: order.shipping_cost,
         taxMinor: order.tax_minor,
         buyerProtectionFeeMinor: order.buyer_protection_fee_minor,
-        items,
+        items: shownItems,
         trackingNumber: order.tracking_number,
         shippingCarrier: order.shipping_carrier,
         shippingServiceName: order.shipping_service_name,
@@ -189,7 +192,7 @@ export async function GET(req: NextRequest, props: { params: Promise<{ orderId: 
         shippingTracked: order.shipping_tracked,
         fulfilledAt: order.fulfilled_at,
         deliveredAt: order.delivered_at,
-        payoutStatus: order.payout_status,
+        payoutStatus: shownPayoutStatus(order),
         payoutReleasedAt: order.payout_released_at ?? null,
         releaseAt: order.release_at,
         buyerConfirmedAt: order.buyer_confirmed_at,
@@ -200,7 +203,7 @@ export async function GET(req: NextRequest, props: { params: Promise<{ orderId: 
         withdrawalRequestedAt: order.withdrawal_requested_at,
         withdrawalReason: order.withdrawal_reason,
         withdrawalStatus: order.withdrawal_status,
-        canWithdrawEu,
+        canWithdrawEu: canWithdrawEu && !order.lost_dispute_id,
         noHold,
         canConfirmAllGood: noHold
           ? canConfirmArrival(order, isDigitalOnly)
@@ -219,6 +222,7 @@ export async function GET(req: NextRequest, props: { params: Promise<{ orderId: 
             name: store.name,
             subdomain: store.subdomain,
             trader: store.seller_type === "trader",
+            upgraded: Boolean(store.stall_upgrade),
             contact: store.seller_type === "trader" ? store.business_contact : null,
           }
         : null,

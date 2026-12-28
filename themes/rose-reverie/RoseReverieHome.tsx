@@ -21,6 +21,7 @@ import type { SectionRecord } from "@/components/themes/stall-kit/StallHome";
 import type { StallThemePresetOptions } from "@/components/themes/stall-kit/StallThemeDefinition";
 import { RoseReverieHeader } from "./RoseReverieHeader";
 import { resolveRoseChromeCopy } from "./copy";
+import { siteWords } from "@/lib/stalls/siteWords";
 
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 const hasKey = (rec: SectionRecord, key: string) => Object.prototype.hasOwnProperty.call(rec, key);
@@ -84,6 +85,7 @@ export function RoseReverieHome({
   sampleHref,
 }: RoseReverieHomeProps) {
   const { stall, name, location, avatar, isPreview, isSample, isLiveEmpty = false, isDemo, hideBranding, reportLabel, sectionStyle, categories: ctxCategories, postage } = useStall();
+  const say = siteWords(Boolean(stall?.storeCheckout));
   const { sample } = preset;
 
   const [activeCategory, setActiveCategory] = useState("All");
@@ -180,6 +182,7 @@ export function RoseReverieHome({
     profileSec,
     isSample,
     stallName: name,
+    say,
     itemCategories: categories,
   });
 
@@ -280,9 +283,10 @@ export function RoseReverieHome({
 
   const shareSec = sec("share_stall");
   const shareEnabled = shareSec.enabled !== false;
-  const shareHeading = hasKey(shareSec, "heading")
-    ? str(shareSec.heading)
-    : "Share this stall";
+  const shareHeading = say(
+    "Share this stall",
+    hasKey(shareSec, "heading") ? str(shareSec.heading) : undefined
+    );
   const shareQr = isSample ? str(shareSec.qrImage) || sample.qrImage : undefined;
 
   async function copyLink(place: string) {
@@ -339,7 +343,7 @@ export function RoseReverieHome({
             </h1>
           ) : null}
           <a href="#rr-catalog" className="rr-btn rr-btn-primary">
-            Browse the stall
+            {say("Browse the stall")}
           </a>
         </div>
 
@@ -679,7 +683,7 @@ export function RoseReverieHome({
           <span className="rr-qr-caption">{isSample ? "Sample QR" : link}</span>
           <div className="rr-share-actions">
             <button type="button" className="rr-btn rr-btn-outline" onClick={() => copyLink("share")}>
-              Copy stall link
+              {say("Copy stall link")}
             </button>
             <button
               type="button"
@@ -707,7 +711,7 @@ export function RoseReverieHome({
       >
         <span className="rr-footer-brand">{name}</span>
         <div className="rr-footer-right">
-          <span>A stall by {sellerName}</span>
+          <span>{say("A stall by")} {sellerName}</span>
           {!hideBranding ? (
             <span>
               Made with <a href="https://www.pixeocommerce.com" target="_blank" rel="noopener noreferrer">PixeoCommerce</a>

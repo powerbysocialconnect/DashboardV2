@@ -131,7 +131,7 @@ export async function processStallGiftLifecycle(
       // Step 2b: Load active items to find ones Basic does not allow (digital, sale price, options/variants) + excess over 10
       const { data: activeItems, error: itemsErr } = await admin
         .from("products")
-        .select("id, item_type, compare_at_price, options")
+        .select("id, item_type, compare_at_price, options, is_demo")
         .eq("store_id", stall.id)
         .eq("active", true)
         .order("created_at", { ascending: false });
@@ -146,6 +146,7 @@ export async function processStallGiftLifecycle(
         item_type?: string | null;
         compare_at_price?: number | null;
         options?: unknown;
+        is_demo?: boolean | null;
       }>;
 
       // Also check product_variants for options
@@ -173,7 +174,8 @@ export async function processStallGiftLifecycle(
 
         if (isDigital || hasSalePrice || hasOptions) {
           toHideIds.add(item.id);
-        } else {
+        } else if (item.is_demo !== true) {
+          // Sample products do not count towards the limit.
           allowedRemainingIds.push(item.id);
         }
       }

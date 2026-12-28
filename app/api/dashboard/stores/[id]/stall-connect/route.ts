@@ -4,11 +4,14 @@ import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/se
 import { currencyForCountry, isLaunchCountryEnabled } from "@/lib/stalls/currencies";
 import { countCompletedStallSales } from "@/lib/stalls/money";
 import { isNoHoldStall } from "@/lib/stalls/noHold";
+import { allRows, OPEN_PAYOUT_STATUSES, shownPayoutStatus } from "@/lib/stalls/openPayouts";
 import { canReleaseEarlyOnBuyerConfirm, normalizeEarlyPayoutPolicy, STALL_EARLY_PAYOUT_MIN_COMPLETED_SALES } from "@/lib/stalls/shipping";
 import { isStallStore } from "@/lib/stalls/plans";
+import { stallScreensStore } from "@/lib/stalls/upgraded";
 import { stripeBusinessTypeForSeller } from "@/lib/stalls/sellerKind";
 
-async function verifyOwnerOrAdmin(storeId: string) {
+/** `upgradedOk`: a store that was a stall still has stall orders whose money its owner needs to see. */
+async function verifyOwnerOrAdmin(storeId: string, upgradedOk = false) {
   const userClient = await createServerSupabaseClient();
   const {
     data: { user },
@@ -20,13 +23,13 @@ async function verifyOwnerOrAdmin(storeId: string) {
   const { data: store } = await admin
     .from("stores")
     .select(
-      "id, owner_id, name, lane, current_plan_name, country, currency, seller_type, trader_kind, business_contact, stripe_account_id, stripe_connect_type, stripe_charges_enabled, stripe_payouts_enabled, stripe_details_submitted, trader_business_name, trader_business_address, trader_registration_number, trader_verified_at, early_payout_policy"
+      "id, owner_id, name, lane, current_plan_name, country, currency, seller_type, trader_kind, business_contact, stripe_account_id, stripe_connect_type, stripe_charges_enabled, stripe_payouts_enabled, stripe_details_submitted, trader_business_name, trader_business_address, trader_registration_number, trader_verified_at, early_payout_policy, stall_upgrade"
     )
     .eq("id", storeId)
     .maybeSingle();
 
   if (!store) return { error: NextResponse.json({ error: "Stall not found" }, { status: 404 }) };
-  if (!isStallStore(store)) {
+  if (!(upgradedOk ? stallScreensStore(store) : isStallStore(store))) {
     return { error: NextResponse.json({ error: "Not a stall" }, { status: 400 }) };
   }
   if (store.owner_id !== user.id) {
@@ -47,7 +50,7 @@ async function verifyOwnerOrAdmin(storeId: string) {
  */
 export async function GET(req: NextRequest, props: { params: Promise<{ id: string }> }) {
   const { id } = await props.params;
-  const auth = await verifyOwnerOrAdmin(id);
+  const auth = await verifyOwnerOrAdmin(id, true);
   if ("error" in auth) return auth.error;
   const { admin, store } = auth;
 
@@ -58,15 +61,19 @@ export async function GET(req: NextRequest, props: { params: Promise<{ id: strin
   let detailsSubmitted = Boolean(store.stripe_details_submitted);
   let verifiedAt = store.trader_verified_at as string | null;
 
-  const ordersPromise = admin
-    .from("orders")
-    .select(
-      "id, created_at, currency, seller_payout_minor, buyer_protection_fee_minor, payout_status, release_at, stripe_transfer_id, shipping_service_name"
-    )
-    .eq("store_id", store.id)
-    .eq("is_stall_order", true)
-    .order("created_at", { ascending: false })
-    .limit(50);
+  // Every stall order: the totals are what we owe the seller, so none may be left out.
+  const ordersPromise = allRows<{ id: string; payout_status: string; seller_payout_minor: number | null; lost_dispute_id?: string | null }>((from, to) =>
+    admin
+      .from("orders")
+      .select(
+        "id, created_at, currency, seller_payout_minor, buyer_protection_fee_minor, payout_status, release_at, stripe_transfer_id, shipping_service_name, lost_dispute_id"
+      )
+      .eq("store_id", store.id)
+      .eq("is_stall_order", true)
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(from, to)
+  );
 
   if (shouldRefreshStripe && store.stripe_account_id) {
     try {
@@ -120,10 +127,16 @@ export async function GET(req: NextRequest, props: { params: Promise<{ id: strin
     }
   }
 
-  const [{ data: orders }, completedSalesRes] = await Promise.all([
+  const [{ data: rows, error: ordersError }, completedSalesRes] = await Promise.all([
     ordersPromise,
     countCompletedStallSales(admin, store.id),
   ]);
+  if (ordersError) return NextResponse.json({ error: "Could not load your payouts." }, { status: 500 });
+  // A lost dispute is finished, so it is in neither the totals nor the older orders still listed.
+  const orders = rows.map(({ lost_dispute_id, ...o }) => ({
+    ...o,
+    payout_status: shownPayoutStatus({ payout_status: o.payout_status, lost_dispute_id }),
+  }));
   const earlyPolicy = normalizeEarlyPayoutPolicy(store.early_payout_policy);
   const completedSales = completedSalesRes.ok ? completedSalesRes.count : 0;
   const earlyPayoutEligible = canReleaseEarlyOnBuyerConfirm({
@@ -137,9 +150,9 @@ export async function GET(req: NextRequest, props: { params: Promise<{ id: strin
   let frozenMinor = 0;
   let refundedMinor = 0;
 
-  for (const o of orders ?? []) {
+  for (const o of orders) {
     const amt = Math.max(0, Number(o.seller_payout_minor || 0));
-    if (o.payout_status === "held") heldMinor += amt;
+    if (o.payout_status === "held" || o.payout_status === "releasing") heldMinor += amt;
     else if (o.payout_status === "released") releasedMinor += amt;
     else if (o.payout_status === "frozen" || o.payout_status === "disputed") frozenMinor += amt;
     else if (o.payout_status === "refunded") refundedMinor += amt;
@@ -170,7 +183,8 @@ export async function GET(req: NextRequest, props: { params: Promise<{ id: strin
       eligible: earlyPayoutEligible,
     },
     balances: { heldMinor, releasedMinor, frozenMinor, refundedMinor },
-    payouts: orders ?? [],
+    // The latest 50, and every older one whose money is still waiting.
+    payouts: orders.filter((o, i) => i < 50 || OPEN_PAYOUT_STATUSES.includes(o.payout_status)),
   });
 }
 
@@ -180,11 +194,14 @@ export async function GET(req: NextRequest, props: { params: Promise<{ id: strin
  */
 export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
   const { id } = await props.params;
-  const auth = await verifyOwnerOrAdmin(id);
+  const body = (await req.json().catch(() => ({}))) as { action?: "onboard" | "dashboard" };
+  // An upgraded store sets Stripe up in its own settings; here it can only open the Express dashboard.
+  const auth = await verifyOwnerOrAdmin(id, body.action === "dashboard");
   if ("error" in auth) return auth.error;
   const { admin, store } = auth;
-
-  const body = (await req.json().catch(() => ({}))) as { action?: "onboard" | "dashboard" };
+  if (!isStallStore(store) && !store.stripe_account_id) {
+    return NextResponse.json({ error: "Set up Stripe in your store settings." }, { status: 400 });
+  }
   const countryCode = (store.country || "GB").toUpperCase();
   if (!isLaunchCountryEnabled(countryCode)) {
     return NextResponse.json(

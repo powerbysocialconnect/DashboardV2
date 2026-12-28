@@ -156,6 +156,24 @@ export default async function CustomerOrderStatusPage({
           </div>
         </section>
 
+        {order.downloads.length > 0 ? (
+          <section className="rounded-xl border border-neutral-200 bg-white p-6 space-y-3">
+            <h2 className="text-base font-semibold">Your downloads</h2>
+            {order.downloads.map((file) => (
+              <div key={file.productId} className="flex items-center justify-between gap-4 text-sm">
+                <p className="min-w-0 font-medium text-neutral-900">{file.name}</p>
+                <a
+                  href={`/api/stalls/orders/${order.id}/download?productId=${file.productId}&token=${encodeURIComponent(token)}`}
+                  className="shrink-0 rounded-md bg-neutral-900 px-4 py-2 font-semibold text-white hover:bg-neutral-700"
+                >
+                  Download
+                </a>
+              </div>
+            ))}
+            <p className="text-xs text-neutral-500">Each link is private and expires after a minute. Press Download again for a new one.</p>
+          </section>
+        ) : null}
+
         {order.paymentStatus !== "pending" && order.paymentStatus !== "failed" ? (
           <SaveOrderToAccount orderId={order.id} token={token} subdomain={subdomain} kind="store" />
         ) : null}

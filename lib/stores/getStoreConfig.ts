@@ -25,6 +25,7 @@ import { applyStallPlanToConfig } from "@/lib/stalls/look";
 import { getStallPlanLimits } from "@/lib/stalls/plans";
 import { loadPublicStall } from "@/lib/stalls/publicStall";
 import { stallRenderThemeCode } from "@/lib/stalls/themeRender";
+import { stallRulesFor } from "@/lib/stalls/upgraded";
 import { PUBLIC_STORE_SELECT } from "./publicStoreFields";
 import { readStoreThemeConfig } from "./readStoreThemeConfig";
 import { buildV2EffectiveThemeSettings } from "./v2ThemeSettings";
@@ -156,27 +157,33 @@ export async function getStoreConfig(
     readStoreThemeConfig(adminClient, storeId),
     adminClient
       .from("stores")
-      .select("current_plan_name, lane, branding, reviews_addon_active, bookings_addon_active, bookings_addon_admin_grant")
+      .select("current_plan_name, lane, branding, stall_upgrade, reviews_addon_active, bookings_addon_active, bookings_addon_admin_grant")
       .eq("id", storeId)
       .maybeSingle(),
   ]);
   const plan = getPlan(adminStoreMeta?.current_plan_name);
   // A website with no saved theme row shows the website lane's entry theme (Groundwork), not Core, until
   // the owner first saves. Stores and both-lane plans keep Core. A saved row always wins.
-  // A stall that left Pro while on a Pro-only theme renders the free default (lib/stalls/downgrade.ts).
-  const baseThemeConfig = renderableStallThemeConfig(
-    storedThemeConfig ?? virtualDefaultThemeConfig(storeId, adminStoreMeta?.current_plan_name),
-    adminStoreMeta?.current_plan_name
+  // A store that was a stall reads its stall design with the stall plan it had.
+  const savedOrDefault = storedThemeConfig ?? virtualDefaultThemeConfig(storeId, adminStoreMeta?.current_plan_name);
+  const stallRules = stallRulesFor(
+    {
+      id: storeId,
+      lane: (adminStoreMeta as { lane?: string | null } | null)?.lane,
+      current_plan_name: adminStoreMeta?.current_plan_name ?? null,
+      branding: adminStoreMeta?.branding as Record<string, unknown> | null | undefined,
+      stall_upgrade: (adminStoreMeta as { stall_upgrade?: unknown } | null)?.stall_upgrade,
+    },
+    savedOrDefault?.theme_code
   );
+  // A store-plan shop with no saved row has nothing to render from: themeConfig stays null and it shows Core.
+  // A stall that left Pro while on a Pro-only theme renders the free default (lib/stalls/downgrade.ts).
+  const baseThemeConfig = savedOrDefault && renderableStallThemeConfig(savedOrDefault, stallRules.current_plan_name);
   // A stall never shows a paid theme it has no right to (refunded or disputed): shoppers see the starter theme
   // and the saved design is kept.
-  const renderCode = await stallRenderThemeCode(
-    adminClient,
-    { id: storeId, lane: (adminStoreMeta as { lane?: string | null } | null)?.lane, current_plan_name: adminStoreMeta?.current_plan_name },
-    baseThemeConfig.theme_code
-  );
+  const renderCode = baseThemeConfig && (await stallRenderThemeCode(adminClient, stallRules, baseThemeConfig.theme_code));
   const themeConfig =
-    renderCode === baseThemeConfig.theme_code
+    !baseThemeConfig || renderCode === baseThemeConfig.theme_code
       ? baseThemeConfig
       : { ...baseThemeConfig, theme_code: renderCode, theme_settings: { themeCode: renderCode, version: 1, tokens: {}, sections: {} } };
   const storeBranding = (adminStoreMeta?.branding ?? (store as any).branding ?? {}) as Record<string, unknown>;
@@ -214,16 +221,11 @@ export async function getStoreConfig(
       .from("store_section_overrides")
       .select("*")
       .eq("store_id", storeId)
-      .eq("theme_code", themeConfig.theme_code)
+      .eq("theme_code", themeConfig!.theme_code)
       .eq("is_draft", false)
       .then(({ data: overrides }) => {
         let list = (overrides || []) as StoreSectionOverride[];
-        const stallMeta = {
-          lane: (adminStoreMeta as { lane?: string | null } | null)?.lane,
-          current_plan_name: adminStoreMeta?.current_plan_name ?? null,
-          branding: storeBranding,
-        };
-        if (isStallStore(stallMeta) && !stallHasFeature(stallMeta.current_plan_name, "announcementBar")) {
+        if (isStallStore(stallRules) && !stallHasFeature(stallRules.current_plan_name, "announcementBar")) {
           list = list.filter((ov) => ov.section_type !== "announcement_bar");
         }
         return list;
@@ -245,7 +247,7 @@ export async function getStoreConfig(
         });
         // A stall only shows what its plan may change, also after it moves to a smaller plan.
         const sanitized = themeDef.stallOnly
-          ? { ...stored, ...applyStallPlanToConfig(themeDef, stored, adminStoreMeta?.current_plan_name) }
+          ? { ...stored, ...applyStallPlanToConfig(themeDef, stored, stallRules.current_plan_name) }
           : stored;
         const resolved = mergeThemeConfigWithDefaults(themeDef, sanitized);
         const [resolvedSections, resolvedStoredSections, stall, sectionOverrides] = await Promise.all([
@@ -284,7 +286,7 @@ export async function getStoreConfig(
           themeConfig.homepage_layout
         );
         const sectionOrder =
-          themeDef.stallOnly && !getStallPlanLimits(adminStoreMeta?.current_plan_name).allowFullCustomisation
+          themeDef.stallOnly && !getStallPlanLimits(stallRules.current_plan_name).allowFullCustomisation
             ? undefined
             : storedOrder;
         const mappedLayout = mapResolvedSectionsToHomepageLayout(

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { AlertTriangle, CreditCard, LockKeyhole, PauseCircle, RotateCcw, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getEffectiveState } from "@/lib/stores/storeState";
+import { isStallBlocked } from "@/lib/stalls/moderation";
 import type { Store } from "@/types/database";
 import { toast } from "sonner";
 
@@ -95,6 +96,29 @@ export function StoreStatusBanner({ store, onStoreUpdated }: StoreStatusBannerPr
     return null;
   }
 
+  // Our own pause or close. The owner cannot lift it, so no "re-open" button and never "you paused".
+  if (isStallBlocked(store) && state !== "trashed" && state !== "suspended_unpaid") {
+    const closed = Boolean(store.stall_closed_at);
+    return (
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-red-950">
+        <div className="flex items-start gap-3">
+          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-red-700" />
+          <div className="text-sm">
+            <p className="font-medium">{`${w.Site} ${closed ? "closed" : "paused"} by PixeoCommerce`}</p>
+            <p className="text-xs text-red-800">
+              {closed && store.stall_closed_reason
+                ? store.stall_closed_reason
+                : `Your ${w.site} is offline while our team reviews it. ${w.People} cannot place orders until we reopen it.`}
+            </p>
+          </div>
+        </div>
+        <Button asChild size="sm" variant="outline" className="border-red-300 bg-white">
+          <Link href="/dashboard/messages">Contact Support</Link>
+        </Button>
+      </div>
+    );
+  }
+
   async function handleOwnerAction(action: "enable" | "restore") {
     if (!store) return;
     setBusy(true);
@@ -165,8 +189,9 @@ export function StoreStatusBanner({ store, onStoreUpdated }: StoreStatusBannerPr
   }
 
   if (state === "disabled") {
+    // A disable with no reason is ours too; undefined means this screen did not load the reason.
     const ownerCanReopen =
-      !store.disabled_reason || store.disabled_reason === "owner_request";
+      store.disabled_reason === undefined || store.disabled_reason === "owner_request";
     return (
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-red-950">
         <div className="flex items-start gap-3">
@@ -202,8 +227,9 @@ export function StoreStatusBanner({ store, onStoreUpdated }: StoreStatusBannerPr
 
   if (state === "trashed") {
     const purgeDate = formatShortDate(store.purge_after);
+    // Restoring would lift our pause, so a paused site comes back through support.
     const ownerCanRestore =
-      !store.disabled_reason || ["owner_request", "unpaid"].includes(store.disabled_reason);
+      !store.paused_at && (!store.disabled_reason || ["owner_request", "unpaid"].includes(store.disabled_reason));
     return (
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-red-950">
         <div className="flex items-start gap-3">
@@ -211,7 +237,9 @@ export function StoreStatusBanner({ store, onStoreUpdated }: StoreStatusBannerPr
           <div className="text-sm">
             <p className="font-medium">{w.Site} closed (in Trash)</p>
             <p className="text-xs text-red-800">
-              {purgeDate
+              {store.paused_at
+                ? `Your ${w.site} is closed, and it was paused by PixeoCommerce. Contact support to restore it.`
+                : purgeDate
                 ? `Your ${w.site} is closed and eligible for permanent removal after ${purgeDate}. Export your data or restore it before then.`
                 : `Your ${w.site} is closed. Export your data or restore it from Settings.`}
             </p>
@@ -233,6 +261,11 @@ export function StoreStatusBanner({ store, onStoreUpdated }: StoreStatusBannerPr
           <Button asChild size="sm" variant="outline" className="border-red-300 bg-white">
             <Link href="/dashboard/settings">Export / Settings</Link>
           </Button>
+          {store.paused_at ? (
+            <Button asChild size="sm" variant="outline" className="border-red-300 bg-white">
+              <Link href="/dashboard/messages">Contact Support</Link>
+            </Button>
+          ) : null}
         </div>
       </div>
     );

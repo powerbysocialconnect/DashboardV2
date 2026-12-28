@@ -24,10 +24,11 @@ import { logStoreAction } from "@/lib/admin/logStoreAction";
 import type { ThemeConfigData, ThemeDefinition } from "@/lib/themes/types";
 import { applyThemeStarterPages } from "@/lib/themes/applyThemeStarterPages";
 import { applyStallPlanToConfig } from "@/lib/stalls/look";
-import { getStallPlanTier, isStallStore, stallHasFeature } from "@/lib/stalls/plans";
+import { getStallPlanTier, isStallStore, readStallUpgrade, stallHasFeature } from "@/lib/stalls/plans";
 import { ANNOUNCEMENT_BAR_REQUIRES_PRO_ERROR } from "@/lib/stalls/discounts";
 import { findStallButtonViolation } from "@/lib/stalls/buttonTiers";
 import { stallThemeGate } from "@/lib/stalls/themeGate";
+import { stallRulesFor } from "@/lib/stalls/upgraded";
 
 /**
  * Stalls only: keeps what the stall's plan may change and drops the rest, so an API call cannot give
@@ -42,14 +43,15 @@ export function keepWithinStallPlan(
     sectionOrder?: unknown;
   }
 ) {
-  if (!isStallStore(store)) return config;
+  const rules = store && stallRulesFor(store, themeDef.code);
+  if (!isStallStore(rules)) return config;
   const order = Array.isArray(config.sectionOrder)
     ? config.sectionOrder.filter((id): id is string => typeof id === "string")
     : null;
   return applyStallPlanToConfig(
     themeDef,
     { tokens: config.tokens, sections: config.sections, sectionOrder: order },
-    store?.current_plan_name
+    rules?.current_plan_name
   );
 }
 
@@ -63,12 +65,13 @@ export function stallButtonTierRefusal(
   themeDef: ThemeDefinition,
   tokens: Record<string, unknown> | undefined
 ): { ok: false; status: 403; error: string; requiresUpgrade: true; requiredPlan: "Stall Plus" | "Stall Pro" } | null {
-  if (!isStallStore(store) || !tokens) return null;
+  const rules = store && stallRulesFor(store, themeDef.code);
+  if (!isStallStore(rules) || !tokens) return null;
   const defaults: Partial<Record<"buttonStyle" | "buttonPack", string>> = {};
   for (const t of themeDef.editableTokens ?? []) {
     if ((t.key === "buttonStyle" || t.key === "buttonPack") && typeof t.defaultValue === "string") defaults[t.key] = t.defaultValue;
   }
-  const violation = findStallButtonViolation(getStallPlanTier(store?.current_plan_name), tokens, defaults);
+  const violation = findStallButtonViolation(getStallPlanTier(rules?.current_plan_name), tokens, defaults);
   if (!violation) return null;
   return {
     ok: false,
@@ -161,7 +164,7 @@ export async function loadStoreThemeEditorPayload(
   ] = await Promise.all([
     admin
       .from("stores")
-      .select("id, name, subdomain, logo_url, current_plan_name, public_status, currency, custom_storefront_url")
+      .select("id, name, subdomain, logo_url, current_plan_name, public_status, currency, custom_storefront_url, lane, stall_upgrade, branding")
       .eq("id", storeId)
       .maybeSingle(),
     admin
@@ -228,6 +231,12 @@ export async function loadStoreThemeEditorPayload(
   );
 
   const { themeAccess, themePlans } = await loadThemeAccessForPlan(admin, entitlements.planSlug, themeConfig?.theme_code, isHeadlessStore(store), store.id);
+  // A store that was a stall can always go back to the design it had.
+  const hadTheme = readStallUpgrade(store)?.theme;
+  if (hadTheme && themeAccess[hadTheme]) {
+    themeAccess[hadTheme] = { ...themeAccess[hadTheme], allowed: true, requiredPlan: null };
+    themePlans[hadTheme] = null;
+  }
 
   const themeCode = themeConfig?.theme_code || defaultThemeCodeForPlan(entitlements.planSlug);
   const themeDef = getThemeByCode(themeCode) || null;
@@ -375,7 +384,7 @@ export async function saveStoreThemeEditorPayload(
 
   const { data: store } = await admin
     .from("stores")
-    .select("id, owner_id, subdomain, logo_url, current_plan_name, public_status, custom_storefront_url, lane")
+    .select("id, owner_id, subdomain, logo_url, current_plan_name, public_status, custom_storefront_url, lane, stall_upgrade, branding")
     .eq("id", storeId)
     .maybeSingle();
 
@@ -446,7 +455,7 @@ export async function saveStoreThemeEditorPayload(
           | Record<string, Record<string, unknown>>
           | undefined) ?? null
       : null;
-  const barRefused = stallAnnouncementBarRefusal(store, opts.sections, existingSectionsForGate);
+  const barRefused = stallAnnouncementBarRefusal(stallRulesFor(store, themeDef.code), opts.sections, existingSectionsForGate);
   if (barRefused) return barRefused;
 
   const allowed = keepWithinStallPlan(store, themeDef, {
@@ -634,7 +643,7 @@ export async function saveStoreThemeDraftPayload(
 
   const { data: store } = await admin
     .from("stores")
-    .select("id, owner_id, subdomain, logo_url, current_plan_name, public_status, custom_storefront_url, lane")
+    .select("id, owner_id, subdomain, logo_url, current_plan_name, public_status, custom_storefront_url, lane, stall_upgrade, branding")
     .eq("id", storeId)
     .maybeSingle();
 
@@ -705,7 +714,7 @@ export async function saveStoreThemeDraftPayload(
           | Record<string, Record<string, unknown>>
           | undefined) ?? null
       : null;
-  const barRefused = stallAnnouncementBarRefusal(store, opts.sections, existingSectionsForGate);
+  const barRefused = stallAnnouncementBarRefusal(stallRulesFor(store, themeDef.code), opts.sections, existingSectionsForGate);
   if (barRefused) return barRefused;
 
   const allowed = keepWithinStallPlan(store, themeDef, {

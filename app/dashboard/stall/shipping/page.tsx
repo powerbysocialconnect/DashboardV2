@@ -7,7 +7,7 @@ import { MoreHorizontal, Plus } from "lucide-react";
 import { ADMIN_ICON, AdminMenu, AdminMenuItem, AdminMenuSeparator } from "@/components/stalls/StallAdminMenu";
 import { StallSelect } from "@/components/stalls/StallSelect";
 import { StallSheet } from "@/components/stalls/StallSheet";
-import { useActiveStall } from "@/components/stalls/useActiveStall";
+import { useActiveStall, useStallSay } from "@/components/stalls/useActiveStall";
 import { currencySymbol, formatStallMoney, type StallCurrency } from "@/lib/stalls/currencies";
 import { getStallPlanLimits } from "@/lib/stalls/plans";
 import {
@@ -48,10 +48,13 @@ export default function StallShippingPage() {
   const [error, setError] = useState("");
   const [savedNotice, setSavedNotice] = useState("");
   const [warnings, setWarnings] = useState<string[]>([]);
+  // After an upgrade the owner may have moved delivery into the store's own settings.
+  const [ownerOnly, setOwnerOnly] = useState(false);
 
   const [countries, setCountries] = useState<LaunchCountryOption[]>([]);
   const [countryCode, setCountryCode] = useState("GB");
   const [countryLocked, setCountryLocked] = useState(false);
+  const say = useStallSay();
   const [currency, setCurrency] = useState<StallCurrency>("GBP");
   const [countryCarriers, setCountryCarriers] = useState<CountryCarrierSpec | null>(null);
   const [capOverrides, setCapOverrides] = useState<ShippingCapOverride[]>([]);
@@ -88,6 +91,10 @@ export default function StallShippingPage() {
         const qs = targetCountry ? `?country=${encodeURIComponent(targetCountry)}` : "";
         const res = await fetch(`/api/dashboard/stores/${stall.id}/stall-shipping${qs}`);
         const data = await res.json();
+        if (res.status === 403 && stall.upgraded) {
+          setOwnerOnly(true);
+          return;
+        }
         if (!res.ok) throw new Error(data.error || "Could not load shipping settings.");
         setCountries(data.launchCountries ?? []);
         setCountryLocked(data.countryLocked === true);
@@ -113,7 +120,7 @@ export default function StallShippingPage() {
         setLoading(false);
       }
     },
-    [stall.id, syncDraftsFromServices]
+    [stall.id, stall.upgraded, syncDraftsFromServices]
   );
 
   useEffect(() => {
@@ -299,6 +306,21 @@ export default function StallShippingPage() {
       </p>
     ) : null;
 
+  if (ownerOnly) {
+    return (
+      <div className="pc-owner-ship">
+        <div className="pc-owner-head is-plain">
+          <div className="pc-owner-head-text">
+            <h1>Shipping</h1>
+          </div>
+        </div>
+        <p className="pc-owner-ship-hint" role="status">
+          Delivery is set by the store owner.
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="pc-owner-ship">
       <div className="pc-owner-head is-plain">
@@ -328,7 +350,7 @@ export default function StallShippingPage() {
           </div>
           {countryLocked ? (
             <p className="pc-owner-ship-hint" role="status">
-              {COUNTRY_LOCKED_MESSAGE}
+              {say(COUNTRY_LOCKED_MESSAGE)}
             </p>
           ) : null}
         </section>
@@ -345,11 +367,11 @@ export default function StallShippingPage() {
               placeholder={`${sym}50.00`}
               value={freeOverMajor && /^\d/.test(freeOverMajor) ? `${sym}${freeOverMajor}` : freeOverMajor}
               disabled={!freeOffers}
-              aria-describedby={freeOffers ? undefined : "free-postage-hint"}
+              aria-describedby={freeOffers || stall.itemRoom ? undefined : "free-postage-hint"}
               onChange={(e) => setFreeOverMajor(e.target.value.replace(sym, ""))}
             />
           </label>
-          {freeOffers ? null : (
+          {freeOffers || stall.itemRoom ? null : (
             <p id="free-postage-hint" className="pc-owner-ship-hint">
               <Link href="/dashboard/stall/plan">Free postage offers come with Plus and Pro</Link>
               {freeOverMajor ? ". Your saved amount comes back when you upgrade." : null}

@@ -1,0 +1,33 @@
+/* Shared "Report" link and form for store themes. Colours and fonts follow the theme's tokens. */
+.pc-report-line { padding: 10px 16px 14px; text-align: center; background: var(--pc-bg, #fff); color: var(--pc-text, #111); }
+.pc-report-line.is-item { padding-bottom: 28px; background: transparent; }
+.pc-report-link { min-height: 40px; padding: 0 8px; font-size: 12px; text-decoration: underline; text-underline-offset: 3px; opacity: 0.66; }
+.pc-report-link:hover, .pc-report-link:focus-visible { opacity: 1; }
+.pc-report-backdrop { position: fixed; inset: 0; z-index: 2147483000; display: flex; align-items: flex-end; justify-content: center; background: rgb(0 0 0 / 0.5); text-align: left; }
+.pc-report-panel { width: 100%; max-width: 480px; max-height: 92dvh; overflow-y: auto; background: var(--pc-bg, #fff); color: var(--pc-text, #111); border-radius: 12px 12px 0 0; }
+@media (min-width: 640px) {
+  .pc-report-backdrop { align-items: center; padding: 24px; }
+  .pc-report-panel { border-radius: 12px; }
+}
+.pc-report-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px 0; }
+.pc-report-head h2 { margin: 0; font-size: 18px; font-weight: 600; }
+.pc-report-close { display: grid; place-items: center; width: 44px; height: 44px; margin-right: -12px; }
+.pc-report-body { display: flex; flex-direction: column; gap: 14px; padding: 12px 20px 20px; font-size: 14px; }
+.pc-report-reasons { border: 0; margin: 0; padding: 0; }
+.pc-report-reasons legend, .pc-report-field > span { display: block; margin-bottom: 6px; font-weight: 600; }
+.pc-report-reasons label { display: flex; align-items: center; gap: 10px; min-height: 36px; }
+.pc-report-reasons input { accent-color: currentColor; width: 16px; height: 16px; }
+.pc-report-field input[type="text"], .pc-report-field input[type="email"], .pc-report-field textarea {
+  width: 100%; padding: 10px 12px; font-size: 16px; color: inherit; background: transparent; border: 1px solid color-mix(in srgb, currentColor 28%, transparent); border-radius: 8px;
+}
+.pc-report-panel input, .pc-report-panel textarea, .pc-report-panel button, .pc-report-link { outline: none; box-shadow: none; }
+.pc-report-field input:focus, .pc-report-field textarea:focus { border-color: currentColor; outline: none; box-shadow: none; }
+.pc-report-primary, .pc-report-secondary { min-height: 44px; padding: 0 18px; font-size: 14px; font-weight: 600; border-radius: 8px; border: 1px solid color-mix(in srgb, currentColor 28%, transparent); }
+.pc-report-primary { background: var(--pc-text, #111); border-color: var(--pc-text, #111); color: var(--pc-bg, #fff); }
+.pc-report-primary:disabled { opacity: 0.6; }
+.pc-report-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.pc-report-thumbs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.pc-report-thumbs > div { position: relative; width: 72px; height: 72px; }
+.pc-report-thumbs img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; }
+.pc-report-thumbs button { position: absolute; top: 2px; right: 2px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; background: rgb(0 0 0 / 0.7); color: #fff; }
+.pc-report-error { margin: 0; color: #b42318; font-weight: 600; }

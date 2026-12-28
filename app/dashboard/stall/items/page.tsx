@@ -15,13 +15,14 @@ import {
   type AdminOption,
 } from "@/components/stalls/StallAdminMenu";
 import { StallItemMeter } from "@/components/stalls/StallItemMeter";
+import { OwnerThumb } from "@/components/stalls/OwnerThumb";
 import { StallLoadState, StallMessage } from "@/components/stalls/StallDashboardShell";
 import { StallConfirm } from "@/components/stalls/StallSheet";
 import { StallCategoryManager } from "@/components/stalls/StallCategoryManager";
 import { buildStallCategoryTree, stallItemMatchesCategoryFilter, type StallCategoryRow } from "@/lib/stalls/categories";
-import { useActiveStall, useStallData } from "@/components/stalls/useActiveStall";
+import { useActiveStall, useStallData, useStallSay } from "@/components/stalls/useActiveStall";
 import type { StallSavedItem } from "@/components/stalls/StallAddItemForm";
-import { getPinActionState, getStallPlanLimits } from "@/lib/stalls/plans";
+import { getPinActionState, itemLimitsFor } from "@/lib/stalls/plans";
 import { formatStallMoney } from "@/lib/stalls/currencies";
 import { poundsToPence } from "@/lib/stalls/pricing";
 import { LOW_STOCK } from "@/lib/stalls/itemState";
@@ -69,11 +70,13 @@ function StatusTag({ state }: { state: ItemState }) {
 
 function ItemsScreen() {
   const stall = useActiveStall();
+  const say = useStallSay();
   const currency = stall.currency ?? "GBP";
-  const limits = getStallPlanLimits(stall.planName);
+  const limits = itemLimitsFor(stall.planName, stall.itemRoom);
   const unlimited = stall.unlimitedItems === true;
   const params = useSearchParams();
-  const savedText = SAVED_TEXT[params?.get("saved") ?? ""];
+  const savedRaw = SAVED_TEXT[params?.get("saved") ?? ""];
+  const savedText = savedRaw ? say(savedRaw) : savedRaw;
   const { data, error, reload } = useStallData<ItemsData>(stall.id, "stall-items");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(
@@ -129,7 +132,7 @@ function ItemsScreen() {
     const sold = item.stock <= 0;
     const list: Array<{ label: string; action: Action; done: string; disabled?: boolean; note?: string }> = [];
     if (draft && item.item_type !== "digital")
-      list.push({ label: "Publish", action: "publish", done: `${item.name} is on your stall.` });
+      list.push({ label: "Publish", action: "publish", done: `${item.name} ${say("is on your stall.")}` });
     if (!draft && !sold) list.push({ label: "Mark as sold", action: "sold", done: `${item.name} is marked as sold.` });
     if (sold) list.push({ label: "Put back on sale", action: "available", done: `${item.name} is for sale again.` });
     if (!draft) list.push({ label: "Move to drafts", action: "unpublish", done: `${item.name} is a draft now.` });
@@ -141,10 +144,10 @@ function ItemsScreen() {
     if (pinState.kind === "unpin") {
       list.push({ label: "Unpin", action: "unpin", done: "Pin removed." });
     } else if (pinState.kind === "can_pin") {
-      list.push({ label: "Pin to top of stall", action: "pin", done: `${item.name} is pinned.` });
+      list.push({ label: say("Pin to top of stall"), action: "pin", done: `${item.name} is pinned.` });
     } else if (pinState.kind === "full") {
       list.push({
-        label: "Pin to top of stall",
+        label: say("Pin to top of stall"),
         action: "pin",
         done: `${item.name} is pinned.`,
         disabled: true,
@@ -229,7 +232,7 @@ function ItemsScreen() {
         )}
         {stall.url ? (
           <AdminMenuLink href={stall.url} external>
-            View on stall
+            {say("View on stall")}
           </AdminMenuLink>
         ) : null}
         {menu.lockedNote ? <p className="pc-owner-menu-note">{menu.lockedNote}</p> : null}
@@ -251,10 +254,17 @@ function ItemsScreen() {
             planName={stall.planName}
             count={data?.itemCount ?? 0}
             unlimited={unlimited}
+            room={stall.itemRoom}
             loading={!data}
           />
         </div>
-        {stall.coOwner && atLimit ? null : (
+        {stall.itemRoom && atLimit ? (
+          // No stall plan to move to here: only the owner can make room, with a bigger Store plan.
+          <button type="button" className="pc-owner-btn is-primary" disabled aria-describedby="items-full">
+            <Plus {...ADMIN_ICON} aria-hidden="true" />
+            <span>Add item</span>
+          </button>
+        ) : stall.coOwner && atLimit ? null : (
           <Link
             href={atLimit ? "/dashboard/stall/plan" : "/dashboard/stall/items/new"}
             className="pc-owner-btn is-primary"
@@ -271,12 +281,18 @@ function ItemsScreen() {
         )}
       </div>
       <StallMessage message={message} />
+      {stall.itemRoom && atLimit ? (
+        <p id="items-full" className="pc-sd-message is-error">
+          {say("Your stall is full")} ({limits.maxItems} items). Delete an item or ask the store owner to move up a
+          Store plan to add more.
+        </p>
+      ) : null}
       {!data ? (
         <StallLoadState error={error} onRetry={reload} />
       ) : data.items.length === 0 ? (
         <section className="pc-owner-card pc-owner-empty">
           <h2>No items yet</h2>
-          <p>Your stall shows sample items until you publish your first one. Add a photo, a title and a price to start.</p>
+          <p>{say("Your stall shows sample items until you publish your first one. Add a photo, a title and a price to start.")}</p>
         </section>
       ) : (
         <>
@@ -284,7 +300,7 @@ function ItemsScreen() {
             <p className="pc-owner-note" role="status">
               All {limits.maxPinnedItems} pins used. Unpin an item to pin another.
             </p>
-          ) : limits.maxPinnedItems <= 0 ? (
+          ) : limits.maxPinnedItems <= 0 && !stall.itemRoom ? (
             <p className="pc-owner-note">Pins come with Plus.</p>
           ) : null}
           <section className="pc-owner-card pc-owner-table-card" aria-label="Items">
@@ -342,11 +358,7 @@ function ItemsScreen() {
                     return (
                       <tr key={item.id}>
                         <td className="c-item">
-                          {item.image_url ? (
-                            <img src={item.image_url} alt="" loading="lazy" className="pc-owner-thumb" />
-                          ) : (
-                            <span className="pc-owner-thumb is-empty" aria-hidden="true" />
-                          )}
+                          <OwnerThumb src={item.image_url} />
                           <span className="pc-owner-item-text">
                             <span className="pc-owner-item-name">
                               <Link href={`/dashboard/stall/items/new?item=${item.id}`}>{item.name}</Link>
@@ -430,7 +442,7 @@ function ItemsScreen() {
       <StallConfirm
         open={deleting !== null}
         title="Delete this item?"
-        body={`${deleting?.name ?? "This item"} will be removed from your stall. This cannot be undone.`}
+        body={`${deleting?.name ?? "This item"} ${say("will be removed from your stall.")} This cannot be undone.`}
         confirmLabel="Delete item"
         onClose={() => setDeleting(null)}
         onConfirm={() => {

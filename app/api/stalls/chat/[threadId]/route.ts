@@ -4,10 +4,11 @@ import { parseChatToken } from "@/lib/stalls/chatToken";
 import { chatFailure, ipLimited, readBody, refuse, reply, stallLimited } from "@/lib/stalls/chatHttp";
 import { runChatAction } from "@/lib/stalls/chatActions";
 import { chatView, loadChatStall, loadThread } from "@/lib/stalls/messaging";
+import { siteWords } from "@/lib/stalls/siteWords";
 
 type Props = { params: Promise<{ threadId: string }> };
 
-const GONE = "This chat link is not valid. Open the newest email from the stall.";
+const GONE = "This chat link is not valid. Open the newest email about this chat.";
 
 /** The signed token in the buyer's emailed link is what proves who they are. */
 async function openChat(threadId: string, token: unknown) {
@@ -40,7 +41,7 @@ export async function POST(request: NextRequest, props: Props) {
     if (!open) return refuse(GONE, 404);
     const { admin, thread, stall } = open;
     if (await ipLimited(admin, request, "stall-chat", 30)) return refuse("Please wait a minute and try again.", 429);
-    if (await stallLimited(admin, stall.id, "chat", 600)) return refuse("This stall is busy. Please try again in a while.", 429);
+    if (await stallLimited(admin, stall.id, "chat", 600)) return refuse(siteWords(Boolean(stall.storeCheckout))("This stall is busy. Please try again in a while."), 429);
     await runChatAction(admin, { stall, thread, role: "buyer", reporterEmail: thread.buyer_email }, body);
     return reply({ chat: await chatView(admin, stall, thread, "buyer") });
   } catch (err) {

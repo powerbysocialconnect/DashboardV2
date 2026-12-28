@@ -84,7 +84,7 @@ export default async function BuyingOrderReceiptPage({
   const address = addressLines(order.address as Address | null);
   const orderNumber = shortOrderId(order.id);
   const totals = receiptTotals(order, items);
-  const sellerKind = order.is_stall_order ? "Stall" : "Store";
+  const sellerKind = order.is_stall_order && !store?.upgraded ? "Stall" : "Store";
   const sellerName = store?.name || sellerKind;
   const shippingWord = order.is_stall_order ? "Postage" : "Shipping";
   const postageLabel = order.shipping_carrier ? `${shippingWord} · ${order.shipping_carrier}` : shippingWord;

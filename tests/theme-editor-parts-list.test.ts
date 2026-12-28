@@ -38,7 +38,7 @@ test("logo label says Website logo on a website and Store logo on a store", () =
   assert.match(src, /\{logoLabel\(isWebsite\)\}/);
   assert.doesNotMatch(src, />Store logo</);
   assert.doesNotMatch(src, /Store Logo\n/);
-  assert.match(src, /const w = isStall \? STALL_WORDS : siteWords\(isWebsite\);/);
+  assert.match(src, /const w = isStall && !upgradedStall \? STALL_WORDS : siteWords\(isWebsite\);/);
   assert.match(src, /across the whole \{w\.site\}/);
 });
 

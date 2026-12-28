@@ -22,6 +22,7 @@ import type { StallChoiceOption } from "@/lib/stalls/itemChoice";
 import { useStall, type StallCart } from "./StallContext";
 import { StallArrowRight, StallIcon } from "./StallIcons";
 import { StallPhoto } from "./StallParts";
+import { siteWords } from "@/lib/stalls/siteWords";
 
 const two = (n: number) => String(n).padStart(2, "0");
 
@@ -64,7 +65,10 @@ function PostagePicker({
   fallbackName,
   fallbackPence,
   currency,
+  services,
 }: {
+  /** Quoted services for a store checkout; otherwise the stall's own. */
+  services?: SellerShippingService[];
   label: string;
   priceOf: (service: SellerShippingService) => number;
   selected: SellerShippingService | null;
@@ -74,8 +78,9 @@ function PostagePicker({
 }) {
   const { postage } = useStall();
   const group = useId();
-  const options = postage?.services.length
-    ? postage.services.map((service) => ({
+  const list = services ?? postage?.services ?? [];
+  const options = list.length
+    ? list.map((service) => ({
         id: service.id,
         name: stallServiceName(service),
         speed: service.speed,
@@ -276,7 +281,9 @@ export function LookbookCartBody({
   checkoutMessage,
   onCheckout,
   discountBox,
+  services,
 }: {
+  services?: SellerShippingService[];
   cart: StallCart;
   stallName: string;
   business: boolean;
@@ -360,7 +367,8 @@ export function LookbookCartBody({
       {/* One parcel per stall: one service for the whole order. */}
       {hasPhysical ? (
         <PostagePicker
-          label="Postage for this stall"
+          label={siteWords(Boolean(stall?.storeCheckout))("Postage for this stall")}
+          services={services}
           priceOf={priceOf}
           selected={service}
           fallbackPence={totals.postagePence}

@@ -1,5 +1,6 @@
 "use client";
 
+import { OwnerThumb } from "./OwnerThumb";
 import { formatStallMoney, type StallCurrency } from "@/lib/stalls/currencies";
 
 /** The fields of an order the owner dashboard reads (from /stall-orders). */
@@ -41,7 +42,13 @@ export interface StallOrder {
 
 export type OrderStage = "to-ship" | "shipped" | "delivered" | "other";
 
-export function orderStage(o: Pick<StallOrder, "payment_status" | "fulfillment_status">): OrderStage {
+type Staged = Pick<StallOrder, "payment_status" | "fulfillment_status"> & { payout_status?: string | null };
+
+/** The bank returned the money before anything was posted, so there is nothing left to send. */
+const notToBePosted = (o: Staged) => o.payout_status === "dispute_lost" && o.fulfillment_status === "unfulfilled";
+
+export function orderStage(o: Staged): OrderStage {
+  if (notToBePosted(o)) return "other";
   if (o.payment_status === "paid" && o.fulfillment_status === "unfulfilled") return "to-ship";
   if (o.fulfillment_status === "shipped") return "shipped";
   if (o.fulfillment_status === "delivered") return "delivered";
@@ -75,22 +82,20 @@ export const orderTotal = (o: Pick<StallOrder, "total" | "currency">) =>
   formatStallMoney(Math.round(Number(o.total) * 100), o.currency || "GBP");
 
 export function OrderThumb({ order }: { order: Pick<StallOrder, "products"> }) {
-  const src = orderImage(order);
-  // eslint-disable-next-line @next/next/no-img-element
-  return src ? <img className="pc-owner-thumb" src={src} alt="" /> : <span className="pc-owner-thumb is-empty" aria-hidden="true" />;
+  return <OwnerThumb src={orderImage(order)} />;
 }
 
-export function StageTag({ order }: { order: Pick<StallOrder, "payment_status" | "fulfillment_status"> }) {
+export function StageTag({ order }: { order: Staged }) {
   const stage = orderStage(order);
   return (
     <span className={`pc-owner-tag is-${stage}`}>
       <i aria-hidden="true" />
-      {STAGE_LABEL[stage]}
+      {notToBePosted(order) ? "Not posted" : STAGE_LABEL[stage]}
     </span>
   );
 }
 
-const PAYOUT_LABEL: Record<string, string> = { held: "Held", released: "Released", frozen: "Frozen", refunded: "Refunded" };
+const PAYOUT_LABEL: Record<string, string> = { held: "Held", released: "Released", frozen: "Frozen", refunded: "Refunded", dispute_lost: "Lost dispute" };
 
 /** On a stall without a payout hold, a payout that has not gone out yet is on its way, not held. */
 export const payoutSending = (status: string | null, noHold?: boolean) => Boolean(noHold) && (status === "held" || status === "releasing");
@@ -101,7 +106,7 @@ export function PayoutTag({ status, prefix, noHold }: { status: string | null; p
   return (
     <span className={`pc-owner-tag is-payout-${status}`}>
       <i aria-hidden="true" />
-      {prefix ? `${prefix} ${label.toLowerCase()}` : label}
+      {prefix && status !== "dispute_lost" ? `${prefix} ${label.toLowerCase()}` : label}
     </span>
   );
 }

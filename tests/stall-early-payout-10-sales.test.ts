@@ -109,11 +109,13 @@ const supabase: any = {
   },
 };
 
+let transfersCapability = "active";
 mock.module("@/lib/stripe", {
   namedExports: {
     stripe: {
       paymentIntents: { retrieve: async () => ({ latest_charge: "ch_test_1" }) },
       disputes: { list: async () => ({ data: [] }) },
+      accounts: { retrieve: async () => ({ capabilities: { transfers: transfersCapability } }) },
       transfers: {
         list: async ({ transfer_group }: Row) => ({ data: transfers.filter((t) => t.transfer_group === transfer_group) }),
         create: async (args: Row) => {
@@ -592,4 +594,18 @@ test("self-bought orders (guest owner/co-owner email, case-insensitive, and remo
   failNextAuthLookup = true;
   const batchAuthErr = await countCompletedStallSalesByStore(supabase, [STALL_ID]);
   assert.equal(batchAuthErr.get(STALL_ID) ?? 0, 0);
+});
+
+test("unfinished Stripe setup makes no transfer attempt, so the next run after setup pays", async () => {
+  seed({});
+  transfersCapability = "inactive";
+  const blocked = await releaseStallOrderPayout(supabase, ORDER_ID, { allowFromFrozen: false });
+  assert.equal(blocked.ok, false);
+  assert.equal(transfers.length, 0);
+  assert.equal(db.orders[0].payout_status, "held");
+
+  transfersCapability = "active";
+  const paid = await releaseStallOrderPayout(supabase, ORDER_ID, { allowFromFrozen: false });
+  assert.equal(paid.ok, true);
+  assert.equal(transfers.length, 1);
 });

@@ -99,7 +99,7 @@ export async function POST(request: NextRequest) {
 
   const storeId = outcome.store_id!;
   const [{ data: store }, { data: ownerUser }] = await Promise.all([
-    admin.from("stores").select("id, name, subdomain, owner_id").eq("id", storeId).maybeSingle(),
+    admin.from("stores").select("id, name, subdomain, owner_id, stall_upgrade").eq("id", storeId).maybeSingle(),
     outcome.invited_by
       ? admin.auth.admin.getUserById(outcome.invited_by).catch(() => ({ data: { user: null } }))
       : Promise.resolve({ data: { user: null } }),
@@ -110,7 +110,8 @@ export async function POST(request: NextRequest) {
 
   await sendStallInviteAcceptedEmails({
     inviteId: outcome.invite_id!,
-    stallName: store?.name || "the stall",
+    stallName: store?.name || (store?.stall_upgrade ? "the store" : "the stall"),
+    upgraded: Boolean(store?.stall_upgrade),
     coOwnerEmail,
     ownerEmail,
   });
@@ -128,6 +129,7 @@ export async function POST(request: NextRequest) {
     success: true,
     storeId,
     stallName: store?.name ?? null,
+    upgraded: Boolean(store?.stall_upgrade),
     subdomain: store?.subdomain ?? null,
   });
 }

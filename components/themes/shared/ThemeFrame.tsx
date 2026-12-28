@@ -33,6 +33,9 @@ import { EditorSectionMarker } from "./EditorSectionMarker";
 import { AnnouncementBarSection } from "../sections/page_blocks/index";
 import { useStorefrontShortUrls } from "@/components/storefront/StorefrontHostProvider";
 import { formatStoreLink } from "@/lib/storefront/storeLink";
+import { siteWords } from "@/lib/stalls/siteWords";
+import { getThemeLane } from "@/lib/billing/plans";
+import { ShopReportLink } from "@/components/storefront/ShopReport";
 import "./editorial.css";
 
 export type { NavPage };
@@ -348,7 +351,15 @@ export function ThemeFrame({
                 isPreview={isPreview}
                 section={announcementBarSection}
               >
-                <AnnouncementBarSection section={announcementBarSection} />
+                <AnnouncementBarSection
+                  section={
+                    // An upgraded stall says "store" in the theme's default line; typed words stay.
+                    store?.stall?.storeCheckout &&
+                    String(announcementBarSection.text ?? announcementBarSection.title ?? "").trim() === "Welcome to our stall"
+                      ? { ...announcementBarSection, text: siteWords(true)("Welcome to our stall") }
+                      : announcementBarSection
+                  }
+                />
               </EditorSectionMarker>
             ) : null}
             {HeaderComponent ? (
@@ -367,6 +378,8 @@ export function ThemeFrame({
                 <FooterComponent />
               </EditorSectionMarker>
             ) : null}
+            {/* Stall themes draw their own Report link in their footers. */}
+            {!isPreview && getThemeLane(code, themeDef?.websiteOnly, themeDef?.stallOnly) !== "stall" ? <ShopReportLink /> : null}
             {isPreview ? <EditorPreviewBridge isPreview={true} themeDef={themeDef} /> : null}
           </div>
         </UIProvider>

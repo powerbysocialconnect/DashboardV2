@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { activeStoreFilter } from "@/lib/dashboard/activeStore";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, Loader2, Truck } from "lucide-react";
+import { AlertTriangle, Info, Loader2, Truck } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import type { Store } from "@/types/database";
 import { countryName, guessStoreCountry } from "@/lib/shipping/countries";
 import { ProfilesList } from "@/components/dashboard/shipping/ProfilesList";
+import { readStallUpgrade } from "@/lib/stalls/plans";
 import { ProfileZones } from "@/components/dashboard/shipping/ProfileZones";
 import { PickupLocations } from "@/components/dashboard/shipping/PickupLocations";
 import { ParcelPresets } from "@/components/dashboard/shipping/ParcelPresets";
@@ -214,6 +215,12 @@ export default function ShippingPage() {
             <div className="flex items-start gap-3 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900" role="status">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <p>Set your prices and switch the rates on before customers can check out.</p>
+            </div>
+          )}
+          {readStallUpgrade(store)?.stallPostage && (
+            <div className="flex items-start gap-3 rounded-lg border border-[#E5E0DA] bg-white p-4 text-sm text-[#141312]" role="status">
+              <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <p>Postage still works as it did on your stall. Once you change anything here, these store rates are used instead.</p>
             </div>
           )}
           <ProfilesList

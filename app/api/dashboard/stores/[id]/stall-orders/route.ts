@@ -1,5 +1,5 @@
 import { publicProblemReason } from "@/lib/issues/rules";
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/server";
 import {
   computeStallReleaseAt,
@@ -9,7 +9,13 @@ import {
 } from "@/lib/stalls/money";
 import { blockingIssue } from "@/lib/issues/data";
 import { isNoHoldStall } from "@/lib/stalls/noHold";
-import { isStallStore } from "@/lib/stalls/plans";
+import { allRows, OPEN_PAYOUT_STATUSES, shownPayoutStatus } from "@/lib/stalls/openPayouts";
+import { summarizeStallOrders, type StallOrderSummaryInput } from "@/lib/stalls/orderSummary";
+import Stripe from "stripe";
+import { updateOrderFulfillment } from "@/lib/commerce/fulfillment";
+import { sendOrderShippedEmail } from "@/lib/email/send";
+import { readStallUpgrade } from "@/lib/stalls/plans";
+import { stallScreensStore } from "@/lib/stalls/upgraded";
 import {
   canReleaseEarlyOnBuyerConfirm,
   normalizeEarlyPayoutPolicy,
@@ -34,12 +40,13 @@ async function verifyOwnerOrAdmin(storeId: string, sellerAction = false) {
   const admin = createAdminClient();
   const { data: store } = await admin
     .from("stores")
-    .select("id, owner_id, lane, current_plan_name, country, currency, seller_type, stall_shipping_config, early_payout_policy")
+    .select("id, owner_id, lane, current_plan_name, country, currency, seller_type, stall_shipping_config, early_payout_policy, branding, stall_upgrade")
     .eq("id", storeId)
     .maybeSingle();
 
   if (!store) return { error: NextResponse.json({ error: "Stall not found" }, { status: 404 }) };
-  if (!isStallStore(store)) return { error: NextResponse.json({ error: "Not a stall" }, { status: 400 }) };
+  // A store that was a stall still has its stall orders to send, cancel or take back.
+  if (!stallScreensStore(store)) return { error: NextResponse.json({ error: "Not a stall" }, { status: 400 }) };
   const isOwner = store.owner_id === user.id;
   const isCoOwner = !isOwner ? await isActiveStallCoOwner(admin, store.id, user.id) : false;
   let actorRole: StallActorRole = isOwner ? "owner" : isCoOwner ? "co_owner" : "admin";
@@ -79,22 +86,47 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ id: stri
   if ("error" in auth) return auth.error;
   const { admin, store } = auth;
 
-  const { data: orders, error } = await admin
-    .from("orders")
-    .select(
-      "id, created_at, status, payment_status, refund_status, fulfillment_status, total, subtotal, shipping_cost, currency, products, address, tracking_number, shipping_carrier, shipping_service_name, shipping_speed, shipping_tracked, fulfilled_at, delivered_at, buyer_protection_fee_minor, seller_payout_minor, tax_minor, buyer_country, buyer_state, payout_status, release_at, buyer_confirmed_at, problem_reported_at, problem_reason, stripe_transfer_id, withdrawal_requested_at, withdrawal_reason, withdrawal_status"
-    )
-    .eq("store_id", store.id)
-    .eq("is_stall_order", true)
-    .order("created_at", { ascending: false })
-    .limit(100);
+  // A co-owner of a stall that became a store handles its new store orders here too.
+  const everyOrder = seesStoreOrders(store, auth.actorRole);
+  const columns =
+    "id, created_at, status, payment_status, refund_status, fulfillment_status, total, subtotal, shipping_cost, currency, products, address, tracking_number, shipping_carrier, shipping_service_name, shipping_speed, shipping_tracked, fulfilled_at, delivered_at, buyer_protection_fee_minor, seller_payout_minor, tax_minor, buyer_country, buyer_state, payout_status, release_at, buyer_confirmed_at, problem_reported_at, problem_reason, stripe_transfer_id, withdrawal_requested_at, withdrawal_reason, withdrawal_status, lost_dispute_id";
+  let query = admin.from("orders").select(columns).eq("store_id", store.id).order("created_at", { ascending: false }).limit(100);
+  query = everyOrder ? query.neq("payment_status", "pending") : query.eq("is_stall_order", true);
+  const { data: latest, error } = await query;
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  // An older order whose money is still waiting must still open and be sent, however many came after it.
+  const open = await allRows<OrderRow>((from, to) =>
+    admin
+      .from("orders")
+      .select(columns)
+      .eq("store_id", store.id)
+      .eq("is_stall_order", true)
+      .in("payout_status", OPEN_PAYOUT_STATUSES)
+      .is("lost_dispute_id", null)
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(from, to)
+  );
+  if (open.error) return NextResponse.json({ error: open.error.message }, { status: 500 });
+  const shown = new Set((latest ?? []).map((o: { id: string }) => o.id));
+  const orders = [...(latest ?? []), ...open.data.filter((o: { id: string }) => !shown.has(o.id))];
+  // The list above is limited, so the totals are counted here over every paid order in the same scope.
+  const sold = await allRows<StallOrderSummaryInput>((from, to) => {
+    const all = admin
+      .from("orders")
+      .select("status, payment_status, payout_status, refund_status, fulfillment_status, products")
+      .eq("store_id", store.id)
+      .in("payment_status", ["paid", "refunded"]);
+    return (everyOrder ? all : all.eq("is_stall_order", true)).order("id").range(from, to);
+  });
+  if (sold.error) return NextResponse.json({ error: sold.error.message }, { status: 500 });
   const completedSalesRes = await countCompletedStallSales(admin, store.id);
   const earlyPolicy = normalizeEarlyPayoutPolicy(store.early_payout_policy);
   const completedSales = completedSalesRes.ok ? completedSalesRes.count : 0;
   return NextResponse.json({
     noHold: isNoHoldStall(store.id),
+    summary: summarizeStallOrders(sold.data),
     earlyPayout: {
       policy: earlyPolicy,
       completedSales,
@@ -105,8 +137,63 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ id: stri
         readError: !completedSalesRes.ok,
       }),
     },
-    orders: (orders ?? []).map((o: { problem_reason: string | null }) => ({ ...o, problem_reason: publicProblemReason(o.problem_reason) })),
+    orders: (orders as OrderRow[]).map(({ lost_dispute_id, ...o }) => ({
+      ...o,
+      payout_status: shownPayoutStatus({ payout_status: o.payout_status, lost_dispute_id }),
+      problem_reason: publicProblemReason(o.problem_reason),
+      products: withLinePhotos(o.products),
+    })),
   });
+}
+
+type OrderRow = {
+  id: string;
+  problem_reason: string | null;
+  payout_status: string | null;
+  lost_dispute_id?: string | null;
+  products?: unknown;
+};
+
+/** Store checkout saves a line's photo as `image`; these screens read `image_url`. */
+const withLinePhotos = (lines: unknown) =>
+  Array.isArray(lines) ? lines.map((l) => ({ ...l, image_url: l?.image_url ?? l?.image ?? null })) : lines;
+
+const seesStoreOrders = (store: Parameters<typeof readStallUpgrade>[0], role: StallActorRole) =>
+  role === "co_owner" && readStallUpgrade(store) !== null;
+
+/** Ships a store order the way the store's own screen does. Null when this is a stall order. */
+async function shipStoreOrder(
+  admin: ReturnType<typeof createAdminClient>,
+  storeId: string,
+  body: { orderId?: string; trackingNumber?: string; carrier?: string },
+  userId: string
+) {
+  const { data: order } = await admin
+    .from("orders")
+    .select("id, is_stall_order, payment_status, fulfillment_status")
+    .eq("id", body.orderId!)
+    .eq("store_id", storeId)
+    .maybeSingle();
+  if (!order || order.is_stall_order) return null;
+  if (order.payment_status !== "paid" || order.fulfillment_status !== "unfulfilled") {
+    return NextResponse.json({ error: "Only paid, unfulfilled orders can be marked shipped." }, { status: 400 });
+  }
+  const { becameShipped } = await updateOrderFulfillment(admin, {
+    orderId: order.id,
+    storeId,
+    fulfillmentStatus: "shipped",
+    trackingNumber: (body.trackingNumber || "").trim().slice(0, 120) || undefined,
+    shippingCarrier: (body.carrier || "").trim().slice(0, 80) || undefined,
+    updatedBy: userId,
+    source: "dashboard",
+  });
+  if (becameShipped) {
+    const stripe = process.env.STRIPE_SECRET_KEY
+      ? new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: "2025-02-24.acacia" })
+      : null;
+    after(() => sendOrderShippedEmail({ admin, stripe, orderId: order.id }));
+  }
+  return NextResponse.json({ ok: true, releaseAt: null });
 }
 
 /**
@@ -149,6 +236,14 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
       area: "Orders",
       summary,
     }).catch(() => {});
+
+  if (body.action === "ship" && seesStoreOrders(store, actorRole)) {
+    const shipped = await shipStoreOrder(admin, store.id, body, user.id);
+    if (shipped) {
+      if (shipped.ok) await audit(`Marked order ${body.orderId.slice(0, 8)} shipped`);
+      return shipped;
+    }
+  }
 
   const { data: order } = await admin
     .from("orders")

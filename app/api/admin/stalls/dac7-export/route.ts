@@ -33,6 +33,8 @@ function csvCell(value: unknown): string {
  * GET /api/admin/stalls/dac7-export?year=2026&format=csv|json
  * Yearly DAC7 / UK DPR export for stall sellers with 30+ completed sales or €2,000+ gross consideration
  * (item subtotal + postage, excluding Buyer Protection), aggregated per currency with full paging.
+ * A seller who upgraded to a store stays in with the stall orders taken before the upgrade; their
+ * store orders are left out, like every other store's.
  */
 export async function GET(request: NextRequest) {
   try {
@@ -52,8 +54,8 @@ export async function GET(request: NextRequest) {
 
     const { data: stalls, error: stallsErr } = await admin
       .from("stores")
-      .select("id, name, subdomain, owner_id, seller_type, trader_kind, business_contact")
-      .eq("lane", "stall");
+      .select("id, lane, name, subdomain, owner_id, seller_type, trader_kind, business_contact")
+      .or("lane.eq.stall,stall_upgrade.not.is.null");
 
     if (stallsErr) {
       return NextResponse.json({ error: "Could not load stalls." }, { status: 500 });
@@ -61,6 +63,7 @@ export async function GET(request: NextRequest) {
 
     type Dac7StallRow = {
       id: string;
+      lane: string | null;
       name: string | null;
       subdomain: string | null;
       owner_id: string;
@@ -81,6 +84,7 @@ export async function GET(request: NextRequest) {
       refund_status: string | null;
       cancelled_at: string | null;
       issue_seller_deduction_minor: number | null;
+      is_stall_order: boolean | null;
     };
 
     const stallList = (stalls ?? []) as Dac7StallRow[];
@@ -109,7 +113,7 @@ export async function GET(request: NextRequest) {
       const { data: page, error: ordersErr } = await admin
         .from("orders")
         .select(
-          "id, store_id, subtotal, shipping_cost, total, currency, status, payment_status, refund_status, cancelled_at, issue_seller_deduction_minor"
+          "id, store_id, subtotal, shipping_cost, total, currency, status, payment_status, refund_status, cancelled_at, issue_seller_deduction_minor, is_stall_order"
         )
         .in("store_id", stallIds)
         .gte("created_at", startIso)
@@ -125,6 +129,8 @@ export async function GET(request: NextRequest) {
       if (batch.length < PAGE_SIZE) break;
     }
 
+    const upgradedIds = new Set(stallList.filter((s) => s.lane !== "stall").map((s) => s.id));
+
     const profileMap = new Map(((profiles ?? []) as Dac7ProfileRow[]).map((p) => [p.id, p]));
 
     // Aggregate per (store_id, currency) and track seller-wide totals for threshold check
@@ -135,6 +141,7 @@ export async function GET(request: NextRequest) {
 
     for (const ord of allOrders) {
       if (ord.cancelled_at || ord.refund_status === "refunded") continue;
+      if (upgradedIds.has(ord.store_id) && !ord.is_stall_order) continue;
       const status = String(ord.status ?? "").toLowerCase();
       const paid =
         ord.payment_status === "paid" ||

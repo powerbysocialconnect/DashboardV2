@@ -7,7 +7,9 @@ import { STALL_FREE_SOCIAL_FALLBACK } from "./buttonTiers";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { currencyForCountry, type StallCurrency } from "./currencies";
 import { isStallBlocked } from "./moderation";
-import { getStallPlanLimits, stallHasFeature } from "./plans";
+import { getStallPlanLimits, readStallUpgrade, stallHasFeature } from "./plans";
+import { loadShippingConfig } from "@/lib/shipping/loadShippingConfig";
+import { upgradedStallShipping } from "./upgradedStorefront";
 import type { PublicStallSale } from "./saleDisplay";
 import { readStallShippingConfig, type StallShippingConfig } from "./shipping";
 import { loadCachedSocialNetworks } from "./publicLookupCache";
@@ -55,6 +57,8 @@ export interface PublicStallInfo {
   discountCodes: boolean;
   /** When the server read `sales`. Every price on the page is worked out as of this moment. */
   salesAsOf: string;
+  /** Set on a store that was a stall: its cart is quoted and paid through store checkout. */
+  storeCheckout?: { storeId: string };
 }
 
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
@@ -63,13 +67,16 @@ export async function loadPublicStall(admin: SupabaseClient, storeId: string): P
   const { data: row } = await admin
     .from("stores")
     .select(
-      "subdomain, country, current_plan_name, seller_type, business_contact, stall_open, stall_paused, stall_closed_at, stall_location, stall_bio, stall_social_config, stall_shipping_config, stripe_account_id, stripe_payouts_enabled, trader_verified_at, buyer_protection_enabled"
+      "subdomain, country, current_plan_name, seller_type, business_contact, stall_open, stall_paused, stall_closed_at, stall_location, stall_bio, stall_social_config, stall_shipping_config, stripe_account_id, stripe_payouts_enabled, trader_verified_at, buyer_protection_enabled, lane, branding, stall_upgrade, stripe_connected"
     )
     .eq("id", storeId)
     .maybeSingle();
   if (!row) return null;
 
-  const limits = getStallPlanLimits(row.current_plan_name);
+  // A store that was a stall keeps the perks of the stall plan it had.
+  const upgraded = readStallUpgrade(row);
+  const planName = upgraded?.plan ?? row.current_plan_name;
+  const limits = getStallPlanLimits(planName);
   const config = (row.stall_social_config ?? null) as Partial<StallSocialConfig> | null;
   const wanted = (config?.items ?? []).filter((i) => i && !i.hidden && text(i.handle));
   let socials: PublicStallInfo["socials"] = null;
@@ -105,7 +112,7 @@ export async function loadPublicStall(admin: SupabaseClient, storeId: string): P
 
   const salesAsOf = new Date().toISOString();
   let sales: PublicStallSale[] = [];
-  if (stallHasFeature(row.current_plan_name, "stallSales")) {
+  if (stallHasFeature(planName, "stallSales")) {
     const { data: saleRows } = await admin
       .from("stall_sales")
       .select("id, percent_off, scope, product_ids, category_ids, starts_at, ends_at")
@@ -128,17 +135,23 @@ export async function loadPublicStall(admin: SupabaseClient, storeId: string): P
   const trader = row.seller_type === "trader";
   const traderVerified = Boolean(row.trader_verified_at);
   const shipping = readStallShippingConfig(row.stall_shipping_config, text(row.country) || "GB");
+  // While the stall's postage rule still applies, the pages quote it from the stall settings.
+  const storeShipping = upgraded && !upgraded.stallPostage
+    ? upgradedStallShipping(shipping, await loadShippingConfig(admin, storeId, shipping.countryCode))
+    : null;
   const countryCode = shipping.countryCode;
   const currency = currencyForCountry(countryCode);
+  // A store has no stall open/closed switch, so one left off before the upgrade closes nothing.
+  const switchedOff = !upgraded && row.stall_open === false;
   const checkoutReady = Boolean(
-    row.stall_open !== false &&
+    !switchedOff &&
       row.stripe_account_id &&
-      row.stripe_payouts_enabled &&
+      (upgraded ? row.stripe_connected : row.stripe_payouts_enabled) &&
       (!trader || traderVerified)
   );
   const contact = (row.business_contact ?? null) as StallContact | null;
   return {
-    open: row.stall_open !== false && !isStallBlocked(row),
+    open: !switchedOff && !isStallBlocked(row),
     location: stallLocationLabel(text(row.stall_location), text(row.country)),
     bio: text(row.stall_bio),
     trader,
@@ -159,11 +172,14 @@ export async function loadPublicStall(admin: SupabaseClient, storeId: string): P
     countryCode,
     currency,
     checkoutReady,
-    shipping: limits.freePostageRules ? shipping : { ...shipping, freeOverMinor: null },
+    shipping: storeShipping ?? (limits.freePostageRules ? shipping : { ...shipping, freeOverMinor: null }),
     freePostageRules: limits.freePostageRules,
-    buyerProtection: row.buyer_protection_enabled !== false,
+    // Store checkout charges no Buyer Protection fee.
+    buyerProtection: !upgraded && row.buyer_protection_enabled !== false,
     sales,
-    discountCodes: stallHasFeature(row.current_plan_name, "discountCodes"),
+    // Every store plan has discount codes.
+    discountCodes: Boolean(upgraded) || stallHasFeature(planName, "discountCodes"),
     salesAsOf,
+    ...(upgraded ? { storeCheckout: { storeId } } : {}),
   };
 }

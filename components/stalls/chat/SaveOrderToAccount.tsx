@@ -14,6 +14,7 @@ export function SaveOrderToAccount({
   skipHref,
   kind = "stall",
   onInteract,
+  upgraded,
 }: {
   orderId: string;
   token: string;
@@ -22,6 +23,8 @@ export function SaveOrderToAccount({
   skipHref?: string;
   kind?: "stall" | "store";
   onInteract?: () => void;
+  /** The stall has since moved to a store plan. */
+  upgraded?: boolean;
 }) {
   const [step, setStep] = useState<"offer" | "sign_in" | "saved">("offer");
   const [busy, setBusy] = useState(false);
@@ -60,13 +63,15 @@ export function SaveOrderToAccount({
         <p className="pc-buy-text" role="status">
           {kind === "store"
             ? "It is now with your other orders in Your buying."
-            : "It is now with your other stall orders in Your buying."}
+            : upgraded
+              ? "It is now with your other orders in Your buying."
+              : "It is now with your other stall orders in Your buying."}
         </p>
       ) : (
         <p className="pc-buy-text">
           {kind === "store"
             ? "Optional. An account keeps your store and stall orders together."
-            : "Optional. An account keeps your stall orders and messages together."}
+            : "Optional. An account keeps your orders and messages together."}
         </p>
       )}
       {error ? (

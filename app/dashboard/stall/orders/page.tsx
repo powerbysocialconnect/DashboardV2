@@ -6,6 +6,7 @@ import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ArrowRight, Search } from "lucide-react";
 import { IssueInbox } from "@/components/issues/IssueInbox";
 import { issueCall } from "@/components/issues/api";
+import { OwnerThumb } from "@/components/stalls/OwnerThumb";
 import { StallLoadState } from "@/components/stalls/StallDashboardShell";
 import { ADMIN_ICON, AdminDropdown, type AdminOption } from "@/components/stalls/StallAdminMenu";
 import {
@@ -22,7 +23,7 @@ import {
   type StallOrder,
 } from "@/components/stalls/StallOrderUi";
 import { StallConfirm, StallSheet } from "@/components/stalls/StallSheet";
-import { useActiveStall } from "@/components/stalls/useActiveStall";
+import { useActiveStall, useStallSay } from "@/components/stalls/useActiveStall";
 import { formatStallMoney } from "@/lib/stalls/currencies";
 import { sellerShipHintCopy, type StallEarlyPayoutPolicy } from "@/lib/stalls/shipping";
 
@@ -36,6 +37,7 @@ const PAYOUT_OPTIONS: AdminOption[] = [
   { value: "held", label: "Held" },
   { value: "released", label: "Released" },
   { value: "frozen", label: "Frozen" },
+  { value: "dispute_lost", label: "Lost dispute" },
 ];
 
 const NO_HOLD_PAYOUT_OPTIONS = PAYOUT_OPTIONS.map((o) => (o.value === "held" ? { ...o, label: "Sending" } : o));
@@ -43,13 +45,30 @@ const NO_HOLD_PAYOUT_OPTIONS = PAYOUT_OPTIONS.map((o) => (o.value === "held" ? {
 function payoutWord(status: string | null, noHold: boolean) {
   if (!status) return "No payout";
   if (payoutSending(status, noHold)) return "Sending";
+  if (status === "dispute_lost") return "Lost dispute";
   return status.charAt(0).toUpperCase() + status.slice(1);
 }
 
-const canShip = (o: StallOrder) => o.payment_status === "paid" && o.fulfillment_status === "unfulfilled";
+// Never offers to post an order whose payment the bank returned: the seller would lose the goods too.
+const canShip = (o: StallOrder) => orderStage(o) === "to-ship";
+
+/** Notes written by the payment system, not by the buyer. */
+const SYSTEM_NOTE = /^(needs-admin|auto-refund failed|partial refund issued|stripe dispute)/i;
+
+/** The line under the order summary. Bank and system notes are never shown in their raw wording. */
+function problemLine(order: StallOrder) {
+  if (order.payout_status === "dispute_lost") return "The buyer's bank returned this payment to them.";
+  if (order.payout_status === "disputed") return "The buyer's bank is reviewing this payment.";
+  const reason = order.problem_reason;
+  if (!reason) return null;
+  if (SYSTEM_NOTE.test(reason)) return "PixeoCommerce is checking this order.";
+  if (reason.startsWith("PixeoCommerce ")) return `${reason}.`;
+  return `Buyer reported a problem: ${reason}`;
+}
 
 function OrdersScreen() {
   const stall = useActiveStall();
+  const say = useStallSay();
   const pathname = usePathname() ?? "/dashboard/stall/orders";
   const params = useSearchParams();
   const openId = params?.get("order") ?? null;
@@ -275,7 +294,7 @@ function OrdersScreen() {
           {back}
           <section className="pc-owner-card pc-owner-empty">
             <h2>We could not find that order</h2>
-            <p>It may belong to another stall, or the link is old.</p>
+            <p>{say("It may belong to another stall, or the link is old.")}</p>
           </section>
         </>
       );
@@ -299,12 +318,7 @@ function OrdersScreen() {
             <ul className="pc-owner-lines">
               {lines.map((line, i) => (
                 <li key={`${line.product_id ?? line.name}-${i}`}>
-                  {line.image_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img className="pc-owner-thumb is-large" src={line.image_url} alt="" />
-                  ) : (
-                    <span className="pc-owner-thumb is-large is-empty" aria-hidden="true" />
-                  )}
+                  <OwnerThumb src={line.image_url} className="is-large" />
                   <span className="pc-owner-line-text">
                     <strong>{line.name}</strong>
                     <span>
@@ -342,10 +356,15 @@ function OrdersScreen() {
               <PayoutTag status={order.payout_status} prefix="Payout" noHold={noHold} />
             </div>
             <div className="pc-owner-receive">
-              <span>You receive</span>
-              <strong>{formatStallMoney(order.seller_payout_minor, cur)}</strong>
+              <span>{order.payout_status === "dispute_lost" ? "Returned to buyer" : "You receive"}</span>
+              <strong>
+                {formatStallMoney(
+                  order.payout_status === "dispute_lost" ? Math.round(Number(order.total) * 100) : order.seller_payout_minor,
+                  cur,
+                )}
+              </strong>
             </div>
-            {order.buyer_protection_fee_minor > 0 ? (
+            {order.buyer_protection_fee_minor > 0 && order.payout_status !== "dispute_lost" ? (
               <p className="pc-owner-ohint">Buyer Protection {formatStallMoney(order.buyer_protection_fee_minor, cur)} is paid by the buyer.</p>
             ) : null}
             {order.tracking_number ? (
@@ -354,9 +373,7 @@ function OrdersScreen() {
                 {order.shipping_carrier ? ` (${order.shipping_carrier})` : ""}
               </p>
             ) : null}
-            {order.problem_reason ? (
-              <p className="pc-owner-alert is-problem">Buyer reported a problem: {order.problem_reason}</p>
-            ) : null}
+            {problemLine(order) ? <p className="pc-owner-alert is-problem">{problemLine(order)}</p> : null}
             {!noHold && order.buyer_confirmed_at && order.fulfillment_status === "unfulfilled" && order.payout_status === "held" ? (
               <p className="pc-owner-alert">
                 The buyer confirmed arrival, but you still need to mark this order as shipped to set the payout release date.
@@ -428,6 +445,13 @@ function OrdersScreen() {
       <div className="pc-owner-head is-plain">
         <div className="pc-owner-head-text">
           <h1>Orders</h1>
+          {stall.upgraded && !stall.coOwner ? (
+            <p>
+              <Link href="/dashboard/stall/payouts" className="pc-owner-link-accent">
+                Held money and payouts
+              </Link>
+            </p>
+          ) : null}
         </div>
       </div>
       {error && !shipOrder ? (
@@ -440,7 +464,7 @@ function OrdersScreen() {
       ) : empty && openRequests === 0 ? (
         <section className="pc-owner-card pc-owner-empty">
           <h2>No orders yet</h2>
-          <p>When buyers check out on your stall, each order shows here with its postage, tracking and payout.</p>
+          <p>{say("When buyers check out on your stall, each order shows here with its postage, tracking and payout.")}</p>
         </section>
       ) : (
         <section className="pc-owner-card pc-owner-table-card is-orders" aria-label="Orders">

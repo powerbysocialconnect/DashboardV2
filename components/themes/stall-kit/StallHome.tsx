@@ -273,6 +273,15 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
     altImage: item.photos[1],
   });
 
+  const featuredPinnedId =
+    !isSample &&
+    !isLiveEmpty &&
+    preset.code !== "la-famous-boutique" &&
+    sec("pinned_item").enabled !== false &&
+    (stall?.maxPinned ?? 0) > 0
+      ? items.find((i) => i.pinned)?.id ?? null
+      : null;
+
   const ownRows = sec("catalog").items;
   const sampleRows = (Array.isArray(ownRows) ? ownRows : sample.items) as Array<Record<string, unknown>>;
   // A live stall with no items keeps the demo photos, with neutral words and no price, link or cart action.
@@ -306,7 +315,7 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
         tag: str(row.tag),
         altImage: str(row.altImage),
       }))
-    : items.map(toCard);
+    : items.filter((i) => i.id !== featuredPinnedId).map(toCard);
   const categoryTree = React.useMemo(() => {
     if (ctxCategories && ctxCategories.length > 0) return ctxCategories;
     return buildStallThemeCategoryTree({

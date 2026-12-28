@@ -53,4 +53,20 @@ export const showcase: ThemeShowcase = {
     { name: "Bags", image: `${IMG}/categories/bags.jpg` },
     { name: "Occasionwear", image: `${IMG}/categories/occasionwear.jpg` },
   ],
+  headerPages: [
+    { title: "Home", slug: "", href: "/" },
+    { title: "Shop all", slug: "", href: "/collections/all" },
+    {
+      title: "Collections",
+      slug: "",
+      href: "/collections/all",
+      children: [
+        { title: "Dresses", slug: "", href: "/collections/dresses" },
+        { title: "Heels", slug: "", href: "/collections/heels" },
+        { title: "Bags", slug: "", href: "/collections/bags" },
+        { title: "Occasionwear", slug: "", href: "/collections/occasionwear" },
+      ],
+    },
+    { title: "Contact", slug: "", href: "#footer" },
+  ],
 };

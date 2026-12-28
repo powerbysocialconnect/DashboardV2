@@ -170,12 +170,12 @@ export default function FeaturedProductsEditorial({
     return list;
   }, [products, sourceType, productIds, categoryId, sortBy, settings.hideSoldOut]);
 
-  // On a live store the second shelf starts after the first one, so the same
-  // products never repeat back to back. When nothing is left, it is hidden.
+  // The second shelf starts after the first one on both demo and live stores so the same
+  // products never repeat back to back. When nothing is left, it is hidden on live stores.
   const isSecondShelf = settings.id === "featured_products_2";
   const pool = useMemo(
-    () => (!ctx.isPreview && isSecondShelf && sourceType === "latest" ? filtered.slice(limit) : filtered),
-    [ctx.isPreview, isSecondShelf, sourceType, filtered, limit]
+    () => (isSecondShelf && sourceType === "latest" && filtered.length > limit ? filtered.slice(limit) : filtered),
+    [isSecondShelf, sourceType, filtered, limit]
   );
   const [offset, setOffset] = useState(0);
   const totalPool = pool.length;

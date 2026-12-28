@@ -156,11 +156,12 @@ function StallInner({ preset, look, props }: StallInnerProps) {
   const name =
     pick(sec("profile").stallName, sample.stallName, stall ? storeName : "") || storeName || sample.stallName;
   const location = pick(sec("profile").location, sample.location, stall?.location);
+  const profileAvatar = str(sec("profile").avatarImage);
   const avatar = resolveStallLogoUrl({
-    profileAvatar: str(sec("profile").avatarImage),
+    profileAvatar,
     sampleAvatar: sample.avatarImage,
     storeLogoUrl: stall ? str(store.logo_url) : "",
-    isSample,
+    isSample: isSample || (preset.code !== "la-famous-boutique" && Boolean(profileAvatar)),
   });
 
   const previewHref = (view: string, id?: string) => {

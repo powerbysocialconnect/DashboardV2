@@ -17,6 +17,108 @@ import type { NavPage } from "@/components/themes/shared/NavSidebar";
 import { createStoreMenu, replaceStoreMenuAtomic, type NormalizedMenuItemInput } from "@/lib/menus/menuService";
 
 const EXEMPT_THEMES = new Set(["la-famous-boutique"]);
+const LEGAL_PAGE_SLUGS = new Set(["privacy", "privacy-policy", "terms", "terms-of-service", "refund", "refund-policy"]);
+
+/** Themes that render their own built-in section navigation instead of store_menus when headerPages is empty. */
+const BUILTIN_HEADER_NAV_THEMES = new Set(["beauty-klub"]);
+
+/** Neutral, promise-free footer info pages where a theme's demo footer links to them. */
+const FOOTER_INFO_PAGES: Record<string, Array<{ slug: string; title: string; contentJson: Record<string, unknown>[] }>> = {
+  glowing: [
+    {
+      slug: "shipping",
+      title: "Delivery & returns",
+      contentJson: [{ type: "paragraph", text: "Delivery options, prices and returns details are shown at checkout. Edit this page in your dashboard to add your own policies." }],
+    },
+    {
+      slug: "contact",
+      title: "Contact",
+      contentJson: [{ type: "contact_form", form_heading: "Contact" }],
+    },
+  ],
+  overprint: [
+    {
+      slug: "shipping",
+      title: "Shipping & returns",
+      contentJson: [{ type: "paragraph", text: "Delivery options, prices and returns details are shown at checkout. Edit this page in your dashboard to add your own policies." }],
+    },
+    {
+      slug: "contact",
+      title: "Contact",
+      contentJson: [{ type: "contact_form", form_heading: "Contact" }],
+    },
+  ],
+  repvale: [
+    {
+      slug: "delivery-returns",
+      title: "Delivery & returns",
+      contentJson: [{ type: "paragraph", text: "Delivery options, prices and returns details are shown at checkout. Edit this page in your dashboard to add your own policies." }],
+    },
+    {
+      slug: "size-guide",
+      title: "Size guide",
+      contentJson: [{ type: "paragraph", text: "Sizes run XS to XL across studio tops, leggings and warm-up layers. Edit this page in your dashboard with your own measurements." }],
+    },
+    {
+      slug: "contact",
+      title: "Contact",
+      contentJson: [{ type: "contact_form", form_heading: "Get in touch" }],
+    },
+  ],
+  motion: [
+    {
+      slug: "contact",
+      title: "Contact",
+      contentJson: [{ type: "contact_form", form_heading: "Contact" }],
+    },
+  ],
+  northform: [
+    {
+      slug: "contact",
+      title: "Contact",
+      contentJson: [{ type: "contact_form", form_heading: "Contact" }],
+    },
+  ],
+  "she-like": [
+    {
+      slug: "shipping-and-returns",
+      title: "Delivery & returns",
+      contentJson: [{ type: "paragraph", text: "Delivery options, prices and returns details are shown at checkout. Edit this page in your dashboard to add your own policies." }],
+    },
+  ],
+};
+
+/** Recursively replaces `showcase-cat-N` and `showcase-prod-N` placeholders with real seeded UUIDs. */
+export function remapShowcaseIds(
+  value: unknown,
+  catIdByIndex: readonly string[],
+  prodIdByIndex: readonly string[]
+): unknown {
+  if (typeof value === "string") {
+    const catMatch = /^showcase-cat-(\d+)$/.exec(value);
+    if (catMatch) {
+      const idx = Number(catMatch[1]) - 1;
+      return catIdByIndex[idx] ?? value;
+    }
+    const prodMatch = /^showcase-prod-(\d+)$/.exec(value);
+    if (prodMatch) {
+      const idx = Number(prodMatch[1]) - 1;
+      return prodIdByIndex[idx] ?? value;
+    }
+    return value;
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => remapShowcaseIds(item, catIdByIndex, prodIdByIndex));
+  }
+  if (value && typeof value === "object") {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      out[k] = remapShowcaseIds(v, catIdByIndex, prodIdByIndex);
+    }
+    return out;
+  }
+  return value;
+}
 
 export interface DemoContentPayload {
   themeCode: string;
@@ -87,19 +189,66 @@ export async function loadThemeDemoPayload(rawThemeCode: string): Promise<DemoCo
       slug: p.slug || slugify(p.title),
       title: p.title,
       summary: p.summary ?? "",
-      bodyHtml: `<p>${p.summary || p.title}</p>`,
+      bodyHtml: (p as any).bodyHtml ? String((p as any).bodyHtml) : `<p>${p.summary || p.title}</p>`,
       coverUrl: p.coverUrl ?? undefined,
       coverAlt: p.coverAlt ?? p.title,
       tags: Array.isArray((p as any).tags) ? ((p as any).tags as string[]) : [],
     }));
-    const pages = Object.entries(showcase.demoPages ?? {}).map(([slug, blocks]) => ({
-      slug: slugify(slug),
-      title: titleFromSlug(slug),
-      contentJson: Array.isArray(blocks) ? blocks : [],
-    }));
+    // Never seed legal pages (privacy/terms/refund); owners write their own legal text
+    const pages = Object.entries(showcase.demoPages ?? {})
+      .map(([slug, blocks]) => ({
+        slug: slugify(slug),
+        title: titleFromSlug(slug),
+        contentJson: Array.isArray(blocks) ? blocks : [],
+      }))
+      .filter((p) => !LEGAL_PAGE_SLUGS.has(p.slug));
+
+    // Add theme-specific neutral footer info pages (delivery/returns, size guide, contact) where demo links to them
+    const seenSlugs = new Set(pages.map((p) => p.slug));
+    for (const extraPage of FOOTER_INFO_PAGES[code] ?? []) {
+      if (!seenSlugs.has(extraPage.slug)) {
+        seenSlugs.add(extraPage.slug);
+        pages.push(extraPage);
+      }
+    }
+
+    // For Beauty Klub, seed its starterPages (Delivery, Return Policy, Gift Card, Loyalty Program, About Us, Reviews, Contacts, Stores)
+    // as neutral published demo pages so footer columns and Stores/Gift Cards tabs match the demo
+    if (code === "beauty-klub" && Array.isArray(themeDef.starterPages)) {
+      for (const title of themeDef.starterPages) {
+        const slug = slugify(title);
+        if (!seenSlugs.has(slug) && !LEGAL_PAGE_SLUGS.has(slug)) {
+          seenSlugs.add(slug);
+          pages.push({
+            slug,
+            title,
+            contentJson: [
+              {
+                type: "paragraph",
+                text: `Edit the ${title} page in your dashboard to share your store's own details.`,
+              },
+            ],
+          });
+        }
+      }
+    }
+
+    // Merge explicit showcase.categories with any implicit per-product `extra.categories.name` (e.g. Repvale, Peg & Gable)
+    const categories: ShowcaseCategory[] = [...(showcase.categories ?? [])];
+    const catSlugSet = new Set(categories.map((c) => slugify(c.name)));
+    for (const prod of showcase.products ?? []) {
+      const extra = (prod.extra ?? {}) as Record<string, unknown>;
+      const implicitCat = extra.categories as { name?: unknown } | undefined;
+      const implicitName = typeof implicitCat?.name === "string" ? implicitCat.name.trim() : "";
+      if (implicitName && !catSlugSet.has(slugify(implicitName))) {
+        catSlugSet.add(slugify(implicitName));
+        categories.push({ name: implicitName, image: "" });
+      }
+    }
+
     return {
       themeCode: code,
-      categories: showcase.categories ?? [],
+      categories,
       products: showcase.products ?? [],
       pinnedProduct: null,
       posts,
@@ -111,64 +260,105 @@ export async function loadThemeDemoPayload(rawThemeCode: string): Promise<DemoCo
     };
   }
 
-  // 2. Stall themes without showcase.ts: read catalog.items, catalog.categories & pinned_item from definition.ts
+  // 2. Stall themes without showcase.ts: read real preset `sample` (categories, postage, pinned item, gallery, facts)
+  const stallSample = themeDef.stallSample as Record<string, any> | undefined;
   const catalogSec = themeDef.editableSections.find((s) => s.id === "catalog" || s.type === "stall_catalog");
-  if (catalogSec) {
-    const rawCats = catalogSec.fields.find((f) => f.key === "categories")?.defaultValue;
-    const rawItems = catalogSec.fields.find((f) => f.key === "items")?.defaultValue;
-    const categories: ShowcaseCategory[] = Array.isArray(rawCats)
+  if (stallSample || catalogSec) {
+    const rawCats =
+      (Array.isArray(stallSample?.categories) ? stallSample.categories : null) ??
+      catalogSec?.fields.find((f) => f.key === "categories")?.defaultValue;
+    const rawItems =
+      (Array.isArray(stallSample?.items) ? stallSample.items : null) ??
+      catalogSec?.fields.find((f) => f.key === "items")?.defaultValue;
+
+    const samplePostage =
+      typeof stallSample?.pinnedPostage === "number" && Number.isFinite(stallSample.pinnedPostage)
+        ? stallSample.pinnedPostage
+        : 3.49;
+    const samplePostageService =
+      typeof stallSample?.pinnedPostageService === "string" && stallSample.pinnedPostageService.trim()
+        ? stallSample.pinnedPostageService.trim()
+        : "Royal Mail Tracked 48";
+    const sampleOneOfOne = stallSample?.pinnedOneOfOne !== false;
+    const sampleDigital = stallSample?.pinnedDigital === true;
+
+    const catNames: string[] = Array.isArray(rawCats)
       ? (rawCats as unknown[])
           .map((c) => (typeof c === "string" ? c.trim() : String((c as any)?.name ?? "").trim()))
           .filter(Boolean)
-          .map((name) => ({ name, image: "" }))
       : [];
+    const pinnedCategory = typeof stallSample?.pinnedCategory === "string" ? stallSample.pinnedCategory.trim() : "";
+    if (pinnedCategory && !catNames.some((c) => c.toLowerCase() === pinnedCategory.toLowerCase())) {
+      catNames.push(pinnedCategory);
+    }
+    const categories: ShowcaseCategory[] = catNames.map((name) => ({ name, image: "" }));
+
     const products: ShowcaseProduct[] = Array.isArray(rawItems)
       ? (rawItems as Array<Record<string, unknown>>).map((it) => {
           const img = String(it.image ?? "").trim();
           const altImg = String(it.altImage ?? "").trim();
+          const title = String(it.title ?? it.name ?? "Sample item");
+          const itemCat = String(it.category ?? "").trim();
           return {
-            name: String(it.title ?? it.name ?? "Sample item"),
+            name: title,
             price: Number(it.price ?? 0) || 0,
             image: img,
             gallery: altImg ? [altImg] : [],
-            description: String(it.description ?? ""),
+            description: String(it.description ?? "").trim() || `${title}${itemCat ? ` · ${itemCat}` : ""}`,
             extra: {
-              categoryName: String(it.category ?? "").trim(),
+              categoryName: itemCat,
               size_label: it.size ? String(it.size) : null,
               condition: it.condition ? String(it.condition) : null,
-              postage_price: typeof it.postage === "number" ? it.postage : 0,
-              stock: it.sold ? 0 : 1,
-              one_of_one: true,
+              postage_price: sampleDigital ? 0 : typeof it.postage === "number" && it.postage > 0 ? it.postage : samplePostage,
+              postage_service: sampleDigital ? null : samplePostageService,
+              stock: it.sold ? 0 : sampleOneOfOne ? 1 : 8,
+              one_of_one: sampleOneOfOne,
+              item_type: sampleDigital ? "digital" : "physical",
               accept_offers: true,
             },
           };
         })
       : [];
 
-    // Seed the demo's actual pinned item (e.g. Bubblegum Pop "Cherry Star Necklace", Kicks Vault "OXBLOOD COURT LOW")
+    // Seed the demo's actual pinned item from preset `sample` with full gallery, size/colour/facts, postage and stock
     let pinnedProduct: ShowcaseProduct | null = null;
     const pinnedSec = themeDef.editableSections.find((s) => s.id === "pinned_item" || s.type === "stall_pinned_item");
-    if (pinnedSec && pinnedSec.defaultEnabled !== false) {
-      const fVal = (k: string) => pinnedSec.fields.find((f) => f.key === k)?.defaultValue;
-      const pinTitle = String(fVal("title") ?? "").trim();
-      const pinImg = String(fVal("image") ?? "").trim();
-      const pinPrice = Number(fVal("price") ?? 0) || 0;
-      const pinPostage = Number(fVal("postage") ?? 0) || 0;
-      const pinMeta = String(fVal("meta") ?? "").trim();
-      if (pinTitle && !products.some((p) => p.name.toLowerCase() === pinTitle.toLowerCase())) {
-        const metaParts = pinMeta.split("·").map((s) => s.trim()).filter(Boolean);
+    if (stallSample?.pinnedTitle && (!pinnedSec || pinnedSec.defaultEnabled !== false)) {
+      const pinTitle = String(stallSample.pinnedTitle ?? "").trim();
+      const pinGallery = Array.isArray(stallSample.pinnedGallery)
+        ? (stallSample.pinnedGallery as unknown[]).map((g) => String(g ?? "").trim()).filter(Boolean)
+        : [];
+      const pinImg = pinGallery[0] || String(stallSample.pinnedImage ?? "").trim();
+      const pinPrice = Number(stallSample.itemPage?.price ?? stallSample.pinnedPrice ?? 0) || 18;
+      const pinDesc = String(stallSample.pinnedDescription ?? "").trim() || pinTitle;
+      const pinSize = String(stallSample.pinnedSize ?? "").trim() || null;
+      const pinCondition = String(stallSample.pinnedCondition ?? "").trim() || null;
+      const pinFacts = Array.isArray(stallSample.pinnedFacts) ? stallSample.pinnedFacts : [];
+      const pinSizes = Array.isArray(stallSample.itemPage?.sizes) ? stallSample.itemPage.sizes : [];
+      const pinColors = Array.isArray(stallSample.itemPage?.colours) ? stallSample.itemPage.colours : [];
+
+      if (pinTitle) {
+        // If the pinned item also appears in sample.items, drop the duplicate catalog entry so it is seeded once with full pinned data
+        const dupIdx = products.findIndex((p) => p.name.toLowerCase() === pinTitle.toLowerCase());
+        if (dupIdx !== -1) products.splice(dupIdx, 1);
         pinnedProduct = {
           name: pinTitle,
-          price: pinPrice > 0 ? pinPrice : 18,
+          price: pinPrice,
           image: pinImg,
-          gallery: [],
-          description: pinMeta || pinTitle,
+          gallery: pinGallery.slice(1),
+          description: pinDesc,
           extra: {
-            size_label: metaParts[0]?.startsWith("Size ") ? metaParts[0].replace(/^Size\s+/i, "") : null,
-            condition: metaParts[metaParts.length - 1] ?? "New",
-            postage_price: pinPostage,
-            stock: 1,
-            one_of_one: true,
+            categoryName: pinnedCategory,
+            size_label: pinSize,
+            condition: pinCondition,
+            postage_price: sampleDigital ? 0 : samplePostage,
+            postage_service: sampleDigital ? null : samplePostageService,
+            item_facts: pinFacts,
+            sizes: pinSizes,
+            colors: pinColors,
+            stock: sampleOneOfOne ? 1 : 12,
+            one_of_one: sampleOneOfOne,
+            item_type: sampleDigital ? "digital" : "physical",
             accept_offers: true,
             pinned: true,
           },
@@ -440,6 +630,7 @@ export async function seedThemeDemoContent(
   // 2. Seed products in exact demo order (staggered created_at descending so ORDER BY created_at DESC matches idx 0..N)
   let productsSeeded = 0;
   let variantsSeeded = 0;
+  const prodIdByIndex: string[] = [];
   const allProducts: Array<{ prod: ShowcaseProduct; key: string; idx: number; isPinned: boolean }> = [
     ...payload.products.map((prod, idx) => ({
       prod,
@@ -466,10 +657,44 @@ export async function seedThemeDemoContent(
       const extra = (prod.extra ?? {}) as Record<string, unknown>;
       const imageUrls = [prod.image, ...(prod.gallery ?? [])].filter(Boolean);
       let categoryId: string | null = null;
-      if (typeof extra.categoryName === "string" && extra.categoryName) {
-        categoryId = catIdBySlug.get(slugify(extra.categoryName)) ?? null;
-      } else if (catIdByIndex.length > 0) {
-        categoryId = catIdByIndex[idx % catIdByIndex.length] ?? null;
+      let categoryName: string | null = null;
+
+      // Resolve category in priority order:
+      // 1. extra.category_id ("showcase-cat-N" or Overprint "op-cat-<slug>")
+      // 2. extra.categories?.name (e.g. Repvale, Peg & Gable)
+      // 3. extra.categoryName (stalls & explicit showcase names)
+      // 4. round-robin fallback only when no category hint is given
+      if (typeof extra.category_id === "string" && extra.category_id.trim()) {
+        const rawCatId = extra.category_id.trim();
+        const scMatch = /^showcase-cat-(\d+)$/.exec(rawCatId);
+        if (scMatch) {
+          const catIdx = Number(scMatch[1]) - 1;
+          categoryId = catIdByIndex[catIdx] ?? null;
+          categoryName = payload.categories[catIdx]?.name ?? null;
+        } else if (rawCatId.startsWith("op-cat-")) {
+          const opSlug = slugify(rawCatId.slice("op-cat-".length));
+          categoryId = catIdBySlug.get(opSlug) ?? null;
+          categoryName = payload.categories.find((c) => slugify(c.name) === opSlug)?.name ?? null;
+        } else {
+          const bySlug = catIdBySlug.get(slugify(rawCatId));
+          if (bySlug) categoryId = bySlug;
+        }
+      }
+      if (!categoryId && extra.categories && typeof extra.categories === "object") {
+        const impName = String((extra.categories as any).name ?? "").trim();
+        if (impName) {
+          categoryName = impName;
+          categoryId = catIdBySlug.get(slugify(impName)) ?? null;
+        }
+      }
+      if (!categoryId && typeof extra.categoryName === "string" && extra.categoryName.trim()) {
+        categoryName = extra.categoryName.trim();
+        categoryId = catIdBySlug.get(slugify(categoryName)) ?? null;
+      }
+      if (!categoryId && catIdByIndex.length > 0 && !payload.isStall) {
+        const fallbackIdx = idx % catIdByIndex.length;
+        categoryId = catIdByIndex[fallbackIdx] ?? null;
+        categoryName = payload.categories[fallbackIdx]?.name ?? null;
       }
 
       return {
@@ -484,9 +709,11 @@ export async function seedThemeDemoContent(
         image_url: imageUrls[0] ?? null,
         image_urls: imageUrls,
         category_id: categoryId,
+        category: categoryName,
         active: true,
         status: "active",
         visibility: "visible",
+        new_arrival: Boolean(extra.new_arrival),
         sizes: Array.isArray(extra.sizes) ? extra.sizes : [],
         colors: Array.isArray(extra.colors) ? extra.colors : [],
         variants: extra.variants ?? [],
@@ -494,6 +721,9 @@ export async function seedThemeDemoContent(
         size_label: typeof extra.size_label === "string" ? extra.size_label : null,
         condition: typeof extra.condition === "string" ? extra.condition : null,
         postage_price: typeof extra.postage_price === "number" ? extra.postage_price : 0,
+        postage_service: typeof extra.postage_service === "string" ? extra.postage_service : null,
+        item_facts: Array.isArray(extra.item_facts) && extra.item_facts.length > 0 ? extra.item_facts : null,
+        item_type: typeof extra.item_type === "string" ? extra.item_type : "physical",
         one_of_one: typeof extra.one_of_one === "boolean" ? extra.one_of_one : false,
         accept_offers: typeof extra.accept_offers === "boolean" ? extra.accept_offers : false,
         pinned: isPinned || extra.pinned === true,
@@ -524,6 +754,31 @@ export async function seedThemeDemoContent(
       if (p.demo_seed_key) prodIdByKey.set(p.demo_seed_key, p.id);
     }
 
+    // Build 0-indexed prodIdByIndex matching payload.products[idx] so showcase-prod-N remaps cleanly
+    allProducts.forEach(({ key, idx, isPinned }) => {
+      if (!isPinned) {
+        const id = prodIdByKey.get(key);
+        if (id) prodIdByIndex[idx] = id;
+      }
+    });
+
+    // Remap any `showcase-prod-N` / `showcase-cat-N` inside products.custom_content (e.g. related.ids)
+    for (const { prod, key } of allProducts) {
+      const prodId = prodIdByKey.get(key);
+      const extra = (prod.extra ?? {}) as Record<string, unknown>;
+      if (prodId && extra.custom_content && typeof extra.custom_content === "object") {
+        const rawJson = JSON.stringify(extra.custom_content);
+        if (rawJson.includes("showcase-prod-") || rawJson.includes("showcase-cat-")) {
+          const remapped = remapShowcaseIds(extra.custom_content, catIdByIndex, prodIdByIndex);
+          await admin
+            .from("products")
+            .update({ custom_content: remapped })
+            .eq("id", prodId)
+            .eq("store_id", storeId);
+        }
+      }
+    }
+
     // Link product_categories for any seeded product with a category_id
     const pcLinks = (savedProds ?? [])
       .filter((p) => p.category_id)
@@ -547,8 +802,13 @@ export async function seedThemeDemoContent(
   // 3. Seed demo pages (on brand-new store, rich demo pages win over empty starter drafts via ignoreDuplicates: false)
   let pagesSeeded = 0;
   const pagesToSeed = [...payload.pages];
-  // For store themes with no custom showcase.headerPages (e.g. Motion, Core, Glowing), ensure published About & FAQ pages exist so the header matches the demo
-  const needsDefaultStoreMenu = !payload.isStall && !payload.isWebsite && payload.headerPages.length === 0;
+  // For store themes with no custom showcase.headerPages (e.g. Motion, Core, Glowing) and no built-in section nav,
+  // ensure published About & FAQ pages exist so the header matches the demo
+  const needsDefaultStoreMenu =
+    !payload.isStall &&
+    !payload.isWebsite &&
+    payload.headerPages.length === 0 &&
+    !BUILTIN_HEADER_NAV_THEMES.has(code);
   if (needsDefaultStoreMenu) {
     const existingSlugs = new Set(pagesToSeed.map((p) => p.slug));
     if (!existingSlugs.has("about")) {
@@ -650,12 +910,7 @@ export async function seedThemeDemoContent(
         const cleanOverride: Record<string, unknown> = {};
         for (const [k, v] of Object.entries(rawOverride)) {
           if (secId === "header" && k === "logoImage") continue;
-          if (typeof v === "string" && /^showcase-cat-(\d+)$/.test(v)) {
-            const idx = Number(v.replace("showcase-cat-", "")) - 1;
-            cleanOverride[k] = catIdByIndex[idx] ?? v;
-          } else {
-            cleanOverride[k] = v;
-          }
+          cleanOverride[k] = remapShowcaseIds(v, catIdByIndex, prodIdByIndex);
         }
         nextSections[secId] = { ...(nextSections[secId] ?? {}), ...cleanOverride };
       }

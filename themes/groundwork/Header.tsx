@@ -72,11 +72,14 @@ export default function PortfolioHeader({
     newTab: l.openInNewTab,
     children: l.children.map(toItem).filter((c) => c.href),
   });
+  const isFixture = Boolean(store?.id?.startsWith("fixture-"));
   const baseMenu: NavItem[] = followed
     ? followed.map(toItem).flatMap((l) => (l.href ? [l] : l.children ?? []))
     : [
         ...themeMenu,
-        ...ownerHeaderLinks(headerPages, ["", "about", "services", "work", "contact", "blog", "book"]).map((p) => ({ key: p.key, label: p.label, href: link(p.path) })),
+        ...(isFixture
+          ? []
+          : ownerHeaderLinks(headerPages, ["", "about", "services", "work", "contact", "blog", "book"]).map((p) => ({ key: p.key, label: p.label, href: link(p.path) }))),
       ];
   const menu: NavItem[] = withAutoBookLink(baseMenu, {
     hasBook: hasPage("book"),

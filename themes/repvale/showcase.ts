@@ -100,7 +100,7 @@ export const showcase: ThemeShowcase = {
     description:
       item.slug === "studio-rib-tank"
         ? "A close-fitting rib tank with a square neckline. Wear it for a studio session or as a base under a layer."
-        : "A sample product description. Yours comes from Dashboard > Products.",
+        : `${item.name} from the ${item.line} collection, designed for studio training and everyday movement.`,
     extra: {
       ...options(item.slug, item.price, item.was ?? null, item.colours),
       new_arrival: Boolean(item.isNew),

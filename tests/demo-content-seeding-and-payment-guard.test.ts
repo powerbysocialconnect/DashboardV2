@@ -10,7 +10,7 @@ import {
   hasDemoItem,
   shouldClearDemoFlag,
 } from "../lib/commerce/demoGuard";
-import { loadThemeDemoPayload, seedThemeDemoContent } from "../lib/themes/seedDemoContent";
+import { loadThemeDemoPayload, remapShowcaseIds, seedThemeDemoContent } from "../lib/themes/seedDemoContent";
 import { assertCanOffer } from "../lib/stalls/messaging";
 
 test("loadThemeDemoPayload: exempts la-famous-boutique and loads demo content for every other store/stall theme", async () => {
@@ -273,6 +273,70 @@ test("seedThemeDemoContent: theme switch only deletes untouched demo header menu
     false,
     "must not flip owner-edited header menu back to is_demo = true"
   );
+});
+
+test("Point 1: remapShowcaseIds maps nested showcase-cat-N and showcase-prod-N IDs and preserves She Like / Overprint / Repvale categories", async () => {
+  const remapped = remapShowcaseIds(
+    {
+      tiles: [
+        { categoryId: "showcase-cat-1", title: "Matching sets" },
+        { categoryId: "showcase-cat-2", title: "Dresses" },
+      ],
+      related: { mode: "manual", ids: ["showcase-prod-1", "showcase-prod-3"] },
+      sampleProductIds: ["showcase-prod-2"],
+    },
+    ["cat-uuid-1", "cat-uuid-2"],
+    ["prod-uuid-1", "prod-uuid-2", "prod-uuid-3"]
+  ) as any;
+
+  assert.equal(remapped.tiles[0].categoryId, "cat-uuid-1");
+  assert.equal(remapped.tiles[1].categoryId, "cat-uuid-2");
+  assert.deepEqual(remapped.related.ids, ["prod-uuid-1", "prod-uuid-3"]);
+  assert.deepEqual(remapped.sampleProductIds, ["prod-uuid-2"]);
+
+  // She Like: no free returns promise, no placeholder descriptions, no legal pages seeded
+  const sheLike = await loadThemeDemoPayload("she-like");
+  assert.ok(sheLike);
+  assert.equal(sheLike.categories.length, 4);
+  assert.equal(sheLike.pages.some((p) => ["privacy", "privacy-policy", "terms"].includes(p.slug)), false);
+  assert.equal(JSON.stringify(sheLike).includes("Free returns within 14 days"), false);
+  assert.equal(JSON.stringify(sheLike).includes("A sample product description"), false);
+
+  // Repvale: extracts implicit line categories (Studio Rib, Form, Warm-up, Studio) + footer info pages
+  const repvale = await loadThemeDemoPayload("repvale");
+  assert.ok(repvale);
+  assert.deepEqual(
+    repvale.categories.map((c) => c.name),
+    ["Studio Rib", "Form", "Warm-up", "Studio"]
+  );
+  assert.ok(repvale.pages.some((p) => p.slug === "delivery-returns"));
+  assert.ok(repvale.pages.some((p) => p.slug === "size-guide"));
+  assert.ok(repvale.pages.some((p) => p.slug === "contact"));
+});
+
+test("Point 2: every non-exempt stall theme loads real categories, non-zero postage, postage service, and full pinned item from preset sample", async () => {
+  const stallThemes = getAllThemes().filter((t) => t.stallOnly && t.code !== "la-famous-boutique");
+  assert.ok(stallThemes.length >= 10, `expected >= 10 stall themes, got ${stallThemes.length}`);
+
+  for (const theme of stallThemes) {
+    const payload = await loadThemeDemoPayload(theme.code);
+    assert.ok(payload && payload.isStall, `expected stall payload for ${theme.code}`);
+    assert.ok(payload.categories.length > 0, `${theme.code} must seed real categories from sample.categories`);
+    assert.ok(payload.products.length > 0, `${theme.code} must seed catalog items`);
+    assert.ok(payload.pinnedProduct, `${theme.code} must seed pinned item from preset sample`);
+
+    const pinExtra = (payload.pinnedProduct.extra ?? {}) as Record<string, unknown>;
+    assert.equal(pinExtra.pinned, true);
+    assert.ok(payload.pinnedProduct.description && payload.pinnedProduct.description.length > 5);
+    if (pinExtra.item_type !== "digital") {
+      assert.ok(Number(pinExtra.postage_price) > 0, `${theme.code} pinned item must not default to 0 (free postage)`);
+      assert.ok(typeof pinExtra.postage_service === "string" && pinExtra.postage_service.length > 0);
+      for (const prod of payload.products) {
+        const pe = (prod.extra ?? {}) as Record<string, unknown>;
+        assert.ok(Number(pe.postage_price) > 0, `${theme.code} catalog item ${prod.name} must use real demo postage, not 0`);
+      }
+    }
+  }
 });
 
 test("static wiring: stall checkout, sitemap, product limits, exports, menu edits, and demo-products route all enforce is_demo rules", () => {

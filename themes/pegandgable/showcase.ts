@@ -218,6 +218,11 @@ export const showcase: ThemeShowcase = {
     },
   })),
   socialLinks: { instagram: "https://www.instagram.com/" },
+  sections: {
+    split_hero: {
+      spotProducts: ["showcase-prod-1", "showcase-prod-3"],
+    },
+  },
   headerPages: [
     {
       title: "Shop",

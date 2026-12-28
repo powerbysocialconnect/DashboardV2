@@ -647,6 +647,7 @@ export function createStallThemeDefinition(opts: StallThemePresetOptions): Theme
     ...(typeof opts.pricePence === "number" ? { pricePence: opts.pricePence } : {}),
     ...(opts.freeOnPlans ? { freeOnPlans: opts.freeOnPlans } : {}),
     stallOnly: true,
+    stallSample: opts.sample as unknown as Record<string, unknown>,
     buttonLooks: {
       main: { fill: "accent", text: "accentText", hint: "View item, Add to cart and Checkout." },
       second: { fill: "surface", text: "text", hint: "Message, Share, Download QR and Copy link." },

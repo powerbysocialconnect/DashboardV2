@@ -3,7 +3,6 @@ import { revalidatePath } from "next/cache";
 import { createServerSupabaseClient, createAdminClient } from "@/lib/supabase/server";
 import { getThemeByCode } from "@/lib/themes/registry";
 import { buildDefaultThemeConfig } from "@/lib/themes/resolveThemeConfig";
-import { seedThemeDemoContent } from "@/lib/themes/seedDemoContent";
 import { extractRawSiteContent } from "@/lib/themes/siteStarterLayout";
 import { getStoreEntitlements } from "@/lib/billing/enforcement";
 import { getThemeAccess, isHeadlessStore } from "@/lib/billing/plans";
@@ -202,9 +201,6 @@ export async function PUT(request: NextRequest) {
 
     if (existingConfig?.theme_code !== themeDef.code) {
       await applyThemeStarterPages(adminClient, store.id, themeDef.code);
-      await seedThemeDemoContent(adminClient, store.id, themeDef.code, { mode: "switch" }).catch((err) => {
-        console.error("[theme-switch] demo content seed failed", err);
-      });
     }
 
     if (store.subdomain) {

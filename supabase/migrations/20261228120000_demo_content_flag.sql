@@ -17,6 +17,9 @@ ALTER TABLE public.blog_posts
   ADD COLUMN IF NOT EXISTS is_demo boolean NOT NULL DEFAULT false,
   ADD COLUMN IF NOT EXISTS demo_seed_key text;
 
+ALTER TABLE public.store_menus
+  ADD COLUMN IF NOT EXISTS is_demo boolean NOT NULL DEFAULT false;
+
 -- Unique indexes (standard, non-partial: Postgres allows multiple NULLs and PostgREST ON CONFLICT matches them)
 -- guarantee retry-safe, duplicate-free seeding per store
 CREATE UNIQUE INDEX IF NOT EXISTS products_store_demo_seed_key_uidx

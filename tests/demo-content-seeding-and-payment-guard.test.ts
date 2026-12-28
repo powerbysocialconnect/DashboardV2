@@ -190,13 +190,100 @@ test("seedThemeDemoContent: exempts la-famous-boutique and never overwrites when
   assert.deepEqual(deletedTables, [], "never deletes anything when store has owner products");
 });
 
-test("static wiring: stall checkout, sitemap, product limits, exports, and demo-products route all enforce is_demo rules", () => {
+test("seedThemeDemoContent: theme switch only deletes untouched demo header menus and preserves owner-edited menus", async () => {
+  const deleteCalls: Array<{ table: string; filters: Array<[string, unknown]> }> = [];
+  const updateCalls: Array<{ table: string; payload: unknown }> = [];
+  let rpcCalled = false;
+
+  const makeChain = (table: string, op: "select" | "delete" | "upsert" | "update", payload?: unknown) => {
+    const filters: Array<[string, unknown]> = [];
+    if (op === "delete") deleteCalls.push({ table, filters });
+    if (op === "update") updateCalls.push({ table, payload });
+
+    const resolveResult = () => {
+      if (table === "products" && op === "select") return { count: 0, data: [], error: null };
+      if (table === "store_menus" && op === "select") {
+        // Owner-edited header menu (`is_demo: false`)
+        return { data: { id: "owner-header-menu", is_demo: false }, error: null };
+      }
+      if (table === "store_menu_items" && op === "select") {
+        return { count: 2, data: [], error: null };
+      }
+      return { data: [], count: 0, error: null };
+    };
+
+    const chain: any = {
+      eq(col: string, val: unknown) {
+        filters.push([col, val]);
+        return chain;
+      },
+      maybeSingle() {
+        return Promise.resolve(resolveResult());
+      },
+      select() {
+        return chain;
+      },
+      then(resolve: (v: unknown) => unknown, reject?: (e: unknown) => unknown) {
+        return Promise.resolve(resolveResult()).then(resolve, reject);
+      },
+    };
+    return chain;
+  };
+
+  const fakeAdmin = {
+    from(table: string) {
+      return {
+        select() {
+          return makeChain(table, "select");
+        },
+        delete() {
+          return makeChain(table, "delete");
+        },
+        upsert() {
+          return makeChain(table, "upsert");
+        },
+        update(payload: unknown) {
+          return makeChain(table, "update", payload);
+        },
+      };
+    },
+    rpc() {
+      rpcCalled = true;
+      return Promise.resolve({ data: null, error: null });
+    },
+  } as any;
+
+  // Switching to Motion (which has a default header menu) on a store with 0 owner products
+  await seedThemeDemoContent(fakeAdmin, "store-website-1", "motion", { mode: "switch" });
+
+  const menuDelete = deleteCalls.find((c) => c.table === "store_menus");
+  assert.ok(menuDelete, "expected store_menus delete call on switch");
+  assert.deepEqual(
+    menuDelete.filters,
+    [
+      ["store_id", "store-website-1"],
+      ["location", "header"],
+      ["is_demo", true],
+    ],
+    "theme switch must ONLY delete store_menus where is_demo = true"
+  );
+  assert.equal(rpcCalled, false, "must not replace an owner-edited header menu on theme switch");
+  assert.equal(
+    updateCalls.some((u) => u.table === "store_menus"),
+    false,
+    "must not flip owner-edited header menu back to is_demo = true"
+  );
+});
+
+test("static wiring: stall checkout, sitemap, product limits, exports, menu edits, and demo-products route all enforce is_demo rules", () => {
   const read = (rel: string) => fs.readFileSync(path.join(process.cwd(), rel), "utf8");
   assert.match(read("app/api/stalls/[subdomain]/checkout/route.ts"), /DEMO_ITEM_PURCHASE_ERROR/);
   assert.match(read("app/sitemap.ts"), /\.eq\("is_demo",\s*false\)/);
   assert.match(read("lib/billing/enforcement.ts"), /\.eq\("is_demo",\s*false\)/);
   assert.match(read("app/api/dashboard/stores/[id]/export/route.ts"), /\.eq\("is_demo",\s*false\)/);
   assert.match(read("app/api/dashboard/stores/[id]/demo-products/route.ts"), /\.eq\("is_demo",\s*true\)/);
+  assert.match(read("app/api/dashboard/stores/[id]/menus/[menuId]/route.ts"), /update\(\{\s*is_demo:\s*false\s*\}\)/);
+  assert.match(read("app/api/dashboard/stores/[id]/menus/[menuId]/items/route.ts"), /update\(\{\s*is_demo:\s*false\s*\}\)/);
   assert.match(read("app/dashboard/products/page.tsx"), /Remove demo products/);
   assert.match(read("app/store/[subdomain]/product/[id]/page.tsx"), /index:\s*false/);
 });

@@ -29,6 +29,13 @@ export async function POST(
       return NextResponse.json({ error: res.error }, { status: res.status });
     }
 
+    // Mark menu as owner-edited so theme switches never replace or delete it
+    await access.admin
+      .from("store_menus")
+      .update({ is_demo: false })
+      .eq("id", menuId)
+      .eq("store_id", storeId);
+
     if (access.store.subdomain) {
       revalidatePath(`/store/${access.store.subdomain}`, "layout");
     }

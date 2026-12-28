@@ -368,14 +368,14 @@ export async function seedThemeDemoContent(
   const errors: string[] = [];
 
   // On theme switch (with zero owner products), replace ONLY untouched demo records (`is_demo = true`)
-  // and replace the previous demo header menu so broken links do not linger.
+  // and replace ONLY an untouched seeded demo header menu (`is_demo = true`) so owner-edited menus are never lost.
   if (options.mode === "switch") {
     const [dProd, dCat, dPost, dPage, dMenu] = await Promise.all([
       admin.from("products").delete().eq("store_id", storeId).eq("is_demo", true),
       admin.from("categories").delete().eq("store_id", storeId).eq("is_demo", true),
       admin.from("blog_posts").delete().eq("store_id", storeId).eq("is_demo", true),
       admin.from("store_pages").delete().eq("store_id", storeId).eq("is_demo", true),
-      admin.from("store_menus").delete().eq("store_id", storeId).eq("location", "header"),
+      admin.from("store_menus").delete().eq("store_id", storeId).eq("location", "header").eq("is_demo", true),
     ]);
     for (const [label, res] of [
       ["products delete", dProd],
@@ -684,10 +684,14 @@ export async function seedThemeDemoContent(
     try {
       const { data: existingHeader } = await admin
         .from("store_menus")
-        .select("id")
+        .select("id, is_demo")
         .eq("store_id", storeId)
         .eq("location", "header")
         .maybeSingle();
+
+      // Never touch an owner-edited header menu (`is_demo === false`) on theme switch
+      const isOwnerEditedOnSwitch =
+        options.mode === "switch" && existingHeader && existingHeader.is_demo !== true;
 
       let menuId = existingHeader?.id as string | undefined;
       let hasItems = false;
@@ -697,7 +701,7 @@ export async function seedThemeDemoContent(
           .select("id", { count: "exact", head: true })
           .eq("menu_id", menuId);
         hasItems = (count ?? 0) > 0;
-      } else {
+      } else if (!isOwnerEditedOnSwitch) {
         const created = await createStoreMenu(admin, {
           storeId,
           title: "Header menu",
@@ -706,7 +710,7 @@ export async function seedThemeDemoContent(
         if (created.ok) menuId = created.menu.id;
       }
 
-      if (menuId && !hasItems) {
+      if (menuId && !hasItems && !isOwnerEditedOnSwitch) {
         const toNavInput = (p: NavPage): NormalizedMenuItemInput => {
           const rawHref = p.href || (p.slug ? `/${p.slug.replace(/^\/+/, "")}` : "/");
           return {
@@ -720,11 +724,18 @@ export async function seedThemeDemoContent(
               : {}),
           };
         };
-        await replaceStoreMenuAtomic(admin, {
+        const replaced = await replaceStoreMenuAtomic(admin, {
           storeId,
           menuId,
           items: navPages.map(toNavInput),
         });
+        if (replaced.ok) {
+          await admin
+            .from("store_menus")
+            .update({ is_demo: true })
+            .eq("id", menuId)
+            .eq("store_id", storeId);
+        }
       }
     } catch (err) {
       console.error("[seedDemoContent] header menu seed failed:", err);

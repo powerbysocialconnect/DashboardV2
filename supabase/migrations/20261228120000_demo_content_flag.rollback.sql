@@ -87,6 +87,7 @@ DROP INDEX IF EXISTS public.categories_store_demo_seed_key_uidx;
 DROP INDEX IF EXISTS public.store_pages_store_demo_seed_key_uidx;
 DROP INDEX IF EXISTS public.blog_posts_store_demo_seed_key_uidx;
 
+ALTER TABLE public.store_menus DROP COLUMN IF EXISTS is_demo;
 ALTER TABLE public.blog_posts DROP COLUMN IF EXISTS demo_seed_key, DROP COLUMN IF EXISTS is_demo;
 ALTER TABLE public.store_pages DROP COLUMN IF EXISTS demo_seed_key, DROP COLUMN IF EXISTS is_demo;
 ALTER TABLE public.categories DROP COLUMN IF EXISTS demo_seed_key, DROP COLUMN IF EXISTS is_demo;

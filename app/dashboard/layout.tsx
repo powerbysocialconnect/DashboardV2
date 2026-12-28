@@ -444,7 +444,7 @@ export default function DashboardLayout({
         isAdmin={isAdmin}
         ownerName={ownerName}
         coOwner={coOwner}
-        upgraded={Boolean(readStallUpgrade(store))}
+        upgraded={Boolean((store as { stall_upgrade?: unknown }).stall_upgrade)}
         unreadMessages={unreadMessages + unreadStallChats}
         topBanner={adminEditing ? <AdminEditBanner storeName={store.name ?? ""} entityLabel="stall" /> : undefined}
         siteSwitcher={sites.length > 1 ? <SiteSwitcher sites={sites} activeId={store.id} /> : undefined}
@@ -454,7 +454,7 @@ export default function DashboardLayout({
         <ActiveStallContext.Provider
           value={{
             id: store.id,
-            name: store.name ?? (readStallUpgrade(store) ? "My store" : "My stall"),
+            name: store.name ?? ((store as { stall_upgrade?: unknown }).stall_upgrade ? "My store" : "My stall"),
             planName: store.current_plan_name ?? null,
             planSource: (store as { plan_source?: string | null }).plan_source ?? null,
             giftedUntil: (store as { gifted_until?: string | null }).gifted_until ?? null,

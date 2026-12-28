@@ -122,7 +122,7 @@ function SettingsForm({ stall, saved, countryLocked }: { stall: ActiveStall; sav
             <StallCountryField
               value={form.country}
               required={false}
-              lockedNote={countryLocked ? COUNTRY_LOCKED_MESSAGE : undefined}
+              lockedNote={countryLocked ? say(COUNTRY_LOCKED_MESSAGE) : undefined}
               onChange={(code) => set({ country: code })}
             />
             <StallPlaceField

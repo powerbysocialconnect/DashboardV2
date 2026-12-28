@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Product editor extras for a store that was a stall: the download file (Stall Pro had downloads) and,
- * while postage still follows the stall's rule, the item's own postage price.
+ * Product editor extras for a store that was a stall: the download file (Stall Pro had downloads),
+ * pinning (Plus and Pro) and, while postage still follows the stall's rule, the item's own postage price.
  */
 import { useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -15,6 +15,8 @@ import { getStallPlanLimits, readStallUpgrade } from "@/lib/stalls/plans";
 const MAX_FILE_BYTES = 100 * 1024 * 1024;
 
 type Row = {
+  id?: string;
+  pinned?: boolean | null;
   digital_file_path?: string | null;
   digital_file_name?: string | null;
   digital_file_size?: number | null;
@@ -38,8 +40,11 @@ export function useUpgradedStallFields(
   const [file, setFile] = useState<{ path: string; name: string; size: number | null } | null>(null);
   const [postage, setPostage] = useState("");
   const [free, setFree] = useState(false);
+  const maxPinned = limits?.maxPinnedItems ?? 0;
+  const [pinned, setPinned] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [problem, setProblem] = useState("");
+  const [pinProblem, setPinProblem] = useState("");
 
   // Fill the fields once the saved product arrives.
   const [loaded, setLoaded] = useState<Row | null>(null);
@@ -52,7 +57,20 @@ export function useUpgradedStallFields(
     );
     setPostage(Number(row.postage_price) > 0 ? Number(row.postage_price).toFixed(2) : "");
     setFree(row.free_postage === true);
+    setPinned(row.pinned === true);
   }
+
+  const pin = async (on: boolean) => {
+    setPinProblem("");
+    setPinned(on); // tick at once, and take it back if the pins are full
+    if (!on || !store) return;
+    let others = supabase.from("products").select("id", { count: "exact", head: true }).eq("store_id", store.id).eq("pinned", true);
+    if (row?.id) others = others.neq("id", row.id);
+    const { count, error } = await others;
+    if (!error && count !== null && count < maxPinned) return;
+    setPinned(false);
+    setPinProblem(error || count === null ? "We could not check your pinned items. Try again." : `All ${maxPinned} pins are used. Unpin an item first.`);
+  };
 
   const upload = async (picked: File) => {
     if (!store) return;
@@ -79,6 +97,7 @@ export function useUpgradedStallFields(
     const digital = productType === "digital";
     const price = Number(postage);
     return {
+      ...(maxPinned > 0 ? { pinned } : {}),
       ...(downloads
         ? {
             item_type: digital ? "digital" : "physical",
@@ -91,6 +110,23 @@ export function useUpgradedStallFields(
       ...(freeChoice && !digital ? { free_postage: free } : {}),
     };
   };
+
+  const pinCard = () =>
+    maxPinned > 0 ? (
+      <Card className={ui.panel}>
+        <CardHeader>
+          <CardTitle className={ui.subheading}>Pinned item</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          <label className="flex min-h-11 items-center gap-2 text-sm">
+            <input type="checkbox" checked={pinned} onChange={(e) => void pin(e.target.checked)} />
+            Pin to the top of your store
+          </label>
+          <p className={`text-xs ${ui.muted}`}>Up to {maxPinned} pinned items. Save the product to keep the change.</p>
+          {pinProblem ? <p role="alert" className="text-sm text-destructive">{pinProblem}</p> : null}
+        </CardContent>
+      </Card>
+    ) : null;
 
   const card = (productType: string | undefined) => {
     const digital = productType === "digital";
@@ -163,5 +199,14 @@ export function useUpgradedStallFields(
     );
   };
 
-  return { card, columns, uploading };
+  return {
+    card: (productType: string | undefined) => (
+      <>
+        {card(productType)}
+        {pinCard()}
+      </>
+    ),
+    columns,
+    uploading,
+  };
 }

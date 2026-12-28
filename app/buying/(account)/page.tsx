@@ -129,8 +129,8 @@ export default async function BuyingOrdersPage({
       noHold: order.is_stall_order && isNoHoldStall(order.store_id),
       policy,
     });
-    const sellerKind = order.is_stall_order ? "stall" : "store";
-    const sellerName = store?.name || (order.is_stall_order ? "Stall" : "Store");
+    const sellerKind = order.is_stall_order && !store?.upgraded ? "stall" : "store";
+    const sellerName = store?.name || (sellerKind === "stall" ? "Stall" : "Store");
 
     return {
       id: order.id,

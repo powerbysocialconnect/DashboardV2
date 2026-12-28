@@ -104,7 +104,7 @@ async function loadBuyerOrder(req: NextRequest, orderId: string, token: string |
 
   const { data: store } = await admin
     .from("stores")
-    .select("id, name, subdomain, seller_type, business_contact")
+    .select("id, name, subdomain, seller_type, business_contact, stall_upgrade")
     .eq("id", order.store_id)
     .maybeSingle();
 
@@ -219,6 +219,7 @@ export async function GET(req: NextRequest, props: { params: Promise<{ orderId: 
             name: store.name,
             subdomain: store.subdomain,
             trader: store.seller_type === "trader",
+            upgraded: Boolean(store.stall_upgrade),
             contact: store.seller_type === "trader" ? store.business_contact : null,
           }
         : null,

@@ -7,7 +7,7 @@ import { MoreHorizontal, Plus } from "lucide-react";
 import { ADMIN_ICON, AdminMenu, AdminMenuItem, AdminMenuSeparator } from "@/components/stalls/StallAdminMenu";
 import { StallSelect } from "@/components/stalls/StallSelect";
 import { StallSheet } from "@/components/stalls/StallSheet";
-import { useActiveStall } from "@/components/stalls/useActiveStall";
+import { useActiveStall, useStallSay } from "@/components/stalls/useActiveStall";
 import { currencySymbol, formatStallMoney, type StallCurrency } from "@/lib/stalls/currencies";
 import { getStallPlanLimits } from "@/lib/stalls/plans";
 import {
@@ -52,6 +52,7 @@ export default function StallShippingPage() {
   const [countries, setCountries] = useState<LaunchCountryOption[]>([]);
   const [countryCode, setCountryCode] = useState("GB");
   const [countryLocked, setCountryLocked] = useState(false);
+  const say = useStallSay();
   const [currency, setCurrency] = useState<StallCurrency>("GBP");
   const [countryCarriers, setCountryCarriers] = useState<CountryCarrierSpec | null>(null);
   const [capOverrides, setCapOverrides] = useState<ShippingCapOverride[]>([]);
@@ -328,7 +329,7 @@ export default function StallShippingPage() {
           </div>
           {countryLocked ? (
             <p className="pc-owner-ship-hint" role="status">
-              {COUNTRY_LOCKED_MESSAGE}
+              {say(COUNTRY_LOCKED_MESSAGE)}
             </p>
           ) : null}
         </section>

@@ -54,6 +54,7 @@ interface BuyerOrderData {
     name: string;
     subdomain: string;
     trader: boolean;
+    upgraded?: boolean;
   } | null;
 }
 
@@ -110,7 +111,7 @@ export default function BuyerStallOrderPage({
   const paidParam = searchParams.get("paid");
 
   const [data, setData] = useState<BuyerOrderData | null>(null);
-  const [fallbackStall, setFallbackStall] = useState<{ name: string; subdomain: string } | null>(null);
+  const [fallbackStall, setFallbackStall] = useState<{ name: string; subdomain: string; upgraded?: boolean } | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [invalidLink, setInvalidLink] = useState(false);
@@ -317,7 +318,7 @@ export default function BuyerStallOrderPage({
           </Link>
           <b>{formatStallMoney(Math.round(placed.total * 100), currency)}</b>
         </section>
-        <SaveOrderToAccount orderId={placed.id} token={token} subdomain={stallInfo?.subdomain} skipHref={href} />
+        <SaveOrderToAccount orderId={placed.id} token={token} subdomain={stallInfo?.subdomain} skipHref={href} upgraded={stallInfo?.upgraded} />
       </div>
     );
   }
@@ -475,7 +476,7 @@ export default function BuyerStallOrderPage({
                   <div>
                     <h3>{it.name}</h3>
                     <p>{[it.variant_label || it.meta || (it.digital ? "Digital item" : ""), `Qty ${it.quantity}`].filter(Boolean).join(" · ")}</p>
-                    {stallInfo?.name ? <p className="pc-buy-od-seller">{stallInfo.name} · stall</p> : null}
+                    {stallInfo?.name ? <p className="pc-buy-od-seller">{stallInfo.name} · {stallInfo.upgraded ? "store" : "stall"}</p> : null}
                   </div>
                   <strong>{formatStallMoney(Math.round(it.price * 100) * it.quantity, currency)}</strong>
                 </li>
@@ -532,7 +533,7 @@ export default function BuyerStallOrderPage({
                 </address>
               </section>
             ) : null}
-            {token ? <SaveOrderToAccount orderId={order.id} token={token} subdomain={stallInfo?.subdomain} /> : null}
+            {token ? <SaveOrderToAccount orderId={order.id} token={token} subdomain={stallInfo?.subdomain} upgraded={stallInfo?.upgraded} /> : null}
           </div>
 
           {order.paymentStatus === "paid" || order.paymentStatus === "refunded" ? (

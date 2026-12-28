@@ -19,6 +19,8 @@ import { StallQRCode, downloadStallQR } from "@/components/themes/stall-kit/Stal
 import { StallReportSheet } from "@/components/themes/stall-kit/StallReportSheet";
 import type { SectionRecord } from "@/components/themes/stall-kit/StallHome";
 import type { StallThemePresetOptions } from "@/components/themes/stall-kit/StallThemeDefinition";
+import { EditorSectionMarker } from "@/components/themes/shared/EditorSectionMarker";
+import { NewsletterSection } from "@/components/themes/sections/newsletter";
 import { NoirEditorialHeader } from "./NoirEditorialHeader";
 import { siteWords } from "@/lib/stalls/siteWords";
 
@@ -662,6 +664,21 @@ export function NoirEditorialHome({
             return null;
         }
       })()}
+
+      {/* ─── Newsletter sign-up (off until the owner switches it on) ──────── */}
+      {sec("newsletter").enabled === true ? (
+        <div className="ne-newsletter-wrap" data-pc-section="newsletter">
+          <EditorSectionMarker sectionId="newsletter" isPreview={Boolean(isPreview)}>
+            <NewsletterSection
+              settings={{ ...sec("newsletter"), variant: "stall" }}
+              isPreview={Boolean(isPreview)}
+              className="ne-newsletter"
+              buttonClassName="ne-btn ne-btn-primary"
+              sectionStyle={sectionStyle("newsletter")}
+            />
+          </EditorSectionMarker>
+        </div>
+      ) : null}
 
       {/* ─── Share Block ──────────────────────────────────────────────────── */}
       {shareEnabled ? (

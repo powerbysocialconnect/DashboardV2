@@ -14,7 +14,7 @@ import type {
   ThemeSectionDefinition,
   ThemeTokenDefinition,
 } from "@/lib/themes/types";
-import { createAnnouncementBarSection } from "@/lib/themes/sectionBuilders";
+import { createAnnouncementBarSection, createNewsletterSection } from "@/lib/themes/sectionBuilders";
 import type { StallButtonStyle, StallCardStyle, StallIconSetName } from "@/lib/stalls/look";
 
 const text = (
@@ -363,6 +363,9 @@ export interface StallThemePresetOptions {
   };
 }
 
+/** Stall themes that never get the sign-up box (La Famous Boutique stays exactly as designed). */
+export const STALL_THEMES_WITHOUT_NEWSLETTER: readonly string[] = ["la-famous-boutique"];
+
 export function createStallThemeDefinition(opts: StallThemePresetOptions): ThemeDefinition {
   const palette = opts.colorPresets[0];
   const sections: ThemeSectionDefinition[] = [
@@ -618,6 +621,14 @@ export function createStallThemeDefinition(opts: StallThemePresetOptions): Theme
       ],
     },
     {
+      ...createNewsletterSection({
+        defaultEnabled: false,
+        defaultBg: palette.surface,
+        defaultTextColor: palette.text,
+      }),
+      pages: ["home"],
+    },
+    {
       id: "footer",
       type: "stall_footer",
       zone: "footer",
@@ -663,6 +674,8 @@ export function createStallThemeDefinition(opts: StallThemePresetOptions): Theme
       logo: { recommendedSize: "240 × 240 px", maxWidth: 800, maxHeight: 800, maxBytesMb: 5 },
       colorPresets: opts.colorPresets,
     },
-    editableSections: sections.map(withStallBackground),
+    editableSections: sections
+      .filter((s) => !(s.id === "newsletter" && STALL_THEMES_WITHOUT_NEWSLETTER.includes(opts.code)))
+      .map(withStallBackground),
   };
 }

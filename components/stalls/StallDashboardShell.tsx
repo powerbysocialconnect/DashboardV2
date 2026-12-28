@@ -65,6 +65,7 @@ const NAV: NavSection[] = [
         ],
       },
       { label: "Payouts", href: "/dashboard/stall/payouts", icon: Database },
+      { label: "Subscribers", href: "/dashboard/stall/subscribers", icon: Mail },
       {
         label: "Promotions",
         icon: BadgePercent,

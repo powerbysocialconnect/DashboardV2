@@ -662,6 +662,8 @@ const RETIRED_METADATA_DESCRIPTIONS = new Set([
  * until it is either mapped above or explicitly reviewed as safe neutral UI text.
  */
 export const SAFE_NEUTRAL_DEFAULTS: ReadonlySet<string> = new Set([
+  "stay in touch",
+  "sign up for our newsletter.",
   // Overprint: button, hint and count words.
   "delivery options",
   "choose delivery",

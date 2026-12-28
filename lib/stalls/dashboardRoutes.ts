@@ -10,6 +10,7 @@ const STALL_PAGE_FOR: Array<[string, string]> = [
   ["/dashboard/products", "/dashboard/stall/items"],
   ["/dashboard/orders", "/dashboard/stall/orders"],
   ["/dashboard/messages", "/dashboard/stall/messages"],
+  ["/dashboard/subscribers", "/dashboard/stall/subscribers"],
   ["/dashboard/theme", "/dashboard/stall/theme"],
   ["/dashboard/billing", "/dashboard/stall/plan"],
   ["/dashboard/settings", "/dashboard/stall/settings"],

@@ -355,11 +355,19 @@ const newsletterSchema: SectionSchemaDefinition = {
       maxLength: 30,
     },
     {
+      id: "consentText",
+      type: "text",
+      label: "Privacy consent line",
+      default: "By signing up, you agree to receive email updates. You can ask to be removed at any time.",
+      group: "content",
+      maxLength: 300,
+    },
+    {
       id: "newsletterAction",
       type: "url",
       label: "Newsletter Form Action URL",
       description:
-        "POST endpoint (https://) for your email marketing form. Until it is set, the live newsletter shows \"Sign-ups open soon.\" on submit and sends nothing.",
+        "Optional. Sign-ups always save to your Subscribers list. Add an HTTPS form link here only if you also want to forward them to an outside email tool.",
       default: "",
       group: "cta",
     },

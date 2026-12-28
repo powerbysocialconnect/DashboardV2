@@ -1,67 +1,64 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { buttonColourProps } from "@/lib/themes/buttonColours";
 import { resolveNavPageLink } from "@/lib/menus/navPageHelpers";
 import { SocialLinks } from "@/components/themes/shared/SocialLinks";
 import { listSocialLinks } from "@/lib/social/links";
 import { isSamplePlaceholder } from "@/lib/themes/samplePageLinks";
+import { resolveNewsletterFormConfig } from "@/lib/themes/newsletterTarget";
+import {
+  DEFAULT_NEWSLETTER_CONSENT,
+  useNewsletterSignup,
+} from "@/components/themes/shared/useNewsletterSignup";
 import { Icon, Monogram, Wordmark, csv, cssVars, list, str, useBkLink, useBkSection, useBrand } from "./shared";
 
 /** The demo's sample city list; the picker changes nothing in the shop, so it stays demo-only. */
 const SAMPLE_CITIES = "London,Manchester,Edinburgh";
 
 /**
- * F4: newsletter. Posts the address to the merchant's own sign-up form URL
- * (Mailchimp, Klaviyo, ...). Without a URL the form still shows, but a submit only
- * says sign-ups open soon: the theme never claims a sign-up it did not make.
+ * F4: newsletter. Saves to the owner's PixeoCommerce Subscribers list, and optionally
+ * forwards to the owner's external sign-up form URL (Mailchimp, Klaviyo, ...).
  */
 function Newsletter({ s, isPreview }: { s: Record<string, any>; isPreview: boolean }) {
-  const [status, setStatus] = useState("");
-  const action = str(s.newsletterAction).trim();
+  const { store, subdomain } = useStorefront();
+  const form = resolveNewsletterFormConfig(
+    { newsletterAction: s.newsletterAction, newsletterFieldName: s.newsletterFieldName },
+    isPreview
+  );
+  const consentText = str(s.newsletterConsent).trim() || DEFAULT_NEWSLETTER_CONSENT;
+  const signup = useNewsletterSignup({
+    storeId: store?.id ?? null,
+    subdomain: subdomain ?? null,
+    isPreview,
+    action: form.action,
+    fieldName: form.fieldName,
+    consentText,
+    previewMessage: str(s.newsletterPreviewText) || undefined,
+    invalidEmailMessage: str(s.newsletterInvalid) || undefined,
+  });
   const bc = buttonColourProps(s, "newsletterButton", "second", { bg: "var(--pc-bg)", fg: "var(--pc-text)" });
   return (
-    <form
-      noValidate
-      method="post"
-      action={action || undefined}
-      target={action ? "_blank" : undefined}
-      onSubmit={(e) => {
-        const input = e.currentTarget.querySelector<HTMLInputElement>("input[type=email]");
-        if (!input?.value || !input.checkValidity()) {
-          e.preventDefault();
-          setStatus(str(s.newsletterInvalid));
-          return;
-        }
-        if (isPreview) {
-          e.preventDefault();
-          setStatus(str(s.newsletterPreviewText));
-          return;
-        }
-        if (!action) {
-          e.preventDefault();
-          setStatus(str(s.newsletterClosedText) || "Sign-ups open soon.");
-          return;
-        }
-        setStatus("");
-      }}
-    >
+    <form noValidate onSubmit={signup.handleSubmit}>
+      <input {...signup.honeypotProps} />
       <label className="bk-sr-only" htmlFor="bk-news-email">
         {str(s.emailLabel)}
       </label>
       <input
         id="bk-news-email"
         type="email"
-        name={str(s.newsletterFieldName) || "email"}
+        name={form.fieldName}
+        value={signup.email}
+        onChange={(e) => signup.setEmail(e.target.value)}
         placeholder={str(s.newsletterPlaceholder)}
         required
       />
-      <button type="submit" className={`bk-white-button ${bc.className}`} style={bc.style}>
+      <button type="submit" disabled={signup.submitting} className={`bk-white-button ${bc.className}`} style={bc.style}>
         <span data-editor-field={isPreview ? "newsletterButton" : undefined}>{str(s.newsletterButton)}</span>
       </button>
       <p className="bk-news-status" role="status">
-        {status}
+        {signup.message}
       </p>
     </form>
   );
@@ -194,7 +191,9 @@ export default function BeautyKlubFooter() {
                   <>
                     <h3 data-editor-field={isPreview ? "newsletterHeading" : undefined}>{newsletterHeading}</h3>
                     <Newsletter s={s} isPreview={Boolean(isPreview)} />
-                    {s.newsletterConsent ? <small data-editor-field={isPreview ? "newsletterConsent" : undefined}>{str(s.newsletterConsent)}</small> : null}
+                    <small data-editor-field={isPreview ? "newsletterConsent" : undefined}>
+                      {str(s.newsletterConsent).trim() || DEFAULT_NEWSLETTER_CONSENT}
+                    </small>
                   </>
                 ) : null}
                 {appOn ? (

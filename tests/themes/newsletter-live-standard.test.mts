@@ -11,61 +11,53 @@ const newsletterComponent = readFileSync(
   "utf8"
 );
 
-test("live newsletters without a valid signup URL stay visible and say sign-ups open soon", () => {
+test("live newsletters without an external URL still accept sign-ups into PixeoCommerce", () => {
   assert.deepEqual(resolveNewsletterFormConfig({}, false), {
     visible: true,
-    closed: true,
+    closed: false,
     action: undefined,
     fieldName: "email",
   });
   for (const bad of ["/signup", "javascript:alert(1)", "http://signup.example.test/subscribe"]) {
     const form = resolveNewsletterFormConfig({ newsletterAction: bad }, false);
     assert.equal(form.visible, true, bad);
-    assert.equal(form.closed, true, bad);
+    assert.equal(form.closed, false, bad);
     assert.equal(form.action, undefined, bad);
   }
-  assert.match(newsletterComponent, /if \(form\.closed\) \{\s*\/\/[^\n]*\n\s*event\.preventDefault\(\);\s*setClosedStatus\(NEWSLETTER_CLOSED_TEXT\)/);
-  assert.equal(NEWSLETTER_CLOSED_TEXT, "Sign-ups open soon.");
+  assert.equal(NEWSLETTER_CLOSED_TEXT, "Sign-ups are closed right now.");
 });
 
 test("newsletter status notes use the section's full text colour (no fading, no fixed colours)", () => {
   const notes = newsletterComponent.split("\n").filter((l) => l.includes('role="status"'));
-  assert.equal(notes.length, 4);
+  assert.equal(notes.length, 3);
   for (const line of notes) {
     assert.doesNotMatch(line, /opacity-|text-\[#|text-(gray|zinc|neutral|slate|stone)-/, line);
   }
 });
 
-test("newsletter preview is visible but never submits to a configured endpoint", () => {
+test("newsletter preview is visible and never submits to an external endpoint", () => {
   assert.deepEqual(
     resolveNewsletterFormConfig({ newsletterAction: "https://signup.example.test/subscribe" }, true),
     { visible: true, closed: false, action: undefined, fieldName: "email" }
   );
-  assert.match(newsletterComponent, /Preview only: sign-ups are not sent\./);
-  assert.match(newsletterComponent, /if \(isPreview\) event\.preventDefault\(\)/);
+  assert.match(newsletterComponent, /Preview only: sign-ups are not saved\./);
+  assert.doesNotMatch(newsletterComponent, /target=/);
 });
 
-test("live newsletter posts the configured email field to the merchant endpoint", () => {
-  assert.deepEqual(
-    resolveNewsletterFormConfig({
-      newsletterAction: " https://signup.example.test/subscribe ",
-      newsletterFieldName: "EMAIL",
-    }, false),
-    { visible: true, closed: false, action: "https://signup.example.test/subscribe", fieldName: "EMAIL" }
-  );
-  assert.equal((newsletterComponent.match(/method="post"/g) ?? []).length, 2);
-  assert.equal((newsletterComponent.match(/action={form\.action}/g) ?? []).length, 2);
-  assert.equal((newsletterComponent.match(/name={form\.fieldName}/g) ?? []).length, 2);
-  assert.equal((newsletterComponent.match(/target={form\.action \? "_blank" : undefined}/g) ?? []).length, 2);
-  assert.equal((newsletterComponent.match(/rel={form\.action \? "noopener" : undefined}/g) ?? []).length, 2);
-  assert.doesNotMatch(newsletterComponent, /setSubmitted|submitted \?/);
+test("live newsletter uses the shared useNewsletterSignup hook without opening a new tab", () => {
+  assert.match(newsletterComponent, /useNewsletterSignup/);
+  assert.match(newsletterComponent, /honeypotProps/);
+  assert.match(newsletterComponent, /consentText/);
+  assert.doesNotMatch(newsletterComponent, /target="_blank"|target=\{/);
 });
 
-test("newsletter editor schema has the action URL and field name, and saves a valid https value", () => {
+test("newsletter editor schema has consentText, optional action URL and field name", () => {
   const schema = getSectionSchema("newsletter");
   assert.ok(schema, "newsletter schema is registered");
+  const consent = schema.fields.find((field) => field.id === "consentText");
   const action = schema.fields.find((field) => field.id === "newsletterAction");
   const fieldName = schema.fields.find((field) => field.id === "newsletterFieldName");
+  assert.equal(consent?.type, "text");
   assert.equal(action?.type, "url");
   assert.equal(fieldName?.default, "email");
   assert.deepEqual(
@@ -74,15 +66,9 @@ test("newsletter editor schema has the action URL and field name, and saves a va
   );
 });
 
-test("newsletter editor exposes a hinted action URL and endpoint field name", () => {
+test("newsletter editor exposes consentText, optional action URL, and endpoint field name", () => {
   const fields = createNewsletterSection().fields;
-  assert.deepEqual(fields.find((field) => field.key === "newsletterAction"), {
-    key: "newsletterAction",
-    label: "Newsletter Form Action URL",
-    type: "url",
-    placeholder: "https://...",
-    helpText:
-      "POST endpoint for your email marketing form. Until it is set, the live newsletter shows \"Sign-ups open soon.\" on submit and sends nothing.",
-  });
+  assert.ok(fields.find((field) => field.key === "consentText"));
+  assert.ok(fields.find((field) => field.key === "newsletterAction")?.helpText?.includes("Optional."));
   assert.equal(fields.find((field) => field.key === "newsletterFieldName")?.defaultValue, "email");
 });

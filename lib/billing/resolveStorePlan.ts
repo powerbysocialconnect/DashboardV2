@@ -22,7 +22,7 @@ export type CanonicalPlanSlug =
   | "stall-plus"
   | "stall-pro";
 
-const SLUG_ALIASES: Record<string, CanonicalPlanSlug> = {
+export const SLUG_ALIASES: Record<string, CanonicalPlanSlug> = {
   launch: "launch-store",
   "launch-store": "launch-store",
   "launch-store-free-plan": "launch-store",

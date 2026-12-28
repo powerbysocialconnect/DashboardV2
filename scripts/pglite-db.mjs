@@ -125,6 +125,10 @@ const prelude = `
 
   GRANT USAGE ON SCHEMA public, auth, storage, extensions TO anon, authenticated, service_role;
   GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA auth, storage, extensions TO anon, authenticated, service_role;
+
+  -- The real project grants every new public function to anon and authenticated by default.
+  -- Create those defaults first so a migration that forgets to revoke them is caught.
+  ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO anon, authenticated, service_role;
 `;
 
 export async function openMigratedDb(migrationPath, log = () => {}) {

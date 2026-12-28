@@ -1895,3 +1895,81 @@
   font-weight: 400;
   letter-spacing: 0;
 }
+
+/* ─── Newsletter sign-up ────────────────────────────────────────────────────── */
+
+.ne-newsletter-wrap {
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+.ne-root .ne-newsletter.pc-stall-newsletter {
+  margin-top: 0;
+  padding: 28px 80px;
+  border-radius: 0;
+  border-bottom: 1px solid var(--ne-surface);
+  background: var(--ne-surface);
+  color: var(--ne-ink);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 32px;
+}
+
+.ne-root .ne-newsletter h2 {
+  margin: 0;
+  font-family: var(--ne-head);
+  font-weight: 400;
+  font-size: 28px;
+  line-height: 1.05;
+  letter-spacing: 0;
+}
+
+.ne-root .ne-newsletter .pc-stall-newsletter-copy p {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  color: var(--ne-muted);
+}
+
+.ne-root .ne-newsletter .pc-stall-newsletter-input {
+  min-height: 44px;
+  border: 1px solid var(--ne-rule);
+  border-radius: 0;
+  background: var(--ne-white);
+  color: var(--ne-ink);
+  font-family: var(--ne-body);
+  font-size: 14px;
+}
+
+.ne-root .ne-newsletter .pc-stall-newsletter-input::placeholder {
+  color: var(--ne-muted);
+  opacity: 1;
+}
+
+.ne-root .ne-newsletter .pc-stall-newsletter-note,
+.ne-root .ne-newsletter .pc-stall-newsletter-status {
+  color: inherit;
+  font-size: 12px;
+}
+
+@media (max-width: 767px) {
+  .ne-root .ne-newsletter.pc-stall-newsletter {
+    padding: 24px 16px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .ne-root .ne-newsletter h2 {
+    font-size: 24px;
+  }
+
+  .ne-root .ne-newsletter .pc-stall-newsletter-input {
+    font-size: 16px;
+  }
+
+  .ne-root .ne-newsletter form {
+    flex-direction: column;
+  }
+
+  .ne-root .ne-newsletter .ne-btn {
+    width: 100%;
+  }
+}

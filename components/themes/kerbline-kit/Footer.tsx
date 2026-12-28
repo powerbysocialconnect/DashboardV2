@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
@@ -11,14 +11,17 @@ import { isUnpublishedPageLink } from "@/lib/themes/pageLinks";
 import { resolveNavPageLink } from "@/lib/menus/navPageHelpers";
 import { listSocialLinks } from "@/lib/social/links";
 import { SocialIcon, socialLinkProps } from "@/components/themes/shared/SocialLinks";
-import { NEWSLETTER_CLOSED_TEXT, resolveNewsletterFormConfig } from "@/lib/themes/newsletterTarget";
+import { resolveNewsletterFormConfig } from "@/lib/themes/newsletterTarget";
+import {
+  DEFAULT_NEWSLETTER_CONSENT,
+  useNewsletterSignup,
+} from "@/components/themes/shared/useNewsletterSignup";
 
 export default function KerblineFooter() {
   const s = useKitSection("footer");
   const news = useKitSection("newsletter");
-  const { store, footerPages = [], isPreview, showPlatformBadge, settings } = useStorefront();
+  const { store, subdomain, footerPages = [], isPreview, showPlatformBadge, settings } = useStorefront();
   const getStoreLink = useStoreLink();
-  const [closedStatus, setClosedStatus] = useState("");
 
   const name = str(s.brandName) || str(store?.name) || "KERBLINE";
   const hidden = s.enabled === false;
@@ -42,18 +45,15 @@ export default function KerblineFooter() {
   const social = listSocialLinks(store?.social_links);
   const copyright = str(s.copyrightText) || `© ${name}`;
   const form = resolveNewsletterFormConfig(news, Boolean(isPreview));
-
-  const handleNewsletter = (event: React.FormEvent<HTMLFormElement>) => {
-    if (isPreview) {
-      event.preventDefault();
-      setClosedStatus(str(news.successMessage) || "Subscribed to drop notes.");
-      return;
-    }
-    if (form.closed) {
-      event.preventDefault();
-      setClosedStatus(NEWSLETTER_CLOSED_TEXT);
-    }
-  };
+  const consentText = str(news.consentText).trim() || DEFAULT_NEWSLETTER_CONSENT;
+  const signup = useNewsletterSignup({
+    storeId: store?.id ?? null,
+    subdomain: subdomain ?? null,
+    isPreview: Boolean(isPreview),
+    action: form.action,
+    fieldName: form.fieldName,
+    consentText,
+  });
 
   if (hidden && showPlatformBadge === false) return null;
 
@@ -75,26 +75,23 @@ export default function KerblineFooter() {
                     {str(news.subheading)}
                   </p>
                 ) : null}
-                <form
-                  className="kl-news-form"
-                  method="post"
-                  action={form.action}
-                  target={form.action ? "_blank" : undefined}
-                  rel={form.action ? "noopener" : undefined}
-                  onSubmit={handleNewsletter}
-                >
+                <form className="kl-news-form" noValidate onSubmit={signup.handleSubmit}>
+                  <input {...signup.honeypotProps} />
                   <input
                     type="email"
                     name={form.fieldName}
                     required
+                    value={signup.email}
+                    onChange={(e) => signup.setEmail(e.target.value)}
                     placeholder={str(news.emailPlaceholder) || "Email address"}
                     aria-label={str(news.emailPlaceholder) || "Email address"}
                   />
-                  <button type="submit" aria-label={str(news.buttonLabel) || "Subscribe"}>
+                  <button type="submit" disabled={signup.submitting} aria-label={str(news.buttonLabel) || "Subscribe"}>
                     <ArrowRight size={16} aria-hidden="true" />
                   </button>
                 </form>
-                {closedStatus ? <p className="kl-news-msg">{closedStatus}</p> : null}
+                <p className="kl-news-msg" style={{ opacity: 0.75 }}>{consentText}</p>
+                {signup.message ? <p className="kl-news-msg" role="status">{signup.message}</p> : null}
                 </div>
               </SectionColourScope>
             ) : (

@@ -6,7 +6,11 @@ import { ArrowIcon, ChevronIcon, InstagramIcon } from "./icons";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { kitHref, list, str, type KitSection } from "@/components/themes/shop-kit/shared";
 import { pairResolvedCategoryTiles, selectLacelleShelfProducts } from "./helpers";
-import { resolveNewsletterFormConfig, NEWSLETTER_CLOSED_TEXT } from "@/lib/themes/newsletterTarget";
+import { resolveNewsletterFormConfig } from "@/lib/themes/newsletterTarget";
+import {
+  DEFAULT_NEWSLETTER_CONSENT,
+  useNewsletterSignup,
+} from "@/components/themes/shared/useNewsletterSignup";
 import { latestPostsView } from "@/lib/blog/latestPosts";
 import { safeSocialHref } from "@/lib/social/links";
 import { Lockup } from "./Lockup";
@@ -315,8 +319,7 @@ function ProductShelfSection({ section }: { section: KitSection }) {
 }
 
 function NewsletterSection({ section }: { section: KitSection }) {
-  const { isPreview } = useStorefront();
-  const [status, setStatus] = useState("");
+  const { store, subdomain, isPreview } = useStorefront();
   const form = resolveNewsletterFormConfig(
     {
       ...section,
@@ -325,6 +328,15 @@ function NewsletterSection({ section }: { section: KitSection }) {
     },
     Boolean(isPreview)
   );
+  const consentText = str(section.consentText).trim() || DEFAULT_NEWSLETTER_CONSENT;
+  const signup = useNewsletterSignup({
+    storeId: store?.id ?? null,
+    subdomain: subdomain ?? null,
+    isPreview: Boolean(isPreview),
+    action: form.action,
+    fieldName: form.fieldName,
+    consentText,
+  });
   if (!form.visible) return null;
   const subtextLines = str(section.subtext)
     .split(/\r?\n/)
@@ -353,33 +365,29 @@ function NewsletterSection({ section }: { section: KitSection }) {
       ) : null}
       <form
         className="lc-nl-form"
-        method="post"
-        action={form.action}
-        target={form.action ? "_blank" : undefined}
-        onSubmit={(e) => {
-          if (isPreview) {
-            e.preventDefault();
-            setStatus("Preview only: sign-ups are not sent.");
-          } else if (form.closed) {
-            e.preventDefault();
-            setStatus(NEWSLETTER_CLOSED_TEXT);
-          }
-        }}
+        noValidate
+        onSubmit={signup.handleSubmit}
       >
+        <input {...signup.honeypotProps} />
         <input
           type="email"
           name={form.fieldName}
           required
+          value={signup.email}
+          onChange={(e) => signup.setEmail(e.target.value)}
           className="lc-field lc-nl-input"
           placeholder={hint}
           aria-label={hint || label}
           autoComplete="email"
         />
-        <button type="submit" className="lc-nl-go" aria-label={label}>
+        <button type="submit" disabled={signup.submitting} className="lc-nl-go" aria-label={label}>
           <ArrowIcon size={20} />
         </button>
+        <p className="lc-nl-status" style={{ opacity: 0.75 }}>
+          {consentText}
+        </p>
         <p className="lc-nl-status" role="status">
-          {status}
+          {signup.message}
         </p>
       </form>
     </section>

@@ -53,6 +53,7 @@ const WEBSITE_STORE_BLOG_FEATURES = [
   "Everything in Website + Blog",
   "Cart and secure Stripe checkout",
   "Same store features as Pro Store",
+  "Unlimited newsletter sign-ups",
 ];
 
 // Mirrors the store plans in pixeocommerce-register lib/pricing-v2.ts (PRICING_PLANS, track "store"):
@@ -67,7 +68,7 @@ export function storePlanOffers(live: boolean): StorePlanOffer[] {
       description: "For sellers launching their first branded shop.",
       priceMonthly: 10,
       priceYearly: 100,
-      features: ["50 products", "5 pages", "1 GB storage", "15 GB/mo bandwidth", "Standard template customisation", "Payment gateway setup", "Email support"],
+      features: ["50 products", "5 pages", "1 GB storage", "15 GB/mo bandwidth", "Standard template customisation", "Payment gateway setup", "Newsletter sign-ups, up to 500", "Email support"],
       rank: 1,
     },
     {
@@ -76,7 +77,7 @@ export function storePlanOffers(live: boolean): StorePlanOffer[] {
       name: "Growth Store",
       description: "For shops that are outgrowing the entry plan.",
       ...price("growth-store", live),
-      features: ["Unlimited products", "Unlimited pages", "2 GB storage", "25 GB/mo bandwidth", "Premium template selection", "Basic shipping and tax setup", "Priority email support"],
+      features: ["Unlimited products", "Unlimited pages", "2 GB storage", "25 GB/mo bandwidth", "Premium template selection", "Basic shipping and tax setup", "Newsletter sign-ups, up to 2,000", "Priority email support"],
       rank: 2,
     },
     {
@@ -85,7 +86,7 @@ export function storePlanOffers(live: boolean): StorePlanOffer[] {
       name: "Premium Store",
       description: "For brands growing their product range.",
       ...price("premium-store", live),
-      features: ["Unlimited products", "Unlimited pages", "10 GB storage", "100 GB/mo bandwidth", "Custom homepage banner", "Premium template selection", "Shipping and tax setup", "Priority email support"],
+      features: ["Unlimited products", "Unlimited pages", "10 GB storage", "100 GB/mo bandwidth", "Custom homepage banner", "Premium template selection", "Shipping and tax setup", "Newsletter sign-ups, up to 10,000", "Priority email support"],
       rank: 3,
     },
     {
@@ -94,7 +95,7 @@ export function storePlanOffers(live: boolean): StorePlanOffer[] {
       name: "Pro Store",
       description: "For established shops with more features to add.",
       ...price("pro-store", live),
-      features: ["Unlimited products", "Unlimited pages", "50 GB storage", "250 GB/mo bandwidth", "Customised store layout", "Payment, shipping and tax setup", "Third-party integrations", "2 rounds of revisions"],
+      features: ["Unlimited products", "Unlimited pages", "50 GB storage", "250 GB/mo bandwidth", "Customised store layout", "Payment, shipping and tax setup", "Third-party integrations", "Unlimited newsletter sign-ups", "2 rounds of revisions"],
       rank: 4,
     },
     ...(live
@@ -117,7 +118,7 @@ export function storePlanOffers(live: boolean): StorePlanOffer[] {
       description: "For shops with a specialist brief.",
       priceMonthly: 200,
       priceYearly: 2000,
-      features: ["Unlimited products", "Unlimited pages", "100 GB storage", "Unlimited bandwidth", "Fully custom design", "Advanced integrations", "Blog, reviews and forms", "Dedicated account manager"],
+      features: ["Unlimited products", "Unlimited pages", "100 GB storage", "Unlimited bandwidth", "Fully custom design", "Advanced integrations", "Blog, reviews and forms", "Unlimited newsletter sign-ups", "Dedicated account manager"],
       rank: 6,
     },
   ];
@@ -134,7 +135,7 @@ export function websitePlanOffers(live: boolean): StorePlanOffer[] {
       description: "For freelancers and small businesses.",
       priceMonthly: 10,
       priceYearly: 100,
-      features: ["3 pages", "1 GB storage", "15 GB/mo bandwidth", "Choice of 2 templates", "Full colours and fonts", "Contact form with email alerts", "Remove PixeoCommerce branding"],
+      features: ["3 pages", "1 GB storage", "15 GB/mo bandwidth", "Choice of 2 templates", "Full colours and fonts", "Contact form with email alerts", "Newsletter sign-ups, up to 500", "Remove PixeoCommerce branding"],
       rank: 1,
     },
     {
@@ -143,7 +144,7 @@ export function websitePlanOffers(live: boolean): StorePlanOffer[] {
       name: "Growth Website",
       description: "For businesses that keep adding pages.",
       ...price("growth-site", live),
-      features: ["Unlimited pages", "2 GB storage", "25 GB/mo bandwidth", "Premium templates", "Full colours and fonts", "Contact form with email alerts", "Newsletter and third-party integrations"],
+      features: ["Unlimited pages", "2 GB storage", "25 GB/mo bandwidth", "Premium templates", "Full colours and fonts", "Contact form with email alerts", "Newsletter sign-ups, up to 2,000"],
       rank: 2,
     },
     ...(live
@@ -154,7 +155,7 @@ export function websitePlanOffers(live: boolean): StorePlanOffer[] {
             name: "Premium Website",
             description: "For businesses with more to show.",
             ...price("premium-site", true),
-            features: ["Unlimited pages", "10 GB storage", "100 GB/mo bandwidth", "Premium templates", "Full colours and fonts", "Contact form with email alerts", "Remove PixeoCommerce branding"],
+            features: ["Unlimited pages", "10 GB storage", "100 GB/mo bandwidth", "Premium templates", "Full colours and fonts", "Contact form with email alerts", "Newsletter sign-ups, up to 10,000", "Remove PixeoCommerce branding"],
             rank: 3,
           },
           {
@@ -163,7 +164,7 @@ export function websitePlanOffers(live: boolean): StorePlanOffer[] {
             name: "Pro Website",
             description: "For businesses with lots of media and visitors.",
             ...price("pro-site", true),
-            features: ["Unlimited pages", "50 GB storage", "250 GB/mo bandwidth", "Premium templates", "Full colours and fonts", "Contact form with email alerts", "Priority email support"],
+            features: ["Unlimited pages", "50 GB storage", "250 GB/mo bandwidth", "Premium templates", "Full colours and fonts", "Contact form with email alerts", "Unlimited newsletter sign-ups", "Priority email support"],
             rank: 4,
           },
           {
@@ -172,7 +173,7 @@ export function websitePlanOffers(live: boolean): StorePlanOffer[] {
             name: "Website + Blog",
             description: "Everything in Pro Website, plus a blog.",
             ...bundlePrice("website-blog"),
-            features: ["Unlimited pages", "50 GB storage", "250 GB/mo bandwidth", "Everything in Pro Website", "Blog with unlimited posts", "Latest posts section for your pages", "SEO title and description for every post"],
+            features: ["Unlimited pages", "50 GB storage", "250 GB/mo bandwidth", "Everything in Pro Website", "Blog with unlimited posts", "Latest posts section for your pages", "SEO title and description for every post", "Unlimited newsletter sign-ups"],
             rank: 5,
           },
           {
@@ -194,8 +195,8 @@ export function websitePlanOffers(live: boolean): StorePlanOffer[] {
       priceMonthly: 179,
       priceYearly: 1718,
       features: live
-        ? ["Unlimited pages", "100 GB storage", "Unlimited bandwidth", "Custom design based on your brief", "Blog included", "Advanced integrations", "Dedicated account manager"]
-        : ["Unlimited pages", "100 GB storage", "Unlimited bandwidth", "Custom design based on your brief", "Advanced integrations", "Dedicated account manager"],
+        ? ["Unlimited pages", "100 GB storage", "Unlimited bandwidth", "Custom design based on your brief", "Blog included", "Advanced integrations", "Unlimited newsletter sign-ups", "Dedicated account manager"]
+        : ["Unlimited pages", "100 GB storage", "Unlimited bandwidth", "Custom design based on your brief", "Advanced integrations", "Unlimited newsletter sign-ups", "Dedicated account manager"],
       rank: 7,
     },
   ];

@@ -312,5 +312,9 @@ if (noirEditorialTheme.editableSections) {
   }
 }
 
+// This page has a fixed layout, so the sign-up box sits before the share block and has no up/down arrows.
+const newsletterSection = noirEditorialTheme.editableSections?.find((s) => s.id === "newsletter");
+if (newsletterSection) newsletterSection.reorderable = false;
+
 export const theme = noirEditorialTheme;
 export default noirEditorialTheme;

@@ -105,10 +105,15 @@ export const SHARED_FIELD_META: Record<string, Record<string, FieldMeta>> = {
     subheading: { label: "Text under the heading", level: S },
     buttonLabel: { label: "Button words", level: S },
     placeholder: { label: "Words inside the email box", level: A },
+    consentText: {
+      label: "Privacy consent line",
+      hint: "Short line shown under the sign-up box. Saved with each sign-up.",
+      level: S,
+    },
     newsletterAction: {
-      label: "Where sign-ups are sent",
+      label: "Forward sign-ups to an outside email tool (optional)",
       hint:
-        "The web address of your email tool's sign-up form. Until it is filled in, your live store still shows the sign-up box, and a sign-up there only says \"Sign-ups open soon.\" (nothing is sent).",
+        "Sign-ups always save to your Subscribers list. Add an HTTPS form link here only if you also want to forward them to an outside email tool.",
       level: A,
     },
     newsletterFieldName: {

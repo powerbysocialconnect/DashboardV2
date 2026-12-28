@@ -628,7 +628,9 @@ export default function SettingsPage() {
                 variant="outline"
                 size="sm"
                 disabled={Boolean(
-                  store.disabled_reason && !["owner_request", "unpaid"].includes(store.disabled_reason)
+                  store.disabled_reason
+                    ? !["owner_request", "unpaid"].includes(store.disabled_reason)
+                    : store.is_disabled
                 )}
                 onClick={() => handleStoreLifecycleAction("restore")}
               >

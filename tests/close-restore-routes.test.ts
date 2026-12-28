@@ -233,3 +233,40 @@ test("the delete dialog asks what happens to the plan: admins only, 502 without 
   down = true;
   assert.equal((await ask()).status, 502);
 });
+
+// A support disable is the reasons our team writes, or is_disabled with no reason (billing disable, pause, Trash).
+const supportDisables = [
+  { is_disabled: true, disabled_reason: "admin" },
+  { is_disabled: true, disabled_reason: "policy" },
+  { is_disabled: true, disabled_reason: "fraud" },
+  { is_disabled: true, disabled_reason: null },
+];
+
+test("an owner cannot replace a support disable with their own, so cannot re-open after it", async () => {
+  for (const patch of [...supportDisables, { is_disabled: true, disabled_reason: "unpaid" }]) {
+    reset(patch);
+    for (const action of ["disable", "enable"]) assert.equal((await owner(action)).status, 403);
+    assert.deepEqual([store!.is_disabled, store!.disabled_reason], [true, patch.disabled_reason]);
+  }
+});
+
+test("an owner can still take their own site offline and bring it back", async () => {
+  assert.equal((await owner("disable")).status, 200);
+  assert.equal(store!.disabled_reason, "owner_request");
+  assert.equal((await owner("disable")).status, 200);
+  assert.equal((await owner("enable")).status, 200);
+  assert.deepEqual([store!.is_disabled, store!.disabled_reason], [false, null]);
+});
+
+test("close then restore is no way round a support disable", async () => {
+  for (const patch of supportDisables) {
+    reset(patch);
+    resumed = { state: "ended", droppedPlanChange: false };
+    accessPlan = null;
+    assert.equal((await owner("close")).status, 200);
+    assert.equal((await owner("restore")).status, 403);
+    assert.deepEqual([store!.public_status, store!.disabled_reason], ["trashed", patch.disabled_reason]);
+    assert.equal((await owner("disable")).status, 400);
+    assert.equal((await owner("enable")).status, 403);
+  }
+});

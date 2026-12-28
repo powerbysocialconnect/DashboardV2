@@ -174,15 +174,16 @@ export async function getStoreConfig(
       branding: adminStoreMeta?.branding as Record<string, unknown> | null | undefined,
       stall_upgrade: (adminStoreMeta as { stall_upgrade?: unknown } | null)?.stall_upgrade,
     },
-    savedOrDefault.theme_code
+    savedOrDefault?.theme_code
   );
+  // A store-plan shop with no saved row has nothing to render from: themeConfig stays null and it shows Core.
   // A stall that left Pro while on a Pro-only theme renders the free default (lib/stalls/downgrade.ts).
-  const baseThemeConfig = renderableStallThemeConfig(savedOrDefault, stallRules.current_plan_name);
+  const baseThemeConfig = savedOrDefault && renderableStallThemeConfig(savedOrDefault, stallRules.current_plan_name);
   // A stall never shows a paid theme it has no right to (refunded or disputed): shoppers see the starter theme
   // and the saved design is kept.
-  const renderCode = await stallRenderThemeCode(adminClient, stallRules, baseThemeConfig.theme_code);
+  const renderCode = baseThemeConfig && (await stallRenderThemeCode(adminClient, stallRules, baseThemeConfig.theme_code));
   const themeConfig =
-    renderCode === baseThemeConfig.theme_code
+    !baseThemeConfig || renderCode === baseThemeConfig.theme_code
       ? baseThemeConfig
       : { ...baseThemeConfig, theme_code: renderCode, theme_settings: { themeCode: renderCode, version: 1, tokens: {}, sections: {} } };
   const storeBranding = (adminStoreMeta?.branding ?? (store as any).branding ?? {}) as Record<string, unknown>;
@@ -220,7 +221,7 @@ export async function getStoreConfig(
       .from("store_section_overrides")
       .select("*")
       .eq("store_id", storeId)
-      .eq("theme_code", themeConfig.theme_code)
+      .eq("theme_code", themeConfig!.theme_code)
       .eq("is_draft", false)
       .then(({ data: overrides }) => {
         let list = (overrides || []) as StoreSectionOverride[];

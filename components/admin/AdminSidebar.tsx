@@ -36,7 +36,7 @@ const navGroups = [
     ],
   },
   {
-    group: "Stalls",
+    group: "Stores and stalls",
     items: [
       { href: "/admin/stalls", label: "Reports & Stalls", icon: Store },
       { href: "/admin/stalls/social-networks", label: "Social networks", icon: Share2 },

@@ -24,6 +24,9 @@ export async function compressReportPhoto(file: File): Promise<File> {
           resolve(file);
           return;
         }
+        // JPEG has no see-through: without this, clear parts of a PNG come out black.
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, width, height);
         ctx.drawImage(img, 0, 0, width, height);
         canvas.toBlob(
           (blob) => {

@@ -189,8 +189,9 @@ export function StoreStatusBanner({ store, onStoreUpdated }: StoreStatusBannerPr
   }
 
   if (state === "disabled") {
+    // A disable with no reason is ours too; undefined means this screen did not load the reason.
     const ownerCanReopen =
-      !store.disabled_reason || store.disabled_reason === "owner_request";
+      store.disabled_reason === undefined || store.disabled_reason === "owner_request";
     return (
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-red-950">
         <div className="flex items-start gap-3">

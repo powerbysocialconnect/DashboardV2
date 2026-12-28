@@ -1240,8 +1240,12 @@ export default function AdminStallsPage() {
               {shownQueue.map((shop) => (
                 <article key={shop.store_id} className="space-y-2 rounded-lg border border-amber-200 bg-white p-4">
                   {shopHeading(shop)}
-                  {shop.auto_flagged && shop.auto_flag_reason ? (
-                    <p className="text-sm text-slate-700">Flagged automatically: {shop.auto_flag_reason}</p>
+                  {shop.auto_flagged ? (
+                    <p className="text-sm text-slate-700">
+                      {shop.auto_flag_reason
+                        ? `Flagged automatically: ${shop.auto_flag_reason}`
+                        : "Flagged automatically, no reason was saved"}
+                    </p>
                   ) : null}
                   {shopActions(shop)}
                 </article>

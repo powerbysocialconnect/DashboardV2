@@ -208,6 +208,36 @@ test("a stall theme's sample marks with letters all have an own-initials version
   }
 });
 
+test("a demo seller's photo gives way to the stall's initials, then to the owner's own photo", async () => {
+  // Any photo (not a drawn mark) used as a demo seller's picture must have an own-initials version.
+  const photos = (stallThemes as any[]).filter((t) => !t.stallSample.avatarImage.endsWith(".svg"));
+  assert.deepEqual(photos.map((t) => t.code).sort(), ["replay-rack", "static-fm"]);
+  const pictures = (html: string) =>
+    [...html.matchAll(/<div class="pc-stall-avatar"><img[^>]*src="([^"]+)"|<img(?=[^>]*pc-stall-seller-avatar)[^>]*src="([^"]+)"/g)].map((m) => decodeURIComponent(m[1] ?? m[2]));
+  for (const theme of photos) {
+    const portrait: string = theme.stallSample.avatarImage;
+    for (const item of [false, true]) {
+      const where = `${theme.code} ${item ? "item" : "home"}`;
+      // A new stall, with the picture field untouched, saved empty, or saved with the sample in it.
+      for (const profile of [{}, { avatarImage: "" }, { avatarImage: portrait }]) {
+        const html = await stallPage(theme, { live: true, item, profile });
+        assert.ok(!html.includes(portrait), `${where} shows the demo person`);
+        if (profile.avatarImage === "") continue; // An emptied picture keeps the theme's plain letter.
+        assert.ok(pictures(html).length > 0, `${where} has a seller picture`);
+        for (const src of pictures(html)) assert.match(src, /^data:image\/svg\+xml,.*>OL<\/text>/, where);
+      }
+      for (const own of [{ profile: { avatarImage: "/mine.webp" } }, { logo: "/mine.webp" }]) {
+        const html = await stallPage(theme, { live: true, item, ...own });
+        assert.ok(pictures(html).length > 0 && pictures(html).every((src) => src === "/mine.webp"), `${where} own photo`);
+      }
+    }
+    const demo = await stallPage(theme, { live: false });
+    assert.deepEqual([...new Set(pictures(demo))], [portrait], `${theme.code} demo`);
+    const field = theme.editableSections.find((s: any) => s.id === "profile").fields.find((f: any) => f.key === "avatarImage");
+    assert.deepEqual([field.type, field.defaultValue], ["image", portrait], `${theme.code} field stays editable`);
+  }
+});
+
 test("what the owner types about themselves always wins, and an emptied line stays empty", async () => {
   for (const theme of stallThemes as any[]) {
     const typed = await stallPage(theme, { live: true, profile: { location: "Hull", bio: "Made by me.", avatarImage: "/mine.webp" } });

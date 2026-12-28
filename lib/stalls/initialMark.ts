@@ -1,6 +1,7 @@
 /**
- * Some demo sellers have a lettered mark ("JC", "R"). A real stall keeps that look but with its own
- * initials, so buyers never see the demo seller's. Picture marks (a kiln, a cat) have no entry here.
+ * Some demo sellers have a lettered mark ("JC", "R") or a photo of a person. A real stall shows its own
+ * initials in the same frame, so buyers never see the demo seller. Picture marks (a kiln, a cat) have no
+ * entry here.
  */
 const DEMO_MARKS: Record<string, { letters: 1 | 2; svg: (text: string) => string }> = {
   "/themes/bubblegum-pop/surfaces/seller-monogram.svg": {
@@ -23,6 +24,17 @@ const DEMO_MARKS: Record<string, { letters: 1 | 2; svg: (text: string) => string
     // Tall narrow letters that fill the box, as the demo's drawn mark does. Thin letters keep their own width.
     svg: (t) =>
       `<svg xmlns="http://www.w3.org/2000/svg" width="31" height="30" viewBox="0 0 31 30"><text x="15.5" y="23.5" font-family="Baskerville Old Face, Baskerville, Georgia, serif" font-size="26" fill="#151518" font-weight="400" text-anchor="middle"${/^[^IJ1]{2}$/u.test(t) ? ` textLength="28" lengthAdjust="spacingAndGlyphs"` : ""}>${t}</text></svg>`,
+  },
+  // These two demos show a person's photo. The mark is a full square like the photo, so the theme's round frame crops it.
+  "/themes/replay-rack/profile.jpg": {
+    letters: 2,
+    svg: (t) =>
+      `<svg xmlns="http://www.w3.org/2000/svg" width="414" height="414" viewBox="0 0 414 414"><rect width="414" height="414" fill="#183BD7"/><text x="207" y="260" font-family="Archivo Black, Arial Black, Arial, sans-serif" font-size="148" fill="#FFFFFF" font-weight="900" text-anchor="middle">${t}</text></svg>`,
+  },
+  "/themes/static-fm/profile.jpg": {
+    letters: 2,
+    svg: (t) =>
+      `<svg xmlns="http://www.w3.org/2000/svg" width="414" height="414" viewBox="0 0 414 414"><rect width="414" height="414" fill="#52262A"/><text x="207" y="264" font-family="Georgia, serif" font-size="164" fill="#FFB49B" font-weight="700" font-style="italic" text-anchor="middle">${t}</text></svg>`,
   },
 };
 

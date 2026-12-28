@@ -17,7 +17,6 @@ export async function POST(request: NextRequest) {
       storeId: typeof body?.storeId === "string" ? body.storeId : null,
       subdomain: typeof body?.subdomain === "string" ? body.subdomain : null,
       email: typeof body?.email === "string" ? body.email : "",
-      consentText: typeof body?.consentText === "string" ? body.consentText : "",
       sourcePage: typeof body?.sourcePage === "string" ? body.sourcePage : "/",
       honeypot: typeof body?.pc_hp === "string" ? body.pc_hp : null,
       clientIp,

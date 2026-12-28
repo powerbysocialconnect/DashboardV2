@@ -2,7 +2,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { getEffectiveState, isStorePubliclyAccessible } from "@/lib/stores/storeState";
 import { verifyAccessToken } from "@/lib/storefront/access";
 
+import { checkStallRateLimit } from "@/lib/stalls/rateLimit";
 import {
+  DEFAULT_NEWSLETTER_CONSENT,
   NEWSLETTER_SUCCESS_MESSAGE,
   NEWSLETTER_FULL_MESSAGE,
   NEWSLETTER_PREVIEW_MESSAGE,
@@ -14,42 +16,60 @@ export interface NewsletterSubscribeInput {
   storeId?: string | null;
   subdomain?: string | null;
   email: string;
-  consentText?: string | null;
   sourcePage?: string | null;
   honeypot?: string | null;
   clientIp?: string | null;
   accessToken?: string | null;
 }
 
-const ipHits = new Map<string, number[]>();
-const storeHits = new Map<string, number[]>();
+/**
+ * Rate limits use the shared database limiter (check_stall_rate_limit, a generic keyed counter),
+ * so they hold across every server instance. Keys are IP / site ids only, never email addresses.
+ */
+// A limiter outage must not stop sign-ups (the list cap and the bot trap still apply), so it fails open.
+const IP_LIMIT = { max: 10, windowSeconds: 60 };
+const STORE_LIMIT = { max: 60, windowSeconds: 60 };
 
-function isRateLimited(
-  bucket: Map<string, number[]>,
-  key: string,
-  maxRequests: number,
-  windowMs: number,
-  now: number
-): boolean {
-  const recent = (bucket.get(key) || []).filter((ts) => now - ts < windowMs);
-  if (recent.length >= maxRequests) {
-    bucket.set(key, recent);
-    return true;
-  }
-  recent.push(now);
-  bucket.set(key, recent);
-  return false;
+/** Kept so older tests can still call it; the limiter state now lives in the database. */
+export function resetNewsletterRateLimitsForTest() {}
+
+function pickConsent(value: unknown): string {
+  return typeof value === "string" ? value.trim().slice(0, 500) : "";
 }
 
-export function resetNewsletterRateLimitsForTest() {
-  ipHits.clear();
-  storeHits.clear();
+/**
+ * The consent line recorded with a sign-up comes from the site's own saved settings, never from
+ * the browser, so it cannot be empty or invented by the visitor.
+ */
+export async function readStoreConsentText(admin: SupabaseClient, storeId: string): Promise<string> {
+  try {
+    const { data } = await admin
+      .from("store_theme_configs")
+      .select("theme_settings, homepage_layout")
+      .eq("store_id", storeId)
+      .maybeSingle();
+    const settings = (data as any)?.theme_settings;
+    const fromMap = pickConsent(settings?.sections?.newsletter?.consentText);
+    if (fromMap) return fromMap;
+    for (const list of [settings?.sections, (data as any)?.homepage_layout]) {
+      if (!Array.isArray(list)) continue;
+      for (const entry of list) {
+        if (entry?.type === "newsletter" || entry?.id === "newsletter") {
+          const text = pickConsent(entry?.consentText ?? entry?.settings?.consentText);
+          if (text) return text;
+        }
+      }
+    }
+  } catch {
+    // fall through to the default line
+  }
+  return DEFAULT_NEWSLETTER_CONSENT;
 }
 
 export async function processNewsletterSubscribe(
   admin: SupabaseClient,
   input: NewsletterSubscribeInput,
-  opts?: { nowMs?: number }
+  _opts?: { nowMs?: number }
 ): Promise<
   | { ok: true; status: "subscribed" | "duplicate" | "ignored"; message: string }
   | { ok: false; statusCode: number; error: string; full?: boolean }
@@ -59,14 +79,20 @@ export async function processNewsletterSubscribe(
     return { ok: true, status: "ignored", message: NEWSLETTER_SUCCESS_MESSAGE };
   }
 
-  const email = input.email.trim().toLowerCase().slice(0, 254);
-  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  // An over-long address is refused, never cut short (a cut address would be a different person's).
+  const email = input.email.trim().toLowerCase();
+  if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return { ok: false, statusCode: 400, error: "Please enter a valid email address." };
   }
 
-  const now = opts?.nowMs ?? Date.now();
   const ipKey = (input.clientIp || "").trim();
-  if (ipKey && ipKey !== "unknown" && isRateLimited(ipHits, ipKey, 10, 60_000, now)) {
+  if (
+    ipKey &&
+    ipKey !== "unknown" &&
+    !(await checkStallRateLimit(admin, `newsletter:ip:${ipKey}`, IP_LIMIT.max, IP_LIMIT.windowSeconds, {
+      failClosedInProd: false,
+    }))
+  ) {
     return {
       ok: false,
       statusCode: 429,
@@ -106,7 +132,9 @@ export async function processNewsletterSubscribe(
     return { ok: false, statusCode: 403, error: NEWSLETTER_FULL_MESSAGE, full: true };
   }
 
-  if (isRateLimited(storeHits, store.id, 60, 60_000, now)) {
+  if (!(await checkStallRateLimit(admin, `newsletter:store:${store.id}`, STORE_LIMIT.max, STORE_LIMIT.windowSeconds, {
+      failClosedInProd: false,
+    }))) {
     return {
       ok: false,
       statusCode: 429,
@@ -114,7 +142,7 @@ export async function processNewsletterSubscribe(
     };
   }
 
-  const consentText = (input.consentText || "").trim().slice(0, 500);
+  const consentText = await readStoreConsentText(admin, store.id);
   const sourcePage = (input.sourcePage || "/").trim().slice(0, 300) || "/";
 
   const { data, error } = await admin.rpc("subscribe_newsletter_visitor", {

@@ -63,7 +63,8 @@ CREATE POLICY "Store owners can delete own newsletter subscribers"
     )
   );
 
--- Mirrors lib/newsletter/limits.ts SUBSCRIBER_LIMITS. NULL means unlimited; an unrecognized or empty plan gets the smallest limit (100) so the box always works.
+-- Mirrors lib/newsletter/limits.ts SUBSCRIBER_LIMITS, including the display-name aliases that lib/billing/resolveStorePlan.ts
+-- accepts but the shared normalize_entitlement_plan() does not (premium-website, pro-website, website-and-blog, ...). NULL means unlimited; an unrecognized or empty plan gets the smallest limit (100) so the box always works.
 CREATE OR REPLACE FUNCTION public.newsletter_subscriber_limit(p_plan_slug text)
 RETURNS integer
 LANGUAGE sql
@@ -83,8 +84,12 @@ AS $$
     WHEN 'maintain-site' THEN 2000
     WHEN 'premium-store' THEN 10000
     WHEN 'premium-site' THEN 10000
+    WHEN 'premium-website' THEN 10000
     WHEN 'pro-store' THEN NULL
     WHEN 'pro-site' THEN NULL
+    WHEN 'pro-website' THEN NULL
+    WHEN 'website-and-blog' THEN NULL
+    WHEN 'website-and-store-and-blog' THEN NULL
     WHEN 'website-blog' THEN NULL
     WHEN 'website-store-blog' THEN NULL
     WHEN 'website-bookings-blog' THEN NULL
@@ -179,12 +184,20 @@ BEGIN
 
   -- Serialize concurrent sign-ups for the same store so two simultaneous requests
   -- at (limit - 1) cannot both pass the cap check.
-  PERFORM 1 FROM public.stores s WHERE s.id = p_store_id FOR UPDATE;
+  PERFORM 1 FROM public.stores s WHERE s.id = p_store_id FOR NO KEY UPDATE;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'STORE_NOT_FOUND';
   END IF;
 
   SELECT * INTO v_ent FROM public.get_store_newsletter_entitlements(p_store_id);
+
+  -- Full is checked BEFORE duplicate on purpose: on a full list an address that is already
+  -- on it and a new one get the same answer, so nobody can use the box to test whether an
+  -- address is subscribed.
+  IF v_ent.max_subscribers IS NOT NULL AND v_ent.current_subscribers >= v_ent.max_subscribers THEN
+    RETURN QUERY SELECT 'full'::text, v_ent.current_subscribers, v_ent.max_subscribers;
+    RETURN;
+  END IF;
 
   IF EXISTS (
     SELECT 1
@@ -193,11 +206,6 @@ BEGIN
       AND ns.email = v_email
   ) THEN
     RETURN QUERY SELECT 'duplicate'::text, v_ent.current_subscribers, v_ent.max_subscribers;
-    RETURN;
-  END IF;
-
-  IF v_ent.max_subscribers IS NOT NULL AND v_ent.current_subscribers >= v_ent.max_subscribers THEN
-    RETURN QUERY SELECT 'full'::text, v_ent.current_subscribers, v_ent.max_subscribers;
     RETURN;
   END IF;
 
@@ -224,7 +232,15 @@ BEGIN
 END;
 $function$;
 
--- Both functions are SECURITY DEFINER and only ever called by the server with the admin client.
+-- Table rights: the server (service_role) does all visitor writes and the owner screens use the
+-- admin client. Default privileges would otherwise hand anon and authenticated every right, so
+-- take them back. authenticated keeps only SELECT and DELETE, which the owner policies above
+-- scope to the signed-in owner's own sites (defence in depth); anon gets nothing.
+REVOKE ALL ON TABLE public.newsletter_subscribers FROM PUBLIC, anon, authenticated;
+GRANT SELECT, DELETE ON TABLE public.newsletter_subscribers TO authenticated;
+GRANT ALL ON TABLE public.newsletter_subscribers TO service_role;
+
+-- The functions are SECURITY DEFINER and only ever called by the server with the admin client.
 -- Default privileges on this project grant functions to anon and authenticated directly, so revoke
 -- those explicitly (same pattern as protect_stores_stall_columns).
 REVOKE ALL ON FUNCTION public.newsletter_subscriber_limit(text) FROM PUBLIC, anon, authenticated;

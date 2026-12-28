@@ -2,12 +2,12 @@
 
 import { useState, type FormEvent } from "react";
 import {
+  DEFAULT_NEWSLETTER_CONSENT,
   NEWSLETTER_PREVIEW_MESSAGE,
   NEWSLETTER_SUCCESS_MESSAGE,
 } from "@/lib/newsletter/messages";
 
-export const DEFAULT_NEWSLETTER_CONSENT =
-  "By signing up, you agree to receive email updates. You can ask to be removed at any time.";
+export { DEFAULT_NEWSLETTER_CONSENT };
 
 export interface UseNewsletterSignupOptions {
   storeId?: string | null;
@@ -64,7 +64,6 @@ export function useNewsletterSignup(opts: UseNewsletterSignupOptions) {
           storeId: opts.storeId ?? null,
           subdomain: opts.subdomain ?? null,
           email: trimmed,
-          consentText: (opts.consentText || DEFAULT_NEWSLETTER_CONSENT).trim(),
           sourcePage,
           pc_hp: honeypot,
         }),

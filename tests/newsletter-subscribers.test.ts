@@ -132,7 +132,8 @@ test("processNewsletterSubscribe: bot trap, validation, duplicate, full, and no 
           },
         };
       },
-      async rpc() {
+      async rpc(fn: string) {
+        if (fn === "check_stall_rate_limit") return { data: true, error: null };
         return {
           data: [{ status: rpcStatus, current_subscribers: 1, max_subscribers: 500 }],
           error: null,
@@ -304,4 +305,129 @@ test("newsletter functions are not callable by anon or authenticated, and an emp
   } finally {
     await db.close();
   }
+});
+
+test("a full list answers the same for an address already on it and a new one (via pglite)", async () => {
+  const { openMigratedDb } = await import("../scripts/pglite-db.mjs");
+  const db = await openMigratedDb("supabase/migrations/20261228120000_newsletter_subscribers.sql");
+  try {
+    const owner = "55555555-5555-4555-8555-555555555555";
+    const store = "66666666-6666-4666-8666-666666666666";
+    await db.exec(`
+      INSERT INTO auth.users (id, email) VALUES ('${owner}', 'full@example.test');
+      INSERT INTO public.stores (id, owner_id, subdomain, name, current_plan_name)
+        VALUES ('${store}', '${owner}', 'full-test', 'Full Test', 'launch-store');
+      INSERT INTO public.newsletter_subscribers (store_id, email)
+        SELECT '${store}', 'person' || g || '@example.test' FROM generate_series(1, 100) AS g;
+    `);
+    const existing: any = await db.query(
+      `SELECT * FROM public.subscribe_newsletter_visitor($1::uuid, 'person7@example.test', 'x', '/')`,
+      [store]
+    );
+    const fresh: any = await db.query(
+      `SELECT * FROM public.subscribe_newsletter_visitor($1::uuid, 'brand-new@example.test', 'x', '/')`,
+      [store]
+    );
+    assert.equal(existing.rows[0].status, "full");
+    assert.equal(fresh.rows[0].status, "full");
+    assert.deepEqual(existing.rows[0], fresh.rows[0]);
+    const c: any = await db.query(`SELECT COUNT(*)::int AS c FROM public.newsletter_subscribers`);
+    assert.equal(c.rows[0].c, 100);
+  } finally {
+    await db.close();
+  }
+});
+
+test("SQL and TypeScript agree on the limit for every plan alias", async () => {
+  const { openMigratedDb } = await import("../scripts/pglite-db.mjs");
+  const { SLUG_ALIASES } = await import("../lib/billing/resolveStorePlan");
+  const db = await openMigratedDb("supabase/migrations/20261228120000_newsletter_subscribers.sql");
+  try {
+    const names = [...Object.keys(SLUG_ALIASES), "Premium Website", "Pro Website", "Website and Blog", "Premuim Store", "unknown plan", ""];
+    for (const name of names) {
+      const r: any = await db.query(
+        `SELECT public.newsletter_subscriber_limit(coalesce(public.normalize_entitlement_plan($1), '')) AS lim`,
+        [name]
+      );
+      assert.equal(r.rows[0].lim, getSubscriberLimitForPlan(name), `SQL and TypeScript differ for "${name}"`);
+    }
+  } finally {
+    await db.close();
+  }
+});
+
+test("table rights: anon has none, authenticated only read and delete, service_role all", async () => {
+  const { openMigratedDb } = await import("../scripts/pglite-db.mjs");
+  const db = await openMigratedDb("supabase/migrations/20261228120000_newsletter_subscribers.sql");
+  try {
+    const has = async (role: string, priv: string) =>
+      ((await db.query(`SELECT has_table_privilege('${role}', 'public.newsletter_subscribers', '${priv}') AS ok`)) as any).rows[0].ok;
+    for (const priv of ["SELECT", "INSERT", "UPDATE", "DELETE"]) {
+      assert.equal(await has("anon", priv), false, `anon ${priv}`);
+      assert.equal(await has("service_role", priv), true, `service_role ${priv}`);
+    }
+    assert.equal(await has("authenticated", "SELECT"), true);
+    assert.equal(await has("authenticated", "DELETE"), true);
+    assert.equal(await has("authenticated", "INSERT"), false);
+    assert.equal(await has("authenticated", "UPDATE"), false);
+  } finally {
+    await db.close();
+  }
+});
+
+test("over-long email is refused, and the consent line comes from the site's saved settings", async () => {
+  const seen: any[] = [];
+  const admin: any = {
+    from(table: string) {
+      const q: any = {
+        select: () => q,
+        eq: () => q,
+        maybeSingle: async () =>
+          table === "store_theme_configs"
+            ? { data: { theme_settings: { sections: { newsletter: { consentText: "Owner's own consent line" } } } }, error: null }
+            : { data: { id: "store-1", subdomain: "demo", current_plan_name: "starter-store", public_status: "published", billing_status: "active", is_disabled: false, access_mode: "public" }, error: null },
+      };
+      return q;
+    },
+    async rpc(fn: string, args: any) {
+      seen.push({ fn, args });
+      if (fn === "check_stall_rate_limit") return { data: true, error: null };
+      return { data: [{ status: "subscribed", current_subscribers: 1, max_subscribers: 500 }], error: null };
+    },
+  };
+  const tooLong = await processNewsletterSubscribe(admin, { storeId: "store-1", email: `${"a".repeat(250)}@example.com` });
+  assert.equal(tooLong.ok, false);
+  assert.equal(seen.filter((c) => c.fn === "subscribe_newsletter_visitor").length, 0);
+
+  const ok = await processNewsletterSubscribe(admin, {
+    storeId: "store-1",
+    email: "v@example.com",
+    // @ts-expect-error the browser value is not part of the input any more
+    consentText: "invented by the browser",
+  });
+  assert.equal(ok.ok, true);
+  const call = seen.find((c) => c.fn === "subscribe_newsletter_visitor");
+  assert.equal(call.args.p_consent_text, "Owner's own consent line");
+});
+
+test("the shared database limiter is used and never sees an email address", async () => {
+  const keys: string[] = [];
+  const admin: any = {
+    from() {
+      const q: any = { select: () => q, eq: () => q, maybeSingle: async () => ({ data: { id: "store-1", subdomain: "d", current_plan_name: "starter-store", public_status: "published", billing_status: "active", is_disabled: false, access_mode: "public" }, error: null }) };
+      return q;
+    },
+    async rpc(fn: string, args: any) {
+      if (fn === "check_stall_rate_limit") {
+        keys.push(args.p_key);
+        return { data: false, error: null };
+      }
+      throw new Error("must stop at the limiter");
+    },
+  };
+  const res = await processNewsletterSubscribe(admin, { storeId: "store-1", email: "secret@example.com", clientIp: "203.0.113.9" });
+  assert.equal(res.ok, false);
+  assert.equal(!res.ok && res.statusCode, 429);
+  assert.ok(keys.length >= 1);
+  assert.ok(keys.every((k) => k.startsWith("newsletter:") && !k.includes("secret@")));
 });

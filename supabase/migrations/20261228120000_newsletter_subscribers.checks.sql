@@ -69,6 +69,24 @@ BEGIN
     RAISE EXCEPTION 'anon or authenticated can execute a newsletter function';
   END IF;
 
+  -- 2b2. Full list: an address already on it and a new one get the same answer.
+  -- (store B is on launch-store with 101 rows here, so it is full)
+  SELECT * INTO v_res FROM public.subscribe_newsletter_visitor(v_store_b, 'user1@example.test', '', '/');
+  IF v_res.status <> 'full' THEN
+    RAISE EXCEPTION 'Full + existing address should answer full, got %', v_res.status;
+  END IF;
+  SELECT * INTO v_res FROM public.subscribe_newsletter_visitor(v_store_b, 'brand-new@example.test', '', '/');
+  IF v_res.status <> 'full' THEN
+    RAISE EXCEPTION 'Full + new address should answer full, got %', v_res.status;
+  END IF;
+
+  -- 2b3. Table rights: anon none, authenticated only SELECT and DELETE.
+  IF has_table_privilege('anon', 'public.newsletter_subscribers', 'SELECT')
+     OR has_table_privilege('authenticated', 'public.newsletter_subscribers', 'INSERT')
+     OR has_table_privilege('authenticated', 'public.newsletter_subscribers', 'UPDATE') THEN
+    RAISE EXCEPTION 'newsletter_subscribers table rights are too wide';
+  END IF;
+
   -- 2c. A site with no plan name gets the smallest limit (100), never zero.
   UPDATE public.stores SET current_plan_name = NULL WHERE id = v_store_b;
   SELECT * INTO v_res FROM public.get_store_newsletter_entitlements(v_store_b);
@@ -81,10 +99,12 @@ BEGIN
   PERFORM set_config('request.jwt.claim.role', 'anon', true);
   PERFORM set_config('request.jwt.claim.sub', '', true);
   SET LOCAL ROLE anon;
-  SELECT COUNT(*) INTO v_count FROM public.newsletter_subscribers;
-  IF v_count <> 0 THEN
-    RAISE EXCEPTION 'Anon should see 0 rows, saw %', v_count;
-  END IF;
+  BEGIN
+    SELECT COUNT(*) INTO v_count FROM public.newsletter_subscribers;
+    RAISE EXCEPTION 'anon could read newsletter_subscribers (% rows)', v_count;
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL; -- expected: anon has no table rights at all
+  END;
   RESET ROLE;
 
   PERFORM set_config('request.jwt.claim.role', 'authenticated', true);

@@ -12,7 +12,7 @@ import { useActiveStall, useStallData, useStallSay } from "@/components/stalls/u
 import { formatStallMoney, type StallCurrency } from "@/lib/stalls/currencies";
 import { countStallItemStock } from "@/lib/stalls/itemState";
 import { summarizeStallOrders } from "@/lib/stalls/orderSummary";
-import { getStallPlanLimits } from "@/lib/stalls/plans";
+import { itemLimitsFor } from "@/lib/stalls/plans";
 
 type ItemsData = { items: Array<{ status: string; stock: number }>; itemCount: number };
 type OrdersData = { orders: StallOrder[] };
@@ -39,7 +39,7 @@ export default function StallOverviewPage() {
   const orders = useStallData<OrdersData>(stall.id, "stall-orders", { cache: true });
   const connect = useStallData<ConnectData>(stall.id, "stall-connect", { cache: true });
   const [copied, setCopied] = useState<string | null>(null);
-  const limits = getStallPlanLimits(stall.planName);
+  const limits = itemLimitsFor(stall.planName, stall.itemRoom);
 
   const ready = items.data && settings.data;
   const counts = countStallItemStock(items.data?.items ?? []);
@@ -174,7 +174,7 @@ export default function StallOverviewPage() {
                 </section>
               )}
               <section className="pc-owner-card pc-owner-pad">
-                <h2>{limits.shortLabel} plan</h2>
+                <h2>{stall.itemRoom ? "Store" : limits.shortLabel} plan</h2>
                 {unlimited ? (
                   <StallItemMeter variant="head" planName={stall.planName} count={itemCount} unlimited />
                 ) : (

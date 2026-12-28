@@ -43,11 +43,11 @@ type Upgrade = (
   | { eligible: false; message: string; url: string }
 ) & { keepsItemLimit: boolean };
 
-/** Said before any payment: what the £10 Entry Store plan allows for this stall. */
+/** Said before any payment: what the £10 Entry Online Store plan allows for this stall. */
 const entryLimitNote = (keeps: boolean) =>
   keeps
-    ? "Your stall is on Pro, so it keeps its 75-item limit on the Entry Store plan."
-    : "The Entry Store plan allows 50 products.";
+    ? "Your stall is on Pro, so it keeps its 75-item limit on the Entry Online Store plan."
+    : "The Entry Online Store plan allows 50 products.";
 
 function Plans() {
   const stall = useActiveStall();
@@ -359,9 +359,12 @@ function Plans() {
           </p>
           <p className="pc-sd-hint">{entryLimitNote(upgrade.keepsItemLimit)}</p>
           {upgrade.eligible ? (
+            <>
+            <p className="pc-sd-hint">You already have a Store plan. Press the button to move this stall.</p>
             <button type="button" className="pc-sd-btn is-primary" disabled={busy !== null} onClick={() => setConfirmUpgrade(true)}>
               Upgrade to a Store
             </button>
+            </>
           ) : (
             <>
               <p className="pc-sd-hint">{upgrade.message}</p>

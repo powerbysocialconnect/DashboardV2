@@ -221,6 +221,28 @@ export function readStallUpgrade(
   };
 }
 
+/** The item room of the Store plan behind a store that was a stall. null: no cap. */
+export interface StallItemRoom {
+  maxItems: number | null;
+}
+
+/**
+ * The limits an item screen works to. A co-owner of a store that was a stall gets the Store plan's item
+ * room, and the photos, options and sale prices any store has. Pins, downloads and free postage stay as
+ * the stall had them, which is also what the owner gets on that store.
+ */
+export function itemLimitsFor(planName: string | null | undefined, room?: StallItemRoom | null): StallPlanLimits {
+  const own = getStallPlanLimits(planName);
+  if (!room) return own;
+  return {
+    ...own,
+    maxItems: room.maxItems ?? own.maxItems,
+    maxPhotosPerItem: STALL_PLAN_LIMITS.pro.maxPhotosPerItem,
+    allowOptions: true,
+    allowSalePrice: true,
+  };
+}
+
 /** True when current item count has reached or exceeded 80% of the plan's item limit. */
 export function shouldShowStallItemNudge(currentCount: number, maxItems: number): boolean {
   if (maxItems <= 0) return false;
@@ -248,6 +270,8 @@ export interface StallItemValidationInput {
   planName: string | null | undefined;
   /** Set by an admin only (stores.unlimited_items). Lifts the item count cap, nothing else. */
   unlimitedItems?: boolean | null;
+  /** Set for a co-owner of a store that was a stall: the Store plan's room instead of the stall plan's. */
+  storeRoom?: StallItemRoom | null;
   isNewItem: boolean;
   existingItemCount: number;
   existingPinnedCount: number;
@@ -272,20 +296,26 @@ export interface StallItemValidationResult {
     | "PIN_LIMIT_REACHED";
 }
 
+export function itemLimitMessage(limits: StallPlanLimits, room?: StallItemRoom | null): string {
+  return room
+    ? `This store's plan allows up to ${limits.maxItems} items. The store owner can move up a Store plan to add more.`
+    : `Your ${limits.displayName} plan allows up to ${limits.maxItems} items. Upgrade your plan or open a full Store to add more.`;
+}
+
 /**
  * Server-side enforcement of all Stall plan item limits (called by POST/PATCH stall-items routes).
  */
 export function validateStallItemForPlan(
   input: StallItemValidationInput
 ): StallItemValidationResult {
-  const limits = getStallPlanLimits(input.planName);
+  const limits = itemLimitsFor(input.planName, input.storeRoom);
 
-  const itemCap = stallItemCap(input.planName, input.unlimitedItems);
+  const itemCap = input.unlimitedItems === true || input.storeRoom?.maxItems === null ? null : limits.maxItems;
   if (input.isNewItem && itemCap !== null && input.existingItemCount >= itemCap) {
     return {
       ok: false,
       code: "ITEM_LIMIT_REACHED",
-      error: `Your ${limits.displayName} plan allows up to ${limits.maxItems} items. Upgrade your plan or open a full Store to add more.`,
+      error: itemLimitMessage(limits, input.storeRoom),
     };
   }
 

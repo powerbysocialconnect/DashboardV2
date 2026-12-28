@@ -42,7 +42,7 @@ export function ProductQuotaBanner({ entitlements }: ProductQuotaBannerProps) {
       <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1.5 flex-1">
           <div className="flex items-center gap-2 flex-wrap">
-            <Badge variant="secondary">{displayName}</Badge>
+            <Badge variant="secondary" className="rounded">{displayName}</Badge>
             <span className="text-sm font-medium">
               {isUnlimited ? (
                 <span className="inline-flex items-center gap-1">

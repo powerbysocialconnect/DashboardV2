@@ -1,6 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { assertStoreOwnerOrAdmin } from "@/lib/themes/themeEditorAccess";
-import { getStallPlanLimits, stallHasFeature, stallItemCap, validateStallItemForPlan } from "@/lib/stalls/plans";
+import {
+  itemLimitMessage,
+  itemLimitsFor,
+  stallHasFeature,
+  validateStallItemForPlan,
+  type StallItemRoom,
+} from "@/lib/stalls/plans";
+import { coOwnerItemRoom } from "@/lib/stalls/coOwnerItemRoom";
 import { validateStallDigitalFilePath } from "@/lib/stalls/moneyRules";
 import {
   DIGITAL_NOT_READY,
@@ -42,7 +49,8 @@ async function openStall(
     .maybeSingle();
   const stall = readOnly ? stallScreensStore(store) : stallSiteFor(store, access.memberRole);
   if (!stall) return { error: fail("This is not a stall.", 404) } as const;
-  return { access, store: stall } as const;
+  const room = access.memberRole === "co_owner" ? await coOwnerItemRoom(access.admin, storeId, store) : null;
+  return { access, store: stall, room } as const;
 }
 
 /** The columns to save. Free postage on an item is a paid extra: other plans keep whatever was saved before. */
@@ -113,14 +121,13 @@ async function saveVariants(admin: Admin, itemId: string, input: StallVariantInp
 
 const VARIANTS_NOT_SAVED = "We could not save the options. Nothing was changed. Please try again.";
 
-function saveError(error: { message?: string; code?: string } | null, planName: string | null | undefined) {
+function saveError(
+  error: { message?: string; code?: string } | null,
+  planName: string | null | undefined,
+  room: StallItemRoom | null
+) {
   if (error?.message?.includes("QUOTA_EXCEEDED")) {
-    const limits = getStallPlanLimits(planName);
-    return fail(
-      `Your ${limits.displayName} plan allows up to ${limits.maxItems} items. Upgrade your plan or open a full Store to add more.`,
-      403,
-      "ITEM_LIMIT_REACHED"
-    );
+    return fail(itemLimitMessage(itemLimitsFor(planName, room), room), 403, "ITEM_LIMIT_REACHED");
   }
   console.error("[stall-items] save failed", error?.code);
   return fail("We could not save this item. Please try again.", 500);
@@ -131,7 +138,9 @@ export async function GET(_request: NextRequest, props: Props) {
   const { id: storeId } = await props.params;
   const opened = await openStall(storeId, await assertStoreOwnerOrAdmin(storeId, undefined, { allowCoOwner: true }), true);
   if ("error" in opened) return opened.error;
-  const { access, store } = opened;
+  const { access, store, room } = opened;
+  const unlimited = store.unlimited_items === true || room?.maxItems === null;
+  const limits = itemLimitsFor(store.current_plan_name, room);
 
   const [items, categories] = await Promise.all([
     access.admin
@@ -152,9 +161,9 @@ export async function GET(_request: NextRequest, props: Props) {
   const list = items.data ?? [];
   return NextResponse.json({
     store,
-    limits: getStallPlanLimits(store.current_plan_name),
-    unlimitedItems: store.unlimited_items === true,
-    itemCap: stallItemCap(store.current_plan_name, store.unlimited_items === true),
+    limits,
+    unlimitedItems: unlimited,
+    itemCap: unlimited ? null : limits.maxItems,
     itemCount: list.length,
     pinnedCount: list.filter((it: { pinned?: boolean | null }) => it.pinned === true).length,
     items: list,
@@ -170,7 +179,7 @@ export async function POST(request: NextRequest, props: Props) {
     await assertStoreOwnerOrAdmin(storeId, { area: "Products", detail: "Added a stall item" }, { allowCoOwner: true })
   );
   if ("error" in opened) return opened.error;
-  const { access, store } = opened;
+  const { access, store, room } = opened;
 
   const isNonOwnerAdmin = access.memberRole === "admin";
   if (isNonOwnerAdmin && hasReachedSetupItemCap(access.setupRequest)) {
@@ -198,6 +207,7 @@ export async function POST(request: NextRequest, props: Props) {
   const check = validateStallItemForPlan({
     planName: store.current_plan_name,
     unlimitedItems: store.unlimited_items === true,
+    storeRoom: room,
     isNewItem: true,
     existingItemCount: counts.items,
     existingPinnedCount: counts.pinned,
@@ -235,7 +245,7 @@ export async function POST(request: NextRequest, props: Props) {
     if (shouldTrackSetupCap && access.setupRequest) {
       await releaseStallSetupItemSlot(access.admin, access.setupRequest.id);
     }
-    return saveError(error, store.current_plan_name);
+    return saveError(error, store.current_plan_name, room);
   }
   const created = data as unknown as { id: string };
   if (item.variants?.variants.length) {
@@ -263,7 +273,7 @@ export async function PATCH(request: NextRequest, props: Props) {
     await assertStoreOwnerOrAdmin(storeId, { area: "Products", detail: "Changed a stall item" }, { allowCoOwner: true })
   );
   if ("error" in opened) return opened.error;
-  const { access, store } = opened;
+  const { access, store, room } = opened;
 
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   const itemId = typeof body?.itemId === "string" ? body.itemId : "";
@@ -290,6 +300,7 @@ export async function PATCH(request: NextRequest, props: Props) {
       const check = validateStallItemForPlan({
         planName: store.current_plan_name,
         unlimitedItems: store.unlimited_items === true,
+        storeRoom: room,
         isNewItem: false,
         existingItemCount: counts.items,
         existingPinnedCount: counts.pinned,
@@ -310,7 +321,7 @@ export async function PATCH(request: NextRequest, props: Props) {
         .from("product_variants")
         .update({ stock: 0, updated_at: new Date().toISOString() })
         .eq("product_id", itemId);
-      if (soldError) return saveError(soldError, store.current_plan_name);
+      if (soldError) return saveError(soldError, store.current_plan_name, room);
     }
     patch =
       action === "publish"
@@ -339,6 +350,7 @@ export async function PATCH(request: NextRequest, props: Props) {
     const check = validateStallItemForPlan({
       planName: store.current_plan_name,
       unlimitedItems: store.unlimited_items === true,
+      storeRoom: room,
       isNewItem: false,
       existingItemCount: counts.items,
       existingPinnedCount: counts.pinned,
@@ -364,7 +376,7 @@ export async function PATCH(request: NextRequest, props: Props) {
     .eq("store_id", storeId)
     .select(ITEM_COLUMNS)
     .single();
-  if (error || !data) return saveError(error, store.current_plan_name);
+  if (error || !data) return saveError(error, store.current_plan_name, room);
   return access.logSaved(NextResponse.json({ item: data }));
 }
 

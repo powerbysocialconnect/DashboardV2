@@ -22,7 +22,7 @@ import { StallCategoryManager } from "@/components/stalls/StallCategoryManager";
 import { buildStallCategoryTree, stallItemMatchesCategoryFilter, type StallCategoryRow } from "@/lib/stalls/categories";
 import { useActiveStall, useStallData, useStallSay } from "@/components/stalls/useActiveStall";
 import type { StallSavedItem } from "@/components/stalls/StallAddItemForm";
-import { getPinActionState, getStallPlanLimits } from "@/lib/stalls/plans";
+import { getPinActionState, itemLimitsFor } from "@/lib/stalls/plans";
 import { formatStallMoney } from "@/lib/stalls/currencies";
 import { poundsToPence } from "@/lib/stalls/pricing";
 import { LOW_STOCK } from "@/lib/stalls/itemState";
@@ -72,7 +72,7 @@ function ItemsScreen() {
   const stall = useActiveStall();
   const say = useStallSay();
   const currency = stall.currency ?? "GBP";
-  const limits = getStallPlanLimits(stall.planName);
+  const limits = itemLimitsFor(stall.planName, stall.itemRoom);
   const unlimited = stall.unlimitedItems === true;
   const params = useSearchParams();
   const savedRaw = SAVED_TEXT[params?.get("saved") ?? ""];
@@ -254,6 +254,7 @@ function ItemsScreen() {
             planName={stall.planName}
             count={data?.itemCount ?? 0}
             unlimited={unlimited}
+            room={stall.itemRoom}
             loading={!data}
           />
         </div>

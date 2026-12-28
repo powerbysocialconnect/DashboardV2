@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { assertStoreOwnerOrAdmin } from "@/lib/themes/themeEditorAccess";
 import { isUuid } from "@/lib/products/handle";
 import { stallScreensStore } from "@/lib/stalls/upgraded";
+import { coOwnerItemRoom } from "@/lib/stalls/coOwnerItemRoom";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -45,5 +46,6 @@ export async function GET(_request: NextRequest, props: Props) {
   if (!store) {
     return NextResponse.json({ error: "This is not a stall." }, { status: 404 });
   }
-  return NextResponse.json({ role: "co_owner", store });
+  const room = await coOwnerItemRoom(access.admin, storeId, row as never);
+  return NextResponse.json({ role: "co_owner", store: room ? { ...(store as object), item_room: room } : store });
 }

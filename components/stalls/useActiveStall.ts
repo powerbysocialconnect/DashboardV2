@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import type { StallCurrency } from "@/lib/stalls/currencies";
 import { siteWords } from "@/lib/stalls/siteWords";
+import type { StallItemRoom } from "@/lib/stalls/plans";
 import {
   getStallDataCacheVersion,
   invalidateStallDataCache,
@@ -22,6 +23,8 @@ export interface ActiveStall {
   giftedUntil?: string | null;
   /** An admin lifted the item cap for this stall (stores.unlimited_items). */
   unlimitedItems?: boolean;
+  /** A co-owner of a store that was a stall: the Store plan's item room. */
+  itemRoom?: StallItemRoom;
   /** Admin switch (stores.buyer_protection_enabled). false: no fee and no Buyer Protection wording. */
   buyerProtection?: boolean;
   /** The currency buyers pay in (from the seller country); GBP when unknown. */

@@ -27,6 +27,7 @@ import { getNoStoreState } from "@/lib/dashboard/no-store-state";
 import { getPublicStoreUrl } from "@/lib/dashboard/storeUrl";
 import { ENQUIRIES_CHANGED_EVENT, fetchUnreadEnquiryCount } from "@/lib/dashboard/contactEnquiriesClient";
 import { ActiveStallContext } from "@/components/stalls/useActiveStall";
+import type { StallItemRoom } from "@/lib/stalls/plans";
 import { StallDashboardShell } from "@/components/stalls/StallDashboardShell";
 import {
   CO_OWNER_BLOCKED_PATHS,
@@ -461,7 +462,10 @@ export default function DashboardLayout({
             planName: store.current_plan_name ?? null,
             planSource: (store as { plan_source?: string | null }).plan_source ?? null,
             giftedUntil: (store as { gifted_until?: string | null }).gifted_until ?? null,
-            unlimitedItems: (store as { unlimited_items?: boolean | null }).unlimited_items === true,
+            unlimitedItems:
+              (store as { unlimited_items?: boolean | null }).unlimited_items === true ||
+              (store as { item_room?: StallItemRoom }).item_room?.maxItems === null,
+            itemRoom: (store as { item_room?: StallItemRoom }).item_room,
             buyerProtection: (store as { buyer_protection_enabled?: boolean | null }).buyer_protection_enabled !== false,
             currency: stallCurrencyOf(store as { country?: string | null; stall_shipping_config?: unknown }).currency,
             url: storeUrl,

@@ -7,9 +7,9 @@ import { billingErrorResponse, billingFail, openBillingStall } from "@/lib/stall
 type Props = { params: Promise<{ id: string }> };
 
 const NOTES: Record<string, string> = {
-  NO_STORE_PLAN: "A Store needs a Store plan. Pick one on PixeoCommerce, then come back here.",
-  STALL_PLAN_ONLY: "Your plan is a stall plan. Pick a Store plan on PixeoCommerce, then come back here.",
-  PAYMENT_PROBLEM: "Your Store plan payment needs attention first. Sort it on PixeoCommerce, then come back here.",
+  NO_STORE_PLAN: "Pick a Store plan for this stall and it becomes a Store as soon as it's paid.",
+  STALL_PLAN_ONLY: "Your plan is a stall plan. Pick a Store plan for this stall and it becomes a Store as soon as it's paid.",
+  PAYMENT_PROBLEM: "Your Store plan payment needs attention first. Sort it on PixeoCommerce and your stall becomes a Store once it's paid.",
 };
 
 export async function GET(_req: NextRequest, { params }: Props) {

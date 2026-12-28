@@ -31,7 +31,7 @@ import {
   stallVariantsProblem,
   totalStallStock,
 } from "@/lib/stalls/variantForm";
-import { getPinActionState, getStallPlanLimits } from "@/lib/stalls/plans";
+import { getPinActionState, itemLimitsFor, type StallItemRoom } from "@/lib/stalls/plans";
 import { currencySymbol, formatStallMoney, type StallCurrency } from "@/lib/stalls/currencies";
 import {
   calculateSingleItemTotals,
@@ -182,6 +182,7 @@ export function StallAddItemForm({
   stallName,
   planName,
   unlimitedItems = false,
+  itemRoom,
   buyerProtection = true,
   existingItemCount,
   existingPinnedCount,
@@ -196,6 +197,8 @@ export function StallAddItemForm({
   planName: string | null;
   /** An admin lifted the item cap for this stall. */
   unlimitedItems?: boolean;
+  /** A co-owner of a store that was a stall: the Store plan's item room. */
+  itemRoom?: StallItemRoom;
   /** Admin switch for this stall. false: no fee in the buyer preview. */
   buyerProtection?: boolean;
   existingItemCount: number;
@@ -211,7 +214,7 @@ export function StallAddItemForm({
 }) {
   const say = useStallSay();
   const router = useRouter();
-  const limits = getStallPlanLimits(planName);
+  const limits = itemLimitsFor(planName, itemRoom);
   const categoryTree = buildStallCategoryTree(categoryRows ?? []);
   const initialSplit = item ? splitCategorySelection(item.category_id, item.category, categoryTree) : { mainId: "", subId: "" };
   const initialMainName = initialSplit.mainId ? categoryTree.find((n) => n.id === initialSplit.mainId)?.name ?? "" : "";
@@ -379,7 +382,7 @@ export function StallAddItemForm({
     >
       <StallPageHead
         title={item ? "Edit item" : "Add item"}
-        badge={`${stallName} · ${limits.shortLabel}`}
+        badge={`${stallName} · ${itemRoom ? "Store" : limits.shortLabel}`}
         back={{ href: "/dashboard/stall/items", label: "Items" }}
       />
       {restored ? (
@@ -821,13 +824,14 @@ export function StallAddItemForm({
 
           <section className="pc-sd-card">
             <h2>Item limit</h2>
-            <StallItemMeter planName={planName} count={existingItemCount} unlimited={unlimitedItems} />
+            <StallItemMeter planName={planName} count={existingItemCount} unlimited={unlimitedItems} room={itemRoom} />
           </section>
 
           <div className="pc-sd-savebar" data-save-bar>
             {atLimit ? (
               <p className="pc-sd-message is-error" role="alert">
-                {say("Your stall is full")} ({limits.maxItems} items). Delete an item or move up a plan to add more.
+                {say("Your stall is full")} ({limits.maxItems} items). Delete an item or{" "}
+                {itemRoom ? "ask the store owner to move up a Store plan" : "move up a plan"} to add more.
               </p>
             ) : (
               <StallMessage message={message} />

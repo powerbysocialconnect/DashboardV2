@@ -1,3 +1,4 @@
+import { isStallOrWasStall } from "@/lib/stalls/upgraded";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 export const STALL_REPORT_REASONS = [
@@ -82,11 +83,11 @@ export async function evaluateStallAutoFlag(
 ): Promise<{ flagged: boolean; reason: string | null }> {
   const { data: store } = await admin
     .from("stores")
-    .select("id, lane, auto_flagged")
+    .select("id, lane, current_plan_name, branding, stall_upgrade, auto_flagged")
     .eq("id", storeId)
     .maybeSingle();
 
-  if (!store || store.lane !== "stall") {
+  if (!store || !isStallOrWasStall(store)) {
     return { flagged: false, reason: null };
   }
 

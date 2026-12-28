@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
+import { isStallOrWasStall } from "@/lib/stalls/upgraded";
 
 const ALLOWED_IMAGE_MIME = new Set(["image/jpeg", "image/png", "image/webp"]);
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB max per photo
@@ -87,11 +88,11 @@ export async function POST(request: NextRequest) {
 
     const { data: store } = await admin
       .from("stores")
-      .select("id, lane")
+      .select("id, lane, current_plan_name, branding, stall_upgrade")
       .eq("id", storeId)
       .maybeSingle();
 
-    if (!store || store.lane !== "stall") {
+    if (!isStallOrWasStall(store)) {
       return NextResponse.json({ error: "Stall not found." }, { status: 404 });
     }
 

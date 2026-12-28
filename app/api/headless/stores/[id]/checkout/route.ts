@@ -375,16 +375,27 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
         profileId: productById.get(l.productId)?.shipping_profile_id ?? null,
       })),
       discountedSubtotal: Math.max(0, built.subtotal - discountOff),
-      dest: shipping_address ?? {
-        country: customer_details?.country,
-        postcode: customer_details?.postcode || customer_details?.zip || null,
-      },
+      // A bag with a download is for UK buyers only, so delivery is quoted and locked to the UK: nobody
+      // pays from abroad and waits for a refund.
+      dest:
+        downloadIds.size > 0
+          ? { country: "GB", postcode: shipping_address?.postcode || customer_details?.postcode || customer_details?.zip || null }
+          : shipping_address ?? {
+              country: customer_details?.country,
+              postcode: customer_details?.postcode || customer_details?.zip || null,
+            },
       profiles,
       freeShippingCoupon,
       requestedRateId: shipping_rate_id,
       storeCountry,
     });
     if (!shipping.ok) {
+      if (downloadIds.size > 0 && shipping.code === "NO_SHIPPING_ZONE") {
+        return headlessJson(
+          { error: { code: "DOWNLOAD_UK_ONLY", message: "Downloads are available to UK buyers only, and this store doesn't deliver to the UK. Remove the download to order the rest." } },
+          { status: 400, cacheControl: HEADLESS_NO_STORE_HEADER, corsHeaders }
+        );
+      }
       return headlessJson(
         { error: { code: shipping.code, message: shipping.message } },
         { status: shipping.status, cacheControl: HEADLESS_NO_STORE_HEADER, corsHeaders }

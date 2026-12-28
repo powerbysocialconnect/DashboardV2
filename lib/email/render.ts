@@ -1554,6 +1554,7 @@ export function renderStallPlanChanged(input: StallPlanChangedInput): RenderedEm
 export type StallModerationKind = "warning" | "paused" | "closed" | "payouts_frozen";
 
 export interface StallModerationNoticeInput {
+  upgraded?: boolean;
   stallName: string;
   firstName?: string | null;
   kind: StallModerationKind;
@@ -1562,22 +1563,24 @@ export interface StallModerationNoticeInput {
 }
 
 export function renderStallModerationNotice(input: StallModerationNoticeInput): RenderedEmail {
+  // A store that was a stall keeps these tools; its owner reads "store".
+  const word = input.upgraded ? "store" : "stall";
   const copy: Record<StallModerationKind, { subject: string; headline: string; intro: string; note: string }> = {
     warning: {
-      subject: `Important notice about your stall "${input.stallName}"`,
+      subject: `Important notice about your ${word} "${input.stallName}"`,
       headline: "Moderation warning",
-      intro: `Hi${input.firstName ? ` ${input.firstName}` : ""}, our moderation team sent a warning regarding your stall ${input.stallName}.`,
-      note: "Please review your listings to avoid your stall being paused or closed.",
+      intro: `Hi${input.firstName ? ` ${input.firstName}` : ""}, our moderation team sent a warning regarding your ${word} ${input.stallName}.`,
+      note: `Please review your listings to avoid your ${word} being paused or closed.`,
     },
     paused: {
-      subject: `Your stall "${input.stallName}" has been paused`,
-      headline: "Your stall is paused",
+      subject: `Your ${word} "${input.stallName}" has been paused`,
+      headline: `Your ${word} is paused`,
       intro: `Hi${input.firstName ? ` ${input.firstName}` : ""}, we have temporarily paused ${input.stallName} while we review an issue.`,
-      note: "Buyers cannot place new orders or send messages while your stall is paused. Reply to PixeoCommerce support if you have questions.",
+      note: `Buyers cannot place new orders or send messages while your ${word} is paused. Reply to PixeoCommerce support if you have questions.`,
     },
     closed: {
-      subject: `Your stall "${input.stallName}" has been closed`,
-      headline: "Your stall has been closed",
+      subject: `Your ${word} "${input.stallName}" has been closed`,
+      headline: `Your ${word} has been closed`,
       intro: `Hi${input.firstName ? ` ${input.firstName}` : ""}, our team has closed ${input.stallName}.`,
       note: "If you believe this was a mistake, contact PixeoCommerce support.",
     },
@@ -1594,7 +1597,7 @@ export function renderStallModerationNotice(input: StallModerationNoticeInput): 
     preheader: c.intro,
     headline: c.headline,
     intro: c.intro,
-    cta: { label: "Open your stall dashboard", url: input.dashboardUrl },
+    cta: { label: input.upgraded ? "Open your dashboard" : "Open your stall dashboard", url: input.dashboardUrl },
     bodyHtml: `<div ${MUTED}font-size:12px;text-transform:uppercase;letter-spacing:0.06em;font-weight:700;">Details</div><p style="margin:6px 0 0;white-space:pre-wrap;">${e(input.reason)}</p>`,
     bodyText: [`Details: ${input.reason}`],
     note: c.note,

@@ -469,8 +469,8 @@ async function handleCheckoutCompleted(
   // Downloads (stores that were stalls): the same delivery rules as a stall order.
   const downloads = productsArray.filter((p) => "digital" in p).length;
   const onlyDownloads = downloads > 0 && downloads === productsArray.length;
-  // A download-only order paid from outside the UK is refunded, not delivered.
-  const refuseDownload = paid && onlyDownloads && fullSession.customer_details?.address?.country !== "GB";
+  // An order with a download in it, paid from outside the UK, is refunded in full and not delivered.
+  const refuseDownload = paid && downloads > 0 && fullSession.customer_details?.address?.country !== "GB";
   if (paid && downloads > 0 && !refuseDownload) {
     orderData.digital_waiver_accepted_at = metadata.digital_waiver_at;
     if (onlyDownloads) {
@@ -522,7 +522,7 @@ async function handleCheckoutCompleted(
       order = data;
 
       // Counted only when the order is first made, so a repeated event never counts twice.
-      if (paid && metadata.discount_code) {
+      if (paid && metadata.discount_code && !refuseDownload) {
         try {
           await countUpgradedCodeUse(supabase, resolved.storeId, metadata.discount_code);
         } catch (err) {
@@ -598,7 +598,8 @@ async function handleCheckoutCompleted(
       orderItemId = insertedItem.id;
     }
 
-    if (productId && quantity > 0) {
+    // A refused order sends nothing, so nothing leaves stock.
+    if (productId && quantity > 0 && !refuseDownload) {
       const { error: inventoryError } = await supabase.rpc(
         "decrement_order_item_stock",
         { p_order_item_id: orderItemId }

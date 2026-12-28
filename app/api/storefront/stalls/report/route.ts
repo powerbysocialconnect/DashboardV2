@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
+import { isStallOrWasStall } from "@/lib/stalls/upgraded";
 import { evaluateStallAutoFlag, isValidStallReportReason } from "@/lib/stalls/moderation";
 import { isAllowedStallAssetUrl } from "@/lib/stalls/look";
 
@@ -77,11 +78,11 @@ export async function POST(request: NextRequest) {
     // Verify store is a stall
     const { data: store } = await admin
       .from("stores")
-      .select("id, lane")
+      .select("id, lane, current_plan_name, branding, stall_upgrade")
       .eq("id", storeId)
       .maybeSingle();
 
-    if (!store || store.lane !== "stall") {
+    if (!isStallOrWasStall(store)) {
       return NextResponse.json({ error: "Stall not found." }, { status: 404 });
     }
 

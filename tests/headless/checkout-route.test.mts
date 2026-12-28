@@ -428,6 +428,27 @@ test("(i) a digital-only cart has no shipping_options and requires a billing add
   assert.equal(params.billing_address_collection, "required");
 });
 
+test("(i2) a download in a mixed bag from a store that was a stall can only be bought for the UK", async () => {
+  const upgraded = { ...storeRow(), lane: null, branding: { kind: "store" }, current_plan_name: "starter-store", stall_upgrade: { plan: "stall-pro" } };
+  const bag = () => ({
+    stores: [upgraded],
+    stall_sales: [],
+    products: [product(), product({ id: P_DIGITAL, item_type: "digital", digital_file_path: "s/p.pdf", requires_shipping: false })],
+  });
+  resetDb(bag());
+
+  const res = await post({ items: [item(P_TEE), item(P_DIGITAL)], digital_waiver_accepted: true });
+
+  assert.equal(res.status, 200, JSON.stringify(res.body));
+  assert.deepEqual(stripeCalls[0].params.shipping_address_collection.allowed_countries, ["GB"]);
+
+  stripeCalls.length = 0;
+  resetDb(bag());
+  const abroad = await post({ items: [item(P_TEE), item(P_DIGITAL)], digital_waiver_accepted: true, shipping_address: { country: "IE" } });
+  assert.notEqual(abroad.status, 200);
+  assert.equal(stripeCalls.length, 0);
+});
+
 /* ------------------------------------------------- payment-provider failures */
 
 test("(j) a Stripe live-charge rejection returns a safe shopper message", async () => {

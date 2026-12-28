@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { domainErrorResponse, requireAdminUser } from "@/lib/domains/auth";
 import { renderStallModerationNotice } from "@/lib/email/render";
 import { sendResendEmail } from "@/lib/email/resend";
+import { isStallOrWasStall } from "@/lib/stalls/upgraded";
 
 const VALID_ACTIONS = new Set([
   "close",
@@ -45,19 +46,23 @@ export async function POST(
 
     const { data: store } = await admin
       .from("stores")
-      .select("id, name, lane, owner_id")
+      .select("id, name, lane, current_plan_name, branding, stall_upgrade, owner_id")
       .eq("id", storeId)
       .maybeSingle();
 
-    if (!store || store.lane !== "stall") {
+    if (!store || !isStallOrWasStall(store)) {
       return NextResponse.json({ error: "Stall not found." }, { status: 404 });
     }
+    // A store that was a stall is told about its store, and sent to the store dashboard.
+    const upgraded = store.lane !== "stall";
+    const word = upgraded ? "store" : "stall";
+    const dashboardPath = upgraded ? "/dashboard" : "/dashboard/stall";
 
     const nowIso = new Date().toISOString();
 
     if (action === "close") {
       if (!reason) {
-        return NextResponse.json({ error: "Please provide a reason for closing this stall." }, { status: 400 });
+        return NextResponse.json({ error: `Please provide a reason for closing this ${word}.` }, { status: 400 });
       }
       const { error: modErr } = await admin
         .from("stores")
@@ -69,7 +74,7 @@ export async function POST(
         .eq("id", storeId);
       if (modErr) {
         console.error("[admin/stalls/moderate close]", modErr);
-        return NextResponse.json({ error: "Could not close stall." }, { status: 500 });
+        return NextResponse.json({ error: `Could not close ${word}.` }, { status: 500 });
       }
     } else if (action === "reopen") {
       const { error: modErr } = await admin
@@ -87,7 +92,7 @@ export async function POST(
         .eq("id", storeId);
       if (modErr) {
         console.error("[admin/stalls/moderate reopen]", modErr);
-        return NextResponse.json({ error: "Could not reopen stall." }, { status: 500 });
+        return NextResponse.json({ error: `Could not reopen ${word}.` }, { status: 500 });
       }
     } else if (action === "pause") {
       const { error: modErr } = await admin
@@ -96,7 +101,7 @@ export async function POST(
         .eq("id", storeId);
       if (modErr) {
         console.error("[admin/stalls/moderate pause]", modErr);
-        return NextResponse.json({ error: "Could not pause stall." }, { status: 500 });
+        return NextResponse.json({ error: `Could not pause ${word}.` }, { status: 500 });
       }
     } else if (action === "freeze_payouts") {
       const { error: modErr } = await admin
@@ -154,7 +159,8 @@ export async function POST(
           stallName: store.name,
           kind: "warning",
           reason: warningText,
-          dashboardUrl: `${appUrl}/dashboard/stall`,
+          dashboardUrl: `${appUrl}${dashboardPath}`,
+          upgraded,
         });
         await sendResendEmail({
           to: owner.email,
@@ -220,11 +226,12 @@ export async function POST(
             reason ||
             note ||
             (noticeKind === "paused"
-              ? "Your stall was paused while our team reviews an issue."
+              ? `Your ${word} was paused while our team reviews an issue.`
               : noticeKind === "payouts_frozen"
                 ? "Payouts were temporarily paused pending a review."
-                : "Your stall was closed by our moderation team."),
-          dashboardUrl: `${appUrl}/dashboard/stall`,
+                : `Your ${word} was closed by our moderation team.`),
+          dashboardUrl: `${appUrl}${dashboardPath}`,
+          upgraded,
         });
         await sendResendEmail({
           to: ownerEmail,

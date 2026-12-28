@@ -39,3 +39,8 @@ export function stallSiteFor<T extends StallStoreLike & { stall_upgrade?: unknow
   if (isStallStore(store)) return store;
   return memberRole === "co_owner" ? stallScreensStore(store) : null;
 }
+
+/** A stall, or a store that was one. Buyer reports and the stall admin tools cover both, and no other store. */
+export function isStallOrWasStall(store: (StallStoreLike & { stall_upgrade?: unknown }) | null | undefined): boolean {
+  return Boolean(store) && (store!.lane === "stall" || readStallUpgrade(store) !== null);
+}

@@ -16,7 +16,7 @@ export async function GET(_req: NextRequest, { params }: Props) {
     const { id } = await params;
     const opened = await openBillingStall(id);
     if ("error" in opened) return opened.error;
-    const result = await loadUpgradeEligibility(opened.access.admin, opened.store);
+    const result = await loadUpgradeEligibility(opened.access.admin, opened.store, stripe);
     return NextResponse.json(
       result.eligible ? result : { ...result, message: NOTES[result.reason] }
     );
@@ -33,7 +33,7 @@ export async function POST(_req: NextRequest, { params }: Props) {
     if ("error" in opened) return opened.error;
     const { access, store } = opened;
     if (access.user.id !== store.owner_id) return billingFail("Only the stall owner can upgrade.", 403);
-    const result = await loadUpgradeEligibility(access.admin, store);
+    const result = await loadUpgradeEligibility(access.admin, store, stripe);
     if (!result.eligible) {
       return NextResponse.json(
         { needsPlan: true, url: STORE_PRICING_URL, reason: result.reason, message: NOTES[result.reason] },

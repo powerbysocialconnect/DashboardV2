@@ -34,10 +34,13 @@ import {
 } from "@/lib/stalls/shipping";
 import { getStallPlanLimits, type StallPlanTier } from "@/lib/stalls/plans";
 import { sellerKindLabel } from "@/lib/stalls/sellerKind";
+import { getPlan } from "@/lib/billing/plans";
 import "@/components/stalls/stall-dashboard.css";
 
 interface AdminStallRow {
   id: string;
+  /** A store that was a stall: listed for its reports and safety tools, not stall plan tools. */
+  upgraded?: boolean;
   name: string;
   subdomain: string | null;
   custom_domain?: string | null;
@@ -96,6 +99,7 @@ interface AdminReportRow {
   store_id: string;
   stall_name: string;
   stall_subdomain: string | null;
+  upgraded?: boolean;
   product_id: string | null;
   product_title: string | null;
   order_number: string | null;
@@ -666,13 +670,18 @@ export default function AdminStallsPage() {
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {stalls.map((s) => {
-                      const plan = getStallPlanLimits(s.current_plan_name);
+                      const plan = s.upgraded
+                        ? { shortLabel: getPlan(s.current_plan_name).displayName }
+                        : getStallPlanLimits(s.current_plan_name);
                       const isClosed = !s.stall_open || s.stall_paused || Boolean(s.stall_closed_at);
                       const isGifted = s.plan_source === "admin_gift";
                       return (
                         <tr key={s.id} className="transition-colors hover:bg-muted/50">
                           <td className="px-4 py-3">
                             <div className="font-semibold text-slate-900">{s.name}</div>
+                            {s.upgraded ? (
+                              <div className="text-xs font-semibold text-slate-700">Store, was a stall</div>
+                            ) : null}
                             {s.custom_domain ? (
                               <div className="mt-0.5 inline-flex items-center gap-1 text-xs font-medium text-slate-700">
                                 <Globe
@@ -782,7 +791,7 @@ export default function AdminStallsPage() {
                                   <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                                   Edit
                                 </button>
-                              ) : canFounderOverride ? (
+                              ) : canFounderOverride && !s.upgraded ? (
                                 <button
                                   type="button"
                                   onClick={() => {
@@ -808,7 +817,7 @@ export default function AdminStallsPage() {
                                   className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50"
                                 >
                                   <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                                  Open stall
+                                  {s.upgraded ? "Open store" : "Open stall"}
                                 </a>
                               ) : null}
                               {s.setup_request?.active ? (
@@ -822,27 +831,31 @@ export default function AdminStallsPage() {
                                   Mark setup done
                                 </button>
                               ) : null}
-                              <button
-                                type="button"
-                                onClick={() => openPlanPicker(s)}
-                                className="min-h-[36px] rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50"
-                              >
-                                Gift plan
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => openUnlimited(s)}
-                                className="min-h-[36px] rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50"
-                              >
-                                Unlimited items
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => openBuyerProtection(s)}
-                                className="min-h-[36px] rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50"
-                              >
-                                Buyer Protection
-                              </button>
+                              {s.upgraded ? null : (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => openPlanPicker(s)}
+                                    className="min-h-[36px] rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+                                  >
+                                    Gift plan
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => openUnlimited(s)}
+                                    className="min-h-[36px] rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+                                  >
+                                    Unlimited items
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => openBuyerProtection(s)}
+                                    className="min-h-[36px] rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+                                  >
+                                    Buyer Protection
+                                  </button>
+                                </>
+                              )}
                               <button
                                 type="button"
                                 onClick={() => openEarlyPayout(s)}
@@ -885,7 +898,9 @@ export default function AdminStallsPage() {
               {/* Mobile cards (360/390px) */}
               <div className="space-y-3 md:hidden">
                 {stalls.map((s) => {
-                  const plan = getStallPlanLimits(s.current_plan_name);
+                  const plan = s.upgraded
+                    ? { shortLabel: getPlan(s.current_plan_name).displayName }
+                    : getStallPlanLimits(s.current_plan_name);
                   const isClosed = !s.stall_open || s.stall_paused || Boolean(s.stall_closed_at);
                   const isGifted = s.plan_source === "admin_gift";
                   return (
@@ -893,6 +908,9 @@ export default function AdminStallsPage() {
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <h2 className="truncate text-base font-bold text-slate-900">{s.name}</h2>
+                          {s.upgraded ? (
+                            <p className="text-xs font-semibold text-slate-700">Store, was a stall</p>
+                          ) : null}
                           {s.custom_domain ? (
                             <p className="inline-flex max-w-full items-center gap-1 truncate text-xs font-medium text-slate-700">
                               <Globe
@@ -991,7 +1009,7 @@ export default function AdminStallsPage() {
                             <Pencil className="h-4 w-4" aria-hidden="true" />
                             Edit
                           </button>
-                        ) : canFounderOverride ? (
+                        ) : canFounderOverride && !s.upgraded ? (
                           <button
                             type="button"
                             onClick={() => {
@@ -1015,11 +1033,11 @@ export default function AdminStallsPage() {
                                 : `Opens ${s.public_url} in a new tab`
                             }
                             className={`${
-                              s.setup_request?.active || canFounderOverride ? "" : "col-span-2 "
+                              s.setup_request?.active || (canFounderOverride && !s.upgraded) ? "" : "col-span-2 "
                             }inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800`}
                           >
                             <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                            Open stall
+                            {s.upgraded ? "Open store" : "Open stall"}
                           </a>
                         ) : null}
                         {s.setup_request?.active ? (
@@ -1033,27 +1051,31 @@ export default function AdminStallsPage() {
                             Mark done
                           </button>
                         ) : null}
-                        <button
-                          type="button"
-                          onClick={() => openPlanPicker(s)}
-                          className="min-h-[44px] rounded-md border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800"
-                        >
-                          Gift plan
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => openUnlimited(s)}
-                          className="min-h-[44px] rounded-md border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800"
-                        >
-                          Unlimited items
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => openBuyerProtection(s)}
-                          className="min-h-[44px] rounded-md border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800"
-                        >
-                          Buyer Protection
-                        </button>
+                        {s.upgraded ? null : (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => openPlanPicker(s)}
+                              className="min-h-[44px] rounded-md border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800"
+                            >
+                              Gift plan
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => openUnlimited(s)}
+                              className="min-h-[44px] rounded-md border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800"
+                            >
+                              Unlimited items
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => openBuyerProtection(s)}
+                              className="min-h-[44px] rounded-md border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800"
+                            >
+                              Buyer Protection
+                            </button>
+                          </>
+                        )}
                         <button
                           type="button"
                           onClick={() => openEarlyPayout(s)}
@@ -1081,7 +1103,7 @@ export default function AdminStallsPage() {
                             }}
                             className="min-h-[44px] rounded-md bg-red-600 px-3 text-sm font-semibold text-white"
                           >
-                            Close stall
+                            {s.upgraded ? "Close store" : "Close stall"}
                           </button>
                         )}
                       </div>
@@ -1228,7 +1250,7 @@ export default function AdminStallsPage() {
                       }}
                       className="min-h-[44px] rounded-md bg-red-600 px-3 text-sm font-semibold text-white"
                     >
-                      Close stall
+                      {r.upgraded ? "Close store" : "Close stall"}
                     </button>
                     <button
                       type="button"

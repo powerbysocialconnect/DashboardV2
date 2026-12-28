@@ -311,7 +311,7 @@ test("downgrade hides digital items without Pro and keeps the oldest items", () 
 });
 
 test("the Store upgrade needs a real Store subscription and never charges", () => {
-  const sub = { stripe_subscription_id: "sub_s", subscription_plan: "growth", subscription_status: "active", subscription_frequency: "monthly" };
+  const sub = { stripe_subscription_id: "sub_s", subscription_plan: "growth-store", subscription_status: "active", subscription_frequency: "monthly" };
   assert.equal(stallUpgradeEligibility({ sitePlan: "stall-plus", billing: null, account: null, ownerSiteCount: 1 }).eligible, false);
   assert.equal(stallUpgradeEligibility({ sitePlan: "stall-plus", billing: null, account: sub, ownerSiteCount: 1 }).eligible, true);
   assert.equal(stallUpgradeEligibility({ sitePlan: "stall-plus", billing: null, account: sub, ownerSiteCount: 2 }).eligible, false);

@@ -16,6 +16,7 @@ import {
   stallPublicUrl,
   type StallDomainRecord,
 } from "@/lib/admin/stallsList";
+import { readStallUpgrade } from "@/lib/stalls/plans";
 
 /**
  * GET /api/admin/stalls?search=&filter=all|open|closed|gifted|reported|flagged
@@ -34,9 +35,10 @@ export async function GET(request: NextRequest) {
         admin
           .from("stores")
           .select(
-            "id, name, subdomain, owner_id, seller_type, trader_kind, current_plan_name, plan_source, gifted_until, gifted_by, gift_note, unlimited_items, unlimited_items_by, unlimited_items_at, buyer_protection_enabled, buyer_protection_by, buyer_protection_at, early_payout_policy, stall_open, stall_paused, stall_closed_reason, stall_closed_at, payouts_frozen, auto_flagged, auto_flag_reason, auto_flagged_at, created_at"
+            "id, lane, branding, stall_upgrade, name, subdomain, owner_id, seller_type, trader_kind, current_plan_name, plan_source, gifted_until, gifted_by, gift_note, unlimited_items, unlimited_items_by, unlimited_items_at, buyer_protection_enabled, buyer_protection_by, buyer_protection_at, early_payout_policy, stall_open, stall_paused, stall_closed_reason, stall_closed_at, payouts_frozen, auto_flagged, auto_flag_reason, auto_flagged_at, created_at"
           )
-          .eq("lane", "stall")
+          // Stalls, and the stores that were stalls: their reports and tools stay here.
+          .or("lane.eq.stall,stall_upgrade.not.is.null")
           .order("created_at", { ascending: false })
           .limit(200),
         admin
@@ -60,6 +62,9 @@ export async function GET(request: NextRequest) {
 
     type StallRow = {
       id: string;
+      lane: string | null;
+      branding: Record<string, unknown> | null;
+      stall_upgrade: unknown;
       name: string;
       subdomain: string | null;
       owner_id: string;
@@ -216,8 +221,16 @@ export async function GET(request: NextRequest) {
           customDomain: resolvedDomain.customDomain,
           customDomainWorking: resolvedDomain.working,
         });
+        const { lane, branding, stall_upgrade, ...row } = s;
+        const upgraded = readStallUpgrade({
+          lane,
+          current_plan_name: s.current_plan_name,
+          branding,
+          stall_upgrade,
+        }) !== null;
         return {
-          ...s,
+          ...row,
+          upgraded,
           custom_domain: resolvedDomain.customDomain,
           custom_domain_working: resolvedDomain.working,
           custom_domain_status: resolvedDomain.verificationStatus,
@@ -239,7 +252,7 @@ export async function GET(request: NextRequest) {
           items_count: itemCountByStore.get(s.id) ?? 0,
           open_reports_count: openReportsCount,
           total_reports_count: totalReportsCount,
-          setup_request: latestSetup
+          setup_request: latestSetup && !upgraded
             ? {
                 id: latestSetup.id,
                 status: latestSetup.status,
@@ -279,6 +292,7 @@ export async function GET(request: NextRequest) {
           photo_urls: mergedUrls,
           stall_name: st?.name ?? "Unknown stall",
           stall_subdomain: st?.subdomain ?? null,
+          upgraded: Boolean(st && st.lane !== "stall"),
           product_title: r.product_id ? productMap.get(r.product_id) ?? "Removed item" : null,
         };
       })

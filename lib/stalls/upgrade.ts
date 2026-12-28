@@ -12,6 +12,44 @@ import { isStallPlanName } from "./plans";
 export const STORE_PRICING_URL = "https://www.pixeocommerce.com/pricing";
 const PAID_STATUSES = new Set(["active", "trialing"]);
 
+/**
+ * Every name a plan that sells goes by: the website's store plans and the bundles with a store in them.
+ * Keep in step with isStorePlan in the website's lib/billing/stallUpgrade.ts (lib/plans.ts names).
+ */
+const STORE_PLAN_NAMES = new Set(
+  [
+    "launch-store", "launch", "Launch Store", "🚀 Launch Store", "🚀 Launch Store (Free Plan)",
+    "starter-store", "starter", "Starter Store", "⚡ Starter Store", "🌱 Starter Store", "Entry Online Store",
+    "growth-store", "Growth Store",
+    "premium-store", "premium", "Premium Store", "💎 Premium Store",
+    "maintain-store", "maintain", "maintenance", "Maintenance Store", "🛡️ Maintenance Store",
+    "pro-store", "pro", "Pro Store", "👑 Pro Store", "🏆 Pro Store",
+    "custom-store", "custom", "Custom Store", "🏛️ Custom Store", "✨ Custom Store",
+    "website-store-blog", "Website + Store + Blog", "Website, Store and Blog",
+    "custom-site", "Custom Site",
+  ].map((name) => name.toLowerCase())
+);
+
+export function isStorePlan(name: string | null | undefined): boolean {
+  return STORE_PLAN_NAMES.has((name ?? "").trim().toLowerCase().replace(/premuim/g, "premium"));
+}
+
+type LatestInvoice = { status?: string | null; amount_remaining?: number | null } | string | null | undefined;
+
+/** Stripe can call a subscription active while its first or latest invoice is still unpaid. Same rule as the website. */
+export function isReallyPaid(status: string, latestInvoice: LatestInvoice): boolean {
+  if (!PAID_STATUSES.has(status)) return false;
+  if (!latestInvoice) return true;
+  if (typeof latestInvoice === "string") return false;
+  return latestInvoice.status === "paid" || latestInvoice.amount_remaining === 0;
+}
+
+type SubscriptionReader = {
+  subscriptions: {
+    retrieve: (id: string, params: { expand: string[] }) => Promise<{ status: string; latest_invoice?: unknown }>;
+  };
+};
+
 export type UpgradeEligibility =
   | { eligible: true; planName: string }
   | { eligible: false; reason: "NO_STORE_PLAN" | "STALL_PLAN_ONLY" | "PAYMENT_PROBLEM"; url: string };
@@ -27,13 +65,15 @@ export function stallUpgradeEligibility(input: {
   const url = STORE_PRICING_URL;
   if (!sub.subscriptionId || !sub.plan) return { eligible: false, reason: "NO_STORE_PLAN", url };
   if (isStallPlanName(sub.plan)) return { eligible: false, reason: "STALL_PLAN_ONLY", url };
+  if (!isStorePlan(sub.plan)) return { eligible: false, reason: "NO_STORE_PLAN", url };
   if (!PAID_STATUSES.has(sub.status ?? "")) return { eligible: false, reason: "PAYMENT_PROBLEM", url };
   return { eligible: true, planName: sub.plan };
 }
 
 export async function loadUpgradeEligibility(
   admin: SupabaseClient,
-  store: { id: string; owner_id: string; current_plan_name?: string | null }
+  store: { id: string; owner_id: string; current_plan_name?: string | null },
+  stripe: SubscriptionReader
 ): Promise<UpgradeEligibility> {
   const [billing, profile, sites] = await Promise.all([
     admin
@@ -51,12 +91,21 @@ export async function loadUpgradeEligibility(
   if (billing.error || profile.error || sites.error) {
     throw new Error("Could not check the owner's plan");
   }
-  return stallUpgradeEligibility({
+  const input = {
     sitePlan: store.current_plan_name,
     billing: billing.data as SubscriptionFields | null,
     account: profile.data as SubscriptionFields | null,
     ownerSiteCount: sites.data?.length ?? 1,
+  };
+  const result = stallUpgradeEligibility(input);
+  if (!result.eligible) return result;
+  // The stored status can say active before the money arrives, so Stripe is asked about the invoice.
+  const live = await stripe.subscriptions.retrieve(siteSubscription(input).subscriptionId!, {
+    expand: ["latest_invoice"],
   });
+  return isReallyPaid(live.status, live.latest_invoice as LatestInvoice)
+    ? result
+    : { eligible: false, reason: "PAYMENT_PROBLEM", url: STORE_PRICING_URL };
 }
 
 /**

@@ -65,6 +65,7 @@ function OpenCartDrawer() {
         variant_id: it.variantId ?? null,
         quantity: it.quantity,
         price: it.pricePounds,
+        offerToken: it.offerToken ?? null,
       })),
     [items]
   );

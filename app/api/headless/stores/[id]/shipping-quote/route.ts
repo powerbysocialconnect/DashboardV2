@@ -9,7 +9,7 @@ import { discountAmount } from "@/lib/discounts/discountAmount";
 import { loadShippingSetup } from "@/lib/shipping/loadShippingConfig";
 import { stallPostageProfiles } from "@/lib/stalls/upgradedPostage";
 import { defaultShippingCountry, postcodeCountries, quoteShipping, shippingCountries } from "@/lib/shipping/quote";
-import { applyUpgradedStallLines } from "@/lib/stalls/upgradedCheckout";
+import { applyUpgradedOffer, applyUpgradedStallLines } from "@/lib/stalls/upgradedCheckout";
 import { FREE_SHIPPING_COLUMNS, toFreeShippingRule, type FreeShippingRule } from "@/lib/discounts/freeShippingRule";
 
 /**
@@ -30,6 +30,7 @@ const BodySchema = z.object({
           .max(30)
           .optional()
           .nullable(),
+        offerToken: z.string().max(1000).optional().nullable(),
       })
     )
     .max(50),
@@ -105,6 +106,14 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
     }
     built.lines = priced.lines;
     built.subtotal = priced.subtotal;
+
+    // Postage is worked out on the price checkout will charge, an accepted offer included.
+    const offered = await applyUpgradedOffer(admin, storeId, items, built);
+    if (!offered.ok) {
+      return reply({ error: { code: offered.code, message: offered.message } }, offered.status);
+    }
+    built.lines = offered.lines;
+    built.subtotal = offered.subtotal;
 
     let off = 0;
     let freeShippingCoupon: FreeShippingRule | null = null;

@@ -17,10 +17,12 @@ import {
   type StallDomainRecord,
 } from "@/lib/admin/stallsList";
 import { readStallUpgrade } from "@/lib/stalls/plans";
+import { loadModeratedShops } from "@/lib/admin/moderatedShops";
 
 /**
  * GET /api/admin/stalls?search=&filter=all|open|closed|gifted|reported|flagged
- * Lists all Stalls with report counts, moderation flags, open reports queue, and audit log.
+ * Lists all Stalls with report counts and moderation flags, plus the reports, the flagged or held shops
+ * and the audit log for stalls and stores alike.
  */
 export async function GET(request: NextRequest) {
   try {
@@ -280,9 +282,15 @@ export async function GET(request: NextRequest) {
         return true;
       });
 
+    // Reports, flags and the audit log cover ordinary stores too, which the stall list leaves out.
+    const { shops, queue } = await loadModeratedShops(admin, [
+      ...reportsList.map((r) => r.store_id),
+      ...auditList.map((a) => a.store_id),
+    ]);
+
     const enrichedReports = reportsList
       .map((r) => {
-        const st = storeMap.get(r.store_id);
+        const shop = shops.get(r.store_id) ?? null;
         const urls = Array.isArray(r.photo_urls)
           ? r.photo_urls.filter((u): u is string => typeof u === "string" && u.length > 0)
           : [];
@@ -290,9 +298,7 @@ export async function GET(request: NextRequest) {
         return {
           ...r,
           photo_urls: mergedUrls,
-          stall_name: st?.name ?? "Unknown stall",
-          stall_subdomain: st?.subdomain ?? null,
-          upgraded: Boolean(st && st.lane !== "stall"),
+          shop,
           product_title: r.product_id ? productMap.get(r.product_id) ?? "Removed item" : null,
         };
       })
@@ -304,7 +310,7 @@ export async function GET(request: NextRequest) {
 
     const enrichedAudit = auditList.map((a) => ({
       ...a,
-      stall_name: storeMap.get(a.store_id)?.name ?? "Unknown stall",
+      stall_name: shops.get(a.store_id)?.name ?? "Unknown shop",
       admin_email: a.admin_id ? profileMap.get(a.admin_id)?.email ?? null : "System",
     }));
 
@@ -317,6 +323,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       stalls: enrichedStalls,
       reports: enrichedReports,
+      queue,
       auditLog: enrichedAudit,
       can_founder_override: canFounderOverride,
     });

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
-import { isStallOrWasStall } from "@/lib/stalls/upgraded";
+import { reportableKind } from "@/lib/stalls/shopKind";
 
 const ALLOWED_IMAGE_MIME = new Set(["image/jpeg", "image/png", "image/webp"]);
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB max per photo
@@ -37,7 +37,7 @@ function matchesImageMagicBytes(buf: Buffer, mime: string): boolean {
 /**
  * POST /api/storefront/stalls/report/upload
  * Uploads a single compressed buyer report photo to Supabase storage (`store-images` bucket).
- * Only accepts valid JPEG/PNG/WebP images up to 5 MB for active stalls, rate-limited per IP.
+ * Only accepts valid JPEG/PNG/WebP images up to 5 MB for shops that sell, rate-limited per IP.
  */
 export async function POST(request: NextRequest) {
   try {
@@ -50,7 +50,7 @@ export async function POST(request: NextRequest) {
     const storeId = typeof storeIdRaw === "string" ? storeIdRaw.trim() : "";
 
     if (!storeId) {
-      return NextResponse.json({ error: "Missing stall ID." }, { status: 400 });
+      return NextResponse.json({ error: "Missing shop ID." }, { status: 400 });
     }
     if (!(file instanceof File)) {
       return NextResponse.json({ error: "No image file provided." }, { status: 400 });
@@ -92,8 +92,8 @@ export async function POST(request: NextRequest) {
       .eq("id", storeId)
       .maybeSingle();
 
-    if (!isStallOrWasStall(store)) {
-      return NextResponse.json({ error: "Stall not found." }, { status: 404 });
+    if (!reportableKind(store)) {
+      return NextResponse.json({ error: "Shop not found." }, { status: 404 });
     }
 
     const buffer = Buffer.from(await file.arrayBuffer());

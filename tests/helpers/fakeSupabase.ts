@@ -14,6 +14,7 @@ export function fakeSupabase(db: FakeDb) {
         if (write?.kind === "insert") {
           const added = (Array.isArray(write.value) ? write.value : [write.value]).map((value, i) => ({
             id: `${table}-${rows.length + i + 1}`,
+            created_at: new Date().toISOString(),
             ...value,
           }));
           rows.push(...added);
@@ -43,11 +44,17 @@ export function fakeSupabase(db: FakeDb) {
         gt: (col: string, value: string) => where((r) => r[col] === undefined || r[col] > value),
         lt: (col: string, value: string) => where((r) => r[col] === undefined || r[col] < value),
         not: () => builder,
-        // Only the one "stalls and stores that were stalls" filter is used by the routes under test.
-        or: (expression: string) =>
-          expression === "lane.eq.stall,stall_upgrade.not.is.null"
-            ? where((r) => r.lane === "stall" || (r.stall_upgrade ?? null) !== null)
-            : builder,
+        // Only the filters the routes under test use: "stalls and stores that were stalls" and the
+        // flagged-or-held queue.
+        or: (expression: string) => {
+          if (expression === "lane.eq.stall,stall_upgrade.not.is.null") {
+            return where((r) => r.lane === "stall" || (r.stall_upgrade ?? null) !== null);
+          }
+          if (expression.startsWith("auto_flagged.eq.true")) {
+            return where((r) => Boolean(r.auto_flagged || r.stall_paused || r.stall_closed_at || r.payouts_frozen));
+          }
+          return builder;
+        },
         order: () => builder,
         limit: () => builder,
         range: (from: number, to: number) => {

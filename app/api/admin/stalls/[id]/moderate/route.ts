@@ -3,7 +3,8 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { domainErrorResponse, requireAdminUser } from "@/lib/domains/auth";
 import { renderStallModerationNotice } from "@/lib/email/render";
 import { sendResendEmail } from "@/lib/email/resend";
-import { isStallOrWasStall } from "@/lib/stalls/upgraded";
+import { shopKind } from "@/lib/stalls/shopKind";
+import { storesWithHeldMoney } from "@/lib/stalls/heldMoney";
 
 const VALID_ACTIONS = new Set([
   "close",
@@ -18,7 +19,10 @@ const VALID_ACTIONS = new Set([
 
 /**
  * POST /api/admin/stalls/[id]/moderate
- * Executes a moderation action on a stall (and optionally resolves a report) + logs to audit log.
+ * Executes a moderation action on a stall, store or website (and optionally resolves a report) and
+ * logs it. Pause and close set the moderation hold only, so reopening never lifts a billing
+ * suspension or the owner's own pause, disable or trash. `dismiss_report` without a report clears
+ * the auto-flag.
  */
 export async function POST(
   request: NextRequest,
@@ -50,13 +54,19 @@ export async function POST(
       .eq("id", storeId)
       .maybeSingle();
 
-    if (!store || !isStallOrWasStall(store)) {
-      return NextResponse.json({ error: "Stall not found." }, { status: 404 });
+    if (!store) {
+      return NextResponse.json({ error: "Shop not found." }, { status: 404 });
     }
-    // A store that was a stall is told about its store, and sent to the store dashboard.
-    const upgraded = store.lane !== "stall";
-    const word = upgraded ? "store" : "stall";
-    const dashboardPath = upgraded ? "/dashboard" : "/dashboard/stall";
+    // The owner is told about their stall, store or website, and sent to the matching dashboard.
+    const word = shopKind(store);
+    const dashboardPath = word === "stall" ? "/dashboard/stall" : "/dashboard";
+
+    if (action === "freeze_payouts" && word !== "stall" && !(await storesWithHeldMoney(admin, [storeId])).has(storeId)) {
+      return NextResponse.json(
+        { error: `We hold no money for this ${word}, so there is nothing to freeze.` },
+        { status: 400 }
+      );
+    }
 
     const nowIso = new Date().toISOString();
 
@@ -160,7 +170,7 @@ export async function POST(
           kind: "warning",
           reason: warningText,
           dashboardUrl: `${appUrl}${dashboardPath}`,
-          upgraded,
+          siteWord: word,
         });
         await sendResendEmail({
           to: owner.email,
@@ -168,6 +178,17 @@ export async function POST(
           html: rendered.html,
           text: rendered.text,
         });
+      }
+    }
+
+    if (action === "dismiss_report" && !reportId) {
+      const { error: flagErr } = await admin
+        .from("stores")
+        .update({ auto_flagged: false, auto_flag_reason: null, auto_flagged_at: null })
+        .eq("id", storeId);
+      if (flagErr) {
+        console.error("[admin/stalls/moderate clear flag]", flagErr);
+        return NextResponse.json({ error: "Could not clear the flag." }, { status: 500 });
       }
     }
 
@@ -231,7 +252,7 @@ export async function POST(
                 ? "Payouts were temporarily paused pending a review."
                 : `Your ${word} was closed by our moderation team.`),
           dashboardUrl: `${appUrl}${dashboardPath}`,
-          upgraded,
+          siteWord: word,
         });
         await sendResendEmail({
           to: ownerEmail,

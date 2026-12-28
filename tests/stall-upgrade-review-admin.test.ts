@@ -1,6 +1,6 @@
 /**
  * A store that was a stall keeps the stall's tax export, buyer reports and admin tools.
- * A store that never was a stall gets none of them.
+ * A store that never was a stall gets no tax export or early payout; reports and moderation cover it too.
  */
 import { beforeEach, mock, test } from "node:test";
 import assert from "node:assert/strict";
@@ -92,15 +92,13 @@ test("the tax export counts an upgraded seller's stall orders and not their stor
   );
 });
 
-test("a buyer can report an upgraded store, not a store that never was a stall", async () => {
+test("a buyer can report an upgraded store", async () => {
   const ok = await report.POST(call({ storeId: "moved", reason: "other", details: "Never arrived" }));
   assert.ok(ok.status < 300, `status ${ok.status}`);
   assert.equal(db.stall_reports.length, 1);
-  const no = await report.POST(call({ storeId: "plain", reason: "other", details: "Never arrived" }));
-  assert.equal(no.status, 404);
 });
 
-test("report photos upload for an upgraded store only", async () => {
+test("report photos upload for an upgraded store", async () => {
   const photo = (storeId: string) => {
     const form = new FormData();
     form.set("storeId", storeId);
@@ -108,7 +106,7 @@ test("report photos upload for an upgraded store only", async () => {
     return upload.POST(new NextRequest("http://localhost/api", { method: "POST", body: form }));
   };
   assert.equal((await photo("moved")).status, 201);
-  assert.equal((await photo("plain")).status, 404);
+  assert.equal((await photo("nobody")).status, 404);
 });
 
 test("reports flag an upgraded store for review", async () => {
@@ -126,7 +124,7 @@ test("admin can moderate an upgraded store, and the owner is told about their st
   assert.equal(ok.status, 200, await ok.clone().text());
   assert.match(JSON.stringify(sent), /your store/i);
   assert.doesNotMatch(JSON.stringify(sent), /dashboard\/stall|your stall/i);
-  const no = await moderate.POST(call({ action: "warn", note: "x" }), params("plain"));
+  const no = await moderate.POST(call({ action: "warn", note: "x" }), params("nobody"));
   assert.equal(no.status, 404);
 });
 
@@ -140,7 +138,7 @@ test("the admin list has upgraded stores and their open reports, marked as upgra
   const res = await list.GET(new NextRequest("http://localhost/api?filter=reported"));
   const body = await res.json();
   assert.deepEqual(body.stalls.map((s: any) => [s.id, s.upgraded, s.open_reports_count]), [["moved", true, 1]]);
-  assert.equal(body.reports[0].stall_name, "moved");
+  assert.deepEqual([body.reports[0].shop.name, body.reports[0].shop.kind], ["moved", "store"]);
   const all = await (await list.GET(new NextRequest("http://localhost/api"))).json();
   assert.deepEqual(all.stalls.map((s: any) => s.id).sort(), ["moved", "stall"]);
 });

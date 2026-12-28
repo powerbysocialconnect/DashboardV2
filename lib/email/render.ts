@@ -1555,6 +1555,8 @@ export type StallModerationKind = "warning" | "paused" | "closed" | "payouts_fro
 
 export interface StallModerationNoticeInput {
   upgraded?: boolean;
+  /** What the owner's shop is called; wins over `upgraded`. */
+  siteWord?: "stall" | "store" | "website";
   stallName: string;
   firstName?: string | null;
   kind: StallModerationKind;
@@ -1563,8 +1565,7 @@ export interface StallModerationNoticeInput {
 }
 
 export function renderStallModerationNotice(input: StallModerationNoticeInput): RenderedEmail {
-  // A store that was a stall keeps these tools; its owner reads "store".
-  const word = input.upgraded ? "store" : "stall";
+  const word = input.siteWord ?? (input.upgraded ? "store" : "stall");
   const copy: Record<StallModerationKind, { subject: string; headline: string; intro: string; note: string }> = {
     warning: {
       subject: `Important notice about your ${word} "${input.stallName}"`,
@@ -1597,7 +1598,7 @@ export function renderStallModerationNotice(input: StallModerationNoticeInput): 
     preheader: c.intro,
     headline: c.headline,
     intro: c.intro,
-    cta: { label: input.upgraded ? "Open your dashboard" : "Open your stall dashboard", url: input.dashboardUrl },
+    cta: { label: word === "stall" ? "Open your stall dashboard" : "Open your dashboard", url: input.dashboardUrl },
     bodyHtml: `<div ${MUTED}font-size:12px;text-transform:uppercase;letter-spacing:0.06em;font-weight:700;">Details</div><p style="margin:6px 0 0;white-space:pre-wrap;">${e(input.reason)}</p>`,
     bodyText: [`Details: ${input.reason}`],
     note: c.note,

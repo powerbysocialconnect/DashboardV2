@@ -6,6 +6,7 @@ import Link from "next/link";
 import { AlertTriangle, CreditCard, LockKeyhole, PauseCircle, RotateCcw, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getEffectiveState } from "@/lib/stores/storeState";
+import { isStallBlocked } from "@/lib/stalls/moderation";
 import type { Store } from "@/types/database";
 import { toast } from "sonner";
 
@@ -93,6 +94,29 @@ export function StoreStatusBanner({ store, onStoreUpdated }: StoreStatusBannerPr
 
   if (state === "active" && !isPastDue) {
     return null;
+  }
+
+  // Our own pause or close. The owner cannot lift it, so no "re-open" button and never "you paused".
+  if (isStallBlocked(store) && state !== "trashed" && state !== "suspended_unpaid") {
+    const closed = Boolean(store.stall_closed_at);
+    return (
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-red-950">
+        <div className="flex items-start gap-3">
+          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-red-700" />
+          <div className="text-sm">
+            <p className="font-medium">{`${w.Site} ${closed ? "closed" : "paused"} by PixeoCommerce`}</p>
+            <p className="text-xs text-red-800">
+              {closed && store.stall_closed_reason
+                ? store.stall_closed_reason
+                : `Your ${w.site} is offline while our team reviews it. ${w.People} cannot place orders until we reopen it.`}
+            </p>
+          </div>
+        </div>
+        <Button asChild size="sm" variant="outline" className="border-red-300 bg-white">
+          <Link href="/dashboard/messages">Contact Support</Link>
+        </Button>
+      </div>
+    );
   }
 
   async function handleOwnerAction(action: "enable" | "restore") {

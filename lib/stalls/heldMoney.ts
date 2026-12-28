@@ -1,0 +1,17 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+/**
+ * The shops whose money we are holding now: stall orders not yet paid out. Ordinary store orders are
+ * paid straight into the owner's own Stripe, so there is nothing of theirs to freeze.
+ */
+export async function storesWithHeldMoney(admin: SupabaseClient, storeIds: string[]): Promise<Set<string>> {
+  if (storeIds.length === 0) return new Set();
+  const { data, error } = await admin
+    .from("orders")
+    .select("store_id")
+    .in("store_id", storeIds)
+    .eq("is_stall_order", true)
+    .in("payout_status", ["held", "frozen", "releasing"]);
+  if (error) throw new Error(`Could not check held payouts: ${error.message}`);
+  return new Set(((data ?? []) as { store_id: string }[]).map((row) => row.store_id));
+}

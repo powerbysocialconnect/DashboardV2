@@ -34,6 +34,8 @@ import { AnnouncementBarSection } from "../sections/page_blocks/index";
 import { useStorefrontShortUrls } from "@/components/storefront/StorefrontHostProvider";
 import { formatStoreLink } from "@/lib/storefront/storeLink";
 import { siteWords } from "@/lib/stalls/siteWords";
+import { getThemeLane } from "@/lib/billing/plans";
+import { ShopReportLink } from "@/components/storefront/ShopReport";
 import "./editorial.css";
 
 export type { NavPage };
@@ -376,6 +378,8 @@ export function ThemeFrame({
                 <FooterComponent />
               </EditorSectionMarker>
             ) : null}
+            {/* Stall themes draw their own Report link in their footers. */}
+            {!isPreview && getThemeLane(code, themeDef?.websiteOnly, themeDef?.stallOnly) !== "stall" ? <ShopReportLink /> : null}
             {isPreview ? <EditorPreviewBridge isPreview={true} themeDef={themeDef} /> : null}
           </div>
         </UIProvider>

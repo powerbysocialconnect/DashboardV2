@@ -62,6 +62,10 @@ export function resolveContent(
         }
       }
     }
+    // The sample phone number never shows on a live website.
+    for (const [id, key] of [["header", "emergencyPhone"], ["footer", "phone"], ["contact_page", "phone"]]) {
+      if (content[id] && content[id][key] === demo[id]?.[key]) content[id][key] = "";
+    }
     if (storeName && content.header && content.header.brandName === demo.header.brandName) {
       content.header.brandName = storeName;
     }
@@ -69,9 +73,9 @@ export function resolveContent(
       if (storeName && content.footer.copyright === demo.footer.copyright) {
         content.footer.copyright = `© ${new Date().getFullYear()} ${storeName}`;
       }
-      if (email && content.footer.email === demo.footer.email) content.footer.email = email;
+      if (content.footer.email === demo.footer.email) content.footer.email = email;
     }
-    if (email && content.contact_page && content.contact_page.email === demo.contact_page.email) {
+    if (content.contact_page && content.contact_page.email === demo.contact_page.email) {
       content.contact_page.email = email;
     }
     if (storeName && content.about_page && content.about_page.title === demo.about_page.title) {

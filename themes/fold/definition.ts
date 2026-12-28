@@ -195,7 +195,7 @@ const foldTheme: ThemeDefinition = {
             text("label", "Label", ""),
           ],
         },
-        text("statsNote", "Stats note", "Sample café figures"),
+        text("statsNote", "Stats note", ""),
       ],
     },
     {
@@ -207,7 +207,7 @@ const foldTheme: ThemeDefinition = {
       helpTip: { text: "Edit menu (categories & items) text, photos and visibility for this section." },
       supportsToggle: true,
       fields: [
-        text("eyebrow", "Eyebrow", "From the kitchen · Sample menu", { pages: ["home"] }),
+        text("eyebrow", "Eyebrow", "From the kitchen", { pages: ["home"] }),
         text("title", "Heading", "The", { pages: ["home"] }),
         text("titleAccent", "Italic word", "menu.", { pages: ["home"] }),
         text("aside", "Right intro", "Eggs before noon, toasties after. Choose a category to see what's on.", { pages: ["home"] }),
@@ -290,7 +290,7 @@ const foldTheme: ThemeDefinition = {
         text("eyebrow", "Eyebrow", "Around the café"),
         text("title", "Heading", "A day at"),
         text("titleAccent", "Italic word", "Fold."),
-        text("followLabel", "Follow button label", "Follow @foldcafe"),
+        text("followLabel", "Follow button label", "Follow us"),
         url("followUrl", "Follow button link", "https://www.instagram.com/"),
         {
           key: "items",
@@ -417,7 +417,7 @@ const foldTheme: ThemeDefinition = {
       helpTip: { text: "Edit menu hero text, photos and visibility for this section." },
       supportsToggle: true,
       fields: [
-        text("eyebrow", "Eyebrow", "Sample menu · Fold Café"),
+        text("eyebrow", "Eyebrow", "Our menu · Fold Café"),
         text("title", "Heading", "The"),
         text("titleAccent", "Italic word", "menu."),
         area("lede", "Intro", "Slow breakfasts, coffee to go and lunch when you need it."),
@@ -500,7 +500,7 @@ const foldTheme: ThemeDefinition = {
             text("label", "Label", ""),
           ],
         },
-        text("statsNote", "Stats note", "Sample café figures"),
+        text("statsNote", "Stats note", ""),
       ],
     },
     {
@@ -512,7 +512,7 @@ const foldTheme: ThemeDefinition = {
       helpTip: { text: "Edit team text, photos and visibility for this section." },
       supportsToggle: true,
       fields: [
-        text("eyebrow", "Eyebrow", "Sample team"),
+        text("eyebrow", "Eyebrow", "Our team"),
         text("title", "Heading", "The people behind the"),
         text("titleAccent", "Italic word", "counter."),
         {
@@ -703,7 +703,7 @@ const foldTheme: ThemeDefinition = {
         text("titleAccent", "Italic word", "corner."),
         img("image", "Illustrative map image (optional)", "", { hint: "Optional custom map picture; uses the built-in illustrated map when empty." }),
         text("pinLabel", "Pin label", "Fold Café"),
-        text("caption", "Caption", "Illustrative map · Sample location"),
+        text("caption", "Caption", "Find us"),
         text("directionsLabel", "Directions link label", "Get directions"),
       ],
     },
@@ -907,7 +907,7 @@ const foldTheme: ThemeDefinition = {
         text("phone", "Phone number", "0117 496 0128"),
         text("hoursLine1", "Weekday hours", "Mon–Fri 07:30–16:00"),
         text("hoursLine2", "Weekend hours", "Sat–Sun 08:00–15:00"),
-        text("note", "Contact details note", "Sample contact details"),
+        text("note", "Contact details note", ""),
         text("followHeading", "Column 3 heading", "Follow"),
         url("instagramUrl", "Instagram link", "https://www.instagram.com/"),
         url("facebookUrl", "Facebook link", "https://www.facebook.com/"),

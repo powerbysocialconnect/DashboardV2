@@ -351,7 +351,7 @@ export default function PainterHeader({
               </Link>
             ) : null}
             {(() => {
-              const phone = String(s.emergencyPhone || content.contact_page?.phone || "01632 960 146").trim();
+              const phone = String(s.emergencyPhone || content.contact_page?.phone || "").trim();
               const digits = phone.replace(/[^+\d]/g, "");
               return phone && digits ? (
                 <a className="ao-mobile-phone" href={`tel:${digits}`} onClick={() => setOpen(false)}>

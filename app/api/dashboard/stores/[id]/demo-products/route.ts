@@ -43,18 +43,28 @@ export async function DELETE(
     );
   }
 
-  // 2. Clean up untouched demo categories that have no remaining products
+  // 2. Clean up untouched demo categories that have no remaining products (via category_id OR product_categories)
   const { data: remainingOwnerProducts } = await admin
     .from("products")
-    .select("category_id")
-    .eq("store_id", storeId)
-    .not("category_id", "is", null);
+    .select("id, category_id")
+    .eq("store_id", storeId);
 
   const usedCategoryIds = new Set<string>(
     (remainingOwnerProducts ?? [])
-      .map((p: { category_id: string | null }) => p.category_id)
+      .map((p: { id: string; category_id: string | null }) => p.category_id)
       .filter((cid: string | null): cid is string => Boolean(cid))
   );
+
+  const remainingProdIds = (remainingOwnerProducts ?? []).map((p: { id: string }) => p.id);
+  if (remainingProdIds.length > 0) {
+    const { data: linkedCats } = await admin
+      .from("product_categories")
+      .select("category_id")
+      .in("product_id", remainingProdIds);
+    for (const row of (linkedCats ?? []) as Array<{ category_id: string | null }>) {
+      if (row.category_id) usedCategoryIds.add(row.category_id);
+    }
+  }
 
   const { data: demoCats } = await admin
     .from("categories")

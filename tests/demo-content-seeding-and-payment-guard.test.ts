@@ -148,6 +148,9 @@ test("shouldClearDemoFlag: only clears when owner changes name, price, descripti
     shouldClearDemoFlag(existing, { ...existing, image_urls: ["https://cdn.example.com/mine.jpg"] }),
     true
   );
+  assert.equal(shouldClearDemoFlag({ ...existing, stock: 10 }, { ...existing, stock: 25 }), true, "stock-only edit clears is_demo");
+  assert.equal(shouldClearDemoFlag({ ...existing, category_id: "cat-1" }, { ...existing, category_id: "cat-2" }), true, "category-only edit clears is_demo");
+  assert.equal(shouldClearDemoFlag({ ...existing, sizes: ["S", "M"] }, { ...existing, sizes: ["S", "M", "L"] }), true, "variant/size-only edit clears is_demo");
   assert.equal(hasDemoItem([{ is_demo: false }, { is_demo: true }]), true);
   assert.equal(hasDemoItem([{ is_demo: false }]), false);
 });

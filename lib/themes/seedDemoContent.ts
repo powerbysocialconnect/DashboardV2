@@ -12,9 +12,23 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getThemeByCode, resolveThemeCode } from "./registry";
 import type { ThemeShowcase, ShowcaseProduct, ShowcaseCategory } from "./showcase";
-import { buildThemeFixture } from "@/tests/themes/fixture";
+import type { NavPage } from "@/components/themes/shared/NavSidebar";
+import { createStoreMenu, replaceStoreMenuAtomic, type NormalizedMenuItemInput } from "@/lib/menus/menuService";
 
 const EXEMPT_THEMES = new Set(["la-famous-boutique"]);
+
+const NORTHFORM_FALLBACK_CATEGORIES: ShowcaseCategory[] = [
+  { name: "Outerwear", image: "/themes/northform/legacy-campaign.webp" },
+  { name: "Knitwear", image: "/themes/northform/lookbook-campaign.webp" },
+  { name: "Accessories", image: "/themes/northform/creator-campaign.webp" },
+];
+
+const NORTHFORM_FALLBACK_PRODUCTS: ShowcaseProduct[] = [
+  { name: "Field Overshirt", price: 110, image: "/themes/northform/legacy-campaign.webp", description: "Heavyweight cotton overshirt cut for everyday layering." },
+  { name: "Ribbed Crew Knit", price: 95, image: "/themes/northform/lookbook-campaign.webp", description: "Midweight wool-blend knit with structured cuffs." },
+  { name: "Studio Work Jacket", price: 145, image: "/themes/northform/creator-campaign.webp", description: "Relaxed utility jacket in brushed twill." },
+  { name: "Tapered Twill Trouser", price: 88, image: "/themes/northform/legacy-campaign.webp", description: "Clean straight-taper silhouette for daily wear." },
+];
 
 export interface DemoContentPayload {
   themeCode: string;
@@ -34,6 +48,8 @@ export interface DemoContentPayload {
     title: string;
     contentJson: Record<string, unknown>[];
   }>;
+  headerPages: NavPage[];
+  isStall: boolean;
   sectionOverrides: Record<string, Record<string, unknown>>;
 }
 
@@ -96,6 +112,8 @@ export async function loadThemeDemoPayload(rawThemeCode: string): Promise<DemoCo
       products: showcase.products ?? [],
       posts,
       pages,
+      headerPages: showcase.headerPages ?? [],
+      isStall: false,
       sectionOverrides: showcase.sections ?? {},
     };
   }
@@ -139,29 +157,22 @@ export async function loadThemeDemoPayload(rawThemeCode: string): Promise<DemoCo
       products,
       posts: [],
       pages: [],
+      headerPages: [],
+      isStall: true,
       sectionOverrides: {},
     };
   }
 
-  // 3. Non-website store themes without showcase.ts (e.g. northform): use the shared fixture
+  // 3. Non-website store themes without showcase.ts (e.g. northform): use clean inlined fallback catalog
   if (!themeDef.websiteOnly) {
-    const fixture = buildThemeFixture();
     return {
       themeCode: code,
-      categories: fixture.categories.map((c) => ({
-        name: c.name,
-        image: c.image_url ?? "",
-      })),
-      products: fixture.products.map((p) => ({
-        name: p.name,
-        price: p.price,
-        compareAtPrice: p.compare_at_price ?? undefined,
-        image: p.image_urls?.[0] ?? "",
-        gallery: (p.image_urls ?? []).slice(1),
-        description: p.description ?? "",
-      })),
+      categories: NORTHFORM_FALLBACK_CATEGORIES,
+      products: NORTHFORM_FALLBACK_PRODUCTS,
       posts: [],
       pages: [],
+      headerPages: [],
+      isStall: false,
       sectionOverrides: {},
     };
   }
@@ -172,6 +183,8 @@ export async function loadThemeDemoPayload(rawThemeCode: string): Promise<DemoCo
     products: [],
     posts: [],
     pages: [],
+    headerPages: [],
+    isStall: false,
     sectionOverrides: {},
   };
 }
@@ -303,7 +316,8 @@ export async function seedThemeDemoContent(
         handle: `${slug}-${idx + 1}`,
         description: prod.description ?? "",
         price: prod.price,
-        compare_at_price: prod.compareAtPrice ?? (typeof extra.compare_at_price === "number" ? extra.compare_at_price : null),
+        // Never seed fake sale prices on demo items (Founder rule: sale badges only on real discounts)
+        compare_at_price: null,
         stock: typeof extra.stock === "number" ? extra.stock : 10,
         image_url: imageUrls[0] ?? null,
         image_urls: imageUrls,
@@ -320,6 +334,7 @@ export async function seedThemeDemoContent(
         postage_price: typeof extra.postage_price === "number" ? extra.postage_price : 0,
         one_of_one: typeof extra.one_of_one === "boolean" ? extra.one_of_one : false,
         accept_offers: typeof extra.accept_offers === "boolean" ? extra.accept_offers : false,
+        pinned: payload.isStall && idx === 0,
         is_demo: true,
         demo_seed_key: `${code}:prod:${idx}:${slug}`,
       };
@@ -441,6 +456,58 @@ export async function seedThemeDemoContent(
           updated_at: new Date().toISOString(),
         })
         .eq("store_id", storeId);
+    }
+  }
+
+  // 6. Seed showcase header menu when the store has no header menu items yet
+  if (payload.headerPages.length > 0) {
+    try {
+      const { data: existingHeader } = await admin
+        .from("store_menus")
+        .select("id")
+        .eq("store_id", storeId)
+        .eq("location", "header")
+        .maybeSingle();
+
+      let menuId = existingHeader?.id as string | undefined;
+      let hasItems = false;
+      if (menuId) {
+        const { count } = await admin
+          .from("store_menu_items")
+          .select("id", { count: "exact", head: true })
+          .eq("menu_id", menuId);
+        hasItems = (count ?? 0) > 0;
+      } else {
+        const created = await createStoreMenu(admin, {
+          storeId,
+          title: "Header menu",
+          location: "header",
+        });
+        if (created.ok) menuId = created.menu.id;
+      }
+
+      if (menuId && !hasItems) {
+        const toNavInput = (p: NavPage): NormalizedMenuItemInput => {
+          const rawHref = p.href || (p.slug ? `/${p.slug.replace(/^\/+/, "")}` : "/");
+          return {
+            label: p.title,
+            link_type: "custom",
+            target_id: null,
+            target_url: rawHref,
+            open_in_new_tab: Boolean(p.openInNewTab),
+            ...(p.children && p.children.length > 0
+              ? { children: p.children.map(toNavInput) }
+              : {}),
+          };
+        };
+        await replaceStoreMenuAtomic(admin, {
+          storeId,
+          menuId,
+          items: payload.headerPages.map(toNavInput),
+        });
+      }
+    } catch (err) {
+      console.error("[seedDemoContent] header menu seed failed:", err);
     }
   }
 

@@ -44,12 +44,30 @@ export interface DemoEditableProductFields {
   description?: unknown;
   image_url?: unknown;
   image_urls?: unknown;
+  stock?: unknown;
+  category_id?: unknown;
+  sizes?: unknown;
+  colors?: unknown;
+  variants?: unknown;
+  size_label?: unknown;
+  condition?: unknown;
+  postage_price?: unknown;
+}
+
+function normJson(value: unknown): string {
+  if (value === null || value === undefined) return "";
+  try {
+    return JSON.stringify(value);
+  } catch {
+    return "";
+  }
 }
 
 /**
  * Clear trigger for converting a seeded demo product into a sellable owner product:
- * returns true when the owner changed name, price, description, or images.
- * Opening and saving without editing any of those fields keeps it as a sample item.
+ * returns true when the owner changed any product detail (name, price, description,
+ * images, stock, category, sizes/colors/variants, size label, condition, or postage).
+ * Opening and saving without editing any field keeps it as a sample item.
  */
 export function shouldClearDemoFlag(
   existing: DemoEditableProductFields,
@@ -66,5 +84,13 @@ export function shouldClearDemoFlag(
     );
     if (JSON.stringify(prevImgs) !== JSON.stringify(nextImgs)) return true;
   }
+  if (next.stock !== undefined && normNum(next.stock) !== normNum(existing.stock)) return true;
+  if (next.category_id !== undefined && normStr(next.category_id) !== normStr(existing.category_id)) return true;
+  if (next.size_label !== undefined && normStr(next.size_label) !== normStr(existing.size_label)) return true;
+  if (next.condition !== undefined && normStr(next.condition) !== normStr(existing.condition)) return true;
+  if (next.postage_price !== undefined && normNum(next.postage_price) !== normNum(existing.postage_price)) return true;
+  if (next.sizes !== undefined && normJson(next.sizes) !== normJson(existing.sizes)) return true;
+  if (next.colors !== undefined && normJson(next.colors) !== normJson(existing.colors)) return true;
+  if (next.variants !== undefined && normJson(next.variants) !== normJson(existing.variants)) return true;
   return false;
 }

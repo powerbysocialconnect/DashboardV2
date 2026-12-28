@@ -329,6 +329,8 @@ export default function EditProductPage() {
             description: product.description,
             image_url: (product as any).image_url ?? product.image_urls?.[0] ?? null,
             image_urls: product.image_urls,
+            stock: (product as any).stock,
+            category_id: (product as any).category_id,
           },
           {
             name: values.name,
@@ -336,6 +338,8 @@ export default function EditProductPage() {
             description: values.description || null,
             image_url: nextImageUrl,
             image_urls: nextImageUrls,
+            stock: values.stock_quantity,
+            category_id: values.category_ids?.[0] || null,
           }
         );
       const { error: updateError } = await supabase

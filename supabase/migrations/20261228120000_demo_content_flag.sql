@@ -89,3 +89,116 @@ BEGIN
   RETURN QUERY SELECT p_store_id, v_slug, v_max, v_count;
 END;
 $function$;
+
+-- 1. Enforce product quota on BOTH INSERT (non-demo) and UPDATE (is_demo true -> false),
+--    and restrict setting is_demo = true to service_role / postgres only.
+CREATE OR REPLACE FUNCTION public.enforce_store_product_quota() RETURNS trigger
+  LANGUAGE plpgsql
+  AS $$
+DECLARE
+  v_ent RECORD;
+  v_jwt_role text := COALESCE(current_setting('request.jwt.claim.role', true), '');
+  v_is_service boolean := (
+    current_user IN ('service_role', 'postgres', 'supabase_admin')
+    OR v_jwt_role = 'service_role'
+  );
+BEGIN
+  -- Prevent non-service callers from inserting or flagging rows as is_demo = true
+  IF NEW.is_demo IS TRUE AND NOT v_is_service THEN
+    NEW.is_demo := false;
+    NEW.demo_seed_key := NULL;
+  END IF;
+
+  -- Service-role demo seed inserts bypass plan product quota (even on max_products = 0 plans)
+  IF TG_OP = 'INSERT' AND NEW.is_demo IS TRUE THEN
+    RETURN NEW;
+  END IF;
+
+  -- On UPDATE, only enforce quota when graduating a demo product (true -> false)
+  IF TG_OP = 'UPDATE' THEN
+    IF NOT (OLD.is_demo IS TRUE AND NEW.is_demo IS NOT TRUE) THEN
+      RETURN NEW;
+    END IF;
+  END IF;
+
+  PERFORM 1 FROM public.stores s WHERE s.id = NEW.store_id FOR UPDATE;
+  SELECT * INTO v_ent FROM public.get_store_entitlements(NEW.store_id);
+
+  IF v_ent.max_products IS NOT NULL AND v_ent.current_products >= v_ent.max_products THEN
+    RAISE EXCEPTION 'QUOTA_EXCEEDED:products: limit % reached for plan %', v_ent.max_products, v_ent.plan_slug
+      USING ERRCODE = 'P0001';
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_enforce_store_product_quota ON public.products;
+CREATE TRIGGER trg_enforce_store_product_quota
+  BEFORE INSERT OR UPDATE ON public.products
+  FOR EACH ROW
+  EXECUTE FUNCTION public.enforce_store_product_quota();
+
+-- 2. Auto-clear is_demo = false when an owner edits a demo category, page, or blog post,
+--    so edited demo records are never deleted on theme switch and appear in sitemap.
+CREATE OR REPLACE FUNCTION public.clear_demo_flag_on_edit() RETURNS trigger
+  LANGUAGE plpgsql
+  AS $$
+DECLARE
+  v_jwt_role text := COALESCE(current_setting('request.jwt.claim.role', true), '');
+  v_is_service boolean := (
+    current_user IN ('service_role', 'postgres', 'supabase_admin')
+    OR v_jwt_role = 'service_role'
+  );
+  v_changed boolean := false;
+BEGIN
+  IF NEW.is_demo IS TRUE AND NOT v_is_service AND (TG_OP = 'INSERT' OR OLD.is_demo IS NOT TRUE) THEN
+    NEW.is_demo := false;
+    NEW.demo_seed_key := NULL;
+    RETURN NEW;
+  END IF;
+
+  IF TG_OP = 'UPDATE' AND OLD.is_demo IS TRUE AND NEW.is_demo IS TRUE THEN
+    IF TG_TABLE_NAME = 'categories' THEN
+      v_changed := (NEW.name IS DISTINCT FROM OLD.name)
+        OR (NEW.slug IS DISTINCT FROM OLD.slug)
+        OR (NEW.image_url IS DISTINCT FROM OLD.image_url);
+    ELSIF TG_TABLE_NAME = 'store_pages' THEN
+      v_changed := (NEW.title IS DISTINCT FROM OLD.title)
+        OR (NEW.slug IS DISTINCT FROM OLD.slug)
+        OR (NEW.content_json IS DISTINCT FROM OLD.content_json);
+    ELSIF TG_TABLE_NAME = 'blog_posts' THEN
+      v_changed := (NEW.title IS DISTINCT FROM OLD.title)
+        OR (NEW.slug IS DISTINCT FROM OLD.slug)
+        OR (NEW.summary IS DISTINCT FROM OLD.summary)
+        OR (NEW.body_html IS DISTINCT FROM OLD.body_html)
+        OR (NEW.cover_url IS DISTINCT FROM OLD.cover_url);
+    END IF;
+
+    IF v_changed THEN
+      NEW.is_demo := false;
+      NEW.demo_seed_key := NULL;
+    END IF;
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_clear_demo_flag_categories ON public.categories;
+CREATE TRIGGER trg_clear_demo_flag_categories
+  BEFORE INSERT OR UPDATE ON public.categories
+  FOR EACH ROW
+  EXECUTE FUNCTION public.clear_demo_flag_on_edit();
+
+DROP TRIGGER IF EXISTS trg_clear_demo_flag_store_pages ON public.store_pages;
+CREATE TRIGGER trg_clear_demo_flag_store_pages
+  BEFORE INSERT OR UPDATE ON public.store_pages
+  FOR EACH ROW
+  EXECUTE FUNCTION public.clear_demo_flag_on_edit();
+
+DROP TRIGGER IF EXISTS trg_clear_demo_flag_blog_posts ON public.blog_posts;
+CREATE TRIGGER trg_clear_demo_flag_blog_posts
+  BEFORE INSERT OR UPDATE ON public.blog_posts
+  FOR EACH ROW
+  EXECUTE FUNCTION public.clear_demo_flag_on_edit();

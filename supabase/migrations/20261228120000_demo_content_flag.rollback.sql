@@ -1,5 +1,34 @@
 -- Rollback for 20261228120000_demo_content_flag.sql
 
+DROP TRIGGER IF EXISTS trg_clear_demo_flag_categories ON public.categories;
+DROP TRIGGER IF EXISTS trg_clear_demo_flag_store_pages ON public.store_pages;
+DROP TRIGGER IF EXISTS trg_clear_demo_flag_blog_posts ON public.blog_posts;
+DROP FUNCTION IF EXISTS public.clear_demo_flag_on_edit();
+
+CREATE OR REPLACE FUNCTION public.enforce_store_product_quota() RETURNS trigger
+  LANGUAGE plpgsql
+  AS $$
+DECLARE
+  v_ent RECORD;
+BEGIN
+  PERFORM 1 FROM public.stores s WHERE s.id = NEW.store_id FOR UPDATE;
+  SELECT * INTO v_ent FROM public.get_store_entitlements(NEW.store_id);
+
+  IF v_ent.max_products IS NOT NULL AND v_ent.current_products >= v_ent.max_products THEN
+    RAISE EXCEPTION 'QUOTA_EXCEEDED:products: limit % reached for plan %', v_ent.max_products, v_ent.plan_slug
+      USING ERRCODE = 'P0001';
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_enforce_store_product_quota ON public.products;
+CREATE TRIGGER trg_enforce_store_product_quota
+  BEFORE INSERT ON public.products
+  FOR EACH ROW
+  EXECUTE FUNCTION public.enforce_store_product_quota();
+
 CREATE OR REPLACE FUNCTION public.get_store_entitlements(p_store_id uuid)
  RETURNS TABLE(store_id uuid, plan_slug text, max_products integer, current_products integer)
  LANGUAGE plpgsql

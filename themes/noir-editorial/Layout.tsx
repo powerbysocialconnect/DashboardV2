@@ -20,6 +20,7 @@ import { StallFooter, StallMasthead } from "@/components/themes/stall-kit/StallP
 import { StallShopPage } from "@/components/themes/stall-kit/StallShopPage";
 import { NoirEditorialHome } from "./NoirEditorialHome";
 import { NoirEditorialItemPage } from "./NoirEditorialItemPage";
+import { siteWords } from "@/lib/stalls/siteWords";
 import "./noir-editorial.css";
 
 const NO_SECTION: SectionRecord = {};
@@ -140,7 +141,7 @@ function NoirEditorialInner({ look, props }: { look: StallLook; props: ThemeLayo
     isLiveEmpty,
     isDemo: demoBase !== null,
     hideBranding: sec("footer").hideBranding === true && (stall ? stall.canHideBranding : true),
-    reportLabel: str(sec("footer").reportLabel) || "Report stall",
+    reportLabel: siteWords(Boolean(stall?.storeCheckout))("Report stall", str(sec("footer").reportLabel) || undefined),
     lookbook: false,
     postage: {
       services: stall ? stall.shipping?.services ?? [] : sample.shippingServices ?? [],
@@ -161,7 +162,7 @@ function NoirEditorialInner({ look, props }: { look: StallLook; props: ThemeLayo
     ? sample.categories
     : [...new Set(items.map((i) => i.category).filter(Boolean))];
   const headerSec = sec("header");
-  const homeLabel = str(headerSec.homeLabel) || "Stall";
+  const homeLabel = siteWords(Boolean(stall?.storeCheckout))("Stall", str(headerSec.homeLabel) || undefined);
   const itemsLabel = str(headerSec.itemsLabel) || "Items";
   const allLabel = str(headerSec.allLabel) || "All items";
 
@@ -209,7 +210,7 @@ function NoirEditorialInner({ look, props }: { look: StallLook; props: ThemeLayo
             <main>
               <StallShopPage items={shopItems} categories={context.categories ?? []} itemHref={itemHref} heading={str(shopSec.heading) || "Shop all"} initialCategory={search?.get("cat")?.trim() ?? ""} showSort={shopSec.showSort !== false} pageSize={typeof shopSec.pageSize === "number" && shopSec.pageSize > 0 ? shopSec.pageSize : 24} />
             </main>
-            <StallFooter reportLabel={str(sec("footer").reportLabel) || "Report stall"} />
+            <StallFooter reportLabel={siteWords(Boolean(stall?.storeCheckout))("Report stall", str(sec("footer").reportLabel) || undefined)} />
           </div>
         );
         break;

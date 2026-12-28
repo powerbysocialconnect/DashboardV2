@@ -23,6 +23,7 @@ import { FoilHome } from "./FoilHome";
 import type { FoilHeaderText } from "./FoilHeader";
 import { worded } from "./FoilParts";
 import { FoilItemPage, type FoilItemText, type FoilMoreItem } from "./FoilItemPage";
+import { siteWords } from "@/lib/stalls/siteWords";
 import "./foil-pop.css";
 
 const NO_SECTION: SectionRecord = {};
@@ -172,7 +173,7 @@ function FoilPopInner({ look, props }: { look: StallLook; props: ThemeLayoutProp
     isLiveEmpty,
     isDemo: demoBase !== null,
     hideBranding: sec("footer").hideBranding === true && (stall ? stall.canHideBranding : true),
-    reportLabel: str(sec("footer").reportLabel) || "Report stall",
+    reportLabel: siteWords(Boolean(stall?.storeCheckout))("Report stall", str(sec("footer").reportLabel) || undefined),
     lookbook: false,
     postage: { services, freeOverMinor: stall?.shipping?.freeOverMinor ?? null, ...postageChoice },
     categories: buildStallThemeCategoryTree({
@@ -222,7 +223,7 @@ function FoilPopInner({ look, props }: { look: StallLook; props: ThemeLayoutProp
     addLabel: w("addLabel", "Add to cart"),
     messageLabel: w("messageLabel", "Message seller"),
     reportItemLabel: w("reportItemLabel", "Report item"),
-    moreHeading: w("moreHeading", "More from this stall"),
+    moreHeading: siteWords(Boolean(stall?.storeCheckout))("More from this stall", w("moreHeading", "More from this stall")),
     postageHeading: w("postageHeading", "Postage"),
     offerLabel: w("offerLabel", "Make an offer"),
   };
@@ -256,7 +257,7 @@ function FoilPopInner({ look, props }: { look: StallLook; props: ThemeLayoutProp
             <main>
               <StallShopPage items={shopItems} categories={context.categories ?? []} itemHref={itemHref} heading={str(shopSec.heading) || "Shop all"} initialCategory={search?.get("cat")?.trim() ?? ""} showSort={shopSec.showSort !== false} pageSize={typeof shopSec.pageSize === "number" && shopSec.pageSize > 0 ? shopSec.pageSize : 24} />
             </main>
-            <StallFooter reportLabel={str(sec("footer").reportLabel) || "Report stall"} />
+            <StallFooter reportLabel={siteWords(Boolean(stall?.storeCheckout))("Report stall", str(sec("footer").reportLabel) || undefined)} />
           </div>
         );
         break;

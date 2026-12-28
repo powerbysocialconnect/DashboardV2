@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import type { StallCategoryNode } from "@/lib/stalls/categories";
 import { useStall } from "@/components/themes/stall-kit/StallContext";
+import { siteWords } from "@/lib/stalls/siteWords";
 
 export interface RoseReverieHeaderProps {
   announcementEnabled: boolean;
@@ -26,7 +27,8 @@ export function RoseReverieHeader({
   searchQuery = "",
   onSearchChange,
 }: RoseReverieHeaderProps) {
-  const { name, homeHref, cart, isPreview, sectionStyle } = useStall();
+  const { name, homeHref, cart, isPreview, sectionStyle, stall } = useStall();
+  const say = siteWords(Boolean(stall?.storeCheckout));
   const [browseOpen, setBrowseOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -188,7 +190,7 @@ export function RoseReverieHeader({
           </div>
         </div>
 
-        <nav className="rr-nav rr-desktop-only" aria-label="Stall navigation">
+        <nav className="rr-nav rr-desktop-only" aria-label={say("Stall navigation")}>
           <a href={homeHref} className="rr-nav-link" onClick={() => onSelectCategory("All")}>
             Home
           </a>
@@ -265,7 +267,7 @@ export function RoseReverieHeader({
             ) : null}
           </div>
           <a href={`${homeHref}#rr-seller`} className="rr-nav-link">
-            About the stall
+            {say("About the stall")}
           </a>
         </nav>
 
@@ -275,8 +277,8 @@ export function RoseReverieHeader({
               type="search"
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
-              placeholder="Search items in this stall..."
-              aria-label="Search items in this stall"
+              placeholder={say("Search items in this stall...")}
+              aria-label={say("Search items in this stall")}
               autoFocus
             />
             {searchQuery ? (
@@ -288,7 +290,7 @@ export function RoseReverieHeader({
         ) : null}
 
         {menuOpen ? (
-          <div className="rr-mobile-menu" role="dialog" aria-label="Stall menu">
+          <div className="rr-mobile-menu" role="dialog" aria-label={say("Stall menu")}>
             {onSearchChange ? (
               <div className="rr-mobile-search">
                 <input
@@ -348,7 +350,7 @@ export function RoseReverieHeader({
               );
             })}
             <a href={`${homeHref}#rr-seller`} className="rr-mobile-link" onClick={() => setMenuOpen(false)}>
-              About the stall
+              {say("About the stall")}
             </a>
           </div>
         ) : null}

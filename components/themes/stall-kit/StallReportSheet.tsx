@@ -4,6 +4,7 @@ import React, { useRef, useState } from "react";
 import { STALL_REPORT_REASONS, type StallReportReason } from "@/lib/stalls/moderation";
 import { useStall } from "./StallContext";
 import { StallIcon } from "./StallIcons";
+import { siteWords } from "@/lib/stalls/siteWords";
 
 interface StallReportSheetProps {
   open: boolean;
@@ -71,7 +72,8 @@ async function compressReportPhoto(file: File): Promise<File> {
 }
 
 export function StallReportSheet({ open, onClose, productId, title }: StallReportSheetProps) {
-  const { storeId, isPreview, look } = useStall();
+  const { storeId, isPreview, look, stall } = useStall();
+  const say = siteWords(Boolean(stall?.storeCheckout));
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [reason, setReason] = useState<StallReportReason>("not_received");
   const [details, setDetails] = useState("");
@@ -191,7 +193,7 @@ export function StallReportSheet({ open, onClose, productId, title }: StallRepor
       <div className="pc-stall-sheet">
         <div className="pc-stall-sheet-handle" aria-hidden="true" />
         <div className="pc-stall-sheet-head">
-          <h2 id="pc-stall-report-heading">{title || (productId ? "Report item" : "Report stall")}</h2>
+          <h2 id="pc-stall-report-heading">{title || say(productId ? "Report item" : "Report stall")}</h2>
           <button type="button" className="pc-stall-sheet-close" onClick={handleClose} aria-label="Close report">
             <StallIcon set={look.iconSet} name="close" />
           </button>

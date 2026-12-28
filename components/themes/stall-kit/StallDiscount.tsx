@@ -5,6 +5,7 @@ import { type StallCurrency } from "@/lib/stalls/currencies";
 import { formatStallMoney } from "@/lib/stalls/pricing";
 import { useStall } from "./StallContext";
 import { discountBoxMode, storeCodeDiscountMinor } from "./discountMode";
+import { siteWords } from "@/lib/stalls/siteWords";
 
 export interface DiscountCartItem {
   id: string;
@@ -131,7 +132,7 @@ export function useStallDiscount({
         setNote("");
         return next;
       } catch {
-        if (id === run.current) setError("We could not reach the stall. Check your connection and try again.");
+        if (id === run.current) setError(siteWords(Boolean(storeId))("We could not reach the stall. Check your connection and try again."));
         return null;
       } finally {
         if (id === run.current && !quiet) setBusy(false);

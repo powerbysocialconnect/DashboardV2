@@ -13,6 +13,7 @@ import { stallBagPostage } from "@/lib/stalls/shipping";
 import { formatStallMoney, normalizeStallCurrency } from "@/lib/stalls/currencies";
 import { buildBuyerPagesUrl } from "@/lib/stores/routing";
 import { useStall } from "./StallContext";
+import { siteWords } from "@/lib/stalls/siteWords";
 import "@/components/stalls/chat/message-form.css";
 
 export type ContactMode = "offer" | "message";
@@ -62,6 +63,7 @@ export function StallContactSheet({
   onResume?: (variantId: string | null | undefined) => void;
 }) {
   const { isPreview, isSample, name: stallName, stall, postage } = useStall();
+  const say = siteWords(Boolean(stall?.storeCheckout));
   const { subdomain } = useStorefront();
   const [name, setName] = useState("");
   const [message, setMessage] = useState("");
@@ -344,7 +346,7 @@ export function StallContactSheet({
             <button type="button" className="pc-chat-btn is-wide" onClick={startSignIn}>
               Log in
             </button>
-            <p className="pc-msg-legal">One account works on every stall.</p>
+            <p className="pc-msg-legal">{say("One account works on every stall.")}</p>
           </div>
         ) : step === "sent" ? (
           <>
@@ -475,7 +477,7 @@ export function StallContactSheet({
                   </a>
                   .
                 </p>
-                <p className="pc-msg-legal">One account works on every stall.</p>
+                <p className="pc-msg-legal">{say("One account works on every stall.")}</p>
               </>
             ) : null}
           </>

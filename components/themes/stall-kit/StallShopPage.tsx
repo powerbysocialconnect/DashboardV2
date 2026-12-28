@@ -12,6 +12,7 @@ import { formatStallMoney, poundsToPence } from "@/lib/stalls/pricing";
 import { stallItemFreePostage } from "@/lib/stalls/shipping";
 import { useStall } from "./StallContext";
 import { StallSaleBadge } from "./StallParts";
+import { siteWords } from "@/lib/stalls/siteWords";
 
 export type StallShopSort = "newest" | "price_asc" | "price_desc";
 
@@ -41,6 +42,7 @@ export function StallShopPage({
   renderCard,
 }: StallShopPageProps) {
   const { stall, postage, homeHref, isPreview } = useStall();
+  const say = siteWords(Boolean(stall?.storeCheckout));
   const currency = normalizeStallCurrency(stall?.currency);
   const [selectedCat, setSelectedCat] = useState(initialCategory);
   const [sort, setSort] = useState<StallShopSort>("newest");
@@ -122,7 +124,7 @@ export function StallShopPage({
       <div className="pc-stall-shop-head">
         <div>
           <a href={homeHref} className="pc-stall-shop-back">
-            &larr; Back to stall
+            &larr; {say("Back to stall")}
           </a>
           <h1 className="pc-stall-shop-title">{activeHeading}</h1>
           <p className="pc-stall-shop-count">{countLabel}</p>
@@ -216,7 +218,7 @@ export function StallShopPage({
               <p>
                 {selectedCat
                   ? `No items in ${empty.label} yet.`
-                  : "No items in this stall yet."}
+                  : say("No items in this stall yet.")}
               </p>
               {selectedCat ? (
                 <button

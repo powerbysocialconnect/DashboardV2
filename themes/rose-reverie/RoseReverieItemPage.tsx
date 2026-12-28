@@ -16,6 +16,7 @@ import { StallPhoto } from "@/components/themes/stall-kit/StallParts";
 import { StallReportSheet } from "@/components/themes/stall-kit/StallReportSheet";
 import { StallVariantSelects, useStallVariant } from "@/components/themes/stall-kit/StallVariantPicker";
 import { RoseReverieHeader } from "./RoseReverieHeader";
+import { siteWords } from "@/lib/stalls/siteWords";
 
 export interface RoseMoreItem {
   id: string;
@@ -44,6 +45,7 @@ export function RoseReverieItemPage({
   sellerName,
 }: RoseReverieItemPageProps) {
   const { name, location, avatar, homeHref, stall, cart, hideBranding, postage, isSample, isDemo } = useStall();
+  const say = siteWords(Boolean(stall?.storeCheckout));
   const currency = normalizeStallCurrency(stall?.currency);
   const bpEnabled = stall?.buyerProtection !== false;
 
@@ -460,7 +462,7 @@ export function RoseReverieItemPage({
         {moreItems.length > 0 ? (
           <section className="rr-more">
             <div className="rr-more-head">
-              <h2>More from this stall</h2>
+              <h2>{say("More from this stall")}</h2>
               {moreItems.length > 2 ? (
                 <div className="rr-more-arrows rr-mobile-only">
                   <button
@@ -517,7 +519,7 @@ export function RoseReverieItemPage({
       <footer className="rr-footer">
         <span className="rr-footer-brand">{name}</span>
         <div className="rr-footer-right">
-          <span>A stall by {sellerName}</span>
+          <span>{say("A stall by")} {sellerName}</span>
           {!hideBranding ? (
             <span>
               Made with{" "}

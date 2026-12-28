@@ -22,6 +22,7 @@ import type { StallChoiceOption } from "@/lib/stalls/itemChoice";
 import { useStall, type StallCart } from "./StallContext";
 import { StallArrowRight, StallIcon } from "./StallIcons";
 import { StallPhoto } from "./StallParts";
+import { siteWords } from "@/lib/stalls/siteWords";
 
 const two = (n: number) => String(n).padStart(2, "0");
 
@@ -366,7 +367,7 @@ export function LookbookCartBody({
       {/* One parcel per stall: one service for the whole order. */}
       {hasPhysical ? (
         <PostagePicker
-          label="Postage for this stall"
+          label={siteWords(Boolean(stall?.storeCheckout))("Postage for this stall")}
           services={services}
           priceOf={priceOf}
           selected={service}

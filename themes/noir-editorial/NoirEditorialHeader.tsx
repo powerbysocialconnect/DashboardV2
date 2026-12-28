@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { useStall } from "@/components/themes/stall-kit/StallContext";
+import { siteWords } from "@/lib/stalls/siteWords";
 
 export interface NoirEditorialHeaderProps {
   categories: string[];
@@ -24,7 +25,8 @@ export function NoirEditorialHeader({
   itemsLabel = "Items",
   allLabel = "All items",
 }: NoirEditorialHeaderProps) {
-  const { name, avatar, homeHref, cart, isPreview, sectionStyle } = useStall();
+  const { name, avatar, homeHref, cart, isPreview, sectionStyle, stall } = useStall();
+  const say = siteWords(Boolean(stall?.storeCheckout));
   const [itemsOpen, setItemsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement | null>(null);
   const mobilePanelRef = useRef<HTMLDivElement | null>(null);
@@ -106,7 +108,7 @@ export function NoirEditorialHeader({
       <div className="ne-header-inner">
         <div className="ne-brand-wrap">
           {backHref ? (
-            <a href={backHref} className="ne-icon-btn ne-mobile-only" aria-label="Back to stall">
+            <a href={backHref} className="ne-icon-btn ne-mobile-only" aria-label={say("Back to stall")}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M19 12H5M11 18l-6-6 6-6" />
               </svg>
@@ -118,7 +120,7 @@ export function NoirEditorialHeader({
           </a>
         </div>
 
-        <nav className="ne-nav ne-desktop-only" aria-label="Stall navigation">
+        <nav className="ne-nav ne-desktop-only" aria-label={say("Stall navigation")}>
           <a href={homeHref} className="ne-nav-link" onClick={() => onSelectCategory("All")}>
             {homeLabel}
           </a>
@@ -194,7 +196,7 @@ export function NoirEditorialHeader({
           </button>
 
           {onShare ? (
-            <button type="button" className="ne-icon-btn ne-desktop-only" aria-label="Share stall" onClick={onShare}>
+            <button type="button" className="ne-icon-btn ne-desktop-only" aria-label={say("Share stall")} onClick={onShare}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <circle cx="18" cy="5" r="2.5" />
                 <circle cx="6" cy="12" r="2.5" />

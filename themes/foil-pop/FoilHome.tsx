@@ -21,6 +21,7 @@ import type { SectionRecord } from "@/components/themes/stall-kit/StallHome";
 import type { StallThemePresetOptions } from "@/components/themes/stall-kit/StallThemeDefinition";
 import { FoilFooter, FoilHeader, type FoilHeaderText } from "./FoilHeader";
 import { FoilAvatar, FoilIcon, FoilPrice, useShareLink, worded } from "./FoilParts";
+import { siteWords } from "@/lib/stalls/siteWords";
 
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 /** An owner may clear a picture to hide it; only a missing value falls back to the demo. */
@@ -61,6 +62,7 @@ const BODY = ["profile", "pinned_item", "media_embed", "catalog", "reviews", "pr
 
 export function FoilHome({ preset, items, sections, sec, pick, header, link, itemHref, sampleHref, initialCategory }: FoilHomeProps) {
   const { stall, name, location, avatar, isPreview, isSample, isLiveEmpty = false, isDemo, reportLabel, sectionStyle, categories: ctxCategories, postage } = useStall();
+  const say = siteWords(Boolean(stall?.storeCheckout));
   const { sample } = preset;
   const [category, setCategory] = useState(initialCategory);
   const [expandedMainId, setExpandedMainId] = useState<string | null>(null);
@@ -211,7 +213,7 @@ export function FoilHome({ preset, items, sections, sec, pick, header, link, ite
   // ── Share ────────────────────────────────────────────────────────────────
   const demoQr = stall ? undefined : str(shareSec.qrImage) || sample.qrImage;
   const shareHeading = worded(shareSec.heading, "Share {name}", "Share {name}", real).replace("{name}", name);
-  const shareCaption = worded(shareSec.caption, "Scan to open the stall.", "Scan to open the stall.", real);
+  const shareCaption = say("Scan to open the stall.", worded(shareSec.caption, "Scan to open the stall.", "Scan to open the stall.", real));
   const downloadLabel = worded(shareSec.downloadLabel, "Download QR", "Download QR", real);
   const copyLabel = worded(shareSec.copyLabel, "Copy link", "Copy link", real);
   const kicker = worded(pinned.kicker, "Pinned item", "Pinned item", real);
@@ -307,7 +309,7 @@ export function FoilHome({ preset, items, sections, sec, pick, header, link, ite
               <span>{shareLabel}</span>
             </button>
           </div>
-          {closed ? <p className="fp-closed">This stall is closed for now. You can still look around.</p> : null}
+          {closed ? <p className="fp-closed">{say("This stall is closed for now. You can still look around.")}</p> : null}
           {notice && noticeAt === "seller" ? (
             <p className="fp-notice" role="status">
               {notice}

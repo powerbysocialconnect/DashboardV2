@@ -20,6 +20,7 @@ import { StallReportSheet } from "@/components/themes/stall-kit/StallReportSheet
 import type { SectionRecord } from "@/components/themes/stall-kit/StallHome";
 import type { StallThemePresetOptions } from "@/components/themes/stall-kit/StallThemeDefinition";
 import { NoirEditorialHeader } from "./NoirEditorialHeader";
+import { siteWords } from "@/lib/stalls/siteWords";
 
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 const hasKey = (rec: SectionRecord, key: string) => Object.prototype.hasOwnProperty.call(rec, key);
@@ -97,6 +98,7 @@ export function NoirEditorialHome({
   sampleHref,
 }: NoirEditorialHomeProps) {
   const { stall, name, location, avatar, isPreview, isSample, isLiveEmpty = false, isDemo, hideBranding, reportLabel, sectionStyle, categories: ctxCategories, postage } = useStall();
+  const say = siteWords(Boolean(stall?.storeCheckout));
   const { sample } = preset;
 
   const [activeCategory, setActiveCategory] = useState("All");
@@ -291,10 +293,10 @@ export function NoirEditorialHome({
       ? "Make it an evening"
       : "";
   const promoHeading = hasKey(promoSec, "heading")
-    ? str(promoSec.heading)
+    ? say("Browse the stall", str(promoSec.heading))
     : isSample
       ? "THE NIGHT IS YOURS."
-      : "Browse the stall";
+      : say("Browse the stall");
   const promoButton = hasKey(promoSec, "buttonLabel")
     ? str(promoSec.buttonLabel)
     : isSample
@@ -314,11 +316,11 @@ export function NoirEditorialHome({
 
   const shareSec = sec("share_stall");
   const shareEnabled = shareSec.enabled !== false;
-  const shareHeading = hasKey(shareSec, "heading") ? str(shareSec.heading) : "Share this stall";
+  const shareHeading = say("Share this stall", hasKey(shareSec, "heading") ? str(shareSec.heading) : undefined);
   const shareQr = isSample ? str(shareSec.qrImage) || sample.qrImage : undefined;
 
   const headerSec = sec("header");
-  const homeLabel = str(headerSec.homeLabel) || "Stall";
+  const homeLabel = say("Stall", str(headerSec.homeLabel) || undefined);
   const itemsLabel = str(headerSec.itemsLabel) || "Items";
   const allLabel = str(headerSec.allLabel) || "All items";
 

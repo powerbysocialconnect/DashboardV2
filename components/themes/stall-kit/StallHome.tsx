@@ -19,6 +19,7 @@ import { StallAvatar, StallFooter, StallMasthead, StallPhoto, StallPrice } from 
 import { StallQRCode, downloadStallQR } from "./StallQRCode";
 import type { StallThemePresetOptions } from "./StallThemeDefinition";
 import { SAMPLE_SOCIAL_SVGS } from "./sampleSocials";
+import { siteWords } from "@/lib/stalls/siteWords";
 
 export type SectionRecord = Record<string, unknown> & { id?: string; enabled?: boolean };
 
@@ -167,6 +168,7 @@ interface CardItem {
 
 export function StallHome({ preset, items, sec, order, pick, link, itemHref, sampleHref }: StallHomeProps) {
   const { look, stall, name, location, isPreview, isSample, isLiveEmpty = false, isDemo, reportLabel, sectionStyle, lookbook, headerNav, sidebarCategories, categories: ctxCategories, homeHref, postage } = useStall();
+  const say = siteWords(Boolean(stall?.storeCheckout));
   const shopHref = isPreview
     ? `${homeHref}${homeHref.includes("?") ? "&" : "?"}pf=shop`
     : `${homeHref.replace(/\/$/, "")}/shop`;
@@ -807,7 +809,7 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
         <div>
           <h2>
             <StallIcon set={icons} name="qr" />
-            <span>{str(s.heading) || "Share this stall"}</span>
+            <span>{say("Share this stall", str(s.heading) || undefined)}</span>
           </h2>
           <p>{link}</p>
         </div>
@@ -922,7 +924,7 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
           jumpToSection("share_stall");
         }}
       >
-        Share stall
+        {say("Share stall")}
       </a>
     </>
   ) : undefined;

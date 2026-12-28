@@ -22,6 +22,7 @@ import { StallAvatar, StallFooter, StallMasthead, StallPhoto, StallPrice, StallS
 import { StallVariantPicker, useStallVariant } from "./StallVariantPicker";
 import type { StallSaleMark } from "@/lib/stalls/saleDisplay";
 import type { StallAcceptedOffer } from "@/lib/stalls/itemChoice";
+import { siteWords } from "@/lib/stalls/siteWords";
 
 export interface StallItemReview {
   id: string;
@@ -44,6 +45,7 @@ const EMPTY_REVIEWS: StallItemReview[] = [];
 
 export function StallItemPage({ item, moreItems, reviews: initialReviews = EMPTY_REVIEWS, acceptedOffer = null }: StallItemPageProps) {
   const { look, stall, name, location, homeHref, isSample, isPreview, isDemo, storeId, cart, postage, lookbook } = useStall();
+  const say = siteWords(Boolean(stall?.storeCheckout));
   const [reviews, setReviews] = useState<StallItemReview[]>(initialReviews);
   const [canReview, setCanReview] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
@@ -392,7 +394,7 @@ export function StallItemPage({ item, moreItems, reviews: initialReviews = EMPTY
             ) : null}
           </div>
           <a href={homeHref} className="pc-stall-report-link">
-            Visit stall
+            {say("Visit stall")}
             {lookbook ? <StallArrowRight /> : null}
           </a>
         </section>
@@ -576,7 +578,7 @@ export function StallItemPage({ item, moreItems, reviews: initialReviews = EMPTY
 
       {moreItems.length > 0 ? (
         <section className="pc-stall-more">
-          <h2>More from this stall</h2>
+          <h2>{say("More from this stall")}</h2>
           <div className="pc-stall-more-grid">
             {moreItems
               .filter((m) => !lookbook || m.title !== item.title)

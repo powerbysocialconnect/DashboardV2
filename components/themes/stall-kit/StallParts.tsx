@@ -14,6 +14,7 @@ import { useStall } from "./StallContext";
 import { stallPhotoSrcSet } from "@/lib/stalls/photoVariants";
 import { StallBrandMark, StallIcon } from "./StallIcons";
 import { StallReportSheet } from "./StallReportSheet";
+import { siteWords } from "@/lib/stalls/siteWords";
 
 /** Top bar: the stall's name, optional nav, the cart once it has something in it, and the sample label. */
 export function StallMasthead({
@@ -25,7 +26,8 @@ export function StallMasthead({
   showSampleBadge?: boolean;
   nav?: React.ReactNode;
 }) {
-  const { name, homeHref, isSample, cart, look, isPreview, sectionStyle, lookbook } = useStall();
+  const { name, homeHref, isSample, cart, look, isPreview, sectionStyle, lookbook, stall } = useStall();
+  const say = siteWords(Boolean(stall?.storeCheckout));
   const own = sectionStyle("header");
   const count = cart.items.reduce((sum, item) => sum + item.quantity, 0);
   return (
@@ -47,7 +49,7 @@ export function StallMasthead({
           <span>{name}</span>
         </span>
       )}
-      {nav ? <nav className="pc-stall-mast-nav" aria-label="Stall navigation">{nav}</nav> : null}
+      {nav ? <nav className="pc-stall-mast-nav" aria-label={say("Stall navigation")}>{nav}</nav> : null}
       <div className="pc-stall-mast-right">
         {count > 0 ? (
           <button
@@ -60,7 +62,7 @@ export function StallMasthead({
             <span>{count}</span>
           </button>
         ) : null}
-        {isSample && showSampleBadge ? <span className="pc-stall-demo-pill">{lookbook ? "Demo stall" : "Sample stall"}</span> : null}
+        {isSample && showSampleBadge ? <span className="pc-stall-demo-pill">{say(lookbook ? "Demo stall" : "Sample stall")}</span> : null}
       </div>
     </header>
   );

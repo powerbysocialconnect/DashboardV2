@@ -18,6 +18,7 @@ import { StallIcon } from "./StallIcons";
 import { StallPhoto } from "./StallParts";
 import { buildStallCheckoutBody, buildStoreCheckoutBody } from "./discountMode";
 import { StallDiscountBox, useStallDiscount, useStallDiscountMode } from "./StallDiscount";
+import { siteWords } from "@/lib/stalls/siteWords";
 
 export interface StallCartItem {
   id: string;
@@ -55,6 +56,7 @@ function OpenCartDrawer() {
   const bpOn = stall?.buyerProtection !== false;
   // A store that was a stall: the server quotes postage, so the cart shows what will be charged.
   const storeCheckout = stall?.storeCheckout;
+  const say = siteWords(Boolean(stall?.storeCheckout));
   const [storeCode, setStoreCode] = useState<string | null>(null);
   const quoteItems = useMemo(
     () =>
@@ -485,7 +487,7 @@ function OpenCartDrawer() {
             </dl>
 
             <p className="pc-stall-bundle-note">
-              <StallIcon set={iconSet} name="info" /> {bpOn ? "Bundle more from this stall, one fee per order." : "Bundle more from this stall."}
+              <StallIcon set={iconSet} name="info" /> {say(bpOn ? "Bundle more from this stall, one fee per order." : "Bundle more from this stall.")}
             </p>
 
             {checkoutMessage ? (

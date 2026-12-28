@@ -1339,7 +1339,7 @@ export function renderPayoutReleased(input: PayoutReleasedInput): RenderedEmail 
 
 // ─── Dispute / chargeback notice ────────────────────────────────────────────
 
-export type DisputeStatus = "opened" | "under_review" | "won" | "lost";
+export type DisputeStatus = "opened" | "under_review" | "won" | "lost" | "warning_closed";
 
 export interface DisputeNoticeInput {
   stallName: string;
@@ -1351,6 +1351,8 @@ export interface DisputeNoticeInput {
   reason?: string | null;
   dueBy?: string | null;
   dashboardUrl: string;
+  /** The order is frozen for our team to check before any money moves. */
+  needsReview?: boolean;
 }
 
 export function renderDisputeNotice(input: DisputeNoticeInput): RenderedEmail {
@@ -1383,6 +1385,15 @@ export function renderDisputeNotice(input: DisputeNoticeInput): RenderedEmail {
       intro: `The buyer's bank decided the dispute for ${money} on order ${input.orderNumber} in the buyer's favour.`,
       cta: "View order",
       note: "The disputed amount has been returned to the buyer.",
+    },
+    warning_closed: {
+      subject: `Bank question closed: ${input.orderNumber}`,
+      headline: "Bank question closed",
+      intro: `The buyer's bank asked about the ${money} payment on order ${input.orderNumber} and has closed the question. No chargeback was made.`,
+      cta: "View order",
+      note: input.needsReview
+        ? "Money had already moved for this order, so PixeoCommerce will check it before anything more is paid."
+        : "Your payout follows its normal schedule.",
     },
   };
   const c = copy[input.status];

@@ -25,6 +25,7 @@ import {
   restoreStallOrderStock,
   unreversedAmount,
 } from "./money";
+import { NOT_RECOVERED } from "@/lib/issues/rules";
 import { isNoHoldStall } from "./noHold";
 import { markOfferUsed, releaseReservedOffer } from "./offers";
 import { redeemStallDiscountSlot, releaseStallDiscountSlot } from "./discounts";
@@ -697,42 +698,166 @@ export async function handleStallConnectAccountUpdated(
   return true;
 }
 
-export async function handleStallChargeDispute(
-  supabase: SupabaseClient,
-  dispute: Stripe.Dispute
-): Promise<boolean> {
-  const paymentIntentId =
-    typeof dispute.payment_intent === "string"
-      ? dispute.payment_intent
-      : dispute.payment_intent?.id ?? null;
-  if (!paymentIntentId) return false;
+/** Stripe's closing statuses. Only "lost" means the buyer's bank took the money. */
+const CLOSED_DISPUTE_STATUSES = ["won", "lost", "warning_closed", "prevented"];
 
-  const { data: order } = await supabase
+type DisputedOrder = {
+  id: string;
+  store_id: string;
+  payout_status: string | null;
+  stripe_transfer_id: string | null;
+  stripe_transfer_reversal_id: string | null;
+  issue_seller_deduction_minor?: number | null;
+  lost_dispute_id?: string | null;
+};
+
+async function findDisputedOrder(supabase: SupabaseClient, dispute: Stripe.Dispute): Promise<DisputedOrder | null> {
+  const paymentIntentId =
+    typeof dispute.payment_intent === "string" ? dispute.payment_intent : dispute.payment_intent?.id ?? null;
+  if (!paymentIntentId) return null;
+  const { data, error } = await supabase
     .from("orders")
     .select(
-      "id, store_id, is_stall_order, payout_status, stripe_transfer_id, stripe_transfer_reversal_id, issue_seller_deduction_minor"
+      "id, store_id, is_stall_order, payout_status, stripe_transfer_id, stripe_transfer_reversal_id, issue_seller_deduction_minor, lost_dispute_id"
     )
     .eq("stripe_payment_intent_id", paymentIntentId)
     .eq("is_stall_order", true)
     .maybeSingle();
+  // Thrown so Stripe sends the event again, rather than the dispute being dropped.
+  if (error) throw new Error(`[stall-dispute] Could not read the order: ${error.message}`);
+  return (data as DisputedOrder | null) ?? null;
+}
 
+/** What Stripe says about the dispute now: an event can arrive late, so its own copy may be old. */
+async function currentDisputeStatus(dispute: Stripe.Dispute): Promise<string> {
+  try {
+    return (await stripe.disputes.retrieve(dispute.id)).status || dispute.status;
+  } catch (err) {
+    console.error("[stall-dispute] Could not re-read the dispute:", dispute.id, err instanceof Error ? err.message : "unknown");
+    return dispute.status;
+  }
+}
+
+/** Takes the seller's transfer back, once. A failure leaves it for PixeoCommerce to recover. */
+async function reverseForDispute(order: DisputedOrder, disputeId: string): Promise<string | null> {
+  if (!order.stripe_transfer_id || order.stripe_transfer_reversal_id) return order.stripe_transfer_reversal_id ?? null;
+  try {
+    const reversal = await stripe.transfers.createReversal(
+      order.stripe_transfer_id,
+      { ...(await unreversedAmount(order)), metadata: { order_id: order.id, dispute_id: disputeId } },
+      { idempotencyKey: `stall_dispute_rev_${disputeId}` }
+    );
+    return reversal.id;
+  } catch (err) {
+    console.error("[stall-dispute] Transfer reversal failed (recover from future payouts):", err);
+    return null;
+  }
+}
+
+function sendDisputeNotice(
+  supabase: SupabaseClient,
+  order: DisputedOrder,
+  dispute: Stripe.Dispute,
+  status: "opened" | "won" | "lost" | "warning_closed",
+  extra: { dueBy?: string | null; needsReview?: boolean } = {}
+) {
+  return sendStallDisputeEmail(supabase, {
+    orderId: order.id,
+    storeId: order.store_id,
+    disputeId: dispute.id,
+    status,
+    amountMinor: Math.max(0, Math.round(dispute.amount ?? 0)),
+    currency: (dispute.currency || "gbp").toUpperCase(),
+    reason: dispute.reason || null,
+    ...extra,
+  });
+}
+
+/**
+ * A closed dispute. Lost is final: the order stays blocked like any disputed one and is marked with the
+ * dispute that took it. Won, or a bank question closed with no chargeback: back to 'held' when no money
+ * ever moved to the seller, otherwise frozen for a person. Never overwrites 'refunded'.
+ */
+async function closeStallDispute(
+  supabase: SupabaseClient,
+  order: DisputedOrder,
+  dispute: Stripe.Dispute,
+  status: string
+): Promise<void> {
+  const now = new Date().toISOString();
+  const write = async (patch: Record<string, unknown>) => {
+    const { error } = await supabase
+      .from("orders")
+      .update({ ...patch, updated_at: now })
+      .eq("id", order.id)
+      .neq("payout_status", "refunded");
+    if (error) throw new Error(`[stall-dispute] Could not update the order: ${error.message}`);
+  };
+
+  if (status === "lost") {
+    const reversalId = await reverseForDispute(order, dispute.id);
+    await write({
+      payout_status: "disputed",
+      lost_dispute_id: order.lost_dispute_id ?? dispute.id,
+      stripe_transfer_reversal_id: reversalId,
+      problem_reported_at: now,
+      problem_reason:
+        order.stripe_transfer_id && !reversalId
+          ? `${NOT_RECOVERED}: lost bank dispute`
+          : `Stripe dispute lost: ${dispute.reason || "chargeback"}`,
+    });
+    await sendDisputeNotice(supabase, order, dispute, "lost");
+    return;
+  }
+
+  // Only the same dispute turning into a late win reopens a lost order.
+  const lateWin = status === "won" && order.lost_dispute_id === dispute.id;
+  if (order.lost_dispute_id && !lateWin) return;
+
+  if (status !== "won" && status !== "warning_closed") {
+    // Any other ending may or may not have returned money to the buyer, so a person decides.
+    await write({
+      payout_status: "frozen",
+      problem_reported_at: now,
+      problem_reason: `needs-admin: dispute closed as ${status}`,
+    });
+    return;
+  }
+
+  // Nothing to undo unless the dispute is what is holding this order.
+  if (order.payout_status !== "disputed") return;
+  const moneyMoved = Boolean(order.stripe_transfer_id || order.stripe_transfer_reversal_id);
+  await write(
+    moneyMoved
+      ? {
+          payout_status: "frozen",
+          lost_dispute_id: null,
+          problem_reported_at: now,
+          problem_reason: `needs-admin: dispute ${status === "won" ? "won" : "closed"} after prior transfer/reversal`,
+        }
+      : { payout_status: "held", lost_dispute_id: null, problem_reported_at: null, problem_reason: null }
+  );
+  await sendDisputeNotice(supabase, order, dispute, status, { needsReview: moneyMoved });
+}
+
+export async function handleStallChargeDispute(
+  supabase: SupabaseClient,
+  dispute: Stripe.Dispute
+): Promise<boolean> {
+  const order = await findDisputedOrder(supabase, dispute);
   if (!order) return false;
   // Should-Fix (a): Never overwrite 'refunded'.
   if (order.payout_status === "refunded") return true;
 
-  let reversalId = order.stripe_transfer_reversal_id ?? null;
-  if (order.stripe_transfer_id && !reversalId) {
-    try {
-      const reversal = await stripe.transfers.createReversal(
-        order.stripe_transfer_id,
-        { ...(await unreversedAmount(order)), metadata: { order_id: order.id, dispute_id: dispute.id } },
-        { idempotencyKey: `stall_dispute_rev_${dispute.id}` }
-      );
-      reversalId = reversal.id;
-    } catch (err) {
-      console.error("[stall-dispute] Transfer reversal failed (recover from future payouts):", err);
-    }
+  const status = await currentDisputeStatus(dispute);
+  if (CLOSED_DISPUTE_STATUSES.includes(status)) {
+    // A late "opened" event must not reopen a dispute that has ended.
+    await closeStallDispute(supabase, order, dispute, status);
+    return true;
   }
+  if (order.lost_dispute_id) return true;
+
+  const reversalId = await reverseForDispute(order, dispute.id);
 
   await supabase
     .from("orders")
@@ -746,14 +871,7 @@ export async function handleStallChargeDispute(
     .eq("id", order.id)
     .neq("payout_status", "refunded");
 
-  await sendStallDisputeEmail(supabase, {
-    orderId: order.id,
-    storeId: order.store_id,
-    disputeId: dispute.id,
-    status: "opened",
-    amountMinor: Math.max(0, Math.round(dispute.amount ?? 0)),
-    currency: (dispute.currency || "gbp").toUpperCase(),
-    reason: dispute.reason || null,
+  await sendDisputeNotice(supabase, order, dispute, "opened", {
     dueBy: dispute.evidence_details?.due_by
       ? new Date(dispute.evidence_details.due_by * 1000).toLocaleDateString("en-GB", {
           day: "numeric",
@@ -766,79 +884,18 @@ export async function handleStallChargeDispute(
   return true;
 }
 
-/**
- * Should-Fix (a) & (d): charge.dispute.closed — won -> back to 'held' ONLY when no prior transfer or
- * reversal exists (otherwise freeze for admin review so releaseStallOrderPayout doesn't match the old
- * reversed transfer via transfers.list); lost -> stays 'disputed'. Never overwrites 'refunded'.
- */
+/** Should-Fix (a) & (d): charge.dispute.closed. See closeStallDispute for what each ending does. */
 export async function handleStallChargeDisputeClosed(
   supabase: SupabaseClient,
   dispute: Stripe.Dispute
 ): Promise<boolean> {
-  const paymentIntentId =
-    typeof dispute.payment_intent === "string"
-      ? dispute.payment_intent
-      : dispute.payment_intent?.id ?? null;
-  if (!paymentIntentId) return false;
+  const order = await findDisputedOrder(supabase, dispute);
+  if (!order) return false;
+  if (order.payout_status === "refunded") return true;
 
-  const { data: order } = await supabase
-    .from("orders")
-    .select("id, store_id, is_stall_order, payout_status, stripe_transfer_id, stripe_transfer_reversal_id")
-    .eq("stripe_payment_intent_id", paymentIntentId)
-    .eq("is_stall_order", true)
-    .maybeSingle();
-
-  if (!order || order.payout_status === "refunded") return Boolean(order);
-
-  const now = new Date().toISOString();
-  if (dispute.status === "won") {
-    const hasPriorTransferOrReversal = Boolean(
-      order.stripe_transfer_id || order.stripe_transfer_reversal_id
-    );
-    if (!hasPriorTransferOrReversal) {
-      await supabase
-        .from("orders")
-        .update({
-          payout_status: "held",
-          problem_reported_at: null,
-          problem_reason: null,
-          updated_at: now,
-        })
-        .eq("id", order.id)
-        .neq("payout_status", "refunded");
-    } else {
-      await supabase
-        .from("orders")
-        .update({
-          payout_status: "frozen",
-          problem_reported_at: now,
-          problem_reason: "needs-admin: dispute won after prior transfer/reversal",
-          updated_at: now,
-        })
-        .eq("id", order.id)
-        .neq("payout_status", "refunded");
-    }
-  } else {
-    await supabase
-      .from("orders")
-      .update({
-        payout_status: "disputed",
-        updated_at: now,
-      })
-      .eq("id", order.id)
-      .neq("payout_status", "refunded");
-  }
-
-  await sendStallDisputeEmail(supabase, {
-    orderId: order.id,
-    storeId: order.store_id,
-    disputeId: dispute.id,
-    status: dispute.status === "won" ? "won" : "lost",
-    amountMinor: Math.max(0, Math.round(dispute.amount ?? 0)),
-    currency: (dispute.currency || "gbp").toUpperCase(),
-    reason: dispute.reason || null,
-  });
-
+  const status = await currentDisputeStatus(dispute);
+  // Reopened since (an appeal): it is still open, so leave it as it is.
+  if (CLOSED_DISPUTE_STATUSES.includes(status)) await closeStallDispute(supabase, order, dispute, status);
   return true;
 }
 

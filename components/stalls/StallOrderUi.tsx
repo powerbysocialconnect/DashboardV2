@@ -89,7 +89,7 @@ export function StageTag({ order }: { order: Pick<StallOrder, "payment_status" |
   );
 }
 
-const PAYOUT_LABEL: Record<string, string> = { held: "Held", released: "Released", frozen: "Frozen", refunded: "Refunded" };
+const PAYOUT_LABEL: Record<string, string> = { held: "Held", released: "Released", frozen: "Frozen", refunded: "Refunded", dispute_lost: "Lost dispute" };
 
 /** On a stall without a payout hold, a payout that has not gone out yet is on its way, not held. */
 export const payoutSending = (status: string | null, noHold?: boolean) => Boolean(noHold) && (status === "held" || status === "releasing");
@@ -100,7 +100,7 @@ export function PayoutTag({ status, prefix, noHold }: { status: string | null; p
   return (
     <span className={`pc-owner-tag is-payout-${status}`}>
       <i aria-hidden="true" />
-      {prefix ? `${prefix} ${label.toLowerCase()}` : label}
+      {prefix && status !== "dispute_lost" ? `${prefix} ${label.toLowerCase()}` : label}
     </span>
   );
 }

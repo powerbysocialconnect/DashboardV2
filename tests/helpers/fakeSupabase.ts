@@ -47,6 +47,8 @@ export function fakeSupabase(db: FakeDb, { maxRows }: { maxRows?: number } = {})
         gt: (col: string, value: string) => where((r) => r[col] === undefined || r[col] > value),
         lt: (col: string, value: string) => where((r) => r[col] === undefined || r[col] < value),
         not: () => builder,
+        // Only `prefix%` patterns.
+        like: (col: string, pattern: string) => where((r) => String(r[col] ?? "").startsWith(pattern.replace(/%$/, ""))),
         // Only the filters the routes under test use: "stalls and stores that were stalls" and the
         // flagged-or-held queue.
         or: (expression: string) => {

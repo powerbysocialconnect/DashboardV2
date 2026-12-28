@@ -15,7 +15,7 @@ import { summarizeStallOrders } from "@/lib/stalls/orderSummary";
 import { itemLimitsFor } from "@/lib/stalls/plans";
 
 type ItemsData = { items: Array<{ status: string; stock: number }>; itemCount: number };
-type OrdersData = { orders: StallOrder[] };
+type OrdersData = { orders: StallOrder[]; summary?: ReturnType<typeof summarizeStallOrders> };
 type ConnectData = {
   payoutsEnabled: boolean;
   currency: StallCurrency;
@@ -43,7 +43,8 @@ export default function StallOverviewPage() {
 
   const ready = items.data && settings.data;
   const counts = countStallItemStock(items.data?.items ?? []);
-  const summary = summarizeStallOrders(orders.data?.orders);
+  // The server counts every order. The fallback covers a cached reply from before it did.
+  const summary = orders.data?.summary ?? summarizeStallOrders(orders.data?.orders);
   const recent = (orders.data?.orders ?? [])
     .filter((o) => o.payment_status === "paid")
     .sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at))

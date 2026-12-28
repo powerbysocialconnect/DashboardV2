@@ -9,7 +9,8 @@ import {
 } from "@/lib/stalls/money";
 import { blockingIssue } from "@/lib/issues/data";
 import { isNoHoldStall } from "@/lib/stalls/noHold";
-import { allRows, OPEN_PAYOUT_STATUSES } from "@/lib/stalls/openPayouts";
+import { allRows, OPEN_PAYOUT_STATUSES, shownPayoutStatus } from "@/lib/stalls/openPayouts";
+import { summarizeStallOrders, type StallOrderSummaryInput } from "@/lib/stalls/orderSummary";
 import Stripe from "stripe";
 import { updateOrderFulfillment } from "@/lib/commerce/fulfillment";
 import { sendOrderShippedEmail } from "@/lib/email/send";
@@ -88,20 +89,21 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ id: stri
   // A co-owner of a stall that became a store handles its new store orders here too.
   const everyOrder = seesStoreOrders(store, auth.actorRole);
   const columns =
-    "id, created_at, status, payment_status, refund_status, fulfillment_status, total, subtotal, shipping_cost, currency, products, address, tracking_number, shipping_carrier, shipping_service_name, shipping_speed, shipping_tracked, fulfilled_at, delivered_at, buyer_protection_fee_minor, seller_payout_minor, tax_minor, buyer_country, buyer_state, payout_status, release_at, buyer_confirmed_at, problem_reported_at, problem_reason, stripe_transfer_id, withdrawal_requested_at, withdrawal_reason, withdrawal_status";
+    "id, created_at, status, payment_status, refund_status, fulfillment_status, total, subtotal, shipping_cost, currency, products, address, tracking_number, shipping_carrier, shipping_service_name, shipping_speed, shipping_tracked, fulfilled_at, delivered_at, buyer_protection_fee_minor, seller_payout_minor, tax_minor, buyer_country, buyer_state, payout_status, release_at, buyer_confirmed_at, problem_reported_at, problem_reason, stripe_transfer_id, withdrawal_requested_at, withdrawal_reason, withdrawal_status, lost_dispute_id";
   let query = admin.from("orders").select(columns).eq("store_id", store.id).order("created_at", { ascending: false }).limit(100);
   query = everyOrder ? query.neq("payment_status", "pending") : query.eq("is_stall_order", true);
   const { data: latest, error } = await query;
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   // An older order whose money is still waiting must still open and be sent, however many came after it.
-  const open = await allRows<{ id: string; problem_reason: string | null; products?: unknown }>((from, to) =>
+  const open = await allRows<OrderRow>((from, to) =>
     admin
       .from("orders")
       .select(columns)
       .eq("store_id", store.id)
       .eq("is_stall_order", true)
       .in("payout_status", OPEN_PAYOUT_STATUSES)
+      .is("lost_dispute_id", null)
       .order("created_at", { ascending: false })
       .order("id")
       .range(from, to)
@@ -109,11 +111,22 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ id: stri
   if (open.error) return NextResponse.json({ error: open.error.message }, { status: 500 });
   const shown = new Set((latest ?? []).map((o: { id: string }) => o.id));
   const orders = [...(latest ?? []), ...open.data.filter((o: { id: string }) => !shown.has(o.id))];
+  // The list above is limited, so the totals are counted here over every paid order in the same scope.
+  const sold = await allRows<StallOrderSummaryInput>((from, to) => {
+    const all = admin
+      .from("orders")
+      .select("status, payment_status, payout_status, refund_status, fulfillment_status, products")
+      .eq("store_id", store.id)
+      .in("payment_status", ["paid", "refunded"]);
+    return (everyOrder ? all : all.eq("is_stall_order", true)).order("id").range(from, to);
+  });
+  if (sold.error) return NextResponse.json({ error: sold.error.message }, { status: 500 });
   const completedSalesRes = await countCompletedStallSales(admin, store.id);
   const earlyPolicy = normalizeEarlyPayoutPolicy(store.early_payout_policy);
   const completedSales = completedSalesRes.ok ? completedSalesRes.count : 0;
   return NextResponse.json({
     noHold: isNoHoldStall(store.id),
+    summary: summarizeStallOrders(sold.data),
     earlyPayout: {
       policy: earlyPolicy,
       completedSales,
@@ -124,13 +137,22 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ id: stri
         readError: !completedSalesRes.ok,
       }),
     },
-    orders: orders.map((o: { problem_reason: string | null; products?: unknown }) => ({
+    orders: (orders as OrderRow[]).map(({ lost_dispute_id, ...o }) => ({
       ...o,
+      payout_status: shownPayoutStatus({ payout_status: o.payout_status, lost_dispute_id }),
       problem_reason: publicProblemReason(o.problem_reason),
       products: withLinePhotos(o.products),
     })),
   });
 }
+
+type OrderRow = {
+  id: string;
+  problem_reason: string | null;
+  payout_status: string | null;
+  lost_dispute_id?: string | null;
+  products?: unknown;
+};
 
 /** Store checkout saves a line's photo as `image`; these screens read `image_url`. */
 const withLinePhotos = (lines: unknown) =>

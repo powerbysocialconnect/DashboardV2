@@ -81,6 +81,8 @@ before(async () => {
   ]);
   // The store access gate reads this column (sql/migrations/20261228_stall_to_store_upgrade.sql).
   await db.sql("ALTER TABLE stores ADD COLUMN IF NOT EXISTS stall_upgrade jsonb");
+  // Read by the dispute, refund and order routes (sql/migrations/20261230_stall_lost_dispute.sql).
+  await db.sql("ALTER TABLE orders ADD COLUMN IF NOT EXISTS lost_dispute_id text");
   for (const id of [OWNER, CO_OWNER, BUYER, OTHER, STAFF]) {
     await db.sql("INSERT INTO auth.users (id, email) VALUES ($1, $2)", [id, `${id}@example.test`]);
     await db.sql(

@@ -117,6 +117,7 @@ export async function sendStallDisputeEmail(
     currency: string;
     reason?: string | null;
     dueBy?: string | null;
+    needsReview?: boolean;
   }
 ): Promise<void> {
   try {
@@ -131,6 +132,7 @@ export async function sendStallDisputeEmail(
       currency: input.currency || "GBP",
       reason: input.reason ?? null,
       dueBy: input.dueBy ?? null,
+      needsReview: input.needsReview,
       dashboardUrl: `${appBaseUrl()}/dashboard/stall/orders`,
     });
     await sendResendEmail({

@@ -37,6 +37,7 @@ const PAYOUT_OPTIONS: AdminOption[] = [
   { value: "held", label: "Held" },
   { value: "released", label: "Released" },
   { value: "frozen", label: "Frozen" },
+  { value: "dispute_lost", label: "Lost dispute" },
 ];
 
 const NO_HOLD_PAYOUT_OPTIONS = PAYOUT_OPTIONS.map((o) => (o.value === "held" ? { ...o, label: "Sending" } : o));
@@ -44,6 +45,7 @@ const NO_HOLD_PAYOUT_OPTIONS = PAYOUT_OPTIONS.map((o) => (o.value === "held" ? {
 function payoutWord(status: string | null, noHold: boolean) {
   if (!status) return "No payout";
   if (payoutSending(status, noHold)) return "Sending";
+  if (status === "dispute_lost") return "Lost dispute";
   return status.charAt(0).toUpperCase() + status.slice(1);
 }
 

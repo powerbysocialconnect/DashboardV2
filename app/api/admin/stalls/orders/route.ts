@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { NOT_RECOVERED } from "@/lib/issues/rules";
 import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/server";
 import { refundStallOrder, releaseStallOrderPayout } from "@/lib/stalls/money";
+import { shownPayoutStatus } from "@/lib/stalls/openPayouts";
 
 async function requireAdmin() {
   const userClient = await createServerSupabaseClient();
@@ -30,17 +31,19 @@ export async function GET() {
     admin
       .from("orders")
       .select(
-        "id, store_id, created_at, total, currency, seller_payout_minor, buyer_protection_fee_minor, payout_status, problem_reported_at, problem_reason, withdrawal_requested_at, withdrawal_status, stripe_transfer_id"
+        "id, store_id, created_at, total, currency, seller_payout_minor, buyer_protection_fee_minor, payout_status, problem_reported_at, problem_reason, withdrawal_requested_at, withdrawal_status, stripe_transfer_id, lost_dispute_id"
       )
       .eq("is_stall_order", true);
   const [{ data: notRecovered }, { data: orders }, { data: traders }] = await Promise.all([
     stallOrders()
-      .eq("payout_status", "released")
+      // 'disputed' here is a lost dispute whose seller money could not be taken back.
+      .in("payout_status", ["released", "disputed"])
       .like("problem_reason", `${NOT_RECOVERED}%`)
       .order("created_at", { ascending: false })
       .limit(100),
     stallOrders()
       .in("payout_status", ["frozen", "disputed", "held"])
+      .is("lost_dispute_id", null)
       .order("created_at", { ascending: false })
       .limit(100),
     admin
@@ -55,7 +58,9 @@ export async function GET() {
   ]);
 
   return NextResponse.json({
-    orders: [...(notRecovered ?? []), ...(orders ?? [])],
+    orders: [...(notRecovered ?? []), ...(orders ?? [])]
+      .filter((o, i, all) => all.findIndex((other) => other.id === o.id) === i)
+      .map(({ lost_dispute_id, ...o }) => ({ ...o, payout_status: shownPayoutStatus({ ...o, lost_dispute_id }) })),
     traders: traders ?? [],
   });
 }

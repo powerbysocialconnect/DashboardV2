@@ -20,6 +20,7 @@ export function orderStatus(order: OrderState): { label: string; group: OrderGro
   if (order.fulfillmentStatus === "cancelled" || order.orderStatus === "cancelled") {
     return { label: "Cancelled", group: "finished", tone: "" };
   }
+  if (order.payoutStatus === "dispute_lost") return { label: "Returned by bank", group: "finished", tone: "" };
   if (order.payoutStatus === "frozen" || order.payoutStatus === "disputed") {
     return { label: order.withdrawalStatus ? "Return requested" : "Problem open", group: "problem", tone: "is-problem" };
   }

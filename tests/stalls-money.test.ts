@@ -632,7 +632,9 @@ test("Must-Fix 1 & Should-Fix (c): oversell restores stock atomically, freezes o
 });
 
 test("Should-Fix (d): dispute closed 'won' restores 'held' only when no transfer/reversal exists, else freezes for admin", async () => {
-  const { handleStallChargeDisputeClosed } = await loadWebhookDeps();
+  const { handleStallChargeDisputeClosed, stripe } = await loadWebhookDeps();
+  // The handler re-reads the dispute; answer without the network.
+  (stripe.disputes as unknown as { retrieve: unknown }).retrieve = async () => ({ status: "won" });
   const runCase = async (row: Record<string, unknown>) => {
     let updated: Record<string, unknown> | null = null;
     const mock = {

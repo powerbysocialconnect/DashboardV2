@@ -67,6 +67,7 @@ function progress(order: BuyerOrderData["order"]) {
   const delivered = order.fulfillmentStatus === "delivered" || Boolean(confirmed);
   const released = order.noHold ? Boolean(confirmed) : order.payoutStatus === "released";
   const refunded = order.paymentStatus === "refunded";
+  const bankReturned = order.payoutStatus === "dispute_lost";
   const paused = order.payoutStatus === "frozen" || order.payoutStatus === "disputed";
   const completedAt = order.buyerConfirmedAt || order.payoutReleasedAt || null;
   return [
@@ -74,9 +75,9 @@ function progress(order: BuyerOrderData["order"]) {
     { label: "Posted", done: posted, note: posted ? (order.fulfilledAt ? day(order.fulfilledAt) : "Done") : refunded ? "Not posted" : "Being prepared" },
     { label: "Delivered", done: delivered, note: delivered ? (order.deliveredAt || confirmed ? day((order.deliveredAt || confirmed)!) : "Done") : posted ? "On its way" : "Not yet" },
     {
-      label: refunded ? "Refunded" : "Completed",
-      done: released || refunded,
-      note: refunded
+      label: refunded ? "Refunded" : bankReturned ? "Returned" : "Completed",
+      done: released || refunded || bankReturned,
+      note: refunded || bankReturned
         ? "Money returned"
         : released
           ? completedAt
@@ -331,8 +332,9 @@ export default function BuyerStallOrderPage({
     const returning = Boolean(order.noHold) && status.label === "Return requested";
     const paused = order.payoutStatus === "frozen" || order.payoutStatus === "disputed";
     const refunded = order.paymentStatus === "refunded";
+    const bankReturned = order.payoutStatus === "dispute_lost";
     const posted = order.fulfillmentStatus === "shipped" || order.fulfillmentStatus === "delivered";
-    const canAct = (order.noHold || !released) && !paused && (order.canConfirmAllGood || order.canWithdrawEu);
+    const canAct = (order.noHold || !released) && !paused && !bankReturned && (order.canConfirmAllGood || order.canWithdrawEu);
     const trackingUrl = buildTrackingUrl(order.shippingCarrier, order.trackingNumber);
     const itemsMinor = order.items.reduce((sum, it) => sum + Math.round(it.price * 100) * it.quantity, 0);
     const showConfirm = canAct && order.canConfirmAllGood;
@@ -390,7 +392,9 @@ export default function BuyerStallOrderPage({
 
             <section className="pc-buy-sec" id="arrived">
               <h2>
-                {returning
+                {bankReturned
+                  ? "Payment returned by your bank"
+                  : returning
                   ? "Return requested"
                   : paused
                   ? order.noHold
@@ -409,7 +413,9 @@ export default function BuyerStallOrderPage({
                           : "Your order"}
               </h2>
               <p className="pc-buy-text">
-                {returning
+                {bankReturned
+                  ? "Your bank decided the dispute in your favour, so this order is closed."
+                  : returning
                   ? "Message the seller to arrange your return."
                   : paused
                   ? order.noHold

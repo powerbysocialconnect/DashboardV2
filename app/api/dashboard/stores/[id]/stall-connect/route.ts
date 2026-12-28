@@ -4,7 +4,7 @@ import { createAdminClient, createServerSupabaseClient } from "@/lib/supabase/se
 import { currencyForCountry, isLaunchCountryEnabled } from "@/lib/stalls/currencies";
 import { countCompletedStallSales } from "@/lib/stalls/money";
 import { isNoHoldStall } from "@/lib/stalls/noHold";
-import { allRows, OPEN_PAYOUT_STATUSES } from "@/lib/stalls/openPayouts";
+import { allRows, OPEN_PAYOUT_STATUSES, shownPayoutStatus } from "@/lib/stalls/openPayouts";
 import { canReleaseEarlyOnBuyerConfirm, normalizeEarlyPayoutPolicy, STALL_EARLY_PAYOUT_MIN_COMPLETED_SALES } from "@/lib/stalls/shipping";
 import { isStallStore } from "@/lib/stalls/plans";
 import { stallScreensStore } from "@/lib/stalls/upgraded";
@@ -62,11 +62,11 @@ export async function GET(req: NextRequest, props: { params: Promise<{ id: strin
   let verifiedAt = store.trader_verified_at as string | null;
 
   // Every stall order: the totals are what we owe the seller, so none may be left out.
-  const ordersPromise = allRows<{ id: string; payout_status: string; seller_payout_minor: number | null }>((from, to) =>
+  const ordersPromise = allRows<{ id: string; payout_status: string; seller_payout_minor: number | null; lost_dispute_id?: string | null }>((from, to) =>
     admin
       .from("orders")
       .select(
-        "id, created_at, currency, seller_payout_minor, buyer_protection_fee_minor, payout_status, release_at, stripe_transfer_id, shipping_service_name"
+        "id, created_at, currency, seller_payout_minor, buyer_protection_fee_minor, payout_status, release_at, stripe_transfer_id, shipping_service_name, lost_dispute_id"
       )
       .eq("store_id", store.id)
       .eq("is_stall_order", true)
@@ -127,11 +127,16 @@ export async function GET(req: NextRequest, props: { params: Promise<{ id: strin
     }
   }
 
-  const [{ data: orders, error: ordersError }, completedSalesRes] = await Promise.all([
+  const [{ data: rows, error: ordersError }, completedSalesRes] = await Promise.all([
     ordersPromise,
     countCompletedStallSales(admin, store.id),
   ]);
   if (ordersError) return NextResponse.json({ error: "Could not load your payouts." }, { status: 500 });
+  // A lost dispute is finished, so it is in neither the totals nor the older orders still listed.
+  const orders = rows.map(({ lost_dispute_id, ...o }) => ({
+    ...o,
+    payout_status: shownPayoutStatus({ payout_status: o.payout_status, lost_dispute_id }),
+  }));
   const earlyPolicy = normalizeEarlyPayoutPolicy(store.early_payout_policy);
   const completedSales = completedSalesRes.ok ? completedSalesRes.count : 0;
   const earlyPayoutEligible = canReleaseEarlyOnBuyerConfirm({

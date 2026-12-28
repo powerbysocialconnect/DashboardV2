@@ -398,4 +398,49 @@ BEGIN
 END;
 $$;
 
+-- Download files: these rules meant the file's folder, but an unqualified `name` inside the
+-- subquery read the store's name, so no owner could ever upload, read or replace a file.
+DROP POLICY IF EXISTS "Stall owners can read own digital files" ON storage.objects;
+CREATE POLICY "Stall owners can read own digital files" ON storage.objects
+  FOR SELECT TO authenticated
+  USING (
+  bucket_id = 'stall-digital' AND (
+    EXISTS (SELECT 1 FROM public.stores s
+              WHERE s.id::text = (storage.foldername(objects.name))[1] AND s.owner_id = auth.uid())
+    OR EXISTS (SELECT 1 FROM public.profiles p WHERE p.id = auth.uid() AND p.is_admin = true)
+  ));
+DROP POLICY IF EXISTS "Stall owners can upload own digital files" ON storage.objects;
+CREATE POLICY "Stall owners can upload own digital files" ON storage.objects
+  FOR INSERT TO authenticated
+  WITH CHECK (
+  bucket_id = 'stall-digital' AND position('..' in objects.name) = 0 AND position('\' in objects.name) = 0 AND (
+    EXISTS (SELECT 1 FROM public.stores s
+              WHERE s.id::text = (storage.foldername(objects.name))[1] AND s.owner_id = auth.uid())
+    OR EXISTS (SELECT 1 FROM public.profiles p WHERE p.id = auth.uid() AND p.is_admin = true)
+  ));
+DROP POLICY IF EXISTS "Stall owners can update own digital files" ON storage.objects;
+CREATE POLICY "Stall owners can update own digital files" ON storage.objects
+  FOR UPDATE TO authenticated
+  USING (
+  bucket_id = 'stall-digital' AND (
+    EXISTS (SELECT 1 FROM public.stores s
+              WHERE s.id::text = (storage.foldername(objects.name))[1] AND s.owner_id = auth.uid())
+    OR EXISTS (SELECT 1 FROM public.profiles p WHERE p.id = auth.uid() AND p.is_admin = true)
+  ))
+  WITH CHECK (
+  bucket_id = 'stall-digital' AND position('..' in objects.name) = 0 AND position('\' in objects.name) = 0 AND (
+    EXISTS (SELECT 1 FROM public.stores s
+              WHERE s.id::text = (storage.foldername(objects.name))[1] AND s.owner_id = auth.uid())
+    OR EXISTS (SELECT 1 FROM public.profiles p WHERE p.id = auth.uid() AND p.is_admin = true)
+  ));
+DROP POLICY IF EXISTS "Stall owners can delete own digital files" ON storage.objects;
+CREATE POLICY "Stall owners can delete own digital files" ON storage.objects
+  FOR DELETE TO authenticated
+  USING (
+  bucket_id = 'stall-digital' AND (
+    EXISTS (SELECT 1 FROM public.stores s
+              WHERE s.id::text = (storage.foldername(objects.name))[1] AND s.owner_id = auth.uid())
+    OR EXISTS (SELECT 1 FROM public.profiles p WHERE p.id = auth.uid() AND p.is_admin = true)
+  ));
+
 COMMIT;

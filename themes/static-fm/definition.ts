@@ -98,7 +98,7 @@ export const STATIC_FM_PRESET: StallThemePresetOptions = {
     pinnedPrice: 26,
     pinnedImage: "/themes/static-fm/pinned-item.jpg",
     pinnedPostage: 3.49,
-    pinnedPostageService: "",
+    pinnedPostageService: "Royal Mail Tracked 48",
     pinnedCategory: "Vinyl",
     pinnedDescription:
       "The After Hours EP on translucent red vinyl, in a cream sleeve with a black optical print.",

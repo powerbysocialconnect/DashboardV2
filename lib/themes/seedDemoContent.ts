@@ -15,9 +15,11 @@ import { getThemeByCode, resolveThemeCode } from "./registry";
 import { buildDefaultThemeConfig } from "./resolveThemeConfig";
 import { validateThemeConfig } from "./validateThemeConfig";
 import type { ThemeDefinition } from "./types";
+import { withoutDemoBrand } from "./demoBrand";
 import type { ThemeShowcase, ShowcaseProduct, ShowcaseCategory } from "./showcase";
 import type { NavPage } from "@/components/themes/shared/NavSidebar";
 import { demoImagesFrom } from "@/lib/products/demoImages";
+import { samplePinnedFacts } from "@/lib/stalls/item";
 import { SAMPLE_SUBCATEGORIES_BY_THEME } from "@/lib/stalls/categories";
 import { createStoreMenu, replaceStoreMenuAtomic, type NormalizedMenuItemInput } from "@/lib/menus/menuService";
 
@@ -318,7 +320,7 @@ export async function loadThemeDemoPayload(rawThemeCode: string): Promise<DemoCo
       headerPages: showcase.headerPages ?? [],
       isStall: false,
       isWebsite: Boolean(themeDef.websiteOnly),
-      sectionOverrides: showcase.sections ?? {},
+      sectionOverrides: withoutDemoBrand(showcase.sections, showcase.storeName),
     };
   }
 
@@ -343,6 +345,7 @@ export async function loadThemeDemoPayload(rawThemeCode: string): Promise<DemoCo
         : "Royal Mail Tracked 48";
     const sampleOneOfOne = stallSample?.pinnedOneOfOne !== false;
     const sampleDigital = stallSample?.pinnedDigital === true;
+    const sampleOffers = stallSample?.acceptOffers !== false;
 
     const catNames: string[] = Array.isArray(rawCats)
       ? (rawCats as unknown[])
@@ -384,7 +387,7 @@ export async function loadThemeDemoPayload(rawThemeCode: string): Promise<DemoCo
               stock: it.sold ? 0 : sampleOneOfOne ? 1 : 8,
               one_of_one: sampleOneOfOne,
               item_type: sampleDigital ? "digital" : "physical",
-              accept_offers: true,
+              accept_offers: sampleOffers,
             },
           };
         })
@@ -398,13 +401,13 @@ export async function loadThemeDemoPayload(rawThemeCode: string): Promise<DemoCo
       const pinGallery = Array.isArray(stallSample.pinnedGallery)
         ? (stallSample.pinnedGallery as unknown[]).map((g) => String(g ?? "").trim()).filter(Boolean)
         : [];
-      // The demo's pinned card shows `pinnedImage` and `pinnedPrice`; the other photos follow.
-      const pinImg = String(stallSample.pinnedImage ?? "").trim() || pinGallery[0] || "";
+      // The demo's item page photos, in its order. The home card shows `pinnedImage` while the item is untouched.
+      const pinImg = pinGallery[0] || String(stallSample.pinnedImage ?? "").trim();
       const pinPrice = Number(stallSample.pinnedPrice ?? stallSample.itemPage?.price ?? 0) || 18;
       const pinDesc = String(stallSample.pinnedDescription ?? "").trim() || pinTitle;
       const pinSize = String(stallSample.pinnedSize ?? "").trim() || null;
       const pinCondition = String(stallSample.pinnedCondition ?? "").trim() || null;
-      const pinFacts = Array.isArray(stallSample.pinnedFacts) ? stallSample.pinnedFacts : [];
+      const pinFacts = samplePinnedFacts(stallSample);
       const pinSizes = Array.isArray(stallSample.itemPage?.sizes) ? stallSample.itemPage.sizes : [];
       const pinColors = Array.isArray(stallSample.itemPage?.colours) ? stallSample.itemPage.colours : [];
 
@@ -417,7 +420,7 @@ export async function loadThemeDemoPayload(rawThemeCode: string): Promise<DemoCo
           name: pinTitle,
           price: pinPrice,
           image: pinImg,
-          gallery: pinGallery.filter((photo) => photo !== pinImg),
+          gallery: pinGallery.slice(1),
           description: pinDesc,
           extra: {
             categoryName: pinnedCategory,
@@ -432,7 +435,7 @@ export async function loadThemeDemoPayload(rawThemeCode: string): Promise<DemoCo
             stock: sampleOneOfOne ? 1 : 12,
             one_of_one: sampleOneOfOne,
             item_type: sampleDigital ? "digital" : "physical",
-            accept_offers: true,
+            accept_offers: sampleOffers,
             pinned: true,
           },
         };
@@ -554,6 +557,8 @@ async function seedProductOptionsAndVariants(
         price: typeof v.price === "number" ? v.price : null,
         // Never seed fake sale prices on demo variants
         compare_at_price: null,
+        // The option's own photo, so the product page opens on the same picture as the demo.
+        image_url: typeof v.image_url === "string" && v.image_url ? v.image_url : null,
         stock: typeof v.stock === "number" ? v.stock : 8,
         active: v.active !== false,
         is_default: v.is_default === true,

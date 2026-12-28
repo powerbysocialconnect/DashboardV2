@@ -7,7 +7,7 @@ import { ThemeFrame, useStoreLink, useStorefront, type ThemeLayoutProps } from "
 import { getThemeByCode } from "@/lib/themes/registry";
 import { productPath } from "@/lib/products/handle";
 import { buildStallThemeCategoryTree, type StallCategoryRow } from "@/lib/stalls/categories";
-import { toStallItem, type StallItemData } from "@/lib/stalls/item";
+import { isSamplePinned, sampleMoreItems, toStallItem, type StallItemData } from "@/lib/stalls/item";
 import { stallCardPostageMajor } from "@/lib/stalls/shipping";
 import { resolveStallLook, stallSectionBackground, STALL_MAIN_COLOUR_KEYS, type StallLook } from "@/lib/stalls/look";
 import type { PublicStallInfo } from "@/lib/stalls/publicStall";
@@ -159,6 +159,9 @@ function FoilPopInner({ look, props }: { look: StallLook; props: ThemeLayoutProp
   // The heavy headline belongs to the theme's starting font; a font the owner picks is used everywhere.
   const heroFont = look.headingFont === FOIL_POP_PRESET.look.headingFont ? { "--fp-hero-font": '"Arial Black", "Archivo Black", Arial, sans-serif' } : {};
 
+  // A new stall that still has the theme's pinned item lists its category first, like the demo.
+  const pinnedFirst = items.some((i) => isSamplePinned(i, sample)) ? [sample.pinnedCategory] : [];
+
   const context: StallContextValue = {
     storeId: !isPreview && store.id ? String(store.id) : null,
     look,
@@ -178,7 +181,7 @@ function FoilPopInner({ look, props }: { look: StallLook; props: ThemeLayoutProp
     categories: buildStallThemeCategoryTree({
       dbCategories: (props.categories ?? []) as StallCategoryRow[],
       flatNames: stall
-        ? items.map((i) => i.category)
+        ? [...pinnedFirst, ...items.map((i) => i.category)]
         : [
             sample.pinnedCategory ?? "",
             ...((Array.isArray(sec("catalog").items) ? sec("catalog").items : sample.items) as Array<Record<string, unknown>>).map((r) => str(r.category)),
@@ -198,7 +201,7 @@ function FoilPopInner({ look, props }: { look: StallLook; props: ThemeLayoutProp
   // A real stall only ever lists its own categories.
   // The demo lists the pinned item's category first, as designed.
   const categories = [
-    ...new Set((stall ? items.map((i) => i.category) : [sample.pinnedCategory ?? "", ...rows.map((r) => str(r.category))]).filter(Boolean)),
+    ...new Set((stall ? [...pinnedFirst, ...items.map((i) => i.category)] : [sample.pinnedCategory ?? "", ...rows.map((r) => str(r.category))]).filter(Boolean)),
   ];
   const header: FoilHeaderText = {
     logo:
@@ -215,10 +218,16 @@ function FoilPopInner({ look, props }: { look: StallLook; props: ThemeLayoutProp
   const itemSec = sec("item_page");
   const real = Boolean(stall);
   const w = (key: string, demo: string, live = demo) => worded(itemSec[key], demo, live, real);
+  // The theme's own item, untouched, keeps the demo's words; the seller's items get neutral ones.
+  const demoWords = !real || isSamplePinned(shownItem, sample);
+  const itemWord = (key: string, demo: string, live: string) => {
+    const own = str(itemSec[key]);
+    return demoWords && (!own || own === live) ? demo : w(key, demo, live);
+  };
   const text: FoilItemText = {
-    eyebrow: w("eyebrow", "Y2K accessories", ""),
-    detailsHeading: w("detailsHeading", "Bag details", "Item details"),
-    thumbCaption: real ? "" : w("thumbCaption", "Zip and hardware"),
+    eyebrow: itemWord("eyebrow", "Y2K accessories", ""),
+    detailsHeading: itemWord("detailsHeading", "Bag details", "Item details"),
+    thumbCaption: demoWords ? itemWord("thumbCaption", "Zip and hardware", "") : "",
     addLabel: w("addLabel", "Add to cart"),
     messageLabel: w("messageLabel", "Message seller"),
     reportItemLabel: w("reportItemLabel", "Report item"),
@@ -264,20 +273,16 @@ function FoilPopInner({ look, props }: { look: StallLook; props: ThemeLayoutProp
   } else if (shownItem || demoItemPage) {
     let more: FoilMoreItem[];
     if (isSample) {
-      const next = rows.find((r) => str(r.id) === "patent-mini") ?? rows[0];
-      more = next
-        ? [
-            {
-              id: str(next.id) || "sample",
-              title: str(next.title) || "Sample item",
-              meta: "Gloss patent",
-              image: str(next.image) === "/themes/foil-pop/items/patent-mini.webp" ? "/themes/foil-pop/more-from-stall/patent-mini.webp" : str(next.image),
-              href: previewHref("product"),
-              price: Number(next.price) || 0,
-              postage: Number(next.postage ?? sample.pinnedPostage),
-            },
-          ]
-        : [];
+      more = sampleMoreItems(sample, rows).map((r, i) => ({
+        id: str(r.id) || `sample-${i}`,
+        title: str(r.title) || "Sample item",
+        meta: str(r.size) || str(r.condition),
+        image: str(r.image),
+        href: previewHref("product"),
+        price: Number(r.price) || 0,
+        postage: r.postage,
+        sold: r.sold === true,
+      }));
     } else {
       more = items
         .filter((i) => i.id !== shownItem?.id)

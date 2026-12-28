@@ -329,7 +329,9 @@ export interface StallThemePresetOptions {
     pinnedKicker?: string;
     catalogNote?: string;
     /** The example item page, when it differs from the pinned card (for example on sale). */
-    itemPage?: { price: number; wasPrice: number; sizes: string[]; colours: string[] };
+    itemPage?: { price?: number; wasPrice?: number; sizes: string[]; colours: string[] };
+    /** False when the demo's items take no offers. Default: they do. */
+    acceptOffers?: boolean;
     shippingServices?: SellerShippingService[];
     cartItems?: Array<{ id: string; name: string; price: number; postage: number; image: string; meta: string }>;
     pinnedGallery: string[];

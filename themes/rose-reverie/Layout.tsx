@@ -7,7 +7,7 @@ import { ThemeFrame, useStoreLink, useStorefront, type ThemeLayoutProps } from "
 import { getThemeByCode } from "@/lib/themes/registry";
 import { productPath } from "@/lib/products/handle";
 import { buildStallThemeCategoryTree, type StallCategoryRow } from "@/lib/stalls/categories";
-import { toStallItem, type StallItemData } from "@/lib/stalls/item";
+import { sampleMoreItems, toStallItem, type StallItemData } from "@/lib/stalls/item";
 import { stallCardPostageMajor } from "@/lib/stalls/shipping";
 import { resolveStallLook, stallSectionBackground, STALL_MAIN_COLOUR_KEYS, type StallLook } from "@/lib/stalls/look";
 import type { PublicStallInfo } from "@/lib/stalls/publicStall";
@@ -55,8 +55,8 @@ function samplePinnedItem(): StallItemData {
     acceptOffers: true,
     digital: false,
     pinned: true,
-    sizes: ["UK 10"],
-    colours: ["Rose pink"],
+    sizes: s.itemPage?.sizes ?? [],
+    colours: s.itemPage?.colours ?? [],
     size: s.pinnedSize,
     condition: s.pinnedCondition,
     facts: s.pinnedFacts ?? [],
@@ -225,32 +225,14 @@ function RoseReverieInner({ look, props }: { look: StallLook; props: ThemeLayout
     const wanted =
       items.find((i) => i.id === search?.get("item")) ?? items.find((i) => i.pinned) ?? items[0] ?? null;
     const more = isSample
-      ? [
-          {
-            id: "petal-mini-bag",
-            title: "Petal Mini Bag",
-            image: "/themes/rose-reverie/items/petal-mini.webp",
-            href: previewHref("product"),
-            price: 36,
-            postage: 4.49,
-          },
-          {
-            id: "satin-slingbacks",
-            title: "Satin Slingbacks",
-            image: "/themes/rose-reverie/items/satin-slingbacks.webp",
-            href: previewHref("product"),
-            price: 42,
-            postage: 4.49,
-          },
-          {
-            id: "silver-drop-earrings",
-            title: "Silver Drop Earrings",
-            image: "/themes/rose-reverie/items/silver-drops.webp",
-            href: previewHref("product"),
-            price: 24,
-            postage: 4.49,
-          },
-        ]
+      ? sampleMoreItems(sample, sample.items).map((m) => ({
+          id: m.id,
+          title: m.title,
+          image: m.image,
+          href: previewHref("product"),
+          price: m.price,
+          postage: m.postage,
+        }))
       : items
           .filter((i) => i.id !== wanted?.id)
           .sort((a, b) => Number(a.stock <= 0) - Number(b.stock <= 0))

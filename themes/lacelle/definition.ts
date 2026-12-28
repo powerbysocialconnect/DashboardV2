@@ -260,7 +260,7 @@ const qualityBanner: ThemeSectionDefinition = {
     text("headingScript", "Heading, handwritten pink word", "Soft", { isDemo: true, isSample: true, liveValue: "Every" }),
     text("headingInitial", "Heading, large first letter", "D", { isDemo: true, isSample: true, liveValue: "D" }),
     text("headingCaps", "Heading, rest of the word in capitals", "IFFERENCE", { isDemo: true, isSample: true, liveValue: "AY" }),
-    text("subtext", "Line under the heading", "The Lacelle finish", { isDemo: true, isSample: true, liveValue: "" }),
+    text("subtext", "Line under the heading", "Our signature finish", { isDemo: true, isSample: true, liveValue: "" }),
   ],
 };
 
@@ -302,7 +302,7 @@ const studioSocial: ThemeSectionDefinition = {
   reorderable: true,
   fields: [
     text("headingLine1", "Heading, plain word", "in the", { isDemo: true, isSample: true, liveValue: "our" }),
-    text("headingScript", "Heading, handwritten pink word", "Lacelle", { isDemo: true, isSample: true, liveValue: "Hair" }),
+    text("headingScript", "Heading, handwritten pink word", "Hair", { isDemo: true, isSample: true, liveValue: "Hair" }),
     text("headingInitial", "Heading, large first letter", "S", { isDemo: true, isSample: true, liveValue: "S" }),
     text("headingCaps", "Heading, rest of the word in capitals", "TUDIO", { isDemo: true, isSample: true, liveValue: "TUDIO" }),
     text("handle", "Social handle", "@lacellehair", {
@@ -395,7 +395,7 @@ const newsletter: ThemeSectionDefinition = {
   reorderable: true,
   fields: [
     text("headingLine1", "Heading, plain word", "the", { isDemo: true, isSample: true, liveValue: "join" }),
-    text("headingScript", "Heading, handwritten pink word", "Lacelle", { isDemo: true, isSample: true, liveValue: "Our" }),
+    text("headingScript", "Heading, handwritten pink word", "Hair", { isDemo: true, isSample: true, liveValue: "Our" }),
     text("headingInitial", "Heading, large first letter", "L", { isDemo: true, isSample: true, liveValue: "L" }),
     text("headingCaps", "Heading, rest of the word in capitals", "ETTER", { isDemo: true, isSample: true, liveValue: "IST" }),
     textarea("subtext", "Line under the heading", "New textures, restocks\nand hair notes in your inbox", { isDemo: true, isSample: true, liveValue: "Sign up for updates." }),

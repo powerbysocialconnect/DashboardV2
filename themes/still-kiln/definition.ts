@@ -158,10 +158,6 @@ export const STILL_KILN_PRESET: StallThemePresetOptions = {
       { label: "Material", value: "Stoneware clay" },
       { label: "Height", value: "19 cm" },
     ],
-    shippingServices: [
-      { id: "rm-48", carrierName: "Royal Mail", serviceName: "Royal Mail Tracked 48", speed: "Standard", tracked: true, priceMinor: 449, days: "2–3 working days" },
-      { id: "dpd-next", carrierName: "DPD", serviceName: "DPD Next Day", speed: "Express", tracked: true, priceMinor: 795, days: "Next working day" },
-    ],
     pinnedGallery: [
       "/themes/still-kiln/item-gallery/vase-front.png",
       "/themes/still-kiln/item-gallery/rim.png",

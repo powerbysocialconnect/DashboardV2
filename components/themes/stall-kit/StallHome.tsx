@@ -633,7 +633,7 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
       : first
       ? [first.size ? `Size ${first.size}` : "", first.condition].filter(Boolean).join(" · ")
       : isLiveEmpty ? "" : str(s.meta) || sample.pinnedMeta;
-    const image = first ? (first.photos[0] ?? "") : str(s.image) || sample.pinnedImage;
+    const image = first ? (isSamplePinned(first, sample) ? sample.pinnedImage : first.photos[0] ?? "") : str(s.image) || sample.pinnedImage;
     const href = first ? itemHref(first) : isLiveEmpty ? null : sampleHref;
     const label = str(s.buttonLabel) || "View item";
     return (

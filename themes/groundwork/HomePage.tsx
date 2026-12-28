@@ -318,7 +318,7 @@ export default function HomePage({ order }: { order?: readonly unknown[] | null 
               <Pill href={link(PAGE_PATHS.blog)} label={latest.buttonLabel} data={latest} labelKey="buttonLabel" arrow="right" />
             </span>
           </div>
-          {latestView.note ? (
+          {latestView.note && !store?.isShowcase ? (
             <p className="posts-note" role="note">
               {latestView.note}
             </p>

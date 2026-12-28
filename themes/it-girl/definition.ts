@@ -204,8 +204,8 @@ const storySection: ThemeSectionDefinition = {
   reorderable: true,
   fields: [
     { key: "headline", label: "Headline", type: "text", isSample: true, defaultValue: "OUR STORY" },
-    { key: "body", label: "Story Copy", type: "textarea", isSample: true, defaultValue: "We love an excuse to get dressed up. It Girl brings together the dress, the shoes and the bag that finishes the look." },
-    { key: "ctaLabel", label: "Button Label", type: "text", buttonColour: true, isSample: true, defaultValue: "ABOUT IT GIRL" },
+    { key: "body", label: "Story Copy", type: "textarea", isSample: true, defaultValue: "We love an excuse to get dressed up. We bring together the dress, the shoes and the bag that finishes the look." },
+    { key: "ctaLabel", label: "Button Label", type: "text", buttonColour: true, isSample: true, defaultValue: "ABOUT US" },
     { key: "ctaHref", label: "Button Link", type: "url", isSample: true, defaultValue: "/" },
     { key: "image", label: "Photo", type: "image", isSample: true, defaultValue: `${IMG}/story/dressing-room.jpg` },
     { key: "alt", label: "Photo Description", type: "text", isSample: true, defaultValue: "Two friends laughing while browsing satin dresses in a dressing room" },

@@ -178,7 +178,7 @@ export const showcase: ThemeShowcase = {
         id: "demo-story",
         type: "image_text",
         heading: "Goods with a job to do",
-        content: "Peg & Gable brings together practical fittings, usable tools and finishes with a bit of character.",
+        content: "We bring together practical fittings, usable tools and finishes with a bit of character.",
         image_url: "",
       },
       {

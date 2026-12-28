@@ -139,7 +139,7 @@ const story = section(
     focus("focus", "Keep in view", "center top"),
     sample(text("heading", "Heading", "Activewear redefined"), "About us"),
     sample(area("text", "Words", "Clean lines, considered fits and soft fabrics you’ll reach for from the first set to the last stretch.")),
-    sample(text("linkLabel", "Button words", "About Lucintric"), "About us"),
+    sample(text("linkLabel", "Button words", "About us"), "About us"),
     link("link", "Button link", "/about"),
   ],
   block
@@ -196,7 +196,7 @@ const contactPage = section("contact_words", "Contact page", "Form words and the
   shown(image("cardImage", "Card photo", `${IMG}/contact-studio.webp`)),
   shown(text("cardImageAlt", "Card photo description", "Folded sweatshirts beside a steel water bottle")),
   text("cardHeading", "Card heading", "Customer care"),
-  sample(text("careEmail", "Customer care email", "care@lucintric.example")),
+  sample(text("careEmail", "Customer care email", "care@store.example")),
   sample(text("careHours", "Opening hours", "Monday to Friday, 9 am–5 pm UK time")),
   sample(text("careLocation", "Location", "London, United Kingdom")),
   text("deliveryLabel", "Delivery link words", "Delivery"),

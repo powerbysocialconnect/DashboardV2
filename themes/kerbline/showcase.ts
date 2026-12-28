@@ -211,7 +211,7 @@ export const showcase: ThemeShowcase = {
         id: "demo-story",
         type: "image_text",
         heading: "BUILT FOR THE CITY.",
-        content: "Kerbline designs small-batch utility layers, nylon shells and heavyweight jersey built for everyday movement.",
+        content: "We design small-batch utility layers, nylon shells and heavyweight jersey built for everyday movement.",
         image_url: `${IMG}/featured-drop.png`,
         image_alt: "Model seated in black technical shell jacket and charcoal cargo trousers",
         image_position: "left",

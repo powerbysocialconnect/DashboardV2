@@ -131,7 +131,7 @@ const newsletter: ThemeSectionDefinition = {
   fields: newsletterBase.fields
     .filter((f) => f.key !== "backgroundColor" && f.key !== "textColor")
     .map((f) => {
-      if (f.key === "heading") return { ...f, defaultValue: "STILLBLOCK NEWS", isDemo: true, isSample: true, liveValue: "News" };
+      if (f.key === "heading") return { ...f, defaultValue: "OUR NEWS", isDemo: true, isSample: true, liveValue: "News" };
       if (f.key === "subheading") return { ...f, defaultValue: "New releases and restocks by email.", isDemo: true, isSample: true, liveValue: "" };
       if (f.key === "buttonLabel") return { ...f, defaultValue: "Sign up" };
       if (f.key === "placeholder") return { ...f, defaultValue: "Email address" };

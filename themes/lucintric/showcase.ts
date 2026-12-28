@@ -149,7 +149,7 @@ export const showcase: ThemeShowcase = {
         id: "demo-story",
         type: "image_text",
         heading: "Activewear redefined",
-        content: "Lucintric makes studio clothing with clean lines and considered fits.",
+        content: "We make studio clothing with clean lines and considered fits.",
         image_url: `${IMG}/editorial.webp`,
         image_alt: "Two women in studio layers walking down a stone hall",
         image_position: "left",

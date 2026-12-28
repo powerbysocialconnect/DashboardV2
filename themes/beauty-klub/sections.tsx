@@ -170,7 +170,7 @@ function hms(t: number): string {
 
 function CountdownBanners({ s }: { s: S }) {
   const link = useBkLink();
-  const { isPreview } = useStorefront();
+  const { isPreview, store } = useStorefront();
   const { hasSale } = useBk();
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -179,7 +179,7 @@ function CountdownBanners({ s }: { s: S }) {
   }, []);
   // The sample row label says "Sale"; a live store without a discounted product never announces one.
   const label = str(s.ariaLabel);
-  const ariaLabel = !isPreview && hasSale !== true && /^sale$/i.test(label.trim()) ? "Featured" : label;
+  const ariaLabel = (!isPreview || store?.isShowcase) && hasSale !== true && /^sale$/i.test(label.trim()) ? "Featured" : label;
   return (
     <section id={str(s.anchorId).replace(/^#/, "") || undefined} className="bk-container bk-sale" aria-label={ariaLabel || undefined}>
       {list(s.items).map((item, i) => {

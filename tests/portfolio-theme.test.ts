@@ -13,7 +13,7 @@ test("portfolio: the demo and editor preview keep the sample designer's words", 
   assert.ok(demo.includes("Leeds"));
 });
 
-test("portfolio: an untouched live site shows the same sample data as the demo, with the store's own email", () => {
+test("portfolio: an untouched live site shows the same sample data as the demo, with its own name and email", () => {
   const live: any = resolveContent(undefined, { isPreview: false, store });
   const demo: any = resolveContent(undefined, { isPreview: true, store });
   assert.ok(live.clients.items.length > 0);
@@ -22,7 +22,14 @@ test("portfolio: an untouched live site shows the same sample data as the demo, 
   assert.ok(live.services.items.length > 0);
   assert.ok(live.skills.items.length > 0);
   assert.equal(live.contact_page.email, "maya@example.com");
-  assert.deepEqual({ ...live, contact_page: 0 }, { ...demo, contact_page: 0 });
+  // Everything matches the demo except the lines that name its sample designer.
+  const NAMED: Record<string, string[]> = { header: ["brandName"], hero: ["firstName", "lastName", "photoAlt"], about_intro: ["text", "photoAlt"], about_page: ["title", "photoAlt"], contact_page: ["email"] };
+  const unnamed = (content: any) =>
+    Object.fromEntries(Object.entries(content).map(([id, v]: [string, any]) => [id, Object.fromEntries(Object.entries(v).filter(([key]) => !NAMED[id]?.includes(key)))]));
+  assert.deepEqual(unnamed(live), unnamed(demo));
+  assert.equal(live.header.brandName, "MAYA OKOYE STUDIO");
+  assert.deepEqual([live.hero.firstName, live.hero.lastName], ["MAYA", "OKOYE STUDIO"]);
+  assert.doesNotMatch(JSON.stringify(live), /Nina|Calder/i);
   assert.equal(demo.contact_page.email, "hello@ninacalder.example");
 });
 

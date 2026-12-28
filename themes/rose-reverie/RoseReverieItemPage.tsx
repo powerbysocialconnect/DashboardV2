@@ -92,38 +92,17 @@ export function RoseReverieItemPage({
   const serviceOptions =
     postage?.services && postage.services.length > 0
       ? postage.services
-      : isSample
-        ? [
-            {
-              id: "std-48",
-              carrierName: "Royal Mail",
-              serviceName: "Standard",
-              speed: "Standard" as const,
-              tracked: true,
-              priceMinor: 449,
-              days: "2–3 working days",
-            },
-            {
-              id: "exp-24",
-              carrierName: "DPD",
-              serviceName: "Express",
-              speed: "Express" as const,
-              tracked: true,
-              priceMinor: 795,
-              days: "Next working day",
-            },
-          ]
-        : [
-            {
-              id: "default-postage",
-              carrierName: "",
-              serviceName: item.postageService || "Standard",
-              speed: "Standard" as const,
-              tracked: true,
-              priceMinor: poundsToPence(item.postagePounds),
-              days: "",
-            },
-          ];
+      : [
+          {
+            id: "default-postage",
+            carrierName: "",
+            serviceName: item.postageService || "Standard",
+            speed: "Standard" as const,
+            tracked: true,
+            priceMinor: poundsToPence(item.postagePounds),
+            days: "",
+          },
+        ];
 
   // With real stall services, the buyer's saved choice (postage.selectedId) is the only source,
   // so a choice saved elsewhere shows here. It loads after the first render, so it is never

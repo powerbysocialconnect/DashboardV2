@@ -66,7 +66,7 @@ export const showcase: ThemeShowcase = {
         type: "image_text",
         heading: "About",
         content:
-          "Stillblock is a sample streetwear store that puts the catalogue first: clear photos, plain prices and a short path to the cart. Each store owner writes their own story here.",
+          "We put the catalogue first: clear photos, plain prices and a short path to the cart. Every piece is shown as it is, front, back and up close.",
         image_url: `${IMG}/product/circuit-detail.png`,
         image_alt: "Close view of a zip on a cotton fleece hoodie",
         image_position: "left",

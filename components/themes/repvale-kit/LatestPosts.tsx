@@ -37,7 +37,7 @@ export default function LatestPosts({ s }: { s: KitSection }) {
           </Link>
         ) : null}
       </div>
-      {view.note ? (
+      {view.note && !store?.isShowcase ? (
         <p className="rv-posts-note" role="note">
           {view.note}
         </p>

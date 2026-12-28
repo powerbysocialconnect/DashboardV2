@@ -39,6 +39,8 @@ export interface ThemeShowcase {
   socialLinks?: Record<string, string>;
   /** A demo menu (with submenus); default: the fixture's flat one. */
   headerPages?: NavPage[];
+  /** The pages the footer lists; default: the fixture's. An empty list is a new store without any. */
+  footerPages?: NavPage[];
   /** Demo blog posts, for a theme with a "Latest posts" section. */
   posts?: PostSummary[];
   /** Demo owner pages, shown at ?page=<name> on the theme preview. */
@@ -104,5 +106,6 @@ export function applyShowcase(base: ThemeFixtureData, showcase: ThemeShowcase): 
     ...(showcase.posts ? { posts: showcase.posts } : {}),
     ...(showcase.demoPages ? { demoPages: showcase.demoPages } : {}),
     ...(showcase.headerPages ? { headerPages: showcase.headerPages as ThemeFixtureData["headerPages"] } : {}),
+    ...(showcase.footerPages ? { footerPages: showcase.footerPages as ThemeFixtureData["footerPages"] } : {}),
   };
 }

@@ -60,6 +60,8 @@ type LiveStore = { name?: string | null; contact_email?: string | null };
  * Only brand name, copyright, map pin label and contact email fall back to the website's own details.
  * The sample phone number and the sample staff never show on a live website.
  */
+const SAMPLE_CAFE = "Fold Café";
+
 export function resolveContent(
   stored: unknown[] | undefined,
   { isPreview, store }: { isPreview: boolean; store: LiveStore }
@@ -96,6 +98,14 @@ export function resolveContent(
       content.footer.copyrightText = `© ${new Date().getFullYear()} ${siteName}`;
     }
     if (content.visit_map?.pinLabel === demo.visit_map.pinLabel) content.visit_map.pinLabel = siteName;
+    // The other untouched lines that name the sample café ("Our menu · Fold Café") say the website's name.
+    for (const [id, values] of Object.entries(demo)) {
+      for (const [key, words] of Object.entries(values)) {
+        if (typeof words === "string" && words.includes(SAMPLE_CAFE) && content[id]?.[key] === words) {
+          content[id][key] = words.replaceAll(SAMPLE_CAFE, siteName);
+        }
+      }
+    }
   }
   if (content.visit_booking && content.visit_booking.cardEmail === demo.visit_booking.cardEmail) {
     content.visit_booking.cardEmail = email;

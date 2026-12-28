@@ -169,7 +169,7 @@ export function FoilHome({ preset, items, sections, sec, pick, header, link, ite
     href: sampleHref,
     sample: real,
   };
-  const pinnedCards = !pinnedOn ? [] : isSample ? [demoPinned] : realPinned.map((i) => (isSamplePinned(i, sample) ? { ...card(i), meta: sample.pinnedMeta } : card(i)));
+  const pinnedCards = !pinnedOn ? [] : isSample ? [demoPinned] : realPinned.map((i) => (isSamplePinned(i, sample) ? { ...card(i), meta: sample.pinnedMeta, image: sample.pinnedImage } : card(i)));
 
   const DEFAULT_DETAIL = "/themes/foil-pop/pinned/foil-detail.webp";
   const ownDetail = image(pinned.secondaryImage, DEFAULT_DETAIL);

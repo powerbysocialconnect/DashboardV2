@@ -437,12 +437,13 @@ test("Beauty Klub's sample footer links open the pages it was seeded with", asyn
   assert.equal(liveLinkTarget({ label: "Privacy Policy", url: "/#footer" }, { anchors: null, pages, hasSale: null }), null);
 });
 
-test("pinned stall item: main photo and price are the ones on the demo's pinned card", async () => {
+test("pinned stall item: photos and price are the ones on the demo's item page", async () => {
   for (const theme of getAllThemes()) {
     const payload = theme.code === "la-famous-boutique" ? null : await loadThemeDemoPayload(theme.code);
     if (!payload?.pinnedProduct) continue;
     const sample = theme.stallSample as any;
-    assert.equal(payload.pinnedProduct.image, sample.pinnedImage, theme.code);
+    const photos = sample.pinnedGallery?.length ? sample.pinnedGallery : [sample.pinnedImage];
+    assert.deepEqual([payload.pinnedProduct.image, ...(payload.pinnedProduct.gallery ?? [])], photos, theme.code);
     assert.equal(payload.pinnedProduct.price, sample.pinnedPrice, theme.code);
     assert.ok(!payload.pinnedProduct.gallery?.includes(payload.pinnedProduct.image), theme.code);
   }

@@ -34,6 +34,9 @@ const kinds = [...new Set(items.map(([, kind]) => kind))];
 
 export const showcase: ThemeShowcase = {
   storeName: "Beauty Klub",
+  // A new store starts with the theme's own menus and no menu pages, so the demo does too.
+  headerPages: [],
+  footerPages: [],
   products: items.map(([name, kind, price, image], idx) => ({
     name,
     price,

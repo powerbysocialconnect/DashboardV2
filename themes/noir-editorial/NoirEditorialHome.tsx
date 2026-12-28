@@ -281,7 +281,7 @@ export function NoirEditorialHome({
             : [realPinned.size, realPinned.condition].filter(Boolean).join(" · "),
           price: realPinned.pricePounds,
           postage: stallCardPostageMajor(realPinned, postage ?? stall?.shipping),
-          image: realPinned.photos[0] ?? "",
+          image: isSamplePinned(realPinned, sample) ? sample.pinnedImage : realPinned.photos[0] ?? "",
           href: itemHref(realPinned),
         }
       : isLiveEmpty

@@ -75,9 +75,10 @@ export default function BeautyKlubFooter() {
   // Same rule as every theme: shown unless the plan allows removal and the owner hid it.
   const hideBadge = showPlatformBadge === false;
   const getStoreLink = useStoreLink();
-  const live = !isPreview;
+  // The public demo shows what a new store shows; only the editor preview keeps the samples.
+  const live = !isPreview || store?.isShowcase === true;
   // Sample "/#footer" links open the store's page of the same name once it exists. On a
-  // live store a link that leads nowhere is left out (null); the demo keeps every sample.
+  // live store a link that leads nowhere is left out (null).
   const link = useBkLink();
   const pickLinks = (value: unknown) =>
     list(value)

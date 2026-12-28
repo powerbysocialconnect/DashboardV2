@@ -120,6 +120,9 @@ export default function ProductActions({
     return true;
   };
 
+  // The public demo shows a new store's own buttons. It never pays: Buy now only opens the bag, where checkout is off.
+  const isShowcase = Boolean(ctx?.isPreview && ctx.store?.isShowcase);
+
   const handleAddToCart = () => {
     if (isDisabled) return;
     if (!addSelectionToCart()) return;
@@ -144,6 +147,7 @@ export default function ProductActions({
   };
 
   const handleBuyNow = () => {
+    if (isShowcase) return handleAddToCart();
     if (isDisabled || ctx?.isPreview) return;
     if (!addSelectionToCart()) return;
     if (!resolvedModifiers.ok) return;
@@ -323,7 +327,7 @@ export default function ProductActions({
           <button
             type="button"
             onClick={handleBuyNow}
-            disabled={isDisabled || Boolean(ctx?.isPreview)}
+            disabled={isDisabled || (Boolean(ctx?.isPreview) && !isShowcase)}
             className="pc-action-btn h-12 bg-[var(--pc-accent)] text-[var(--pc-accent-text)] text-[12px] font-bold uppercase tracking-[0.16em] transition-all hover:opacity-90 disabled:opacity-45 disabled:cursor-not-allowed rounded-[var(--pc-radius)] px-4"
           >
             {isSoldOut ? words?.soldOut || "Sold Out" : words?.buyNow || "Buy it now"}
@@ -353,10 +357,10 @@ export default function ProductActions({
           <button
             type="button"
             onClick={handleBuyNow}
-            disabled={Boolean(ctx?.isPreview)}
+            disabled={Boolean(ctx?.isPreview) && !isShowcase}
             className="w-full h-12 border border-[var(--pc-text)] bg-transparent text-[var(--pc-text)] text-[12px] font-bold uppercase tracking-[0.16em] transition-all hover:bg-[var(--pc-surface)] disabled:opacity-45 disabled:cursor-not-allowed rounded-[var(--pc-radius)] px-8"
           >
-            {ctx?.isPreview ? "Preview only" : words?.buyNow || "Buy it now"}
+            {ctx?.isPreview && !isShowcase ? "Preview only" : words?.buyNow || "Buy it now"}
           </button>
         )}
       </div>

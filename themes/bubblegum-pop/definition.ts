@@ -156,10 +156,6 @@ export const BUBBLEGUM_POP_PRESET: StallThemePresetOptions = {
       { label: "Length", value: "Adjustable" },
       { label: "Condition", value: "New" },
     ],
-    shippingServices: [
-      { id: "rm-48", carrierName: "Royal Mail", serviceName: "Royal Mail Tracked 48", speed: "Standard", tracked: true, priceMinor: 349, days: "2–3 working days" },
-      { id: "dpd-next", carrierName: "DPD", serviceName: "DPD Next Day", speed: "Express", tracked: true, priceMinor: 695, days: "Next working day" },
-    ],
     pinnedGallery: [
       "/themes/bubblegum-pop/necklace-bust.png",
       "/themes/bubblegum-pop/pendant-detail.png",

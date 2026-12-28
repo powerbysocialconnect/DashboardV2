@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import type { StallItemData } from "@/lib/stalls/item";
+import { isSamplePinned, type StallItemData } from "@/lib/stalls/item";
 import { normalizeStallCurrency } from "@/lib/stalls/currencies";
 import {
   calculateStallOrderTotals,
@@ -15,6 +15,7 @@ import { StallContactSheet, type ContactMode } from "@/components/themes/stall-k
 import { StallPhoto } from "@/components/themes/stall-kit/StallParts";
 import { StallReportSheet } from "@/components/themes/stall-kit/StallReportSheet";
 import { StallVariantPicker, useStallVariant } from "@/components/themes/stall-kit/StallVariantPicker";
+import { NOIR_EDITORIAL_PRESET } from "./definition";
 import { NoirEditorialHeader } from "./NoirEditorialHeader";
 
 function truncateAtWord(text: string, maxLen: number): string {
@@ -79,38 +80,17 @@ export function NoirEditorialItemPage({
   const serviceOptions =
     postage?.services && postage.services.length > 0
       ? postage.services
-      : isSample
-        ? [
-            {
-              id: "std-48",
-              carrierName: "Royal Mail",
-              serviceName: "Standard tracked",
-              speed: "Standard" as const,
-              tracked: true,
-              priceMinor: 349,
-              days: "2–3 working days",
-            },
-            {
-              id: "exp-24",
-              carrierName: "DPD",
-              serviceName: "Express tracked",
-              speed: "Express" as const,
-              tracked: true,
-              priceMinor: 795,
-              days: "Next working day",
-            },
-          ]
-        : [
-            {
-              id: "default-postage",
-              carrierName: "",
-              serviceName: item.postageService || "Standard",
-              speed: "Standard" as const,
-              tracked: true,
-              priceMinor: poundsToPence(item.postagePounds),
-              days: "",
-            },
-          ];
+      : [
+          {
+            id: "default-postage",
+            carrierName: "",
+            serviceName: item.postageService || "Standard",
+            speed: "Standard" as const,
+            tracked: true,
+            priceMinor: poundsToPence(item.postagePounds),
+            days: "",
+          },
+        ];
 
   // With real stall services, the buyer's saved choice (postage.selectedId) is the only source,
   // so a choice saved elsewhere shows here. It loads after the first render, so it is never
@@ -199,8 +179,10 @@ export function NoirEditorialItemPage({
     }
   }
 
+  // The theme's own item, untouched: a new stall shows it with the demo's words.
+  const sampleItem = isSample || isSamplePinned(item, NOIR_EDITORIAL_PRESET.sample);
   const thumbLabel = (idx: number) => {
-    if (isSample) {
+    if (sampleItem) {
       if (idx === 0) return "Front view";
       if (idx === 1) return "Back view";
       if (idx === 2) return "Zip detail";
@@ -271,7 +253,7 @@ export function NoirEditorialItemPage({
           </div>
 
           <div className="ne-buy">
-            <span className="ne-eyebrow">{isSample ? "Two-piece set" : item.category || "Item"}</span>
+            <span className="ne-eyebrow">{sampleItem ? "Two-piece set" : item.category || "Item"}</span>
             <h1 className="ne-item-title">{item.title}</h1>
             {item.description ? <p className="ne-item-lead">{truncateAtWord(item.description, 140)}</p> : null}
 

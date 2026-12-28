@@ -158,10 +158,6 @@ export const POPPY_PINK_PRESET: StallThemePresetOptions = {
       { label: "Condition", value: "New" },
       { label: "Origin", value: "Handmade" },
     ],
-    shippingServices: [
-      { id: "rm-48", carrierName: "Royal Mail", serviceName: "Royal Mail Tracked 48", speed: "Standard", tracked: true, priceMinor: 449, days: "2–3 working days" },
-      { id: "dpd-next", carrierName: "DPD", serviceName: "DPD Next Day", speed: "Express", tracked: true, priceMinor: 795, days: "Next working day" },
-    ],
     pinnedGallery: [
       "/themes/poppy-pink/full-bunch.png",
       "/themes/poppy-pink/flower-heads.png",

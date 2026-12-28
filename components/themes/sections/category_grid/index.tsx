@@ -34,7 +34,7 @@ export function CategoryGridSection({
   );
 
   if (!items || items.length === 0) {
-    if (!isPreview) return null;
+    if (!isPreview || ctx?.store?.isShowcase) return null;
     return (
       <section className="w-full py-10 md:py-14 bg-[var(--pc-bg)]">
         <div className="max-w-[1600px] mx-auto px-4 md:px-8 lg:px-12">

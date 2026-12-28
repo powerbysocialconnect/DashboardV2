@@ -91,17 +91,23 @@ export function useBkHref(): (value: unknown) => string {
   );
 }
 
+/** The pages a new Beauty Klub store starts with; the public demo links to these and no others. */
+const STARTER_PAGES = ["delivery", "return-policy", "gift-card", "loyalty-program", "about-us", "reviews", "contacts", "stores"];
+
 /**
  * Every merchant link (menus, footer, buttons, cards). A sample "/#footer" link opens the
  * store's own page of the same name when it exists. On a live store a link that would
- * lead nowhere returns null and the caller hides it (see liveLinkTarget); the demo and the
- * editor preview keep every sample link so the theme still shows as designed.
+ * lead nowhere returns null and the caller hides it (see liveLinkTarget). The public demo
+ * follows the same rule with the pages a new store starts with, so it shows only what a new
+ * store shows; the editor preview keeps every sample link.
  */
 export function useBkLink(): (link: { label?: unknown; url?: unknown }) => string | null {
   const href = useBkHref();
-  const { headerPages, footerPages, isPreview, settings } = useStorefront();
+  const { store, headerPages, footerPages, isPreview, settings } = useStorefront();
   const { anchors, hasSale } = useBk();
-  const published = settings?.publishedPageSlugs as string[] | undefined;
+  const showcase = store?.isShowcase === true;
+  const published = showcase ? STARTER_PAGES : (settings?.publishedPageSlugs as string[] | undefined);
+  const keepSamples = Boolean(isPreview) && !showcase;
   return useCallback(
     (link) => {
       // Published pages count too, so a footer link finds its page without the owner adding it to a menu.
@@ -110,11 +116,11 @@ export function useBkLink(): (link: { label?: unknown; url?: unknown }) => strin
         ...(headerPages ?? []),
         ...(published ?? []).map((slug) => ({ title: slug.replace(/-/g, " "), slug })),
       ];
-      if (isPreview) return href(resolveSampleLink({ label: str(link.label), url: str(link.url) }, pages));
+      if (keepSamples) return href(resolveSampleLink({ label: str(link.label), url: str(link.url) }, pages));
       const target = liveLinkTarget(link, { anchors: anchors ?? null, pages, hasSale: hasSale ?? null });
       return target === null ? null : href(target);
     },
-    [href, headerPages, footerPages, published, isPreview, anchors, hasSale]
+    [href, headerPages, footerPages, published, keepSamples, anchors, hasSale]
   );
 }
 

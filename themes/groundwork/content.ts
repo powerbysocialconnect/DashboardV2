@@ -2,8 +2,9 @@
  * Section values for the renderers. Founder rule, 15 Dec 2026: every store and website comes with
  * sample data, so a new owner edits real-looking sections instead of filling empty ones. The demo,
  * the editor preview and a fresh live site therefore show the same sample words, items and photos.
- * One thing stays real: the contact email shows the store's own address once it has one, so the
- * sample designer's address is never offered to visitors.
+ * Two things stay real: the sample designer's name gives way to the website's own name, and the
+ * contact email shows the owner's own address once there is one, so the sample designer's address
+ * is never offered to visitors.
  */
 import theme from "./definition";
 import { swapOldSamples, type OldSamples } from "../../lib/themes/oldSamples";
@@ -44,6 +45,30 @@ const OLD_SAMPLES: OldSamples = {
 
 type LiveStore = { name?: string | null; contact_email?: string | null };
 
+/** Sample words that name the sample designer, and what a real website says until its owner writes their own. */
+const UNNAMED: Array<[string, string, string]> = [
+  ["hero", "photoAlt", "Portrait of the designer"],
+  ["about_intro", "text", "I’m an independent designer. I turn a clear idea into a visual identity that makes sense on a shelf, on a screen and everywhere in between."],
+  ["about_intro", "photoAlt", "The designer at their desk"],
+  ["about_page", "title", "Hi, welcome."],
+  ["about_page", "photoAlt", "The designer reviewing printed layouts"],
+];
+
+/** The website's own name wherever the sample designer's name is still untouched. */
+function applyOwnName(content: Content, demo: Content, siteName: string) {
+  const same = (id: string, key: string) => content[id]?.[key] === demo[id]?.[key];
+  if (siteName) {
+    const loud = siteName.toUpperCase();
+    if (same("header", "brandName")) content.header.brandName = loud;
+    if (same("hero", "firstName") && same("hero", "lastName")) {
+      const [first, ...rest] = loud.split(/\s+/);
+      content.hero.firstName = first;
+      content.hero.lastName = rest.join(" ");
+    }
+  }
+  for (const [id, key, words] of UNNAMED) if (content[id] && same(id, key)) content[id][key] = words;
+}
+
 export function resolveContent(
   stored: unknown[] | undefined,
   { isPreview, store }: { isPreview: boolean; store: LiveStore }
@@ -58,6 +83,7 @@ export function resolveContent(
     // The headings follow only when every row was still a sample: an owner's own clients or reviews keep theirs.
     const before = { clients: content.clients?.items, reviews: content.reviews?.items };
     const ownClients = content.clients?.label;
+    applyOwnName(content, demo, (store.name ?? "").trim());
     swapOldSamples(content, demo, OLD_SAMPLES);
     const allSwapped = (was: unknown, now: unknown) =>
       Array.isArray(was) && Array.isArray(now) && was.length > 0 && was.every((row) => !now.includes(row));

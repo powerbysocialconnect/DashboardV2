@@ -80,7 +80,7 @@ export const showcase: ThemeShowcase = {
         id: "demo-story",
         type: "image_text",
         heading: "Made for studio time",
-        content: "Repvale makes clothing for training, warming up and getting on with your day.",
+        content: "We make clothing for training, warming up and getting on with your day.",
         image_url: `${IMG}/about.webp`,
         image_alt: "Training with dumbbells in a sunlit studio",
         image_position: "left",

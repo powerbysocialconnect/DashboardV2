@@ -162,7 +162,7 @@ export const showcase: ThemeShowcase = {
         { label: "Contact", link: "/contact" },
       ],
       col3Links: [
-        { label: "About She Like", link: "/about" },
+        { label: "About us", link: "/about" },
         { label: "Terms", link: "/terms" },
         { label: "Privacy Policy", link: "/privacy-policy" },
       ],
@@ -179,7 +179,7 @@ export const showcase: ThemeShowcase = {
       ["Delivery", "Delivery choices and prices are shown at checkout before you pay."],
       ["Returns", "Returns details and conditions are set by the store owner in the dashboard."],
     ]),
-    about: demoPage("demo-about", "Our story", [["She Like", "Fast fashion for big nights, matching sets and the group chat. This page is sample text for the demo."]]),
+    about: demoPage("demo-about", "Our story", [["Who we are", "Fast fashion for big nights, matching sets and the group chat."]]),
     terms: demoPage("demo-terms", "Terms", [["Demo terms", "Sample text. Your store's real terms go here."]]),
     privacy: demoPage("demo-privacy", "Privacy policy", [["Demo privacy policy", "Sample text. Your store's real privacy policy goes here."]]),
   },

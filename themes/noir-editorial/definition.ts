@@ -122,10 +122,7 @@ export const NOIR_EDITORIAL_PRESET: StallThemePresetOptions = {
       { label: "Size", value: "S" },
       { label: "Condition", value: "New in" },
     ],
-    shippingServices: [
-      { id: "std-48", carrierName: "Royal Mail", serviceName: "Standard tracked", speed: "Standard", tracked: true, priceMinor: 349, days: "2–3 working days" },
-      { id: "exp-24", carrierName: "DPD", serviceName: "Express tracked", speed: "Express", tracked: true, priceMinor: 795, days: "Next working day" },
-    ],
+    itemPage: { sizes: ["XS", "S", "M", "L"], colours: ["Black"] },
     pinnedGallery: [
       "/themes/noir-editorial/item-gallery/zip-set-front.png",
       "/themes/noir-editorial/item-gallery/zip-set-back.png",

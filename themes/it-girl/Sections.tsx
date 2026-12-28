@@ -370,8 +370,8 @@ export function ItGirlStorySection({ section }: { section: any }) {
   const { isPreview } = useStorefront();
   const getStoreLink = useStoreLink();
   const headline = section.headline ?? "OUR STORY";
-  const body = section.body ?? "We love an excuse to get dressed up. It Girl brings together the dress, the shoes and the bag that finishes the look.";
-  const ctaLabel = section.ctaLabel ?? "ABOUT IT GIRL";
+  const body = section.body ?? "We love an excuse to get dressed up. We bring together the dress, the shoes and the bag that finishes the look.";
+  const ctaLabel = section.ctaLabel ?? "ABOUT US";
   const ctaHref = section.ctaHref || "/";
   const image = section.image || `${IMG}/story/dressing-room.jpg`;
   const alt = section.alt || "Two friends laughing while browsing satin dresses in a dressing room";

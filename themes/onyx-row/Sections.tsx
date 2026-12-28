@@ -248,7 +248,7 @@ export function LatestPosts({ section }: Props) {
             </Link>
           ) : null}
         </div>
-        {view.note ? <p className="ox-note">{view.note}</p> : null}
+        {view.note && !store?.isShowcase ? <p className="ox-note">{view.note}</p> : null}
         <div className="ox-posts">
           {view.posts.map((post) => (
             <Link key={post.id} className="ox-post" href={getStoreLink(`/blog/${post.slug}`)}>

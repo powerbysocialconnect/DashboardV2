@@ -18,6 +18,7 @@ export function NewsletterSection({
 }) {
   const storefront = useStorefrontOptional();
   const isPreview = previewOverride ?? Boolean(storefront?.isPreview);
+  const isShowcase = isPreview && Boolean(storefront?.store?.isShowcase);
   const form = resolveNewsletterFormConfig(settings, isPreview);
   const [closedStatus, setClosedStatus] = useState("");
   if (!form.visible) return null;
@@ -50,13 +51,15 @@ export function NewsletterSection({
   const quoteCaption = settings.quoteCaption ?? "";
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     if (isPreview) event.preventDefault();
+    // The public demo sends nothing either, and says so only when a visitor tries.
+    if (isShowcase) setClosedStatus("This is a demo: sign-ups are not sent.");
     if (form.closed) {
       // No sign-up address yet: say so honestly instead of pretending to sign up.
       event.preventDefault();
       setClosedStatus(NEWSLETTER_CLOSED_TEXT);
     }
   };
-  const closedNote = form.closed && closedStatus ? closedStatus : "";
+  const closedNote = form.closed || isShowcase ? closedStatus : "";
 
   if (variant === "split") {
     return (
@@ -102,8 +105,8 @@ export function NewsletterSection({
                 </button>
               )}
             </form>
-            {isPreview && <p role="status" className="mt-3 text-xs font-medium">Preview only: sign-ups are not sent.</p>}
-            {form.closed && <p role="status" className="mt-3 text-xs font-medium">{closedNote}</p>}
+            {isPreview && !isShowcase && <p role="status" className="mt-3 text-xs font-medium">Preview only: sign-ups are not sent.</p>}
+            {(form.closed || isShowcase) && <p role="status" className="mt-3 text-xs font-medium">{closedNote}</p>}
           </div>
         </div>
       </section>
@@ -159,8 +162,8 @@ export function NewsletterSection({
             </button>
           )}
         </form>
-        {isPreview && <p role="status" className="mt-6 text-xs font-medium">Preview only: sign-ups are not sent.</p>}
-        {form.closed && <p role="status" className="mt-6 text-xs font-medium">{closedNote}</p>}
+        {isPreview && !isShowcase && <p role="status" className="mt-6 text-xs font-medium">Preview only: sign-ups are not sent.</p>}
+        {(form.closed || isShowcase) && <p role="status" className="mt-6 text-xs font-medium">{closedNote}</p>}
       </div>
     </section>
   );

@@ -50,7 +50,10 @@ const UPGRADED_STALL_LINKS: Record<string, { href: string; label: string } | und
   "/dashboard/discounts": { href: "/dashboard/stall/sales", label: "Sales from before your upgrade" },
   "/dashboard/settings": { href: "/dashboard/stall/co-owners", label: "Co-owners" },
 };
+// The held money of orders from before the upgrade, linked from those orders.
+const UPGRADED_PAYOUTS = "/dashboard/stall/payouts";
 const isUpgradedStallScreen = (pathname: string) =>
+  pathname === UPGRADED_PAYOUTS ||
   Object.values(UPGRADED_STALL_LINKS).some((l) => l && (pathname === l.href || pathname.startsWith(`${l.href}/`)));
 
 export default function DashboardLayout({
@@ -568,9 +571,10 @@ export default function DashboardLayout({
         ) : null}
         {isHiddenSiteRoute ? null : store && !adminEditing && isUpgradedStallScreen(pathname) && readStallUpgrade(store) ? (
           <ActiveStallContext.Provider
-            value={{ id: store.id, name: store.name ?? "", planName: readStallUpgrade(store)!.plan, url: storeUrl, coOwner, upgraded: true }}
+            value={{ id: store.id, name: store.name ?? "", planName: readStallUpgrade(store)!.plan, url: storeUrl, coOwner, upgraded: true, buyerProtection: (store as { buyer_protection_enabled?: boolean | null }).buyer_protection_enabled !== false }}
           >
-            {children}
+            {/* The stall screens' own colours and controls live under .pc-owner. */}
+            <div className="pc-owner" style={{ background: "transparent" }}>{children}</div>
           </ActiveStallContext.Provider>
         ) : isStallPath(pathname) ? (
           <AdminEditNotice

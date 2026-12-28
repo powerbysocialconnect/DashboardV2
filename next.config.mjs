@@ -10,7 +10,11 @@ const nextConfig = {
   },
   // The Portfolio theme was renamed Groundwork. Rows saved with the old photo folder still load.
   async redirects() {
-    return [{ source: "/themes/portfolio/:path*", destination: "/themes/groundwork/:path*", permanent: true }];
+    return [
+      { source: "/themes/portfolio/:path*", destination: "/themes/groundwork/:path*", permanent: true },
+      // Payout emails sent before this linked here.
+      { source: "/dashboard/stall/money", destination: "/dashboard/stall/payouts", permanent: false },
+    ];
   },
   // Private chat, held-price and buyer order links carry a signed token in the address: never cache them, never pass them on.
   async headers() {

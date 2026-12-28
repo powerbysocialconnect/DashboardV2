@@ -155,22 +155,24 @@ export default function StallOverviewPage() {
             </section>
 
             <div className="pc-owner-side">
-              <section className="pc-owner-card pc-owner-pad">
-                <h2>Payout status</h2>
-                <p>
-                  <span className={`pc-owner-tag ${connect.data?.payoutsEnabled ? "is-on-sale" : "is-draft"}`}>
-                    <i aria-hidden="true" />
-                    {connect.data?.payoutsEnabled ? "Connected" : "Setup incomplete"}
-                  </span>
-                </p>
-                <p className="pc-owner-line">
-                  {formatStallMoney(connect.data?.balances.heldMinor ?? 0, currency)} {connect.data?.noHold ? "sending" : "held"} ·{" "}
-                  {formatStallMoney(connect.data?.balances.releasedMinor ?? 0, currency)} released
-                </p>
-                <Link href="/dashboard/stall/payouts" className="pc-owner-link-accent">
-                  View payouts
-                </Link>
-              </section>
+              {stall.coOwner ? null : (
+                <section className="pc-owner-card pc-owner-pad">
+                  <h2>Payout status</h2>
+                  <p>
+                    <span className={`pc-owner-tag ${connect.data?.payoutsEnabled ? "is-on-sale" : "is-draft"}`}>
+                      <i aria-hidden="true" />
+                      {connect.data?.payoutsEnabled ? "Connected" : "Setup incomplete"}
+                    </span>
+                  </p>
+                  <p className="pc-owner-line">
+                    {formatStallMoney(connect.data?.balances.heldMinor ?? 0, currency)} {connect.data?.noHold ? "sending" : "held"} ·{" "}
+                    {formatStallMoney(connect.data?.balances.releasedMinor ?? 0, currency)} released
+                  </p>
+                  <Link href="/dashboard/stall/payouts" className="pc-owner-link-accent">
+                    View payouts
+                  </Link>
+                </section>
+              )}
               <section className="pc-owner-card pc-owner-pad">
                 <h2>{limits.shortLabel} plan</h2>
                 {unlimited ? (

@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 const PATHS = {
   box: "M4 7l8-4 8 4v10l-8 4-8-4ZM4 7l8 4 8-4M12 11v10",
   chat: "M21 11.5a8.4 8.4 0 0 1-9 8.5 10 10 0 0 1-3.5-.6L3 21l1.6-5A8 8 0 0 1 3 11.5 8.5 8.5 0 0 1 12 3a8.5 8.5 0 0 1 9 8.5Z",
@@ -43,9 +46,10 @@ export function GoogleIcon() {
 /** An item photo, or a plain tile when there is none. Without a size, the page's own styles set it. */
 export function ItemPhoto({ src, digital = false, size }: { src?: string | null; digital?: boolean; size?: number }) {
   const style = size ? { width: size, height: size } : undefined;
-  return src && !digital ? (
+  const [broken, setBroken] = useState<string | null>(null);
+  return src && !digital && broken !== src ? (
     // eslint-disable-next-line @next/next/no-img-element
-    <img className="pc-buy-photo" src={src} alt="" width={size} height={size} style={style} />
+    <img className="pc-buy-photo" src={src} alt="" width={size} height={size} style={style} onError={() => setBroken(src)} />
   ) : (
     <span className="pc-buy-photo is-tile" style={style}>
       {digital ? <FileIcon /> : <BuyIcon name="box" size={30} />}

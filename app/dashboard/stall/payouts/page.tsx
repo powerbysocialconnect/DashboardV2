@@ -205,9 +205,16 @@ export default function StallPayoutsPage() {
     <>
       <div className="pc-owner-head is-plain">
         <div className="pc-owner-head-text">
-          <h1>Payouts</h1>
+          <h1>{stall.upgraded ? "Payouts from before your upgrade" : "Payouts"}</h1>
         </div>
       </div>
+      {stall.upgraded ? (
+        <p style={{ margin: "-6px 0 16px" }}>
+          <Link href="/dashboard/stall/orders" className="pc-owner-link-accent">
+            Orders from before your upgrade
+          </Link>
+        </p>
+      ) : null}
 
       {error && data ? (
         <p className="pc-owner-error" role="alert">
@@ -226,7 +233,7 @@ export default function StallPayoutsPage() {
         <div className="pc-owner-pay">
           <section className="pc-owner-card pc-owner-pay-card pc-owner-connect">
             <div className="pc-owner-connect-text">
-              <h2>Stripe Connect Express</h2>
+              <h2>{stall.upgraded ? "Stripe" : "Stripe Connect Express"}</h2>
               {data.payoutsEnabled ? (
                 <>
                   <span className="pc-owner-tag is-delivered">
@@ -244,24 +251,36 @@ export default function StallPayoutsPage() {
                     Setup incomplete
                   </span>
                   <p>
-                    Connect your bank through Stripe Express so buyers can check out on your stall
-                    {stall.buyerProtection !== false ? " and receive Buyer Protection" : ""}.
+                    {stall.upgraded ? (
+                      "Finish Stripe setup in your store settings to receive this money. It uses the same Stripe account."
+                    ) : (
+                      <>
+                        Connect your bank through Stripe Express so buyers can check out on your stall
+                        {stall.buyerProtection !== false ? " and receive Buyer Protection" : ""}.
+                      </>
+                    )}
                   </p>
                 </>
               )}
             </div>
-            <button
-              type="button"
-              className="pc-owner-btn is-primary"
-              disabled={busy}
-              onClick={() => void startConnect(data.payoutsEnabled ? "dashboard" : "onboard")}
-            >
-              {data.payoutsEnabled
-                ? "Open Stripe Express dashboard"
-                : data.accountId
-                  ? "Continue bank setup"
-                  : "Connect your bank"}
-            </button>
+            {stall.upgraded && !data.payoutsEnabled ? (
+              <Link href="/dashboard/settings#payments" className="pc-owner-btn is-primary">
+                Finish Stripe setup
+              </Link>
+            ) : (
+              <button
+                type="button"
+                className="pc-owner-btn is-primary"
+                disabled={busy}
+                onClick={() => void startConnect(data.payoutsEnabled ? "dashboard" : "onboard")}
+              >
+                {data.payoutsEnabled
+                  ? "Open Stripe Express dashboard"
+                  : data.accountId
+                    ? "Continue bank setup"
+                    : "Connect your bank"}
+              </button>
+            )}
           </section>
 
           <section aria-labelledby="pc-owner-sum-title">
@@ -285,7 +304,7 @@ export default function StallPayoutsPage() {
             </h2>
             {payouts.length === 0 ? (
               <div className="pc-owner-empty is-inline">
-                <p>No stall payouts yet. Paid orders will appear here.</p>
+                <p>{stall.upgraded ? "No orders from before your upgrade are waiting for a payout." : "No stall payouts yet. Paid orders will appear here."}</p>
               </div>
             ) : (
               <>
@@ -363,7 +382,7 @@ export default function StallPayoutsPage() {
             <ul>
               <li>You receive 100% of the item price and postage. Seller fee is 0%.</li>
               {stall.buyerProtection !== false ? (
-                <li>Buyers pay Buyer Protection on top: {buyerProtectionFormulaLabel(currency)}.</li>
+                <li>Buyers {stall.upgraded ? "paid" : "pay"} Buyer Protection on top: {buyerProtectionFormulaLabel(currency)}.</li>
               ) : null}
               {noHold ? (
                 <>
@@ -376,7 +395,12 @@ export default function StallPayoutsPage() {
               ) : (
                 <li>
                   {sellerEarlyPayoutRuleCopy({
-                    policy: data.earlyPayout?.policy ?? "automatic",
+                    // An upgraded store takes no new stall sales, so only say when the old ones are paid.
+                    policy: stall.upgraded
+                      ? data.earlyPayout?.eligible
+                        ? "always"
+                        : "never"
+                      : (data.earlyPayout?.policy ?? "automatic"),
                     completedSales: data.earlyPayout?.completedSales ?? 0,
                   })}
                 </li>
@@ -385,7 +409,7 @@ export default function StallPayoutsPage() {
             {stall.buyerProtection !== false ? <p>{noHold ? BUYER_PROTECTION_NO_HOLD_NOTE : BUYER_PROTECTION_LEGAL_NOTE}</p> : null}
           </section>
 
-          {data.sellerType === "trader" ? (
+          {data.sellerType === "trader" && !stall.upgraded ? (
             data.traderKind === "company" ? (
               <section className="pc-owner-card pc-owner-pay-card">
                 <h2>Business seller verification</h2>

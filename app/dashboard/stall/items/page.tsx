@@ -15,6 +15,7 @@ import {
   type AdminOption,
 } from "@/components/stalls/StallAdminMenu";
 import { StallItemMeter } from "@/components/stalls/StallItemMeter";
+import { OwnerThumb } from "@/components/stalls/OwnerThumb";
 import { StallLoadState, StallMessage } from "@/components/stalls/StallDashboardShell";
 import { StallConfirm } from "@/components/stalls/StallSheet";
 import { StallCategoryManager } from "@/components/stalls/StallCategoryManager";
@@ -344,11 +345,7 @@ function ItemsScreen() {
                     return (
                       <tr key={item.id}>
                         <td className="c-item">
-                          {item.image_url ? (
-                            <img src={item.image_url} alt="" loading="lazy" className="pc-owner-thumb" />
-                          ) : (
-                            <span className="pc-owner-thumb is-empty" aria-hidden="true" />
-                          )}
+                          <OwnerThumb src={item.image_url} />
                           <span className="pc-owner-item-text">
                             <span className="pc-owner-item-name">
                               <Link href={`/dashboard/stall/items/new?item=${item.id}`}>{item.name}</Link>

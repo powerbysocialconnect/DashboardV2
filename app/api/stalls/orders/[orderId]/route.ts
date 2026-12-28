@@ -148,6 +148,8 @@ export async function GET(req: NextRequest, props: { params: Promise<{ orderId: 
   const items = Array.isArray(order.products)
     ? (order.products as Array<{ product_id: string; name: string; quantity: number; price: number; digital?: boolean; meta?: string; image_url?: string | null }>)
     : [];
+  // Orders from the older checkout keep the photo as `image`.
+  const shownItems = items.map((i) => ({ ...i, image_url: i.image_url ?? (i as { image?: string | null }).image ?? null }));
   const isDigitalOnly = items.length > 0 && items.every((i) => i.digital === true);
   const noHold = isNoHoldStall(order.store_id);
   const canWithdrawEu = isEuWithdrawalEligible({
@@ -181,7 +183,7 @@ export async function GET(req: NextRequest, props: { params: Promise<{ orderId: 
         shippingCost: order.shipping_cost,
         taxMinor: order.tax_minor,
         buyerProtectionFeeMinor: order.buyer_protection_fee_minor,
-        items,
+        items: shownItems,
         trackingNumber: order.tracking_number,
         shippingCarrier: order.shipping_carrier,
         shippingServiceName: order.shipping_service_name,

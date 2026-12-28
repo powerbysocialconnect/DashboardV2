@@ -6,9 +6,11 @@ import { countCompletedStallSales } from "@/lib/stalls/money";
 import { isNoHoldStall } from "@/lib/stalls/noHold";
 import { canReleaseEarlyOnBuyerConfirm, normalizeEarlyPayoutPolicy, STALL_EARLY_PAYOUT_MIN_COMPLETED_SALES } from "@/lib/stalls/shipping";
 import { isStallStore } from "@/lib/stalls/plans";
+import { stallScreensStore } from "@/lib/stalls/upgraded";
 import { stripeBusinessTypeForSeller } from "@/lib/stalls/sellerKind";
 
-async function verifyOwnerOrAdmin(storeId: string) {
+/** `upgradedOk`: a store that was a stall still has stall orders whose money its owner needs to see. */
+async function verifyOwnerOrAdmin(storeId: string, upgradedOk = false) {
   const userClient = await createServerSupabaseClient();
   const {
     data: { user },
@@ -20,13 +22,13 @@ async function verifyOwnerOrAdmin(storeId: string) {
   const { data: store } = await admin
     .from("stores")
     .select(
-      "id, owner_id, name, lane, current_plan_name, country, currency, seller_type, trader_kind, business_contact, stripe_account_id, stripe_connect_type, stripe_charges_enabled, stripe_payouts_enabled, stripe_details_submitted, trader_business_name, trader_business_address, trader_registration_number, trader_verified_at, early_payout_policy"
+      "id, owner_id, name, lane, current_plan_name, country, currency, seller_type, trader_kind, business_contact, stripe_account_id, stripe_connect_type, stripe_charges_enabled, stripe_payouts_enabled, stripe_details_submitted, trader_business_name, trader_business_address, trader_registration_number, trader_verified_at, early_payout_policy, stall_upgrade"
     )
     .eq("id", storeId)
     .maybeSingle();
 
   if (!store) return { error: NextResponse.json({ error: "Stall not found" }, { status: 404 }) };
-  if (!isStallStore(store)) {
+  if (!(upgradedOk ? stallScreensStore(store) : isStallStore(store))) {
     return { error: NextResponse.json({ error: "Not a stall" }, { status: 400 }) };
   }
   if (store.owner_id !== user.id) {
@@ -47,7 +49,7 @@ async function verifyOwnerOrAdmin(storeId: string) {
  */
 export async function GET(req: NextRequest, props: { params: Promise<{ id: string }> }) {
   const { id } = await props.params;
-  const auth = await verifyOwnerOrAdmin(id);
+  const auth = await verifyOwnerOrAdmin(id, true);
   if ("error" in auth) return auth.error;
   const { admin, store } = auth;
 
@@ -180,11 +182,14 @@ export async function GET(req: NextRequest, props: { params: Promise<{ id: strin
  */
 export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
   const { id } = await props.params;
-  const auth = await verifyOwnerOrAdmin(id);
+  const body = (await req.json().catch(() => ({}))) as { action?: "onboard" | "dashboard" };
+  // An upgraded store sets Stripe up in its own settings; here it can only open the Express dashboard.
+  const auth = await verifyOwnerOrAdmin(id, body.action === "dashboard");
   if ("error" in auth) return auth.error;
   const { admin, store } = auth;
-
-  const body = (await req.json().catch(() => ({}))) as { action?: "onboard" | "dashboard" };
+  if (!isStallStore(store) && !store.stripe_account_id) {
+    return NextResponse.json({ error: "Set up Stripe in your store settings." }, { status: 400 });
+  }
   const countryCode = (store.country || "GB").toUpperCase();
   if (!isLaunchCountryEnabled(countryCode)) {
     return NextResponse.json(

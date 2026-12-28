@@ -6,6 +6,7 @@ import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ArrowRight, Search } from "lucide-react";
 import { IssueInbox } from "@/components/issues/IssueInbox";
 import { issueCall } from "@/components/issues/api";
+import { OwnerThumb } from "@/components/stalls/OwnerThumb";
 import { StallLoadState } from "@/components/stalls/StallDashboardShell";
 import { ADMIN_ICON, AdminDropdown, type AdminOption } from "@/components/stalls/StallAdminMenu";
 import {
@@ -300,12 +301,7 @@ function OrdersScreen() {
             <ul className="pc-owner-lines">
               {lines.map((line, i) => (
                 <li key={`${line.product_id ?? line.name}-${i}`}>
-                  {line.image_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img className="pc-owner-thumb is-large" src={line.image_url} alt="" />
-                  ) : (
-                    <span className="pc-owner-thumb is-large is-empty" aria-hidden="true" />
-                  )}
+                  <OwnerThumb src={line.image_url} className="is-large" />
                   <span className="pc-owner-line-text">
                     <strong>{line.name}</strong>
                     <span>
@@ -429,6 +425,13 @@ function OrdersScreen() {
       <div className="pc-owner-head is-plain">
         <div className="pc-owner-head-text">
           <h1>Orders</h1>
+          {stall.upgraded && !stall.coOwner ? (
+            <p>
+              <Link href="/dashboard/stall/payouts" className="pc-owner-link-accent">
+                Held money and payouts
+              </Link>
+            </p>
+          ) : null}
         </div>
       </div>
       {error && !shipOrder ? (

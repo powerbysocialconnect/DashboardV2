@@ -94,7 +94,7 @@ export async function sendStallPayoutReleasedEmail(
       amount: input.amountMinor / 100,
       currency: input.currency || "GBP",
       orderNumber: input.orderId.slice(0, 8).toUpperCase(),
-      payoutsUrl: `${appBaseUrl()}/dashboard/stall/money`,
+      payoutsUrl: `${appBaseUrl()}/dashboard/stall/payouts`,
     });
     await sendResendEmail({
       to: target.email,

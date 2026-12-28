@@ -182,7 +182,7 @@ export default function StallSalePage() {
         <section className="pc-owner-card pc-owner-promo-empty">
           <h2>No sales yet</h2>
           <p>
-            Pick a percentage and a start and end time. Items in the sale show the old price crossed out and a sale
+            Pick a percentage and a start and end time. Items in the sale show the old price crossed out and a sale{" "}
             {say("badge on your stall,")} and checkout charges the sale price.
           </p>
         </section>

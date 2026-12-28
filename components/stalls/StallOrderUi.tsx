@@ -1,5 +1,6 @@
 "use client";
 
+import { OwnerThumb } from "./OwnerThumb";
 import { formatStallMoney, type StallCurrency } from "@/lib/stalls/currencies";
 
 /** The fields of an order the owner dashboard reads (from /stall-orders). */
@@ -75,9 +76,7 @@ export const orderTotal = (o: Pick<StallOrder, "total" | "currency">) =>
   formatStallMoney(Math.round(Number(o.total) * 100), o.currency || "GBP");
 
 export function OrderThumb({ order }: { order: Pick<StallOrder, "products"> }) {
-  const src = orderImage(order);
-  // eslint-disable-next-line @next/next/no-img-element
-  return src ? <img className="pc-owner-thumb" src={src} alt="" /> : <span className="pc-owner-thumb is-empty" aria-hidden="true" />;
+  return <OwnerThumb src={orderImage(order)} />;
 }
 
 export function StageTag({ order }: { order: Pick<StallOrder, "payment_status" | "fulfillment_status"> }) {

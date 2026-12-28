@@ -198,7 +198,7 @@ test("production app enforces storefront access through HTML, metadata, SEO and 
   })).toString("base64url");
   const owner = await send(detailPath, { headers: { cookie: "sb-127-auth-token=base64-" + ownerSession } });
   assert.equal(owner.status, 200, output);
-  assert.match(owner.text, /Preview: store is password protected/);
+  assert.match(owner.text.replaceAll("<!-- -->", ""), /Preview: store is password protected/);
   assert.match(owner.text, /Private Fixture Jacket/);
 
   state = "active";
@@ -221,6 +221,7 @@ test("production app enforces storefront access through HTML, metadata, SEO and 
   state = "password_locked";
   readError = true;
   const failedRead = await send("/");
-  assert.equal(failedRead.status, 404, output);
+  // Failed store reads intentionally throw (500) so the error page can retry rather than returning a false 404.
+  assert.equal(failedRead.status, 500, output);
   assert.doesNotMatch(failedRead.text, /Private Fixture Jacket/);
 });

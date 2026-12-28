@@ -10,7 +10,7 @@
     "preview:login": "node --experimental-strip-types --import ./scripts/ts-test-register.mjs scripts/preview-login.ts",
     "preview:reset": "node --experimental-strip-types scripts/preview-reset.ts",
     "preview:super-user": "node --experimental-strip-types scripts/preview-super-user.ts",
-    "preview:copy-live": "node --experimental-strip-types scripts/copy-live-to-test.ts",
+    "preview:copy-live": "node --experimental-strip-types scripts/preview-copy-live.ts --confirm-copy-live-to-test",
     "db:dryrun": "node scripts/db-dryrun.mjs",
     "prebuild": "npm run theme:registry && npm run theme:check",
     "build": "next build",

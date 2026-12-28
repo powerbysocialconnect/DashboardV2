@@ -1770,3 +1770,82 @@
   border-color: var(--rr-wine);
   color: var(--rr-cream);
 }
+
+/* ─── Newsletter sign-up ────────────────────────────────────────────────────── */
+
+.rr-root .rr-newsletter.pc-stall-newsletter {
+  margin-top: 0;
+  padding: 44px 24px;
+  border-radius: 0;
+  border-top: 1px solid var(--rr-line);
+  border-bottom: 1px solid var(--rr-line);
+  background: var(--rr-rose);
+  color: var(--rr-ink);
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  text-align: center;
+  gap: 18px;
+}
+
+.rr-root .rr-newsletter .pc-stall-newsletter-copy {
+  max-width: 520px;
+}
+
+.rr-root .rr-newsletter h2 {
+  margin: 0;
+  font-family: var(--rr-head);
+  font-weight: 400;
+  font-size: 34px;
+  line-height: 1.1;
+  color: var(--rr-ink);
+}
+
+.rr-root .rr-newsletter .pc-stall-newsletter-copy p {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--rr-muted);
+}
+
+.rr-root .rr-newsletter .pc-stall-newsletter-form {
+  width: 100%;
+  max-width: 520px;
+}
+
+.rr-root .rr-newsletter .pc-stall-newsletter-input {
+  min-height: 44px;
+  border: 1px solid var(--rr-line);
+  border-radius: 0;
+  background: var(--rr-white);
+  color: var(--rr-ink);
+  font-family: var(--rr-body);
+  font-size: 14px;
+}
+
+.rr-root .rr-newsletter .pc-stall-newsletter-input::placeholder {
+  color: var(--rr-muted);
+  opacity: 1;
+}
+
+.rr-root .rr-newsletter .pc-stall-newsletter-note,
+.rr-root .rr-newsletter .pc-stall-newsletter-status {
+  color: inherit;
+  font-size: 12px;
+}
+
+@media (max-width: 767px) {
+  .rr-root .rr-newsletter.pc-stall-newsletter {
+    padding: 32px 16px;
+  }
+
+  .rr-root .rr-newsletter h2 {
+    font-size: 26px;
+  }
+
+  .rr-root .rr-newsletter form {
+    flex-direction: column;
+  }
+
+  .rr-root .rr-newsletter .rr-btn {
+    width: 100%;
+  }
+}

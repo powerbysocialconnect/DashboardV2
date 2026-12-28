@@ -19,6 +19,8 @@ import { StallReportSheet } from "@/components/themes/stall-kit/StallReportSheet
 import { SAMPLE_SOCIAL_SVGS } from "@/components/themes/stall-kit/sampleSocials";
 import type { SectionRecord } from "@/components/themes/stall-kit/StallHome";
 import type { StallThemePresetOptions } from "@/components/themes/stall-kit/StallThemeDefinition";
+import { EditorSectionMarker } from "@/components/themes/shared/EditorSectionMarker";
+import { NewsletterSection } from "@/components/themes/sections/newsletter";
 import { FoilFooter, FoilHeader, type FoilHeaderText } from "./FoilHeader";
 import { FoilAvatar, FoilIcon, FoilPrice, useShareLink, worded } from "./FoilParts";
 
@@ -57,7 +59,7 @@ export interface FoilHomeProps {
   initialCategory: string;
 }
 
-const BODY = ["profile", "pinned_item", "media_embed", "catalog", "reviews", "promo_banner", "section_photos", "promo_banner_2", "share_stall"];
+const BODY = ["profile", "pinned_item", "media_embed", "catalog", "reviews", "promo_banner", "section_photos", "promo_banner_2", "newsletter", "share_stall"];
 
 export function FoilHome({ preset, items, sections, sec, pick, header, link, itemHref, sampleHref, initialCategory }: FoilHomeProps) {
   const { stall, name, location, avatar, isPreview, isSample, isLiveEmpty = false, isDemo, reportLabel, sectionStyle, categories: ctxCategories, postage } = useStall();
@@ -544,6 +546,20 @@ export function FoilHome({ preset, items, sections, sec, pick, header, link, ite
       </section>
     );
   };
+  // Off until the owner switches it on; sits in the page order like the other sections.
+  render.newsletter = () => (
+    <div key="newsletter" className="fp-newsletter-wrap" data-pc-section="newsletter">
+      <EditorSectionMarker sectionId="newsletter" isPreview={Boolean(isPreview)}>
+        <NewsletterSection
+          settings={{ ...sec("newsletter"), variant: "stall" }}
+          isPreview={Boolean(isPreview)}
+          className="fp-newsletter"
+          buttonClassName="fp-btn fp-btn-main"
+          sectionStyle={sectionStyle("newsletter")}
+        />
+      </EditorSectionMarker>
+    </div>
+  );
   render.promo_banner = promo("promo_banner");
   render.promo_banner_2 = promo("promo_banner_2");
   render.section_photos = () => {
@@ -581,13 +597,13 @@ export function FoilHome({ preset, items, sections, sec, pick, header, link, ite
   };
   const listed = sections.filter(inBody).map((s) => String(s?.id ?? ""));
   // The extra banners and photos start off, so they only show when the stall lists them.
-  const order = listed.length ? listed : BODY.filter((id) => !id.startsWith("promo_") && id !== "section_photos");
+  const order = listed.length ? listed : BODY.filter((id) => !id.startsWith("promo_") && id !== "section_photos" && id !== "newsletter");
 
   return (
     <div className="fp-page" style={backdropImage ? { backgroundImage: `url("${encodeURI(backdropImage)}")`, backgroundSize: "cover", backgroundPosition: "center top" } : undefined}>
       <FoilHeader text={header} page="home" active={active} onPick={setCategory} />
       <main className="fp-main fp-home">
-        {order.map((id) => (sec(id).enabled === false ? null : render[id]?.() ?? null))}
+        {order.map((id) => ((id === "newsletter" ? sec(id).enabled !== true : sec(id).enabled === false) ? null : render[id]?.() ?? null))}
       </main>
       <FoilFooter />
       <StallContactSheet mode={contact} onClose={() => setContact(null)} />

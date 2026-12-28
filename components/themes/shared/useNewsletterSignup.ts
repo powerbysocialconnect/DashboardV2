@@ -7,7 +7,7 @@ import {
 } from "@/lib/newsletter/messages";
 
 export const DEFAULT_NEWSLETTER_CONSENT =
-  "By signing up, you agree to receive email updates. You can unsubscribe at any time.";
+  "By signing up, you agree to receive email updates. You can ask to be removed at any time.";
 
 export interface UseNewsletterSignupOptions {
   storeId?: string | null;

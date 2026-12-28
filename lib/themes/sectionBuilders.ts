@@ -600,7 +600,7 @@ export function createNewsletterSection(
           label: "Privacy consent line",
           type: "text",
           defaultValue: "",
-          placeholder: "By signing up, you agree to receive email updates. You can unsubscribe at any time.",
+          placeholder: "By signing up, you agree to receive email updates. You can ask to be removed at any time.",
           helpText: "Shown below the sign-up box and recorded with each sign-up.",
         },
         {

@@ -16,9 +16,18 @@ import {
 export function NewsletterSection({
   settings = {},
   isPreview: previewOverride,
+  className: stallClassName,
+  buttonClassName: stallButtonClassName,
+  sectionStyle: stallSectionStyle,
 }: {
   settings?: Record<string, any>;
   isPreview?: boolean;
+  /** Stall variant only: a theme's own panel class, added to the shared one. */
+  className?: string;
+  /** Stall variant only: a theme's own button class, used in place of the shared button. */
+  buttonClassName?: string;
+  /** Stall variant only: the section's own background from the stall's colour settings. */
+  sectionStyle?: React.CSSProperties;
 }) {
   const storefront = useStorefrontOptional();
   const isPreview = previewOverride ?? Boolean(storefront?.isPreview);
@@ -66,6 +75,56 @@ export function NewsletterSection({
   const quote = settings.quote ?? "";
   const quoteCaption = settings.quoteCaption ?? "";
   const statusText = signup.message || (isPreview ? "Preview only: sign-ups are not saved." : "");
+
+  // Stalls: one compact panel that follows the stall's own corners, type and button style.
+  if (variant === "stall") {
+    const ownButton = readButtonColour(settings, "buttonLabel").custom;
+    return (
+      <section
+        className={cn("pc-stall-section pc-stall-newsletter", stallClassName)}
+        style={
+          customBg || customFg || stallSectionStyle
+            ? { ...(customBg || customFg ? { backgroundColor: bg, color: fg } : null), ...stallSectionStyle }
+            : undefined
+        }
+      >
+        <div className="pc-stall-newsletter-copy">
+          {heading && <h2 data-editor-field={isPreview ? "heading" : undefined}>{heading}</h2>}
+          {subheading && <p data-editor-field={isPreview ? "subheading" : undefined}>{subheading}</p>}
+        </div>
+        <div className="pc-stall-newsletter-form">
+          <form onSubmit={signup.handleSubmit} noValidate>
+            <input {...signup.honeypotProps} />
+            <input
+              type="email"
+              name={form.fieldName}
+              required
+              autoComplete="email"
+              aria-label="Email address"
+              value={signup.email}
+              onChange={(e) => signup.setEmail(e.target.value)}
+              placeholder={placeholder}
+              className="pc-stall-newsletter-input"
+            />
+            {buttonLabel && (
+              <button
+                type="submit"
+                disabled={signup.submitting}
+                style={ownButton ? bc.style : undefined}
+                className={cn(stallButtonClassName ?? "pc-stall-btn is-primary", ownButton && bc.className)}
+              >
+                <span data-editor-field={isPreview ? "buttonLabel" : undefined}>{buttonLabel}</span>
+              </button>
+            )}
+          </form>
+          <p data-editor-field={isPreview ? "consentText" : undefined} className="pc-stall-newsletter-note">
+            {consentText}
+          </p>
+          {statusText ? <p role="status" className="pc-stall-newsletter-status">{statusText}</p> : null}
+        </div>
+      </section>
+    );
+  }
 
   if (variant === "split") {
     return (

@@ -645,3 +645,32 @@
 .fp-root .fp-photos figcaption { margin-top: 6px; font-size: 13px; color: var(--stall-mute); }
 @media (min-width: 900px) { .fp-root .fp-promo > img { aspect-ratio: 1136 / 362; } }
 .fp-root .fp-avatar { display: grid; place-items: center; background: var(--stall-hero-bg, var(--stall-ink)); color: #fff; font-weight: 800; }
+
+/* ── Newsletter sign-up ──────────────────────────────────────────────── */
+.fp-root .fp-newsletter-wrap { margin-top: 20px; }
+.fp-root .fp-newsletter.pc-stall-newsletter {
+  margin-top: 0;
+  gap: 24px;
+  padding: 16px 20px;
+  border-radius: 14px;
+  background: var(--stall-share);
+  color: var(--stall-share-ink);
+}
+.fp-root .fp-newsletter h2 { font-size: 18px; color: inherit; margin: 0; }
+.fp-root .fp-newsletter .pc-stall-newsletter-copy p { margin: 4px 0 0; font-size: 12px; }
+.fp-root .fp-newsletter .pc-stall-newsletter-input {
+  min-height: 45px;
+  border: 1px solid var(--stall-card-bg);
+  border-radius: 8px;
+  background: var(--stall-card-bg);
+  color: var(--stall-ink);
+  font-size: 14px;
+}
+.fp-root .fp-newsletter .pc-stall-newsletter-input::placeholder { color: var(--stall-mute); opacity: 1; }
+.fp-root .fp-newsletter .fp-btn { padding-inline: 22px; }
+.fp-root .fp-newsletter .pc-stall-newsletter-note,
+.fp-root .fp-newsletter .pc-stall-newsletter-status { font-size: 12px; }
+@media (max-width: 767px) {
+  .fp-root .fp-newsletter form { flex-direction: column; }
+  .fp-root .fp-newsletter .fp-btn { width: 100%; }
+}

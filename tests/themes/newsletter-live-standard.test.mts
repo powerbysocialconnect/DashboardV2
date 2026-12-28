@@ -29,7 +29,7 @@ test("live newsletters without an external URL still accept sign-ups into PixeoC
 
 test("newsletter status notes use the section's full text colour (no fading, no fixed colours)", () => {
   const notes = newsletterComponent.split("\n").filter((l) => l.includes('role="status"'));
-  assert.equal(notes.length, 2);
+  assert.equal(notes.length, 3);
   for (const line of notes) {
     assert.doesNotMatch(line, /opacity-|text-\[#|text-(gray|zinc|neutral|slate|stone)-/, line);
   }

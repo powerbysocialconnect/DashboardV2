@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, Download, Mail, Search, Trash2 } from "lucide-react";
-import { formatDate } from "@/lib/utils";
 import type { SubscriberUsageState } from "@/lib/newsletter/limits";
 
 interface SubscriberRow {
@@ -13,6 +12,23 @@ interface SubscriberRow {
   consented_at: string;
   source_page: string;
   created_at: string;
+}
+
+const joinedOn = (iso: string) =>
+  new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+
+/** Owners read "Home page", not "/", and "About us", not "/pages/about-us". */
+function pageName(path: string): string {
+  const last = (path || "/").split(/[?#]/)[0].split("/").filter(Boolean).pop();
+  if (!last) return "Home page";
+  let words = last;
+  try {
+    words = decodeURIComponent(last);
+  } catch {
+    // Keep the raw text when the address is not valid.
+  }
+  words = words.replace(/[-_]+/g, " ").trim();
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : "Home page";
 }
 
 interface SubscribersManagerProps {
@@ -169,7 +185,7 @@ export function SubscribersManager({ storeId, kind, billingHref }: SubscribersMa
             <p className="mt-2 text-xs text-[#6B625D]">
               {usage.isFull
                 ? "0 spaces left on your current plan."
-                : `${usage.remaining?.toLocaleString() ?? 0} spaces remaining on your current plan.`}
+                : `${usage.remaining?.toLocaleString() ?? 0} spaces left on your current plan.`}
             </p>
           </div>
         ) : loading ? null : (
@@ -221,7 +237,8 @@ export function SubscribersManager({ storeId, kind, billingHref }: SubscribersMa
               aria-hidden="true"
             />
             <input
-              type="search"
+              type="text"
+              autoComplete="off"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search by email address"
@@ -264,7 +281,7 @@ export function SubscribersManager({ storeId, kind, billingHref }: SubscribersMa
                   <tr>
                     <th className="px-4 py-3">Email</th>
                     <th className="px-4 py-3">Date joined</th>
-                    <th className="px-4 py-3">Source page</th>
+                    <th className="px-4 py-3">Signed up on</th>
                     <th className="px-4 py-3 text-right">Action</th>
                   </tr>
                 </thead>
@@ -272,8 +289,8 @@ export function SubscribersManager({ storeId, kind, billingHref }: SubscribersMa
                   {subscribers.map((sub) => (
                     <tr key={sub.id} className="hover:bg-[#FAF9F7]">
                       <td className="px-4 py-3 font-medium text-[#141312]">{sub.email}</td>
-                      <td className="px-4 py-3 text-[#6B625D]">{formatDate(sub.consented_at)}</td>
-                      <td className="px-4 py-3 text-[#6B625D]">{sub.source_page || "/"}</td>
+                      <td className="px-4 py-3 text-[#6B625D]">{joinedOn(sub.consented_at)}</td>
+                      <td className="px-4 py-3 text-[#6B625D]">{pageName(sub.source_page)}</td>
                       <td className="px-4 py-3 text-right">
                         {confirmDeleteId === sub.id ? (
                           <span className="inline-flex items-center gap-2">
@@ -313,23 +330,27 @@ export function SubscribersManager({ storeId, kind, billingHref }: SubscribersMa
             {/* Mobile cards (390px) */}
             <div className="divide-y divide-[#E5E0DA] md:hidden">
               {subscribers.map((sub) => (
-                <div key={sub.id} className="space-y-2 p-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <p className="break-all text-sm font-medium text-[#141312]">{sub.email}</p>
+                <div key={sub.id} className="p-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="break-all text-sm font-medium text-[#141312]">{sub.email}</p>
+                      <p className="mt-1 text-xs text-[#6B625D]">Joined {joinedOn(sub.consented_at)}</p>
+                      <p className="mt-0.5 text-xs text-[#6B625D]">{pageName(sub.source_page)}</p>
+                    </div>
                     {confirmDeleteId === sub.id ? (
                       <div className="flex shrink-0 items-center gap-1.5">
                         <button
                           type="button"
                           disabled={deletingId === sub.id}
                           onClick={() => void handleDelete(sub.id)}
-                          className="rounded-md bg-[#A32929] px-2.5 py-1 text-xs font-medium text-white"
+                          className="rounded-md bg-[#A32929] min-h-11 px-3 text-xs font-medium text-white"
                         >
                           Confirm
                         </button>
                         <button
                           type="button"
                           onClick={() => setConfirmDeleteId(null)}
-                          className="rounded-md border border-[#E5E0DA] bg-white px-2.5 py-1 text-xs font-medium text-[#141312]"
+                          className="rounded-md border border-[#E5E0DA] bg-white min-h-11 px-3 text-xs font-medium text-[#141312]"
                         >
                           Cancel
                         </button>
@@ -338,15 +359,11 @@ export function SubscribersManager({ storeId, kind, billingHref }: SubscribersMa
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteId(sub.id)}
-                        className="shrink-0 rounded-md border border-[#E5E0DA] bg-white px-2.5 py-1 text-xs font-medium text-[#6B625D]"
+                        className="shrink-0 rounded-md border border-[#E5E0DA] bg-white min-h-11 px-3 text-xs font-medium text-[#6B625D]"
                       >
                         Remove
                       </button>
                     )}
-                  </div>
-                  <div className="flex items-center justify-between text-xs text-[#6B625D]">
-                    <span>Joined {formatDate(sub.consented_at)}</span>
-                    <span>{sub.source_page || "/"}</span>
                   </div>
                 </div>
               ))}

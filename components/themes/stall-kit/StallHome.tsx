@@ -949,7 +949,7 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
         return (
           <div key="newsletter" data-pc-section="newsletter" style={{ gridColumn: "1 / -1", width: "100%" }}>
             <EditorSectionMarker sectionId="newsletter" isPreview={Boolean(isPreview)}>
-              <NewsletterSection settings={sec("newsletter")} isPreview={Boolean(isPreview)} />
+              <NewsletterSection settings={{ ...sec("newsletter"), variant: "stall" }} isPreview={Boolean(isPreview)} sectionStyle={sectionStyle("newsletter")} />
             </EditorSectionMarker>
           </div>
         );
@@ -968,7 +968,7 @@ export function StallHome({ preset, items, sec, order, pick, link, itemHref, sam
   return (
     <div className="pc-stall-main">
       {render("stall_header")}
-      {visible.filter((id) => sec(id).enabled !== false).map((id) => render(SECTION_TYPES[id]))}
+      {visible.filter((id) => (id === "newsletter" ? sec(id).enabled === true : sec(id).enabled !== false)).map((id) => render(SECTION_TYPES[id]))}
       {render("stall_footer")}
     </div>
   );

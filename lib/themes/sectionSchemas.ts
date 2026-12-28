@@ -358,7 +358,7 @@ const newsletterSchema: SectionSchemaDefinition = {
       id: "consentText",
       type: "text",
       label: "Privacy consent line",
-      default: "By signing up, you agree to receive email updates. You can unsubscribe at any time.",
+      default: "By signing up, you agree to receive email updates. You can ask to be removed at any time.",
       group: "content",
       maxLength: 300,
     },

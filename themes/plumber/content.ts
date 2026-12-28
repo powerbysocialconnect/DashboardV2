@@ -33,6 +33,47 @@ export function resolveContent(
   const email = (store.contact_email ?? "").trim();
   const storeName = (store.name ?? "").trim();
   if (!isPreview) {
+    // Replace legacy saved demo/claim trust & review items (from pre-28-Dec sites) at render time with safe neutral defaults
+    if (content.trust && Array.isArray(content.trust.items) && Array.isArray(demo.trust?.items)) {
+      content.trust.items = content.trust.items.map((item: Section, idx: number) => {
+        const isLegacy =
+          item &&
+          (item.claim === true ||
+            item.claim === "true" ||
+            /000000\s*\(demo\)|demo availability|sample rating|same-day call-outs/i.test(
+              `${item.title ?? ""} ${item.subtitle ?? ""}`
+            ));
+        return isLegacy
+          ? (demo.trust.items[idx] ?? { icon: "check", title: "Clear quotes", subtitle: "Explained before starting", claim: false })
+          : item;
+      });
+    }
+    if (content.reviews_quote && Array.isArray(content.reviews_quote.items) && Array.isArray(demo.reviews_quote?.items)) {
+      const hadLegacy = content.reviews_quote.items.some(
+        (item: Section) =>
+          item && (item.claim === true || item.claim === "true" || item.isDemo === true || item.isDemo === "true")
+      );
+      if (hadLegacy) {
+        content.reviews_quote.items = content.reviews_quote.items.map((item: Section, idx: number) =>
+          item && (item.claim === true || item.claim === "true" || item.isDemo === true || item.isDemo === "true")
+            ? (demo.reviews_quote.items[idx] ?? { quote: "Every fault is checked first and explained clearly before work starts.", author: "Clear repairs", location: "", claim: false })
+            : item
+        );
+        if (content.reviews_quote.eyebrow === "REVIEWS & QUOTES") content.reviews_quote.eyebrow = demo.reviews_quote.eyebrow;
+        if (content.reviews_quote.title === "What customers say") content.reviews_quote.title = demo.reviews_quote.title;
+        if (String(content.reviews_quote.ratingSummary ?? "").trim()) content.reviews_quote.ratingSummary = "";
+      }
+    }
+    // Never show placeholder UK drama/demo 01632 960 214 phone numbers on a live website
+    for (const sec of Object.values(content)) {
+      if (!sec || typeof sec !== "object") continue;
+      for (const [k, v] of Object.entries(sec)) {
+        if (typeof v === "string" && /\b01632\s*960\s*214\b/.test(v)) {
+          sec[k] = "";
+        }
+      }
+    }
+
     if (storeName && content.header && content.header.brandName === demo.header.brandName) {
       content.header.brandName = storeName;
     }

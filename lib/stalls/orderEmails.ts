@@ -132,7 +132,8 @@ function mapStallEmailItems(products: unknown): { items: EmailItem[]; hasDigital
 export function resolveStallDisplayName(
   storeName: string | null | undefined,
   subdomain: string | null | undefined,
-  themeSettings?: unknown
+  themeSettings?: unknown,
+  fallback = "Your stall"
 ): string {
   const cleanName = String(storeName || "").trim();
   const cleanSlug = String(subdomain || "").trim();
@@ -149,7 +150,7 @@ export function resolveStallDisplayName(
 
   if (cleanName && !isSlugLike) return cleanName;
   if (themeDisplayName) return themeDisplayName;
-  return cleanName || cleanSlug || "Your stall";
+  return cleanName || cleanSlug || fallback;
 }
 
 async function loadStallBrandAndOwner(
@@ -159,7 +160,7 @@ async function loadStallBrandAndOwner(
 ): Promise<{ brand: EmailStoreBrand; ownerEmail: string | null; stallOrigin: string | null }> {
   const { data: store } = await admin
     .from("stores")
-    .select("id, name, subdomain, logo_url, contact_email, owner_id, custom_storefront_url")
+    .select("id, name, subdomain, logo_url, contact_email, owner_id, custom_storefront_url, stall_upgrade")
     .eq("id", storeId)
     .maybeSingle();
 
@@ -245,14 +246,14 @@ async function loadStallBrandAndOwner(
 
   // Never expose the owner's private login email to buyers; only use the public store contact_email.
   const brand: EmailStoreBrand = {
-    name: resolveStallDisplayName(store?.name, store?.subdomain, themeSettings),
+    name: resolveStallDisplayName(store?.name, store?.subdomain, themeSettings, store?.stall_upgrade ? "Your store" : "Your stall"),
     logoUrl: resolvedLogo,
     accent: null,
     helpEmail: safeEmail(store?.contact_email),
     storefrontUrl: stallOrigin,
     policies: [],
     showPlatformBadge: true,
-    isStall: true,
+    isStall: !store?.stall_upgrade,
   };
 
   return { brand, ownerEmail, stallOrigin };

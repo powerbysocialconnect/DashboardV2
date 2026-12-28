@@ -66,7 +66,7 @@ export function SaveOrderToAccount({
         <p className="pc-buy-text">
           {kind === "store"
             ? "Optional. An account keeps your store and stall orders together."
-            : "Optional. An account keeps your stall orders and messages together."}
+            : "Optional. An account keeps your orders and messages together."}
         </p>
       )}
       {error ? (

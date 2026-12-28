@@ -1,6 +1,7 @@
 -- Stall to store upgrade: one all-or-nothing move that is safe to run again.
 -- Apply BEFORE the dashboard and main site code that call upgrade_stall_to_store.
 -- Roll back: DROP FUNCTION public.upgrade_stall_to_store(uuid, text);
+--   DROP FUNCTION public.end_stall_postage_rule() CASCADE;
 --   DROP TRIGGER keep_stall_open_on_store_billing ON public.stores;
 --   DROP FUNCTION public.keep_stall_open_on_store_billing();
 --   and restore protect_stores_stall_columns before dropping stores.stall_upgrade.
@@ -27,7 +28,9 @@ BEGIN
   END IF;
   IF TG_OP = 'INSERT' THEN
     NEW.stall_upgrade := NULL;
-  ELSIF NEW.stall_upgrade IS DISTINCT FROM OLD.stall_upgrade THEN
+  -- An owner may only end the stall postage rule (their own store postage then applies).
+  ELSIF NEW.stall_upgrade IS DISTINCT FROM OLD.stall_upgrade
+        AND NEW.stall_upgrade IS DISTINCT FROM (OLD.stall_upgrade - 'stallPostage') THEN
     RAISE EXCEPTION 'Cannot modify protected store column: stall_upgrade';
   END IF;
   RETURN NEW;
@@ -86,6 +89,7 @@ DECLARE
   v_free_profile uuid;
   v_free_zone uuid;
   v_flat numeric;
+  v_stall_postage boolean := false;
 BEGIN
   IF v_plan = '' OR v_plan LIKE 'stall%' THEN
     RAISE EXCEPTION 'A store plan is needed to upgrade a stall' USING ERRCODE = '22023';
@@ -123,6 +127,8 @@ BEGIN
       v_free_over := NULLIF(round((v_cfg->>'freeOverMinor')::numeric / 100, 2), 0);
     END IF;
 
+    -- Checkout keeps charging by the stall's own rule until the owner changes a store rate.
+    v_stall_postage := true;
     INSERT INTO public.shipping_profiles (store_id, name, is_default)
     VALUES (p_store_id, 'General', true) RETURNING id INTO v_profile;
     INSERT INTO public.shipping_zones (profile_id, name, countries, position)
@@ -198,12 +204,16 @@ BEGIN
       SELECT 1 FROM public.discounts x WHERE x.store_id = d.store_id AND lower(x.code) = lower(d.code)
     );
 
+  -- The store's product editor reads product_type; stall downloads only had item_type.
+  UPDATE public.products p SET product_type = 'digital', requires_shipping = false
+  WHERE p.store_id = p_store_id AND p.item_type = 'digital';
+
   UPDATE public.stores s SET
     stall_upgrade = jsonb_build_object(
       'plan', v_stall_plan,
       'theme', (SELECT c.theme_code FROM public.store_theme_configs c WHERE c.store_id = p_store_id LIMIT 1),
       'at', now()
-    ),
+    ) || CASE WHEN v_stall_postage THEN '{"stallPostage": true}'::jsonb ELSE '{}'::jsonb END,
     branding = COALESCE(s.branding, '{}'::jsonb) || jsonb_build_object('kind', 'store'),
     currency = v_currency,
     country = COALESCE(NULLIF(s.country, ''), v_country),
@@ -237,6 +247,47 @@ WHERE s.lane IS DISTINCT FROM 'stall'
   AND s.stall_upgrade IS NULL
   AND lower(COALESCE(s.current_plan_name, '')) NOT LIKE 'stall%'
   AND COALESCE(s.current_plan_name, '') <> '';
+
+UPDATE public.products p SET product_type = 'digital', requires_shipping = false
+FROM public.stores s
+WHERE s.id = p.store_id AND s.stall_upgrade IS NOT NULL
+  AND p.item_type = 'digital' AND p.product_type IS DISTINCT FROM 'digital';
+
+-- The first change to a store profile, zone or rate hands postage over to the store settings.
+CREATE OR REPLACE FUNCTION public.end_stall_postage_rule()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+DECLARE
+  v_row jsonb := to_jsonb(CASE WHEN TG_OP = 'DELETE' THEN OLD ELSE NEW END);
+  v_store uuid;
+BEGIN
+  IF TG_TABLE_NAME = 'shipping_profiles' THEN
+    v_store := (v_row->>'store_id')::uuid;
+  ELSIF TG_TABLE_NAME = 'shipping_zones' THEN
+    SELECT p.store_id INTO v_store FROM public.shipping_profiles p WHERE p.id = (v_row->>'profile_id')::uuid;
+  ELSE
+    SELECT p.store_id INTO v_store FROM public.shipping_zones z
+    JOIN public.shipping_profiles p ON p.id = z.profile_id
+    WHERE z.id = (v_row->>'zone_id')::uuid;
+  END IF;
+  UPDATE public.stores s SET stall_upgrade = s.stall_upgrade - 'stallPostage'
+  WHERE s.id = v_store AND s.stall_upgrade ? 'stallPostage';
+  RETURN NULL;
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.end_stall_postage_rule() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS end_stall_postage_rule ON public.shipping_profiles;
+CREATE TRIGGER end_stall_postage_rule AFTER INSERT OR UPDATE OR DELETE ON public.shipping_profiles
+  FOR EACH ROW EXECUTE FUNCTION public.end_stall_postage_rule();
+DROP TRIGGER IF EXISTS end_stall_postage_rule ON public.shipping_zones;
+CREATE TRIGGER end_stall_postage_rule AFTER INSERT OR UPDATE OR DELETE ON public.shipping_zones
+  FOR EACH ROW EXECUTE FUNCTION public.end_stall_postage_rule();
+DROP TRIGGER IF EXISTS end_stall_postage_rule ON public.shipping_rates;
+CREATE TRIGGER end_stall_postage_rule AFTER INSERT OR UPDATE OR DELETE ON public.shipping_rates
+  FOR EACH ROW EXECUTE FUNCTION public.end_stall_postage_rule();
 
 -- A co-owner invite sent before the upgrade can still be accepted after it.
 CREATE OR REPLACE FUNCTION public.accept_stall_invite_atomic(

@@ -7,6 +7,7 @@ import { buildCheckoutLines, CHECKOUT_PRODUCT_SELECT } from "@/lib/commerce/chec
 import { lookupAndValidateDiscount } from "@/lib/discounts/validateDiscount";
 import { discountAmount } from "@/lib/discounts/discountAmount";
 import { loadShippingSetup } from "@/lib/shipping/loadShippingConfig";
+import { stallPostageProfiles } from "@/lib/stalls/upgradedPostage";
 import { defaultShippingCountry, postcodeCountries, quoteShipping, shippingCountries } from "@/lib/shipping/quote";
 import { applyUpgradedStallLines } from "@/lib/stalls/upgradedCheckout";
 import { FREE_SHIPPING_COLUMNS, toFreeShippingRule, type FreeShippingRule } from "@/lib/discounts/freeShippingRule";
@@ -72,8 +73,10 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
 
   try {
     const admin = createAdminClient();
-    const { profiles, storeCountry } = await loadShippingSetup(admin, storeId);
-    const countries = shippingCountries(profiles);
+    const setup = await loadShippingSetup(admin, storeId);
+    const { storeCountry } = setup;
+    let profiles = setup.profiles;
+    let countries = shippingCountries(profiles);
     const postcodeNeeded = postcodeCountries(profiles);
     const destination = dest ? { country: dest.country.toUpperCase(), postcode: dest.postcode ?? null } : { country: defaultShippingCountry(profiles, storeCountry) || "", postcode: null };
 
@@ -112,6 +115,12 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
         freeShippingCoupon = toFreeShippingRule(d as any);
         off = discountAmount({ type: result.discount.type, value: result.discount.value, percentage: d?.percentage, amount: d?.amount }, built.subtotal);
       }
+    }
+
+    const stallProfiles = await stallPostageProfiles(admin, storeId, built.lines, Math.max(0, built.subtotal - off));
+    if (stallProfiles) {
+      profiles = stallProfiles;
+      countries = shippingCountries(profiles);
     }
 
     const byId = new Map<string, any>((rows || []).map((p: any) => [p.id, p]));

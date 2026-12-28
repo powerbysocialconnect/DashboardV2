@@ -29,6 +29,8 @@ import {
 } from "lucide-react";
 import { SignOutConfirmDialog } from "@/components/auth/SignOutConfirmDialog";
 import { DashIcon } from "@/components/stalls/StallIcon";
+import { siteWords } from "@/lib/stalls/siteWords";
+import { useStallSay } from "@/components/stalls/useActiveStall";
 import {
   ADMIN_ICON,
   AdminMenu,
@@ -122,6 +124,7 @@ export function StallDashboardShell({
   unreadMessages = 0,
   ownerName,
   coOwner = false,
+  upgraded = false,
   topBanner,
   siteSwitcher,
   hiddenHrefs,
@@ -137,6 +140,8 @@ export function StallDashboardShell({
   /** Shown at the foot of the sidebar. */
   ownerName?: string;
   coOwner?: boolean;
+  /** The stall is a store now: the menu says "store". */
+  upgraded?: boolean;
   topBanner?: ReactNode;
   siteSwitcher?: ReactNode;
   hiddenHrefs?: string[];
@@ -151,6 +156,7 @@ export function StallDashboardShell({
   const [confirmSignOut, setConfirmSignOut] = useState(false);
   const [folded, setFolded] = useState<Record<string, boolean>>({});
   const [query, setQuery] = useState("");
+  const say = siteWords(upgraded);
   const hiddenSet = new Set(hiddenHrefs ?? []);
   const closeDrawer = () => {
     setDrawerOpen(false);
@@ -212,7 +218,7 @@ export function StallDashboardShell({
     const content = (
       <>
         {Icon ? <Icon {...ADMIN_ICON} size={18} aria-hidden="true" /> : null}
-        <span>{leaf.label}</span>
+        <span>{say(leaf.label)}</span>
         {leaf.badge === "messages" && unreadMessages > 0 ? (
           <span className="pc-owner-count" aria-label={`${unreadMessages} unread`}>
             {unreadMessages > 99 ? "99+" : unreadMessages}
@@ -248,7 +254,7 @@ export function StallDashboardShell({
           onClick={() => setFolded((prev) => ({ ...prev, [group.label]: open }))}
         >
           <Icon {...ADMIN_ICON} size={18} aria-hidden="true" />
-          <span>{group.label}</span>
+          <span>{say(group.label)}</span>
           <ChevronDown className="pc-owner-chevron" {...ADMIN_ICON} size={14} aria-hidden="true" />
         </button>
         <div id={id} className="pc-owner-sub" hidden={!open}>
@@ -266,7 +272,7 @@ export function StallDashboardShell({
   );
 
   const name = ownerName?.trim() || "Your account";
-  const roleLabel = coOwner ? "Co-owner" : "Stall owner";
+  const roleLabel = coOwner ? "Co-owner" : say("Stall owner");
   const showMessages = !bare && !hiddenSet.has(MESSAGES_HREF);
 
   const focusSearch = () => {
@@ -286,7 +292,7 @@ export function StallDashboardShell({
         ref={drawerRef}
         id="pc-owner-sidebar"
         className={`pc-owner-sidebar${drawerOpen ? " is-open" : ""}`}
-        aria-label="Stall menu"
+        aria-label={say("Stall menu")}
         role={isPhone ? "dialog" : undefined}
         aria-modal={isPhone && drawerOpen ? true : undefined}
         // Closed drawers must not take focus on a phone.
@@ -299,10 +305,10 @@ export function StallDashboardShell({
           </button>
         </div>
         {siteSwitcher ? <div className="pc-sd-switcher">{siteSwitcher}</div> : null}
-        <nav className="pc-owner-nav" aria-label="Stall dashboard">
+        <nav className="pc-owner-nav" aria-label={say("Stall dashboard")}>
           {sections.map((section) => (
             <div key={section.title} className="pc-owner-section">
-              <p className="pc-owner-label">{section.title}</p>
+              <p className="pc-owner-label">{say(section.title)}</p>
               {section.entries.map((entry) => (isGroup(entry) ? renderGroup(entry) : renderLeaf(entry, false)))}
             </div>
           ))}
@@ -489,9 +495,10 @@ export function StallLoadState({ error, onRetry }: { error: string | null; onRet
 }
 
 export function StallMessage({ message }: { message: { ok: boolean; text: string } | null }) {
+  const say = useStallSay();
   return (
     <div aria-live="polite">
-      {message ? <p className={`pc-sd-message ${message.ok ? "is-ok" : "is-error"}`}>{message.text}</p> : null}
+      {message ? <p className={`pc-sd-message ${message.ok ? "is-ok" : "is-error"}`}>{message.ok ? message.text : say(message.text)}</p> : null}
     </div>
   );
 }

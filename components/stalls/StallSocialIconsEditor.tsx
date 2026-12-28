@@ -10,6 +10,7 @@ import { useDraft } from "@/components/stalls/useDraft";
 import { moveInList, useReorder } from "@/components/stalls/useReorder";
 import { getStallPlanLimits } from "@/lib/stalls/plans";
 import type { StallSocialConfig, StallSocialNetwork, StallSocialShape } from "@/lib/stalls/social";
+import { useStallSay } from "@/components/stalls/useActiveStall";
 
 const DEFAULT_BG = "#E8EDFF";
 const DEFAULT_FG = "#183B9C";
@@ -149,6 +150,7 @@ export function StallSocialIconsEditor({
   availableNetworks: StallSocialNetwork[];
   initialConfig: StallSocialConfig;
 }) {
+  const say = useStallSay();
   const limits = getStallPlanLimits(planName);
   const canColour = limits.allowSocialIconColours;
   const allowedShapes = limits.allowedSocialShapes;
@@ -199,7 +201,7 @@ export function StallSocialIconsEditor({
       <div className="pc-owner-social">
 
       <section className="pc-sd-card pc-sd-live">
-        <h2>Live stall preview</h2>
+        <h2>{say("Live stall preview")}</h2>
         <div className="pc-sd-stall-preview">
           <span className="pc-sd-identity">
             {stallAvatar ? <img src={stallAvatar} alt="" /> : null}
@@ -230,7 +232,7 @@ export function StallSocialIconsEditor({
             <h2>Networks</h2>
             <div className="pc-sd-networks">
               {items.length === 0 ? (
-                <p className="pc-sd-hint">No networks yet. Add one and it shows under your stall name.</p>
+                <p className="pc-sd-hint">{say("No networks yet. Add one and it shows under your stall name.")}</p>
               ) : null}
               {items.map((item, index) => {
                 const network = bySlug.get(item.slug);
@@ -356,7 +358,7 @@ export function StallSocialIconsEditor({
                 </button>
               </div>
             ) : !canAllShapes ? (
-              <p className="pc-sd-hint">Tap Plain or Outline to preview them. Upgrade to Plus to save them on your stall.</p>
+              <p className="pc-sd-hint">{say("Tap Plain or Outline to preview them. Upgrade to Plus to save them on your stall.")}</p>
             ) : null}
           </section>
 
@@ -367,7 +369,7 @@ export function StallSocialIconsEditor({
             </div>
             {canColour ? null : (
               <p className="pc-sd-lock-note">
-                Basic uses your stall&apos;s theme colours. Upgrade to Plus to choose background and logo colours.
+                {say("Basic uses your stall's theme colours.")} Upgrade to Plus to choose background and logo colours.
               </p>
             )}
             <div className="pc-sd-modes">

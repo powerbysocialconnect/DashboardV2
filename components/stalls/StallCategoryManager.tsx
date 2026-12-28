@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ArrowDown, ArrowUp, Plus, Trash2, Check, X, Pencil } from "lucide-react";
 import { buildStallCategoryTree, MAX_STALL_CATEGORY_NAME, type StallCategoryRow } from "@/lib/stalls/categories";
 import { StallMessage } from "./StallDashboardShell";
+import { useStallSay } from "@/components/stalls/useActiveStall";
 
 interface StallCategoryManagerProps {
   storeId: string;
@@ -12,6 +13,7 @@ interface StallCategoryManagerProps {
 }
 
 export function StallCategoryManager({ storeId, categories, onChanged }: StallCategoryManagerProps) {
+  const say = useStallSay();
   const tree = buildStallCategoryTree(categories);
   const [newMain, setNewMain] = useState("");
   const [addingSubFor, setAddingSubFor] = useState<string | null>(null);
@@ -188,7 +190,7 @@ export function StallCategoryManager({ storeId, categories, onChanged }: StallCa
     <section id="categories" className="pc-owner-card pc-owner-cats">
       <h2>Categories</h2>
       <p className="pc-owner-cats-hint">
-        Organise your stall with main categories and optional subcategories (for example, Dresses &gt; Midi Dresses).
+        {say("Organise your stall")} with main categories and optional subcategories (for example, Dresses &gt; Midi Dresses).
       </p>
 
       <StallMessage message={message} />
@@ -210,7 +212,7 @@ export function StallCategoryManager({ storeId, categories, onChanged }: StallCa
       </form>
 
       {tree.length === 0 ? (
-        <p className="pc-owner-cats-hint">No categories yet. Add one above to group items on your stall menu.</p>
+        <p className="pc-owner-cats-hint">{say("No categories yet. Add one above to group items on your stall menu.")}</p>
       ) : (
         <ul className="pc-owner-cat-list">
           {tree.map((node, mainIdx) => {

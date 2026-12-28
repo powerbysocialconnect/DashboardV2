@@ -61,6 +61,7 @@ import {
   productFieldsFormShape,
   validateProductFields,
 } from "@/components/dashboard/products/ProductFieldsCards";
+import { useUpgradedStallFields } from "@/components/dashboard/products/useUpgradedStallFields";
 import { fromProductRow, toProductColumns } from "@/lib/products/productFields";
 import { loadProductCost, saveProductCost } from "@/lib/products/productCost";
 import { getPrimaryStoreOrigin } from "@/lib/stores/origin";
@@ -204,6 +205,7 @@ export default function EditProductPage() {
 
   // Driptonia-only (custom-store plan): inert for every other store.
   const customContent = useProductContent(store, productId);
+  const stallExtras = useUpgradedStallFields(supabase, store, product as any);
 
 
   useEffect(() => {
@@ -330,6 +332,7 @@ export default function EditProductPage() {
           image_urls: values.images.map((img) => img.url),
           ...toProductColumns(fields),
           ...shippingColumns,
+          ...stallExtras.columns(values.product_type),
           variants: null, // Clear legacy JSON variants
         })
         .eq("id", product.id)
@@ -444,7 +447,7 @@ export default function EditProductPage() {
           <Button type="button" variant="outline" className="h-11 px-3 sm:px-4" onClick={() => router.push("/dashboard/products")}>
             Cancel
           </Button>
-          <Button type="submit" form="product-edit-form" disabled={submitting} className="h-11 px-4 sm:px-5">
+          <Button type="submit" form="product-edit-form" disabled={submitting || stallExtras.uploading} className="h-11 px-4 sm:px-5">
             {submitting && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
             <span className="sm:hidden">Save</span>
             <span className="hidden sm:inline">Save Changes</span>
@@ -626,6 +629,7 @@ export default function EditProductPage() {
                 stockLockedByVariants={variants.rows.length > 0}
               />
               <ProductShippingCard control={form.control as any} supabase={supabase} storeId={store!.id} />
+              {stallExtras.card(form.watch("product_type"))}
 
             </div>
           </div>

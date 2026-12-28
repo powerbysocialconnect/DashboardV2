@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { StallLoadState, StallMessage, StallPageHead } from "@/components/stalls/StallDashboardShell";
 import { StallConfirm } from "@/components/stalls/StallSheet";
-import { useActiveStall, useStallData } from "@/components/stalls/useActiveStall";
+import { useActiveStall, useStallData, useStallSay } from "@/components/stalls/useActiveStall";
 import { getStallPlanLimits } from "@/lib/stalls/plans";
 import { getThemeByCode } from "@/lib/themes/registry";
 
@@ -67,18 +67,18 @@ function LockIcon() {
   );
 }
 
-function stateNote(theme: ShopTheme) {
+function stateNote(theme: ShopTheme, say: (label: string) => string) {
   switch (theme.state) {
     case "owned":
     case "included":
     case "starter":
       return "";
     case "pro_only":
-      return "Included on Stall Pro. Upgrade your stall to unlock.";
+      return say("Included on Stall Pro. Upgrade your stall to unlock.");
     case "buy":
       return theme.freeOn
-        ? `Buy once for your stall, or get it included on Stall ${theme.freeOn}.`
-        : "Buy once for your stall, yours to keep.";
+        ? say(`Buy once for your stall, or get it included on Stall ${theme.freeOn}.`)
+        : say("Buy once for your stall, yours to keep.");
     default:
       return "";
   }
@@ -86,6 +86,7 @@ function stateNote(theme: ShopTheme) {
 
 export default function StallThemePage() {
   const stall = useActiveStall();
+  const say = useStallSay();
   const limits = getStallPlanLimits(stall.planName);
   const { data: branding, error, reload } = useStallData<{ themeCode: string | null }>(stall.id, "branding");
   const [shop, setShop] = useState<Shop | null>(null);
@@ -128,7 +129,7 @@ export default function StallThemePage() {
       if (res.ok) await Promise.all([reload(), loadShop()]);
       setMessage({
         ok: res.ok,
-        text: res.ok ? `${theme.name} is on your stall.` : json.error || "We could not change the theme.",
+        text: res.ok ? `${theme.name} ${say("is on your stall.")}` : json.error || "We could not change the theme.",
       });
     } catch {
       setMessage({ ok: false, text: "We could not reach the server. Your theme did not change." });
@@ -222,7 +223,7 @@ export default function StallThemePage() {
                       </span>
                     ) : null}
                   </div>
-                  {locked && stateNote(theme) ? <p className="pc-sd-hint">{stateNote(theme)}</p> : null}
+                  {locked && stateNote(theme, say) ? <p className="pc-sd-hint">{stateNote(theme, say)}</p> : null}
                   <div className="pc-sd-row">
                     {current ? (
                       <Link href="/dashboard/theme/editor" className="pc-sd-btn is-primary">
@@ -238,7 +239,7 @@ export default function StallThemePage() {
                         Use this theme
                       </button>
                     ) : stall.coOwner ? (
-                      <span className="pc-sd-hint">Only the stall owner can unlock this theme.</span>
+                      <span className="pc-sd-hint">{say("Only the stall owner can unlock this theme.")}</span>
                     ) : theme.state === "pro_only" ? (
                       <Link href="/dashboard/stall/plan?plan=pro" className="pc-sd-btn is-primary">
                         <LockIcon />
@@ -287,7 +288,7 @@ export default function StallThemePage() {
       <StallConfirm
         open={wanted !== null}
         title={`Use ${wanted?.name ?? "this theme"}?`}
-        body={`${wanted?.name ?? "This theme"} will become the theme visitors see on your stall. Colours, pictures and text you changed go back to its own. Your items, bio and links stay.`}
+        body={`${wanted?.name ?? "This theme"} ${say("will become the theme visitors see on your stall.")} Colours, pictures and text you changed go back to its own. Your items, bio and links stay.`}
         confirmLabel="Use this theme"
         onClose={() => setWanted(null)}
         onConfirm={() => {

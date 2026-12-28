@@ -8,7 +8,7 @@ import { OrderThumb, StageTag, orderDate, orderRef, orderTitle, orderTotal, type
 import { StallSetupServiceCard } from "@/components/stalls/StallSetupServiceCard";
 import { StallItemMeter } from "@/components/stalls/StallItemMeter";
 import { StallLoadState } from "@/components/stalls/StallDashboardShell";
-import { useActiveStall, useStallData } from "@/components/stalls/useActiveStall";
+import { useActiveStall, useStallData, useStallSay } from "@/components/stalls/useActiveStall";
 import { formatStallMoney, type StallCurrency } from "@/lib/stalls/currencies";
 import { countStallItemStock } from "@/lib/stalls/itemState";
 import { summarizeStallOrders } from "@/lib/stalls/orderSummary";
@@ -33,6 +33,7 @@ const SEGMENTS = [
 
 export default function StallOverviewPage() {
   const stall = useActiveStall();
+  const say = useStallSay();
   const items = useStallData<ItemsData>(stall.id, "stall-items", { cache: true });
   const settings = useStallData<SettingsData>(stall.id, "stall-settings", { cache: true });
   const orders = useStallData<OrdersData>(stall.id, "stall-orders", { cache: true });
@@ -195,7 +196,7 @@ export default function StallOverviewPage() {
 
           <section className="pc-owner-card pc-owner-pad pc-owner-yourstall">
             <div className="pc-owner-card-head">
-              <h2>Your stall</h2>
+              <h2>{say("Your stall")}</h2>
               <span className={`pc-owner-tag ${store?.stall_open === false ? "is-draft" : "is-on-sale"}`}>
                 <i aria-hidden="true" />
                 {store?.stall_open === false ? "Closed" : "Open"}
@@ -207,7 +208,7 @@ export default function StallOverviewPage() {
                 <span>Copy link</span>
               </button>
               <Link href="/dashboard/stall/settings" className="pc-owner-link-accent">
-                {store?.stall_open === false ? "Open your stall" : "Change link or hours"}
+                {store?.stall_open === false ? say("Open your stall") : "Change link or hours"}
               </Link>
             </div>
             <p className="pc-owner-hint" role="status">

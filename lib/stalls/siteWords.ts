@@ -10,3 +10,23 @@ export function siteWords(upgraded: boolean) {
     return label.replace(/\bstall(?=s?\b)/g, "store").replace(/\bStall(?=s?\b)/g, "Store");
   };
 }
+
+/**
+ * The same wording for a whole written message (an email) on a store that was a stall. Tags, links
+ * and everything in `keep` (names, item titles, messages people typed) are left exactly as they are.
+ */
+export function storeWording(value: string, keep: (string | null | undefined)[] = []): string {
+  const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const escapeHtml = (s: string) =>
+    s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  const kept = keep
+    .flatMap((k) => (k ? [k, escapeHtml(k)] : []))
+    .sort((a, b) => b.length - a.length)
+    .map(escapeRe);
+  const skip = new RegExp(`(${["<[^>]*>", "https?://[^\\s<\"]+", ...kept].join("|")})`);
+  const say = siteWords(true);
+  return value
+    .split(skip)
+    .map((part, i) => (i % 2 ? part : say(part)))
+    .join("");
+}

@@ -19,7 +19,7 @@ import { StallLoadState, StallMessage } from "@/components/stalls/StallDashboard
 import { StallConfirm } from "@/components/stalls/StallSheet";
 import { StallCategoryManager } from "@/components/stalls/StallCategoryManager";
 import { buildStallCategoryTree, stallItemMatchesCategoryFilter, type StallCategoryRow } from "@/lib/stalls/categories";
-import { useActiveStall, useStallData } from "@/components/stalls/useActiveStall";
+import { useActiveStall, useStallData, useStallSay } from "@/components/stalls/useActiveStall";
 import type { StallSavedItem } from "@/components/stalls/StallAddItemForm";
 import { getPinActionState, getStallPlanLimits } from "@/lib/stalls/plans";
 import { formatStallMoney } from "@/lib/stalls/currencies";
@@ -69,11 +69,13 @@ function StatusTag({ state }: { state: ItemState }) {
 
 function ItemsScreen() {
   const stall = useActiveStall();
+  const say = useStallSay();
   const currency = stall.currency ?? "GBP";
   const limits = getStallPlanLimits(stall.planName);
   const unlimited = stall.unlimitedItems === true;
   const params = useSearchParams();
-  const savedText = SAVED_TEXT[params?.get("saved") ?? ""];
+  const savedRaw = SAVED_TEXT[params?.get("saved") ?? ""];
+  const savedText = savedRaw ? say(savedRaw) : savedRaw;
   const { data, error, reload } = useStallData<ItemsData>(stall.id, "stall-items");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(
@@ -129,7 +131,7 @@ function ItemsScreen() {
     const sold = item.stock <= 0;
     const list: Array<{ label: string; action: Action; done: string; disabled?: boolean; note?: string }> = [];
     if (draft && item.item_type !== "digital")
-      list.push({ label: "Publish", action: "publish", done: `${item.name} is on your stall.` });
+      list.push({ label: "Publish", action: "publish", done: `${item.name} ${say("is on your stall.")}` });
     if (!draft && !sold) list.push({ label: "Mark as sold", action: "sold", done: `${item.name} is marked as sold.` });
     if (sold) list.push({ label: "Put back on sale", action: "available", done: `${item.name} is for sale again.` });
     if (!draft) list.push({ label: "Move to drafts", action: "unpublish", done: `${item.name} is a draft now.` });
@@ -141,10 +143,10 @@ function ItemsScreen() {
     if (pinState.kind === "unpin") {
       list.push({ label: "Unpin", action: "unpin", done: "Pin removed." });
     } else if (pinState.kind === "can_pin") {
-      list.push({ label: "Pin to top of stall", action: "pin", done: `${item.name} is pinned.` });
+      list.push({ label: say("Pin to top of stall"), action: "pin", done: `${item.name} is pinned.` });
     } else if (pinState.kind === "full") {
       list.push({
-        label: "Pin to top of stall",
+        label: say("Pin to top of stall"),
         action: "pin",
         done: `${item.name} is pinned.`,
         disabled: true,
@@ -229,7 +231,7 @@ function ItemsScreen() {
         )}
         {stall.url ? (
           <AdminMenuLink href={stall.url} external>
-            View on stall
+            {say("View on stall")}
           </AdminMenuLink>
         ) : null}
         {menu.lockedNote ? <p className="pc-owner-menu-note">{menu.lockedNote}</p> : null}
@@ -276,7 +278,7 @@ function ItemsScreen() {
       ) : data.items.length === 0 ? (
         <section className="pc-owner-card pc-owner-empty">
           <h2>No items yet</h2>
-          <p>Your stall shows sample items until you publish your first one. Add a photo, a title and a price to start.</p>
+          <p>{say("Your stall shows sample items until you publish your first one. Add a photo, a title and a price to start.")}</p>
         </section>
       ) : (
         <>
@@ -430,7 +432,7 @@ function ItemsScreen() {
       <StallConfirm
         open={deleting !== null}
         title="Delete this item?"
-        body={`${deleting?.name ?? "This item"} will be removed from your stall. This cannot be undone.`}
+        body={`${deleting?.name ?? "This item"} ${say("will be removed from your stall.")} This cannot be undone.`}
         confirmLabel="Delete item"
         onClose={() => setDeleting(null)}
         onConfirm={() => {

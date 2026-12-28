@@ -15,6 +15,7 @@ import {
 import { notifyStall } from "@/lib/stalls/notifyStall";
 import { getStallBuyer } from "@/lib/stalls/buyer";
 import { sameOrigin } from "@/lib/stalls/buyerTokens";
+import { siteWords } from "@/lib/stalls/siteWords";
 
 /**
  * A buyer's first message or offer, from a stall or item page. It needs a signed-in buyer with a proven email;
@@ -39,6 +40,7 @@ export async function POST(request: NextRequest) {
 
     const stall = await loadChatStall(admin, body);
     if (!stall) return refuse("This stall was not found.", 404);
+    const say = siteWords(Boolean(stall.storeCheckout));
     const buyer = sameOrigin(request) ? await getStallBuyer(admin, request, stall.id) : null;
     if (!buyer) return reply({ error: "Confirm your email to send this.", code: "sign_in" }, 401);
     const email = buyer.email;
@@ -50,9 +52,9 @@ export async function POST(request: NextRequest) {
       await admin.from("profiles").update({ full_name: typedName }).eq("id", buyer.userId);
     }
     if (await emailLimited(admin, email, 8)) return refuse("Too many messages from this email address. Please try again later.", 429);
-    if (stall.blocked) return refuse("This stall is not taking messages right now.", 409);
+    if (stall.blocked) return refuse(say("This stall is not taking messages right now."), 409);
     if (await stallLimited(admin, stall.id, "contact", 120)) {
-      return refuse("This stall has had a lot of messages. Please try again in a while.", 429);
+      return refuse(say("This stall has had a lot of messages. Please try again in a while."), 429);
     }
     let item = null;
     if (body.itemId) {

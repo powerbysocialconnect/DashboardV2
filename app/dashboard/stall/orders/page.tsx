@@ -22,7 +22,7 @@ import {
   type StallOrder,
 } from "@/components/stalls/StallOrderUi";
 import { StallConfirm, StallSheet } from "@/components/stalls/StallSheet";
-import { useActiveStall } from "@/components/stalls/useActiveStall";
+import { useActiveStall, useStallSay } from "@/components/stalls/useActiveStall";
 import { formatStallMoney } from "@/lib/stalls/currencies";
 import { sellerShipHintCopy, type StallEarlyPayoutPolicy } from "@/lib/stalls/shipping";
 
@@ -50,6 +50,7 @@ const canShip = (o: StallOrder) => o.payment_status === "paid" && o.fulfillment_
 
 function OrdersScreen() {
   const stall = useActiveStall();
+  const say = useStallSay();
   const pathname = usePathname() ?? "/dashboard/stall/orders";
   const params = useSearchParams();
   const openId = params?.get("order") ?? null;
@@ -275,7 +276,7 @@ function OrdersScreen() {
           {back}
           <section className="pc-owner-card pc-owner-empty">
             <h2>We could not find that order</h2>
-            <p>It may belong to another stall, or the link is old.</p>
+            <p>{say("It may belong to another stall, or the link is old.")}</p>
           </section>
         </>
       );
@@ -440,7 +441,7 @@ function OrdersScreen() {
       ) : empty && openRequests === 0 ? (
         <section className="pc-owner-card pc-owner-empty">
           <h2>No orders yet</h2>
-          <p>When buyers check out on your stall, each order shows here with its postage, tracking and payout.</p>
+          <p>{say("When buyers check out on your stall, each order shows here with its postage, tracking and payout.")}</p>
         </section>
       ) : (
         <section className="pc-owner-card pc-owner-table-card is-orders" aria-label="Orders">

@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import type { StallCurrency } from "@/lib/stalls/currencies";
+import { siteWords } from "@/lib/stalls/siteWords";
 import {
   getStallDataCacheVersion,
   invalidateStallDataCache,
@@ -43,6 +44,11 @@ export function useActiveStall(): ActiveStall {
   return stall;
 }
 
+/** Our own wording on stall screens: "store" once the stall is a store. Never pass typed words through it. */
+export function useStallSay() {
+  return siteWords(Boolean(useContext(ActiveStallContext)?.upgraded));
+}
+
 /**
  * Loads one of the stall's own endpoints, such as "stall-items" or "stall-settings".
  * Cache is opt-in ({ cache: true }) for read-only views only; forms and editors always
@@ -59,6 +65,7 @@ export function useStallData<T>(
     resolveInitialStallData<T>(stallId, endpoint, useCache)
   );
   const [error, setError] = useState<string | null>(null);
+  const say = useStallSay();
   const seqRef = useRef(0);
   const activeKeyRef = useRef(`${stallId}::${endpoint}`);
   activeKeyRef.current = `${stallId}::${endpoint}`;
@@ -110,5 +117,5 @@ export function useStallData<T>(
     };
   }, [stallId, endpoint, useCache, fetchFresh]);
 
-  return { data, error, loading: !data && !error, reload };
+  return { data, error: error ? say(error) : error, loading: !data && !error, reload };
 }

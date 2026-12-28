@@ -46,8 +46,8 @@ import { buildLoginRedirectSearch } from "@/lib/auth/callbackNext";
 // The stall screens a store that was a stall still needs, each linked from its store page.
 const UPGRADED_STALL_LINKS: Record<string, { href: string; label: string } | undefined> = {
   "/dashboard/messages": { href: "/dashboard/stall/messages", label: "Buyer chats and offers" },
-  "/dashboard/orders": { href: "/dashboard/stall/orders", label: "Orders from your stall" },
-  "/dashboard/discounts": { href: "/dashboard/stall/sales", label: "Sales from your stall" },
+  "/dashboard/orders": { href: "/dashboard/stall/orders", label: "Orders from before your upgrade" },
+  "/dashboard/discounts": { href: "/dashboard/stall/sales", label: "Sales from before your upgrade" },
   "/dashboard/settings": { href: "/dashboard/stall/co-owners", label: "Co-owners" },
 };
 const isUpgradedStallScreen = (pathname: string) =>
@@ -444,6 +444,7 @@ export default function DashboardLayout({
         isAdmin={isAdmin}
         ownerName={ownerName}
         coOwner={coOwner}
+        upgraded={Boolean(readStallUpgrade(store))}
         unreadMessages={unreadMessages + unreadStallChats}
         topBanner={adminEditing ? <AdminEditBanner storeName={store.name ?? ""} entityLabel="stall" /> : undefined}
         siteSwitcher={sites.length > 1 ? <SiteSwitcher sites={sites} activeId={store.id} /> : undefined}
@@ -453,7 +454,7 @@ export default function DashboardLayout({
         <ActiveStallContext.Provider
           value={{
             id: store.id,
-            name: store.name ?? "My stall",
+            name: store.name ?? (readStallUpgrade(store) ? "My store" : "My stall"),
             planName: store.current_plan_name ?? null,
             planSource: (store as { plan_source?: string | null }).plan_source ?? null,
             giftedUntil: (store as { gifted_until?: string | null }).gifted_until ?? null,

@@ -44,7 +44,7 @@ export async function DELETE(_request: NextRequest, props: Props) {
   }
 
   const [{ data: store }, { data: coUser }] = await Promise.all([
-    access.admin.from("stores").select("name").eq("id", storeId).maybeSingle(),
+    access.admin.from("stores").select("name, stall_upgrade").eq("id", storeId).maybeSingle(),
     access.admin.auth.admin.getUserById(revoked.user_id).catch(() => ({ data: { user: null } })),
   ]);
 
@@ -53,7 +53,8 @@ export async function DELETE(_request: NextRequest, props: Props) {
 
   await sendStallMemberRemovedEmails({
     eventId: `${revoked.id}-${Date.now()}`,
-    stallName: store?.name || "the stall",
+    stallName: store?.name || (store?.stall_upgrade ? "the store" : "the stall"),
+    upgraded: Boolean(store?.stall_upgrade),
     coOwnerEmail,
     ownerEmail,
     leftBySelf: false,

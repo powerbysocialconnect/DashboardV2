@@ -202,6 +202,8 @@ export function isStallStore(store: StallStoreLike | null | undefined): boolean 
 export interface UpgradedStall {
   plan: "stall-basic" | "stall-plus" | "stall-pro";
   theme: string | null;
+  /** Postage still follows the stall's rule: the owner has not set store rates of their own. */
+  stallPostage?: true;
 }
 
 /** Null for a stall, and for a store that never was one. */
@@ -209,12 +211,13 @@ export function readStallUpgrade(
   store: (StallStoreLike & { stall_upgrade?: unknown }) | null | undefined
 ): UpgradedStall | null {
   if (!store || isStallStore(store)) return null;
-  const raw = store.stall_upgrade as { plan?: unknown; theme?: unknown } | null | undefined;
+  const raw = store.stall_upgrade as { plan?: unknown; theme?: unknown; stallPostage?: unknown } | null | undefined;
   if (!raw || typeof raw !== "object") return null;
   const tier = getStallPlanTier(typeof raw.plan === "string" ? raw.plan : null);
   return {
     plan: `stall-${tier}`,
     theme: typeof raw.theme === "string" && raw.theme.trim() ? raw.theme.trim().toLowerCase() : null,
+    ...(raw.stallPostage === true ? { stallPostage: true as const } : {}),
   };
 }
 

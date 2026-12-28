@@ -135,7 +135,8 @@ export async function loadPublicStall(admin: SupabaseClient, storeId: string): P
   const trader = row.seller_type === "trader";
   const traderVerified = Boolean(row.trader_verified_at);
   const shipping = readStallShippingConfig(row.stall_shipping_config, text(row.country) || "GB");
-  const storeShipping = upgraded
+  // While the stall's postage rule still applies, the pages quote it from the stall settings.
+  const storeShipping = upgraded && !upgraded.stallPostage
     ? upgradedStallShipping(shipping, await loadShippingConfig(admin, storeId, shipping.countryCode))
     : null;
   const countryCode = shipping.countryCode;

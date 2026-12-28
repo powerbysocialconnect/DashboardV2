@@ -25,6 +25,7 @@ import {
 import "./stall-editor.css";
 import type { LockedStallControl } from "@/lib/stalls/editor";
 import type { ThemeTokenDefinition } from "@/lib/themes/types";
+import { useStallSay } from "@/components/stalls/useActiveStall";
 
 function PlanTag({ plan }: { plan: LockedStallControl["plan"] }) {
   return <span className="rounded-full border px-2 py-0.5 text-[11px] font-semibold">{plan}</span>;
@@ -82,6 +83,7 @@ export function StallLooksPanel({
   values: Record<string, unknown>;
   onApply: (next: Record<string, string>) => void;
 }) {
+  const say = useStallSay();
   const endpoint = `/api/dashboard/stores/${storeId}/stall-settings`;
   const [looks, setLooks] = useState<SavedStallLook[] | null>(null);
   const [loadState, setLoadState] = useState<"ready" | "setup_required" | "failed">("ready");
@@ -178,7 +180,7 @@ export function StallLooksPanel({
                     className="min-h-11 min-w-0 flex-1 truncate rounded-md border px-3 text-left text-sm font-medium hover:bg-muted/60"
                     onClick={() => {
                       onApply({ ...defaults, ...look.tokens });
-                      setNote(`"${look.name}" is in the preview. Publish to put it on your stall.`);
+                      setNote(`"${look.name}" ${say("is in the preview. Publish to put it on your stall.")}`);
                     }}
                   >
                     {look.name}
@@ -235,8 +237,8 @@ export function StallLooksPanel({
             </AlertDialogTitle>
             <AlertDialogDescription>
               {confirm?.kind === "delete"
-                ? "Your stall stays as it is. Only the saved look is removed."
-                : "Colours, fonts, styles and the page background go back to the theme. Your words, photos and items stay. Nothing changes on your stall until you publish."}
+                ? say("Your stall stays as it is. Only the saved look is removed.")
+                : say("Colours, fonts, styles and the page background go back to the theme. Your words, photos and items stay. Nothing changes on your stall until you publish.")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -247,7 +249,7 @@ export function StallLooksPanel({
                   void store((looks ?? []).filter((l) => l.id !== confirm.look.id), "Look deleted.");
                 } else {
                   onApply(defaults);
-                  setNote("The theme's look is in the preview. Publish to put it on your stall.");
+                  setNote(say("The theme's look is in the preview. Publish to put it on your stall."));
                 }
                 setConfirm(null);
               }}

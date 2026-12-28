@@ -33,6 +33,7 @@ import {
   StallImageWarnings,
   useStallImageGuide,
 } from "./StallImageSizeGuide";
+import { useStallSay } from "@/components/stalls/useActiveStall";
 
 /** Reads natural pixel dimensions of a local File without uploading it. */
 function readFileDimensions(file: File): Promise<{ width: number; height: number } | null> {
@@ -87,6 +88,7 @@ export function ImageUploadField({
   sizeSpec,
   bannerFocus,
 }: ImageUploadFieldProps) {
+  const say = useStallSay();
   const w = useSiteWords();
   const stallGuide = useStallImageGuide();
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -166,7 +168,7 @@ export function ImageUploadField({
         setShowLinkInput(false);
         toast.success(
           stallGuide?.enabled
-            ? "Picture added. Click Publish changes to put it on your stall."
+            ? say("Picture added. Click Publish changes to put it on your stall.")
             : `Picture added. Click Publish changes to put it on your ${w.site}.`,
           {
             position: "bottom-right",

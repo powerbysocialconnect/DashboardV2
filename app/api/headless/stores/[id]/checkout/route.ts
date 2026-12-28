@@ -23,6 +23,7 @@ import { lookupAndValidateDiscount } from "@/lib/discounts/validateDiscount";
 import { evaluateCartDiscount, subtotalChanged, toCartPriceLines } from "@/lib/commerce/cartPrices";
 import { discountAmount } from "@/lib/discounts/discountAmount";
 import { loadShippingSetup } from "@/lib/shipping/loadShippingConfig";
+import { stallPostageProfiles } from "@/lib/stalls/upgradedPostage";
 import { resolveCheckoutShipping } from "@/lib/shipping/checkoutShipping";
 import { applyUpgradedOffer, applyUpgradedStallLines, couponForUpgradedCode } from "@/lib/stalls/upgradedCheckout";
 import { releaseReservedOffer, reserveAcceptedOffer } from "@/lib/stalls/offers";
@@ -359,7 +360,10 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
     }
 
     // 4b. Shipping: quoted on the server from the store's zones and rates (after discounts).
-    const { profiles, storeCountry } = await loadShippingSetup(supabase, storeId);
+    const setup = await loadShippingSetup(supabase, storeId);
+    const { storeCountry } = setup;
+    const profiles =
+      (await stallPostageProfiles(supabase, storeId, built.lines, Math.max(0, built.subtotal - discountOff))) ?? setup.profiles;
     const productById = new Map<string, any>((productRows || []).map((p: any) => [p.id, p]));
     const shipping = resolveCheckoutShipping({
       lines: built.lines.map((l) => ({

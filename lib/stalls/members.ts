@@ -7,6 +7,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { sendResendEmail } from "@/lib/email/resend";
+import { storeWording } from "./siteWords";
 
 export const INVITE_EXPIRY_DAYS = 7;
 
@@ -135,6 +136,18 @@ async function safeSend(params: {
   }
 }
 
+/** safeSend, saying "store" in our own lines for a stall that is a store now. */
+function sendWorded(upgraded: boolean | undefined, keep: (string | null)[]): typeof safeSend {
+  if (!upgraded) return safeSend;
+  return (mail) =>
+    safeSend({
+      ...mail,
+      subject: storeWording(mail.subject, keep),
+      text: mail.text && storeWording(mail.text, keep),
+      html: mail.html && storeWording(mail.html, keep),
+    });
+}
+
 /** Emails BOTH the invited person (with the one-time accept link) and the stall owner. */
 export async function sendStallInviteEmails(input: {
   inviteId: string;
@@ -142,12 +155,15 @@ export async function sendStallInviteEmails(input: {
   inviteeEmail: string;
   ownerEmail: string | null;
   rawToken: string;
+  /** The stall is a store now, so our own lines say "store". */
+  upgraded?: boolean;
 }): Promise<void> {
+  const send = sendWorded(input.upgraded, [input.stallName, input.inviteeEmail]);
   const acceptUrl = `${appBaseUrl()}/stalls/invite?token=${encodeURIComponent(input.rawToken)}`;
   const safeName = escapeHtml(input.stallName);
   const safeUrl = escapeHtml(acceptUrl);
 
-  await safeSend({
+  await send({
     to: input.inviteeEmail,
     subject: `You're invited to co-run ${input.stallName}`,
     text: `You have been invited to join ${input.stallName} as a co-owner on PixeoCommerce Stalls.\n\nAccept your invite within 7 days (sign in or sign up with ${input.inviteeEmail}):\n${acceptUrl}\n\nIf you weren't expecting this, you can ignore this email.`,
@@ -156,7 +172,7 @@ export async function sendStallInviteEmails(input: {
   });
 
   if (input.ownerEmail && input.ownerEmail.toLowerCase() !== input.inviteeEmail.toLowerCase()) {
-    await safeSend({
+    await send({
       to: input.ownerEmail,
       subject: `Co-owner invite sent for ${input.stallName}`,
       text: `You invited ${input.inviteeEmail} to co-run ${input.stallName}. The link expires in 7 days and you can cancel it any time from your stall's Team page.`,
@@ -172,11 +188,13 @@ export async function sendStallInviteAcceptedEmails(input: {
   stallName: string;
   coOwnerEmail: string;
   ownerEmail: string | null;
+  upgraded?: boolean;
 }): Promise<void> {
+  const send = sendWorded(input.upgraded, [input.stallName, input.coOwnerEmail]);
   const safeName = escapeHtml(input.stallName);
   const dashboardUrl = `${appBaseUrl()}/dashboard/stall`;
 
-  await safeSend({
+  await send({
     to: input.coOwnerEmail,
     subject: `You're now a co-owner of ${input.stallName}`,
     text: `You have joined ${input.stallName} as a co-owner. Open your stall dashboard to manage items, orders, messages, and styling: ${dashboardUrl}`,
@@ -185,7 +203,7 @@ export async function sendStallInviteAcceptedEmails(input: {
   });
 
   if (input.ownerEmail && input.ownerEmail.toLowerCase() !== input.coOwnerEmail.toLowerCase()) {
-    await safeSend({
+    await send({
       to: input.ownerEmail,
       subject: `${input.coOwnerEmail} joined ${input.stallName}`,
       text: `${input.coOwnerEmail} accepted your invite and is now a co-owner of ${input.stallName}.`,
@@ -202,7 +220,9 @@ export async function sendStallMemberRemovedEmails(input: {
   coOwnerEmail: string | null;
   ownerEmail: string | null;
   leftBySelf: boolean;
+  upgraded?: boolean;
 }): Promise<void> {
+  const send = sendWorded(input.upgraded, [input.stallName, input.coOwnerEmail]);
   const safeName = escapeHtml(input.stallName);
   if (input.coOwnerEmail) {
     const subj = input.leftBySelf
@@ -211,7 +231,7 @@ export async function sendStallMemberRemovedEmails(input: {
     const body = input.leftBySelf
       ? `You have left ${input.stallName} and no longer have co-owner access.`
       : `The stall owner removed your co-owner access to ${input.stallName}.`;
-    await safeSend({
+    await send({
       to: input.coOwnerEmail,
       subject: subj,
       text: body,
@@ -231,7 +251,7 @@ export async function sendStallMemberRemovedEmails(input: {
     const body = input.leftBySelf
       ? `${who} left ${input.stallName} and no longer has co-owner access.`
       : `You removed ${who} from ${input.stallName}.`;
-    await safeSend({
+    await send({
       to: input.ownerEmail,
       subject: subj,
       text: body,

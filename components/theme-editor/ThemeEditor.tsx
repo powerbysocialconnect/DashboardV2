@@ -3,7 +3,7 @@
 import { STALL_WORDS, siteWords } from "@/lib/dashboard/siteWords";
 import { DEFAULT_STALL_THEME_CATALOG, isCustomStallTheme, isVisibleInStallThemeShop } from "@/lib/stalls/themeShop";
 import { applySectionFieldEdit } from "@/lib/themes/sampleClaims";
-import React, { useEffect, useRef, useState, useCallback, useMemo, useReducer } from "react";
+import React, { useContext, useEffect, useRef, useState, useCallback, useMemo, useReducer } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -128,6 +128,7 @@ function resolveHelpTipKey(sectionId: string): string | null {
 }
 import { inferSectionZone } from "@/lib/themes/fieldFiltering";
 import { shortPartLabel } from "@/lib/themes/partLabel";
+import { ActiveStallContext } from "@/components/stalls/useActiveStall";
 
 type EditorSwitchPage = EditorPageType;
 
@@ -584,7 +585,8 @@ export function ThemeEditor({
             : "center",
       }
     : null;
-  const w = isStall ? STALL_WORDS : siteWords(isWebsite);
+  const upgradedStall = useContext(ActiveStallContext)?.upgraded === true;
+  const w = isStall && !upgradedStall ? STALL_WORDS : siteWords(isWebsite);
   // A stall's plan decides what can be changed, whoever is editing. The save route checks the same rules.
   const stallFullLook = !isStall || getStallPlanLimits(planSlug).allowFullCustomisation;
   const { tokens: openTokens, locked: lockedTokens } = useMemo(

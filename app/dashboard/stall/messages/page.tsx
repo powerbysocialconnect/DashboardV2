@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { ArrowLeft, MessageCircle } from "lucide-react";
 import { ProjectChatWidget } from "@/components/dashboard/ProjectChatWidget";
 import { StallLoadState } from "@/components/stalls/StallDashboardShell";
-import { useActiveStall, useStallData } from "@/components/stalls/useActiveStall";
+import { useActiveStall, useStallData, useStallSay } from "@/components/stalls/useActiveStall";
 import { ChatThreadView } from "@/components/stalls/chat/ChatThreadView";
 import { useChat } from "@/components/stalls/chat/useChat";
 import type { ThreadSummary } from "@/lib/stalls/messaging";
@@ -112,6 +112,7 @@ function ThreadPane({
 
 function MessagesInner() {
   const stall = useActiveStall();
+  const say = useStallSay();
   const params = useSearchParams();
   const wantBuyer = params.get("buyer")?.trim().toLowerCase() ?? "";
   const wantThread = params.get("thread") ?? "";
@@ -215,7 +216,7 @@ function MessagesInner() {
                     type="button"
                     className={`pc-owner-inbox-row${t.id === openId || isAttention(t) ? " is-active" : ""}`}
                     aria-current={t.id === openId ? "true" : undefined}
-                    aria-label={`Open thread with ${t.buyerName} about ${t.itemTitle ?? "your stall"}`}
+                    aria-label={`Open thread with ${t.buyerName} about ${t.itemTitle ?? say("your stall")}`}
                     onClick={() => {
                       setPicked(t.id);
                       setOpened(true);
@@ -233,7 +234,7 @@ function MessagesInner() {
                         <strong>{t.buyerName}</strong>
                         <time dateTime={t.at}>{threadTime(t.at)}</time>
                       </span>
-                      <span className="pc-owner-inbox-item">{t.itemTitle ?? "About your stall"}</span>
+                      <span className="pc-owner-inbox-item">{t.itemTitle ?? say("About your stall")}</span>
                       <span className="pc-owner-inbox-last">
                         <span>{t.lastText || "Sent an offer"}</span>
                         {t.offerPence !== null ? (

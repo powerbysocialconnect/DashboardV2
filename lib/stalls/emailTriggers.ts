@@ -8,6 +8,7 @@ import {
   type StallPlanEvent,
 } from "@/lib/email/render";
 import { sendResendEmail } from "@/lib/email/resend";
+import { storeWording } from "./siteWords";
 
 function appBaseUrl(): string {
   return (process.env.NEXT_PUBLIC_APP_URL || "https://dashboard.pixeocommerce.com").replace(/\/+$/, "");
@@ -32,17 +33,24 @@ async function loadOwner(admin: SupabaseClient, ownerId: string) {
 async function loadStallAndOwner(admin: SupabaseClient, storeId: string) {
   const { data: store } = await admin
     .from("stores")
-    .select("id, name, subdomain, owner_id")
+    .select("id, name, subdomain, owner_id, stall_upgrade")
     .eq("id", storeId)
     .maybeSingle();
   if (!store?.owner_id) return null;
   const owner = await loadOwner(admin, store.owner_id);
   if (!owner) return null;
   return {
-    storeName: String(store.name || "Your stall"),
+    storeName: String(store.name || (store.stall_upgrade ? "Your store" : "Your stall")),
+    upgraded: Boolean(store.stall_upgrade),
     subdomain: store.subdomain ? String(store.subdomain) : null,
     ...owner,
   };
+}
+
+/** Orders from before an upgrade still send these: our lines say "store" then, the name stays as typed. */
+function worded(mail: { subject: string; html: string; text: string }, target: { storeName: string; upgraded: boolean }) {
+  const say = (value: string) => (target.upgraded ? storeWording(value, [target.storeName]) : value);
+  return { subject: say(mail.subject), html: say(mail.html), text: say(mail.text) };
 }
 
 export async function sendStallWelcomeEmail(
@@ -90,9 +98,7 @@ export async function sendStallPayoutReleasedEmail(
     });
     await sendResendEmail({
       to: target.email,
-      subject: rendered.subject,
-      html: rendered.html,
-      text: rendered.text,
+      ...worded(rendered, target),
       idempotencyKey: `stall-payout-${input.orderId}-${input.transferId}`,
     });
   } catch (err) {
@@ -129,9 +135,7 @@ export async function sendStallDisputeEmail(
     });
     await sendResendEmail({
       to: target.email,
-      subject: rendered.subject,
-      html: rendered.html,
-      text: rendered.text,
+      ...worded(rendered, target),
       idempotencyKey: `stall-dispute-${input.disputeId}-${input.status}`,
     });
   } catch (err) {

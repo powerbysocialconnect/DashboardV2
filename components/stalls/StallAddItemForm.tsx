@@ -39,6 +39,7 @@ import {
   stallHeadlinePrice,
   stallPostageLabel,
 } from "@/lib/stalls/pricing";
+import { useStallSay } from "@/components/stalls/useActiveStall";
 
 /** One row from GET /api/dashboard/stores/[id]/stall-items. */
 export interface StallSavedItem {
@@ -208,6 +209,7 @@ export function StallAddItemForm({
   /** What the newest item on this stall was, so the next one opens the same way. */
   lastPreset?: StallItemPreset;
 }) {
+  const say = useStallSay();
   const router = useRouter();
   const limits = getStallPlanLimits(planName);
   const categoryTree = buildStallCategoryTree(categoryRows ?? []);
@@ -418,7 +420,7 @@ export function StallAddItemForm({
                 </select>
               </label>
               {creatingPreset ? (
-                <p className="pc-sd-hint">{preset.category} becomes a tab on your stall when you save this item.</p>
+                <p className="pc-sd-hint">{preset.category} {say("becomes a tab on your stall when you save this item.")}</p>
               ) : null}
               {selectedMainNode && selectedMainNode.children.length > 0 ? (
                 <label className="pc-sd-field">
@@ -445,7 +447,7 @@ export function StallAddItemForm({
                     value={form.newCategory}
                     onChange={(e) => update({ newCategory: e.target.value })}
                   />
-                  <small className="pc-sd-hint">It becomes a tab on your stall when you save this item.</small>
+                  <small className="pc-sd-hint">{say("It becomes a tab on your stall when you save this item.")}</small>
                 </label>
               ) : null}
             </div>
@@ -715,7 +717,7 @@ export function StallAddItemForm({
                   {postage > 0 ? " incl. postage" : ""} (0% seller fee).
                 </p>
                 <p>
-                  On your stall: <strong>{stallHeadlinePrice(sellingPrice, currency, buyerProtection).formattedAllIn}</strong>
+                  {say("On your stall:")} <strong>{stallHeadlinePrice(sellingPrice, currency, buyerProtection).formattedAllIn}</strong>
                   {buyerProtection ? " incl. Buyer Protection" : ""}, {stallPostageLabel(postage, digital, currency).toLowerCase()}.
                 </p>
                 {stockPerOption && form.variants.rows.some((row) => row.price != null) ? (
@@ -793,7 +795,7 @@ export function StallAddItemForm({
             )}
             <section className={`pc-sd-feature-group${lockedPins ? " is-locked" : ""}`}>
               <header className="pc-sd-feature-head">
-                <h3>Pin to top of stall</h3>
+                <h3>{say("Pin to top of stall")}</h3>
                 {lockedPins ? <PlanBadge plan="Plus" /> : null}
               </header>
               <label className="pc-sd-toggle">
@@ -825,7 +827,7 @@ export function StallAddItemForm({
           <div className="pc-sd-savebar" data-save-bar>
             {atLimit ? (
               <p className="pc-sd-message is-error" role="alert">
-                Your stall is full ({limits.maxItems} items). Delete an item or move up a plan to add more.
+                {say("Your stall is full")} ({limits.maxItems} items). Delete an item or move up a plan to add more.
               </p>
             ) : (
               <StallMessage message={message} />

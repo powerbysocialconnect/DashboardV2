@@ -2,7 +2,7 @@
 
 import { useParams } from "next/navigation";
 import { StallLoadState, StallPageHead } from "@/components/stalls/StallDashboardShell";
-import { useActiveStall } from "@/components/stalls/useActiveStall";
+import { useActiveStall, useStallSay } from "@/components/stalls/useActiveStall";
 import { ChatThreadView } from "@/components/stalls/chat/ChatThreadView";
 import { useChat } from "@/components/stalls/chat/useChat";
 import { formatStallMoney } from "@/lib/stalls/currencies";
@@ -10,13 +10,14 @@ import { poundsToPence } from "@/lib/stalls/pricing";
 
 export default function StallThreadPage() {
   const stall = useActiveStall();
+  const say = useStallSay();
   const { threadId } = useParams<{ threadId: string }>();
   const { chat, error, load, act } = useChat(`/api/dashboard/stores/${stall.id}/stall-messages/${threadId}`);
   return (
     <>
       <StallPageHead
         title={chat?.buyerName ?? "Chat"}
-        badge={chat?.itemTitle ?? "About your stall"}
+        badge={chat?.itemTitle ?? say("About your stall")}
         back={{ href: "/dashboard/stall/messages", label: "Messages" }}
       />
       {!chat ? (

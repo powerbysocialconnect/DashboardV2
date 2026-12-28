@@ -26,6 +26,7 @@ import {
   type OfferRow,
   type OfferState,
 } from "./messageRules";
+import { siteWords } from "./siteWords";
 
 export type ChatRole = "buyer" | "seller";
 
@@ -414,7 +415,7 @@ export async function assertCanOffer(
   buyer: { email: string; thread: ThreadRow | null },
   amountPence: number
 ) {
-  if (stall.blocked) throw new ChatError("This stall is not taking messages or offers right now.", 409);
+  if (stall.blocked) throw new ChatError(siteWords(Boolean(stall.storeCheckout))("This stall is not taking messages or offers right now."), 409);
   if (item?.needsVariant && !item.sold && item.acceptOffers) {
     throw new ChatError("This item comes in options. Pick the one you want on the item page, then make your offer.", 409);
   }

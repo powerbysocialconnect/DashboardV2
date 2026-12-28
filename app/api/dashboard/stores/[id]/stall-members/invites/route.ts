@@ -132,7 +132,8 @@ export async function POST(request: NextRequest, props: Props) {
   const inviteId = outcome.id!;
   await sendStallInviteEmails({
     inviteId,
-    stallName: store.name || "your stall",
+    stallName: store.name || (store.stall_upgrade ? "your store" : "your stall"),
+    upgraded: Boolean(store.stall_upgrade),
     inviteeEmail,
     ownerEmail,
     rawToken,

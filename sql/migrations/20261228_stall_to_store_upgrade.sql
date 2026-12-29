@@ -1,10 +1,15 @@
 -- Stall to store upgrade: one all-or-nothing move that is safe to run again.
 -- Apply BEFORE the dashboard and main site code that call upgrade_stall_to_store.
--- Roll back: DROP FUNCTION public.upgrade_stall_to_store(uuid, text);
---   DROP FUNCTION public.end_stall_postage_rule() CASCADE;
---   DROP TRIGGER keep_stall_open_on_store_billing ON public.stores;
---   DROP FUNCTION public.keep_stall_open_on_store_billing();
---   and restore protect_stores_stall_columns before dropping stores.stall_upgrade.
+-- Roll back (keep public.stores.stall_upgrade — DO NOT DROP IT, because protect_stores_stall_upgrade,
+--   get_store_entitlements, and accept_stall_invite_atomic still read it; dropping it breaks store saves,
+--   product inserts, and co-owner invites):
+--   DROP FUNCTION IF EXISTS public.upgrade_stall_to_store(uuid, text);
+--   DROP FUNCTION IF EXISTS public.end_stall_postage_rule() CASCADE;
+--   DROP TRIGGER IF EXISTS keep_stall_open_on_store_billing ON public.stores;
+--   DROP FUNCTION IF EXISTS public.keep_stall_open_on_store_billing();
+--   Leave stores.stall_upgrade and protect_stores_stall_upgrade in place (safe no-op for old code).
+--   Optionally restore accept_stall_invite_atomic and the stall-digital storage.objects policies from
+--   the pre-migration snapshot; leave discounts_store_code_unique_idx unless reverting to global codes.
 
 BEGIN;
 

@@ -10,13 +10,6 @@ import { getCardPrice } from "@/lib/commerce/productUtils";
 import ProductCard from "./ProductCard";
 
 const added = (product: any) => new Date(product.created_at ?? 0).getTime() || 0;
-const SORTS = [
-  ["featured", "sortFeaturedLabel"],
-  ["newest", "sortNewestLabel"],
-  ["low", "sortLowLabel"],
-  ["high", "sortHighLabel"],
-] as const;
-
 export default function CollectionView({ title, products }: PageViewData["collection"]) {
   const { isPreview } = useStorefront();
   const getStoreLink = useStoreLink();
@@ -41,9 +34,14 @@ export default function CollectionView({ title, products }: PageViewData["collec
       <div className="listing-bar">
         <span aria-live="polite">{count}</span>
         <div className="sorts" role="group" aria-label={str(s.sortLabel)}>
-          {SORTS.map(([value, label]) => (
+          {[
+            ["featured", s.sortFeaturedLabel],
+            ["newest", s.sortNewestLabel],
+            ["low", s.sortLowLabel],
+            ["high", s.sortHighLabel],
+          ].map(([key, label]) => [str(key), str(label)]).map(([value, label]) => (
             <button key={value} type="button" aria-pressed={sort === value} onClick={() => setSort(value)}>
-              {str(s[label])}
+              {label}
             </button>
           ))}
         </div>

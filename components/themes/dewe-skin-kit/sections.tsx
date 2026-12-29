@@ -53,7 +53,7 @@ function Hero({ s }: { s: KitSection }) {
 
 function Bestsellers({ s }: { s: KitSection }) {
   const { products, isPreview } = useStorefront();
-  let picked = pickProducts(products, s);
+  let picked = pickProducts(products, { source: s.source, categoryId: s.categoryId, productIds: s.productIds, offset: s.offset, limit: s.limit });
   // Picks that no longer exist fall back to the newest products, so the row is never empty by accident.
   if (picked.length === 0 && s.source === "manual") picked = pickProducts(products, { limit: s.limit });
   if (picked.length === 0) return null;
@@ -76,19 +76,23 @@ function Philosophy({ s }: { s: KitSection }) {
   const { isPreview } = useStorefront();
   const pageHref = usePageHref();
   const brand = useBrandText();
+  const cards = [
+    { n: 1, anchor: s.card1Anchor, image: s.card1Image, alt: s.card1Alt, title: s.card1Title, text: s.card1Text, button: s.card1Button, link: s.card1Link },
+    { n: 2, anchor: s.card2Anchor, image: s.card2Image, alt: s.card2Alt, title: s.card2Title, text: s.card2Text, button: s.card2Button, link: s.card2Link },
+  ];
   return (
     <section className="phil">
       <div className="wrap">
         <h2 {...editable(isPreview, "title")}>{brand(s.title)}</h2>
         <div className="grid2">
-          {[1, 2].map((n) => (
-            <article key={n} id={str(s[`card${n}Anchor`]) || undefined}>
-              {str(s[`card${n}Image`]) ? <img src={str(s[`card${n}Image`])} alt={brand(s[`card${n}Alt`])} /> : null}
-              <h3 {...editable(isPreview, `card${n}Title`)}>{brand(s[`card${n}Title`])}</h3>
-              <p {...editable(isPreview, `card${n}Text`)}>{brand(s[`card${n}Text`])}</p>
-              {str(s[`card${n}Button`]) ? (
-                <ButtonLink href={pageHref(s[`card${n}Link`])}>
-                  <span {...editable(isPreview, `card${n}Button`)}>{str(s[`card${n}Button`])}</span>
+          {cards.map((card) => (
+            <article key={card.n} id={str(card.anchor) || undefined}>
+              {str(card.image) ? <img src={str(card.image)} alt={brand(card.alt)} /> : null}
+              <h3 {...editable(isPreview, `card${card.n}Title`)}>{brand(card.title)}</h3>
+              <p {...editable(isPreview, `card${card.n}Text`)}>{brand(card.text)}</p>
+              {str(card.button) ? (
+                <ButtonLink href={pageHref(card.link)}>
+                  <span {...editable(isPreview, `card${card.n}Button`)}>{str(card.button)}</span>
                 </ButtonLink>
               ) : null}
             </article>
@@ -105,10 +109,13 @@ export function Tips({ s }: { s: KitSection }) {
   const brand = useBrandText();
   return (
     <div className="tips">
-      {["morning", "evening"].map((time) => (
+      {[
+        { time: "morning", title: s.morningTitle, text: s.morningText },
+        { time: "evening", title: s.eveningTitle, text: s.eveningText },
+      ].map(({ time, title, text }) => (
         <div key={time}>
-          <h3 {...editable(isPreview, `${time}Title`)}>{str(s[`${time}Title`])}</h3>
-          <p {...editable(isPreview, `${time}Text`)}>{brand(s[`${time}Text`])}</p>
+          <h3 {...editable(isPreview, `${time}Title`)}>{str(title)}</h3>
+          <p {...editable(isPreview, `${time}Text`)}>{brand(text)}</p>
         </div>
       ))}
     </div>
@@ -148,6 +155,14 @@ export function renderDeweSection(section: KitSection): React.ReactNode | null {
       return <Philosophy s={section} />;
     case "dewe_routine":
       return <Routine s={section} />;
+    // Words and rows that other pages and the header read; none is a home page block of its own.
+    case "search_overlay":
+    case "product_cards":
+    case "collection_page":
+    case "wishlist_words":
+    case "dewe_benefits":
+    case "dewe_product_routine":
+      return null;
     default:
       return null;
   }

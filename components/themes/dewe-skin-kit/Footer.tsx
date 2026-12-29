@@ -14,7 +14,6 @@ import { EmbeddedFooterContext, say, useStoreName } from "./shared";
 
 const ICONS = "/themes/dewe-skin/footer";
 const OWN_ICONS = ["instagram", "tiktok", "pinterest"] as const;
-const COLUMNS = [1, 2, 3] as const;
 
 export default function DeweFooter({ embedded = false }: { embedded?: boolean }) {
   const inside = useContext(EmbeddedFooterContext);
@@ -24,7 +23,7 @@ export default function DeweFooter({ embedded = false }: { embedded?: boolean })
   const getStoreLink = useStoreLink();
   const name = useStoreName();
 
-  const config = resolveNewsletterFormConfig(s, Boolean(isPreview));
+  const config = resolveNewsletterFormConfig({ newsletterAction: s.newsletterAction, newsletterFieldName: s.newsletterFieldName }, Boolean(isPreview));
   const signup = useNewsletterSignup({
     storeId: store?.id,
     subdomain,
@@ -60,10 +59,14 @@ export default function DeweFooter({ embedded = false }: { embedded?: boolean })
     );
   };
 
-  const columns = COLUMNS.map((n) => ({
+  const columns = [
+    { n: 1, title: s.col1Title, rows: s.col1Links },
+    { n: 2, title: s.col2Title, rows: s.col2Links },
+    { n: 3, title: s.col3Title, rows: s.col3Links },
+  ].map(({ n, title, rows }) => ({
     n,
-    title: str(s[`col${n}Title`]).trim(),
-    links: list(s[`col${n}Links`])
+    title: str(title).trim(),
+    links: list(rows)
       .filter((row) => str(row.label).trim())
       .map((row, i) => item(str(row.label), row.link, `${n}-${i}`))
       .filter(Boolean),

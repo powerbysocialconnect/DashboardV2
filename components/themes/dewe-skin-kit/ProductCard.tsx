@@ -4,7 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { str, useKitSection } from "@/components/themes/shop-kit/shared";
-import { formatPrice } from "@/lib/currency";
+import { dewePrice } from "./price";
 import { getCardPrice, getProductCardImageSrc } from "@/lib/commerce/productUtils";
 import { productPath } from "@/lib/products/handle";
 import { bagLine, needsChoice, soldOut, useAddToBag } from "./shared";
@@ -23,7 +23,7 @@ export default function ProductCard({ product, image }: { product: any; image?: 
         <img src={image || product.card_image || getProductCardImageSrc(product.image_urls ?? product.images)} alt={product.name} />
         <h3>{product.name}</h3>
       </Link>
-      <p>{formatPrice(getCardPrice(product).price, currency)}</p>
+      <p>{dewePrice(getCardPrice(product).price, currency)}</p>
       {soldOut(product) ? (
         <button type="button" className="btn" disabled>{str(words.soldOutLabel)}</button>
       ) : needsChoice(product) ? (

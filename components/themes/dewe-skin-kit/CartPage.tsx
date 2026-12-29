@@ -12,7 +12,7 @@ import { useDrawerCheckout } from "@/lib/commerce/useDrawerCheckout";
 import { withDemoImages } from "@/lib/products/demoImages";
 import { DEFAULT_CART_DRAWER_CONFIG } from "@/lib/themes/storefrontConfig";
 import { vatNote } from "@/lib/stores/brandSettings";
-import { formatPrice } from "@/lib/currency";
+import { dewePrice } from "./price";
 import { productPath } from "@/lib/products/handle";
 import { createClient } from "@/lib/supabase/client";
 import { say, usePageHref } from "./shared";
@@ -32,7 +32,7 @@ export default function CartPage() {
   const config = ctx.cartDrawerConfig ?? DEFAULT_CART_DRAWER_CONFIG;
   // pc-allow: platform GBP currency fallback
   const currency = ctx.currency || "GBP";
-  const money = (n: number) => formatPrice(n, currency);
+  const money = (n: number) => dewePrice(n, currency);
   const preview = Boolean(ctx.isPreview);
   const checkout = useDrawerCheckout({ store: ctx.store, subdomain: ctx.subdomain ?? "", isPreview: ctx.isPreview, open: true, orderNoteOn: config.orderNoteEnabled });
   usePriceCheckOnOpen();

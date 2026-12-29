@@ -15,7 +15,7 @@ import { sanitizeProductHtml, looksLikeHtml } from "@/lib/products/sanitizeProdu
 import { getProductReviews } from "@/lib/reviews/getProductReviews";
 import { ProductReviewsPanel } from "@/components/themes/shared/ProductReviewsSlot";
 import { buildProductGallery, hasVariants, isSoldOut, pickDefaultVariant, resolveCompareAtPrice, resolveInventory, resolvePrice } from "@/lib/commerce/productUtils";
-import { formatPrice } from "@/lib/currency";
+import { dewePrice } from "./price";
 import { optionGroups, variantsWith } from "@/components/themes/repvale-kit/options";
 import { bagLine, useAddToBag, useBrandText } from "./shared";
 import ProductCard from "./ProductCard";
@@ -119,8 +119,8 @@ export default function ProductView({ product, store, storeCustomContent, storeT
   const ingredientsSample = useKitDefault("product_page", "ingredientsText");
   const howSample = useKitDefault("product_page", "howText");
   const shippingSample = useKitDefault("product_page", "shippingText");
-  const fallback = (key: string, sample: unknown) => {
-    const text = str(w[key]).trim();
+  const fallback = (value: unknown, sample: unknown) => {
+    const text = str(value).trim();
     if (!text || (!isPreview && text === sample)) return "";
     return `<p>${escapeHtml(text)}</p>`;
   };
@@ -134,10 +134,10 @@ export default function ProductView({ product, store, storeCustomContent, storeT
     Array.isArray(product.product_tab_overrides) ? product.product_tab_overrides : [],
     {
       fallbacks: {
-        materials: content.materials || fallback("ingredientsText", ingredientsSample),
-        details: ownDetails || fallback("howText", howSample),
+        materials: content.materials || fallback(w.ingredientsText, ingredientsSample),
+        details: ownDetails || fallback(w.howText, howSample),
         size_fit: content.sizeFit,
-        shipping_returns: content.shippingReturns || fallback("shippingText", shippingSample),
+        shipping_returns: content.shippingReturns || fallback(w.shippingText, shippingSample),
       },
       themeTitles: {
         materials: str(w.ingredientsTitle) || undefined,
@@ -193,8 +193,8 @@ export default function ProductView({ product, store, storeCustomContent, storeT
           <div className="info">
             <h1>{String(product.name).toUpperCase()}</h1>
             <p className="price">
-              {formatPrice(price, currency)}
-              {compareAt && compareAt > price ? <s>{formatPrice(compareAt, currency)}</s> : null}
+              {dewePrice(price, currency)}
+              {compareAt && compareAt > price ? <s>{dewePrice(compareAt, currency)}</s> : null}
             </p>
             {description ? (
               looksLikeHtml(description) ? (
@@ -290,12 +290,16 @@ export default function ProductView({ product, store, storeCustomContent, storeT
       {showBenefits ? (
         <section className="benefits" data-editor-section={isPreview ? "dewe_benefits" : undefined}>
           <div className="wrap">
-            {[1, 2, 3].map((n) =>
-              str(benefits[`title${n}`]) || str(benefits[`text${n}`]) ? (
+            {[
+              { n: 1, icon: benefits.icon1, title: benefits.title1, text: benefits.text1 },
+              { n: 2, icon: benefits.icon2, title: benefits.title2, text: benefits.text2 },
+              { n: 3, icon: benefits.icon3, title: benefits.title3, text: benefits.text3 },
+            ].map(({ n, icon, title, text }) =>
+              str(title) || str(text) ? (
                 <div key={n}>
-                  {str(benefits[`icon${n}`]) ? <img src={str(benefits[`icon${n}`])} alt="" /> : null}
-                  <h2 {...editable(isPreview, `title${n}`)}>{str(benefits[`title${n}`])}</h2>
-                  <p {...editable(isPreview, `text${n}`)}>{str(benefits[`text${n}`])}</p>
+                  {str(icon) ? <img src={str(icon)} alt="" /> : null}
+                  <h2 {...editable(isPreview, `title${n}`)}>{str(title)}</h2>
+                  <p {...editable(isPreview, `text${n}`)}>{str(text)}</p>
                 </div>
               ) : null
             )}

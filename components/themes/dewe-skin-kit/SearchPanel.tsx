@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useSearchPanel } from "@/components/themes/shared/useSearchPanel";
 import { str, useKitSection } from "@/components/themes/shop-kit/shared";
 import { useStorefront } from "@/components/themes/shared/ThemeFrame";
-import { formatPrice } from "@/lib/currency";
+import { dewePrice } from "./price";
 import { getCardPrice, getProductCardImageSrc } from "@/lib/commerce/productUtils";
 import { productPath } from "@/lib/products/handle";
 import { useStoreLink } from "@/components/themes/shared/ThemeFrame";
@@ -57,7 +57,7 @@ export default function DeweSearchPanel() {
                 <Link key={product.id} href={getStoreLink(productPath(product))} onClick={panel.close}>
                   <img src={product.card_image || getProductCardImageSrc(product.image_urls ?? product.images)} alt="" />
                   <span>{product.name}</span>
-                  <b>{formatPrice(getCardPrice(product).price, currency)}</b>
+                  <b>{dewePrice(getCardPrice(product).price, currency)}</b>
                 </Link>
               ))}
               {view.kind === "results" && view.canLoadMore ? (

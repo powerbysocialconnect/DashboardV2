@@ -23,7 +23,7 @@ const add = async (name: string, isDemo: boolean) =>
 before(async () => {
   db = await openMigratedDb("supabase/migrations/20261219180000_stalls_foundation.sql");
   // Columns from migrations this small test database skips; the store trigger reads them.
-  await db.exec(`ALTER TABLE stores ${["gift_note", "gift_expiry_warned_at", "auto_flagged", "auto_flag_reason", "auto_flagged_at", "stall_paused", "stall_closed_at", "stall_closed_by", "stall_closed_reason", "payouts_frozen"].map((c) => `ADD COLUMN IF NOT EXISTS ${c} text`).join(", ")}`);
+  await db.exec(`ALTER TABLE stores ${["gift_note", "gift_expiry_warned_at", "auto_flagged", "auto_flag_reason", "auto_flagged_at", "stall_paused", "stall_closed_at", "stall_closed_by", "stall_closed_reason", "payouts_frozen"].map((c) => `ADD COLUMN IF NOT EXISTS ${c} text`).join(", ")}, ADD COLUMN IF NOT EXISTS stall_upgrade jsonb`);
   for (const file of ["20261219190000_stalls_plans.sql", "20261220280000_stall_unlimited_items.sql"].map((f) => `supabase/migrations/${f}`).concat("sql/migrations/20261223_blog.sql", "sql/migrations/20261218_editor_menus_and_drafts.sql", `supabase/migrations/${NAME}`)) {
     await db.exec(read(file));
   }

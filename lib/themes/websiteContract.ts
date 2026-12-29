@@ -233,6 +233,15 @@ export function allowedSourceLines(files: Pick<WebsiteThemeFiles, "themeSources"
   return files.themeSources.flatMap((f) => allowMarkers(f.text).map((a) => ({ ...a, file: f.file })));
 }
 
+/**
+ * Lists that stay empty on purpose: the demo and a new website show no invented staff
+ * (tests/demo-matches-new-site.test.ts proves they are empty), so the owner adds real people.
+ */
+const NO_INVENTED_PEOPLE: Record<string, string[]> = {
+  fold: ["about_team.members"],
+  plumber: ["about_page.team"],
+};
+
 export function validateWebsiteTheme(def: AnyRecord, files: WebsiteThemeFiles): string[] {
   const code = String(def?.code ?? "?");
   const issues: string[] = [];
@@ -405,7 +414,8 @@ export function validateWebsiteTheme(def: AnyRecord, files: WebsiteThemeFiles): 
     const filled = values.some((v: unknown) => (typeof v === "string" ? v.trim() !== "" : Array.isArray(v) ? v.length > 0 : false));
     if (!filled) fail("sample-data", `part "${s?.id}" has no sample content (every part ships its demo words and photos as defaults)`);
     for (const f of s?.fields ?? []) {
-      if (f?.type === "repeater" && (!Array.isArray(f.defaultValue) || f.defaultValue.length === 0)) {
+      const emptyByDesign = (NO_INVENTED_PEOPLE[code] ?? []).includes(`${s?.id}.${f?.key}`);
+      if (f?.type === "repeater" && !emptyByDesign && (!Array.isArray(f.defaultValue) || f.defaultValue.length === 0)) {
         fail("sample-data", `part "${s?.id}" list "${f.key}" has no sample items`);
       }
     }

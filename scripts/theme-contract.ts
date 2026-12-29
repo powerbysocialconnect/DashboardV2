@@ -195,7 +195,8 @@ function hasCase(source: string, type: string): boolean {
 function contractSection(
   code: string,
   section: any,
-  rendererSource: string
+  rendererSource: string,
+  stallOnly = false
 ): ThemeContractSection {
   const type = String(section?.type || section?.id || "");
   const base = {
@@ -244,9 +245,11 @@ function contractSection(
     return { ...base, source: local, rendered: hasCase(local, type) };
   }
 
+  // Stall themes resolve newsletter backgrounds via stallSectionBackground in lib/stalls/look.ts.
+  const sectionFiles = type === "newsletter" && stallOnly ? [...files, "lib/stalls/look.ts"] : files;
   return {
     ...base,
-    source: readSource(files),
+    source: readSource(sectionFiles),
     rendered: hasCase(rendererSource, type) && files.some((f) => fs.existsSync(path.join(ROOT, f))),
   };
 }
@@ -296,7 +299,7 @@ function main() {
     const def = evaluateDefinition(defPath);
     const code = String(def.code || dir);
     const sections = (def.editableSections || []).map((section: unknown) =>
-      contractSection(code, section, rendererSource)
+      contractSection(code, section, rendererSource, Boolean(def.stallOnly))
     );
     const fieldCount = sections.reduce(
       (sum: number, section: ThemeContractSection) => sum + section.fields.length,

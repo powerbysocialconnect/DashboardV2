@@ -214,7 +214,6 @@ const materials = block("materials", "Materials", "Two or three large photos, ea
 
 const homeReviews = block("home_reviews", "Notes & highlights", "Short highlights or customer quotes you choose to share.", [
   text("heading", "Heading", "Highlights"),
-  text("countLabel", "Summary label ({count})", "{count} notes"),
   text("ratedLabel", "Rating, read aloud ({average})", "Rated {average} out of 5"),
   {
     key: "rows",

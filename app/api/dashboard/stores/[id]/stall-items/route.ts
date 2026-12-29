@@ -242,6 +242,7 @@ export async function POST(request: NextRequest, props: Props) {
       handle: `${handleFromName(item.name)}-${crypto.randomUUID().slice(0, 6)}`,
       category_id: category.id,
       updated_by: access.user.id,
+      is_demo: false,
       ...itemColumns(item, store.current_plan_name),
       category: category.name ?? item.category,
     })

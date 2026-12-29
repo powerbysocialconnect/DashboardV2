@@ -51,7 +51,7 @@ function reset(stallPlan: string, storePlan: string, count: number, extra: Recor
     ],
     stall_members: [{ id: "m1", store_id: STORE, user_id: CO_OWNER, role: "co_owner", status: "active" }],
     profiles: [{ id: CO_OWNER, is_admin: false }, { id: OWNER, is_admin: false }],
-    products: Array.from({ length: count }, (_, i) => ({ id: `p${i}`, store_id: STORE, pinned: false })),
+    products: [...Array.from({ length: count }, (_, i) => ({ id: `p${i}`, store_id: STORE, pinned: false, is_demo: false })), { id: "sample-1", store_id: STORE, pinned: false, is_demo: true }],
     categories: [],
   };
 }
@@ -80,8 +80,8 @@ test("Entry: the co-owner can add past the old stall plan's cap, up to 50", asyn
   reset("stall-plus", "starter-store", 40);
   assert.equal((await read()).itemCap, 50);
   assert.equal((await add()).status, 201);
-  db.products.push(...Array.from({ length: 9 }, (_, i) => ({ id: `q${i}`, store_id: STORE, pinned: false })));
-  assert.equal(db.products.length, 50);
+  db.products.push(...Array.from({ length: 9 }, (_, i) => ({ id: `q${i}`, store_id: STORE, pinned: false, is_demo: false })));
+  assert.equal(db.products.filter((p) => !p.is_demo).length, 50);
   assert.equal((await add()).status, 403);
 });
 

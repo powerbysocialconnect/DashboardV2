@@ -751,7 +751,6 @@ const beautyKlubBase: ThemeDefinition = {
         text("newsletterConsent", "Consent note", "By subscribing, you agree to our Privacy Policy."),
         text("newsletterInvalid", "Invalid email message", "Enter a valid email address."),
         text("newsletterPreviewText", "Message in theme preview", "Preview only: sign-ups are not sent."),
-        text("newsletterClosedText", "Message without a sign-up URL", "Sign-ups open soon."),
         bool("showApp", "Show app card", true),
         text("appText", "App card text", "Download our app to keep up with the latest news"),
         url("appUrl", "App card link", "", "Empty = the card is hidden on your live store."),

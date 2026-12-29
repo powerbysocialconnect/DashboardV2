@@ -233,11 +233,13 @@ test("stall Add item: Condition can be cleared with Choose, and a missing saved 
   const form = readFileSync("components/stalls/StallAddItemForm.tsx", "utf8");
   assert.match(form, /value=\{form\.condition \|\| NO_CHOICE\}/);
   assert.match(form, /update\(\{ condition: value === NO_CHOICE \? "" : value \}\)/);
-  assert.match(form, /\{ value: NO_CHOICE, label: "Choose" \}, \.\.\.STALL_ITEM_CONDITIONS/);
+  assert.match(form, /\{ value: NO_CHOICE, label: "Choose" \}, \.\.\.stallConditionChoices\(item\?\.condition\)\.map/);
   // The placeholder value is never sent: the request body still reads form.condition.
-  assert.match(form, /condition: form\.condition,/);
+  assert.match(form, /stallItemPayload\(form,/);
+  assert.match(readFileSync("lib/stalls/itemForm.ts", "utf8"), /condition: form\.condition,/);
   assert.match(form, /savedCategoryMissing \? \[\{ value: form\.category, label: form\.category \}\]/);
   // Publishing without a condition is still refused by the server.
   const input = readFileSync("lib/stalls/itemInput.ts", "utf8");
-  assert.match(input, /body\.condition === "" && body\.status !== "draft"\) return fail\("Choose the condition of your item\."\)/);
+  assert.match(input, /CONDITION_NEEDED = "Choose the condition of your item\."/);
+  assert.match(input, /!digital && body\.condition === "" && savedCondition !== "" && body\.status !== "draft"\) return fail\(CONDITION_NEEDED\)/);
 });

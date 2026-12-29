@@ -6,7 +6,7 @@ import type { Store } from "@/types/database";
 
 export interface PlanLimitCheck {
   allowed: boolean;
-  code?: "plan_limit";
+  code?: "plan_limit" | "count_error";
   limit?: number | null;
   used?: number;
   plan?: string;
@@ -68,12 +68,16 @@ export async function isUnlimitedItemsStore(supabase: SupabaseClient, storeId: s
   }
 }
 
-async function countNonDemoProducts(supabase: SupabaseClient, storeId: string): Promise<number> {
-  const q = supabase
+async function countNonDemoProducts(supabase: SupabaseClient, storeId: string): Promise<number | null> {
+  const query = supabase
     .from("products")
     .select("id", { count: "exact", head: true })
-    .eq("store_id", storeId) as any;
-  const res = typeof q?.eq === "function" ? await q.eq("is_demo", false) : await q;
+    .eq("store_id", storeId);
+  const res =
+    typeof (query as { eq?: unknown }).eq === "function"
+      ? await query.eq("is_demo", false)
+      : await query;
+  if (res?.error) return null;
   return res?.count ?? 0;
 }
 
@@ -147,7 +151,8 @@ export async function getStoreEntitlements(
       : plan.maxProducts === -1
         ? null
         : withKeptItemLimit(resolved.slug, plan.maxProducts, await readKeptItemLimit(supabase, storeId));
-  const currentProducts = await countNonDemoProducts(supabase, storeId);
+  const countedProducts = await countNonDemoProducts(supabase, storeId);
+  const currentProducts = countedProducts ?? maxProducts ?? 0;
   const remaining = maxProducts === null ? null : Math.max(0, maxProducts - currentProducts);
   const isAtLimit = maxProducts !== null && currentProducts >= maxProducts;
   const isNearLimit =
@@ -206,6 +211,17 @@ export async function checkProductLimit(
 
   const limit = withKeptItemLimit(slug, plan.maxProducts, await readKeptItemLimit(supabase, storeId)) ?? plan.maxProducts;
   const currentCount = await countNonDemoProducts(supabase, storeId);
+
+  if (currentCount === null) {
+    return {
+      allowed: false,
+      code: "count_error",
+      limit,
+      currentCount: 0,
+      maxAllowed: limit,
+      message: "Could not verify your current product count. Please try again.",
+    };
+  }
 
   if (currentCount >= limit) {
     return {

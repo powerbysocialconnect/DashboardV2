@@ -371,7 +371,6 @@ const SPECS: Record<string, SectionSpec> = {
       newsletterConsent: { label: "Small print under the sign-up", when: { field: "showNewsletter", equals: true } },
       newsletterInvalid: { label: "Message for a wrong email", when: { field: "showNewsletter", equals: true } },
       newsletterPreviewText: { label: "Message in the demo", when: { field: "showNewsletter", equals: true } },
-      newsletterClosedText: { label: "Message when no sign-up address is set", when: { field: "showNewsletter", equals: true } },
       showApp: { label: "Show an app card" },
       appText: { label: "App card words", when: { field: "showApp", equals: true } },
       appUrl: { label: "App card opens", hint: "Leave empty to hide the card on your live store.", when: { field: "showApp", equals: true } },

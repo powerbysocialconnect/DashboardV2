@@ -10,7 +10,10 @@ const { computeUsageSummary } = await import("@/lib/billing/usage");
 const db = (products: number, upgrade: Record<string, unknown> | null, extra: Record<string, unknown> = {}) =>
   fakeSupabase({
     stores: [{ id: "s", owner_id: "o", lane: null, stall_upgrade: upgrade, unlimited_items: false, ...extra }],
-    products: Array.from({ length: products }, (_, i) => ({ id: `p${i}`, store_id: "s" })),
+    products: [
+      ...Array.from({ length: products }, (_, i) => ({ id: `p${i}`, store_id: "s", is_demo: false })), 
+      { id: "sample-1", store_id: "s", is_demo: true },
+    ],
   }) as any;
 const KEPT = { plan: "stall-pro", keptItemLimit: 75 };
 
@@ -54,4 +57,35 @@ test("the usage summary shows the same number", () => {
   const input = { planSlug: "starter-store", productCount: 60, pageCount: 1, storageMb: 0, estBandwidthBytes: 0 };
   assert.equal(computeUsageSummary({ ...input, keptItemLimit: 75 }).products.limit, 75);
   assert.equal(computeUsageSummary(input).products.limit, 50);
+});
+
+test("checkProductLimit fails closed when counting products errors", async () => {
+  const errDb = {
+    from(table: string) {
+      if (table === "admin_plan_overrides") {
+        return {
+          select: () => ({ eq: () => ({ gt: () => ({ order: () => ({ limit: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }) }) }) }),
+        };
+      }
+      if (table === "stores") {
+        return {
+          select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { unlimited_items: false, stall_upgrade: null }, error: null }) }) }),
+        };
+      }
+      if (table === "products") {
+        return {
+          select: () => ({
+            eq: () => ({
+              eq: async () => ({ count: null, error: { message: "connection lost" } }),
+            }),
+          }),
+        };
+      }
+      throw new Error(`Unexpected table ${table}`);
+    },
+  } as any;
+
+  const res = await checkProductLimit(errDb, "s", "starter-store");
+  assert.equal(res.allowed, false);
+  assert.equal(res.code, "count_error");
 });

@@ -551,7 +551,7 @@ export function FoilHome({ preset, items, sections, sec, pick, header, link, ite
   };
   // Off until the owner switches it on; sits in the page order like the other sections.
   render.newsletter = () => (
-    <div key="newsletter" className="fp-newsletter-wrap" data-pc-section="newsletter">
+    <div key="newsletter" className="fp-newsletter-wrap" data-pc-section="newsletter" data-editor-section="newsletter">
       <EditorSectionMarker sectionId="newsletter" isPreview={Boolean(isPreview)}>
         <NewsletterSection
           settings={{ ...sec("newsletter"), variant: "stall" }}

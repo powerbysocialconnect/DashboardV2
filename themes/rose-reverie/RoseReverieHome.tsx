@@ -679,7 +679,7 @@ export function RoseReverieHome({
 
       {/* ─── Newsletter sign-up (off until the owner switches it on) ──────── */}
       {sec("newsletter").enabled === true ? (
-        <div className="rr-newsletter-wrap" data-pc-section="newsletter">
+        <div className="rr-newsletter-wrap" data-pc-section="newsletter" data-editor-section="newsletter">
           <EditorSectionMarker sectionId="newsletter" isPreview={Boolean(isPreview)}>
             <NewsletterSection
               settings={{ ...sec("newsletter"), variant: "stall" }}

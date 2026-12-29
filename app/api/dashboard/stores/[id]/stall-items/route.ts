@@ -377,7 +377,7 @@ export async function PATCH(request: NextRequest, props: Props) {
         // Before the options are saved: a full plan must stop the whole edit, not half of it.
         const claim = await claimSampleProduct(access.admin, itemId);
         if (claim.error) {
-          return saveError(claim.quota ? { message: "QUOTA_EXCEEDED" } : null, store.current_plan_name);
+          return saveError(claim.quota ? { message: "QUOTA_EXCEEDED" } : null, store.current_plan_name, room);
         }
         patch = { ...patch, ...CLAIMED_SAMPLE_COLUMNS };
         sample = "claimed";

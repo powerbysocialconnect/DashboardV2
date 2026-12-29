@@ -13,6 +13,7 @@ import { MenuLink } from "@/components/themes/shop-kit/Header";
 import type { NavPage } from "@/components/themes/shared/NavSidebar";
 import { editable, str, useKitSection } from "@/components/themes/shop-kit/shared";
 import { Toast, useStoreName, useLiveLink } from "./shared";
+import { liveMenu } from "./menu";
 import { kitHref } from "@/components/themes/shop-kit/shared";
 
 const ICONS = "/themes/dewe-skin/header";
@@ -62,9 +63,7 @@ export default function DeweHeader() {
     { title: label("navAboutLabel", "ABOUT"), slug: "", href: "/#story" },
   ];
   const live = useLiveLink();
-  const pages = (savedPages.length > 0 ? savedPages : fallbackPages)
-    .filter((page) => live(page.href))
-    .map((page) => (page.children ? { ...page, children: page.children.filter((child) => live(child.href)) } : page));
+  const pages = liveMenu(savedPages.length > 0 ? savedPages : fallbackPages, live);
 
   useEffect(() => setOpen(""), [pathname]);
 

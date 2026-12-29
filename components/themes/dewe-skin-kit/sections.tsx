@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useStorefront } from "@/components/themes/shared/ThemeFrame";
 import { editable, str, type KitSection } from "@/components/themes/shop-kit/shared";
 import { pickProducts } from "@/components/themes/shelike-kit/pick";
-import { EmbeddedFooterContext, useBrandText, usePageHref } from "./shared";
+import { EmbeddedFooterContext, useBrandText, usePageHref, useLiveLink } from "./shared";
 import ProductCard from "./ProductCard";
 import DeweFooter from "./Footer";
 
@@ -28,6 +28,7 @@ function ButtonLink({ href, className = "btn", children }: { href: string; class
 }
 
 function Hero({ s }: { s: KitSection }) {
+  const live = useLiveLink();
   const { isPreview } = useStorefront();
   const pageHref = usePageHref();
   return (
@@ -40,7 +41,7 @@ function Hero({ s }: { s: KitSection }) {
         <p className="eyebrow" {...editable(isPreview, "eyebrow")}>{str(s.eyebrow)}</p>
         <h1 {...editable(isPreview, "heading")}>{lines(str(s.heading))}</h1>
         <p className="sub" {...editable(isPreview, "sub")}>{str(s.sub)}</p>
-        {str(s.buttonLabel) ? (
+        {str(s.buttonLabel) && live(s.buttonLink) ? (
           <ButtonLink className="btn hero-btn" href={pageHref(s.buttonLink)}>
             <span {...editable(isPreview, "buttonLabel")}>{str(s.buttonLabel)}</span>
             <img src="/themes/dewe-skin/header/arrow.svg" alt="" />
@@ -73,6 +74,7 @@ function Bestsellers({ s }: { s: KitSection }) {
 }
 
 function Philosophy({ s }: { s: KitSection }) {
+  const live = useLiveLink();
   const { isPreview } = useStorefront();
   const pageHref = usePageHref();
   const brand = useBrandText();
@@ -90,7 +92,7 @@ function Philosophy({ s }: { s: KitSection }) {
               {str(card.image) ? <img src={str(card.image)} alt={brand(card.alt)} /> : null}
               <h3 {...editable(isPreview, `card${card.n}Title`)}>{brand(card.title)}</h3>
               <p {...editable(isPreview, `card${card.n}Text`)}>{brand(card.text)}</p>
-              {str(card.button) ? (
+              {str(card.button) && live(card.link) ? (
                 <ButtonLink href={pageHref(card.link)}>
                   <span {...editable(isPreview, `card${card.n}Button`)}>{str(card.button)}</span>
                 </ButtonLink>

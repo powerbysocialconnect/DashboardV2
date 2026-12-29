@@ -142,7 +142,7 @@ export default function ProductView({ product, store, storeCustomContent, storeT
       },
     }
   )
-    .filter((t) => t.key !== "size_fit" && t.html)
+    .filter((t) => t.html)
     .sort((a, b) => rank(a.key) - rank(b.key));
 
   const others = useMemo(() => {

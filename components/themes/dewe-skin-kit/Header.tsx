@@ -12,7 +12,7 @@ import { useShopperAccount } from "@/components/themes/shared/useShopperAccount"
 import { MenuLink } from "@/components/themes/shop-kit/Header";
 import type { NavPage } from "@/components/themes/shared/NavSidebar";
 import { editable, str, useKitSection } from "@/components/themes/shop-kit/shared";
-import { Toast, useStoreName } from "./shared";
+import { Toast, useStoreName, useLiveLink } from "./shared";
 import { kitHref } from "@/components/themes/shop-kit/shared";
 
 const ICONS = "/themes/dewe-skin/header";
@@ -61,7 +61,10 @@ export default function DeweHeader() {
     { title: label("navCollectionsLabel", "COLLECTIONS"), slug: "", href: "/#collection" },
     { title: label("navAboutLabel", "ABOUT"), slug: "", href: "/#story" },
   ];
-  const pages = savedPages.length > 0 ? savedPages : fallbackPages;
+  const live = useLiveLink();
+  const pages = (savedPages.length > 0 ? savedPages : fallbackPages)
+    .filter((page) => live(page.href))
+    .map((page) => (page.children ? { ...page, children: page.children.filter((child) => live(child.href)) } : page));
 
   useEffect(() => setOpen(""), [pathname]);
 
@@ -87,7 +90,7 @@ export default function DeweHeader() {
 
   const close = () => setOpen("");
   const firstParent = pages.findIndex((p) => childrenOf(p).length > 0);
-  const wide = str(bar.wideText);
+  const wide = str(bar.wideText).trim();
   const message = str(bar.text);
   const linkLabel = str(bar.linkLabel).trim();
   const linkHref = linkLabel ? kitHref(bar.linkUrl, getStoreLink) : "";

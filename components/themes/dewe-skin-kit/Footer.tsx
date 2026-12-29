@@ -4,13 +4,13 @@
 import React, { useContext, useEffect } from "react";
 import Link from "next/link";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
-import { editable, kitHref, list, str, useKitSection } from "@/components/themes/shop-kit/shared";
+import { editable, kitHref, list, str, useKitDefault, useKitSection } from "@/components/themes/shop-kit/shared";
 import { isUnpublishedPageLink } from "@/lib/themes/pageLinks";
 import { resolveNewsletterFormConfig } from "@/lib/themes/newsletterTarget";
 import { useNewsletterSignup } from "@/components/themes/shared/useNewsletterSignup";
 import { listSocialLinks } from "@/lib/social/links";
 import { SocialIcon, socialLinkProps } from "@/components/themes/shared/SocialLinks";
-import { EmbeddedFooterContext, say, useStoreName } from "./shared";
+import { EmbeddedFooterContext, say, useLiveLink, useStoreName } from "./shared";
 
 const ICONS = "/themes/dewe-skin/footer";
 const OWN_ICONS = ["instagram", "tiktok", "pinterest"] as const;
@@ -22,6 +22,8 @@ export default function DeweFooter({ embedded = false }: { embedded?: boolean })
   const { store, isPreview, showPlatformBadge, settings, subdomain } = useStorefront();
   const getStoreLink = useStoreLink();
   const name = useStoreName();
+  const live = useLiveLink();
+  const sampleSmallPrint = useKitDefault("footer", "copyrightText");
 
   const config = resolveNewsletterFormConfig({ newsletterAction: s.newsletterAction, newsletterFieldName: s.newsletterFieldName }, Boolean(isPreview));
   const signup = useNewsletterSignup({
@@ -43,6 +45,7 @@ export default function DeweFooter({ embedded = false }: { embedded?: boolean })
 
   /** A link with no page yet: shown in the preview so the owner can see it, left off a live shop. */
   const item = (label: string, link: unknown, key: string) => {
+    if (!live(link)) return null;
     const href = kitHref(link, getStoreLink);
     if (!href) {
       return isPreview ? (
@@ -74,7 +77,7 @@ export default function DeweFooter({ embedded = false }: { embedded?: boolean })
 
   const social = listSocialLinks(store?.social_links);
   const copyright = str(s.copyrightText) || (name ? `© ${new Date().getFullYear()} ${name}` : "");
-  const sampleCopyright = copyright && name && !isPreview ? copyright.replace(/DEWÉ SKIN/g, name) : copyright;
+  const sampleCopyright = copyright === sampleSmallPrint && name && !isPreview ? copyright.replace(/DEWÉ SKIN/g, name) : copyright;
   const badge = showPlatformBadge !== false ? (
     <a href="https://www.pixeocommerce.com" target="_blank" rel="noopener noreferrer">Made with PixeoCommerce</a>
   ) : null;

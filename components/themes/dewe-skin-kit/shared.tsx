@@ -21,6 +21,24 @@ export function usePageHref(): (url: unknown) => string {
   return (url) => (!isPreview && isUnpublishedPageLink(url, settings?.publishedPageSlugs) ? "" : kitHref(url, getStoreLink));
 }
 
+/** The home page anchors this design links to by itself. */
+const OWN_ANCHORS = ["bestsellers", "story", "collection", "routine"];
+const ANCHOR_FIELDS: Record<string, string[]> = {
+  dewe_bestsellers: ["anchorId"],
+  dewe_philosophy: ["card1Anchor", "card2Anchor"],
+  dewe_routine: ["anchorId"],
+};
+
+/** False for a link to one of those anchors while no block answers to it (switched off or renamed). */
+export function useLiveLink(): (url: unknown) => boolean {
+  const { sections } = useStorefront();
+  return (url) => {
+    const target = /^\/?#([\w-]+)$/.exec(str(url).trim())?.[1];
+    if (!target || !OWN_ANCHORS.includes(target)) return true;
+    return sections.some((s: any) => s?.enabled !== false && (ANCHOR_FIELDS[s?.type] ?? []).some((key) => str(s[key]).trim() === target));
+  };
+}
+
 /** The store name: the owner's typed one, else the store's own. */
 export function useStoreName(): string {
   const h = useKitSection("header");

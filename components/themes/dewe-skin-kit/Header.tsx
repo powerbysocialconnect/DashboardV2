@@ -101,9 +101,10 @@ export default function DeweHeader() {
 
   return (
     <>
-      <a className="skip" href="#dewe-main">{label("skipLabel", "Skip to content")}</a>
       {announcement}
       <header className={`site-header${showWishlist ? " has-heart" : ""}`} ref={root}>
+        {/* Inside the header so the editor tags the header itself, not this hidden link. */}
+        <a className="skip" href="#dewe-main">{label("skipLabel", "Skip to content")}</a>
         <div className="wrap bar">
           <nav className="nav" aria-label={label("menuLabel", "Menu")}>
             {pages.map((page, index) => {

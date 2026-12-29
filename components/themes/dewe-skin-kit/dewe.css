@@ -702,3 +702,4 @@
   [data-pc-theme="dewe-skin"] .cols{gap:10px;padding:0}
   [data-pc-theme="dewe-skin"] .cols>div:nth-child(n){flex:1 1 auto;width:auto;min-width:0}
 }
+[data-pc-theme="dewe-skin"] .announce a{margin-left:8px;text-decoration:underline;text-underline-offset:3px}

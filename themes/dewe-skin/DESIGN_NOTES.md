@@ -44,3 +44,11 @@ Open at 6a3d2055. Paths are under components/themes/dewe-skin-kit/. dewe.css is 
 4. CartPage.tsx picks the cheapest delivery by itself; the shopper must choose.
 5. Section colours misfire on the routine block (gradient uses --blush from the theme root).
 6. ProductView.tsx:118-125 hides drop-down text equal to the theme default on live stores, so the ready-to-keep words never show. Drop that check and its three useKitDefault lines. Found by reading the code, not tested on a live-mode store.
+
+## Checked before sending to Sage (29 December)
+
+- Items 1 to 6 above are fixed (commits ee80fc4a and later).
+- No category or promo cards with a category picker. Bestsellers only uses a category as its product source.
+- Bag drawer at 1440 and 390 on a live test store: shared inline delivery picker, styled, nothing preselected, checkout disabled until one is chosen.
+- Sizes and sold out on a live test store at 1440 and 390: pass.
+- tests/themes/contract.spec.ts is written for the older section ids and fixture products and does not list this theme. Run by hand with it added: overflow, announcement bar, add to bag pass; section-id and fixture-product cases do not apply (preview shows the theme's own demo products).

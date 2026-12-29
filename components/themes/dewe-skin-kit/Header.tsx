@@ -13,6 +13,7 @@ import { MenuLink } from "@/components/themes/shop-kit/Header";
 import type { NavPage } from "@/components/themes/shared/NavSidebar";
 import { editable, str, useKitSection } from "@/components/themes/shop-kit/shared";
 import { Toast, useStoreName } from "./shared";
+import { kitHref } from "@/components/themes/shop-kit/shared";
 
 const ICONS = "/themes/dewe-skin/header";
 
@@ -88,11 +89,26 @@ export default function DeweHeader() {
   const firstParent = pages.findIndex((p) => childrenOf(p).length > 0);
   const wide = str(bar.wideText);
   const message = str(bar.text);
+  const linkLabel = str(bar.linkLabel).trim();
+  const linkHref = linkLabel ? kitHref(bar.linkUrl, getStoreLink) : "";
+  const barBg = str(bar.sectionStyle?.backgroundColor || bar.backgroundColor);
+  const barInk = str(bar.sectionStyle?.textColor || bar.textColor);
   const announcement =
     bar.enabled !== false && (wide || message) ? (
-      <div className="announce" data-editor-section={isPreview ? "announcement_bar" : undefined}>
+      <div
+        className="announce"
+        data-pc-announcement-bar="true"
+        data-editor-section={isPreview ? "announcement_bar" : undefined}
+        style={{ background: barBg || undefined, color: barInk || undefined }}
+      >
         {wide ? <span className="wide" {...editable(isPreview, "wideText")}>{wide}</span> : null}
         <span {...editable(isPreview, "text")}>{message}</span>
+        {linkHref ? (
+          <>
+            {" "}
+            <Link href={linkHref}>{linkLabel}</Link>
+          </>
+        ) : null}
       </div>
     ) : null;
 

@@ -528,7 +528,7 @@ export function FoilHome({ preset, items, sections, sec, pick, header, link, ite
     ),
   };
 
-  const promo = (id: string) => () => {
+  const promo = (id: string) => function PromoSection() {
     const banner = sec(id);
     const src = str(banner.image);
     const heading = worded(banner.heading, id === "promo_banner" ? "Mirror finish" : "Violet tint", id === "promo_banner" ? "The collection" : "Browse all items", real);

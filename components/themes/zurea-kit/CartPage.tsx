@@ -165,7 +165,7 @@ export default function ZureaCartPage({ store, subdomain }: PageViewData["cart"]
                 })}
               </div>
 
-              <aside className="zu-order-summary" aria-label="Order summary">
+              <section className="zu-order-summary" aria-label="Order summary">
                 <h2 className="zu-summary-title" {...editable(ctx.isPreview, "summaryTitle")}>
                   {str(w.summaryTitle, "ORDER SUMMARY")}
                 </h2>
@@ -309,7 +309,7 @@ export default function ZureaCartPage({ store, subdomain }: PageViewData["cart"]
                       : str(w.checkoutLabel, "PROCEED TO CHECKOUT")}
                 </button>
                 <p className="zu-stripe-note">{str(w.secureLabel, "Secure checkout by Stripe")}</p>
-              </aside>
+              </section>
             </div>
           )}
         </div>

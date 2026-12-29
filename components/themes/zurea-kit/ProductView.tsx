@@ -78,7 +78,7 @@ export default function ZureaProductView({ product }: PageViewData["product"]) {
     : Number(cardPrice.wasPrice ?? 0);
   const hasCompare = displayWas > displayPrice;
 
-  const soldOut = selectedVariant ? Number(selectedVariant.stock ?? 0) <= 0 : isSoldOut(product);
+  const soldOut = selectedVariant ? Number(selectedVariant.stock ?? 0) <= 0 : variants.length > 0 ? variants.reduce((sum: number, v: any) => sum + Math.max(0, Number(v.stock ?? 0)), 0) <= 0 : isSoldOut(product);
   const unavailable = groups.length > 0 && variants.length > 0 && !selectedVariant;
 
   const showWishlist = !ctx.isSiteMode && ctx.wishlistEnabled !== false && header.showWishlist !== false;

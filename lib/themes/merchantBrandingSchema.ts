@@ -244,6 +244,16 @@ function sanitizeThemeItemInput(
       }
       return { ok: true, value: raw };
     }
+    case "category_pick": {
+      if (raw !== null && raw !== undefined && typeof raw !== "string") {
+        return { ok: false, error: `"${field.label}" in ${sectionLabel} must be a category ID` };
+      }
+      const cleaned = stripHtml(typeof raw === "string" ? raw : "").trim();
+      if (cleaned.length > 120) {
+        return { ok: false, error: `"${field.label}" in ${sectionLabel} is too long` };
+      }
+      return { ok: true, value: cleaned };
+    }
     case "color": {
       const v = typeof raw === "string" ? raw.trim() : raw;
       if (typeof v !== "string" || (v !== "" && !HEX_COLOR_RE.test(v))) {

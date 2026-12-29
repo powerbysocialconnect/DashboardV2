@@ -29,7 +29,7 @@ const EXEMPT_THEMES = new Set(["la-famous-boutique"]);
 const LEGAL_PAGE_SLUGS = new Set(["privacy", "privacy-policy", "terms", "terms-of-service", "refund", "refund-policy"]);
 
 /** Themes that render their own built-in section navigation instead of store_menus when headerPages is empty. */
-const BUILTIN_HEADER_NAV_THEMES = new Set(["beauty-klub"]);
+const BUILTIN_HEADER_NAV_THEMES = new Set(["beauty-klub", "zurea"]);
 
 /** Neutral, promise-free footer info pages where a theme's demo footer links to them. */
 const FOOTER_INFO_PAGES: Record<string, Array<{ slug: string; title: string; contentJson: Record<string, unknown>[] }>> = {

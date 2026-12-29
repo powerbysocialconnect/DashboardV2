@@ -190,6 +190,13 @@ export default function ZureaHeader() {
     return () => mq.removeEventListener("change", onChange);
   }, []);
 
+  /* The design places a short menu at a fixed optical position; anything longer flows and wraps. */
+  const fitsDesignNav =
+    !logoUrl &&
+    brandName.length <= 10 &&
+    menuItems.length <= 5 &&
+    menuItems.reduce((total, item) => total + item.label.length, 0) <= 34;
+
   const cartStyle: React.CSSProperties = {
     ...(str(h.cartBg) ? { background: str(h.cartBg) } : {}),
     ...(str(h.cartText) ? { color: str(h.cartText) } : {}),
@@ -214,7 +221,7 @@ export default function ZureaHeader() {
             >
               <Icon name={mobileOpen ? "close" : "menu"} size={23} />
             </button>
-            <Link className="zu-wordmark" href={getStoreLink("/")} aria-label={`${brandName} home`}>
+            <Link className={`zu-wordmark${logoUrl ? " zu-wordmark--logo" : brandName.length > 10 ? " zu-wordmark--long" : ""}`} href={getStoreLink("/")} aria-label={`${brandName} home`}>
               {logoUrl ? (
                 <img src={logoUrl} alt={brandName} className="zu-wordmark-img" />
               ) : (
@@ -223,7 +230,7 @@ export default function ZureaHeader() {
             </Link>
           </div>
 
-          <nav className="zu-desktop-nav" aria-label="Main">
+          <nav className={`zu-desktop-nav${fitsDesignNav ? " zu-desktop-nav--design" : ""}`} aria-label="Main">
             {menuItems.map((item) => {
               if (item.children.length === 0) {
                 return (
@@ -276,7 +283,7 @@ export default function ZureaHeader() {
             {showSearch ? (
               <button
                 type="button"
-                className="zu-icon-btn"
+                className="zu-icon-btn zu-search-btn"
                 aria-label={str(h.searchLabel, "Search")}
                 aria-expanded={isSearchOpen}
                 onClick={() => {

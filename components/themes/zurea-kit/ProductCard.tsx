@@ -33,10 +33,16 @@ export default function ZureaProductCard({
   const img = productImage(product);
   const { price, wasPrice } = getCardPrice(product);
   const safeWas = typeof wasPrice === "number" ? wasPrice : 0; const hasCompare = safeWas > price;
-  const soldOut = isSoldOut(product);
   const hasOptions = optionGroups(product).length > 0;
-  const variants = Array.isArray(product?.product_variants) ? product.product_variants : [];
-  const defaultVariant = variants.find((v: any) => v.is_default && v.active !== false) ?? variants.find((v: any) => v.active !== false) ?? null;
+  const activeVariants = (Array.isArray(product?.product_variants) ? product.product_variants : []).filter((v: any) => v && v.active !== false);
+  const inStockVariants = activeVariants.filter((v: any) => Number(v.stock ?? 0) > 0);
+  const soldOut = activeVariants.length > 0
+    ? activeVariants.reduce((sum: number, v: any) => sum + Math.max(0, Number(v.stock ?? 0)), 0) <= 0
+    : isSoldOut(product);
+  const defaultVariant =
+    inStockVariants.find((v: any) => v.is_default) ??
+    inStockVariants[0] ??
+    null;
 
   const isSaved = showWishlist && wishlist.has(String(product.id));
   const addLabel = str(featured.addToCartLabel, "Add To Cart");
@@ -45,7 +51,7 @@ export default function ZureaProductCard({
 
   const handleAdd = () => {
     if (soldOut) return;
-    if (hasOptions && !defaultVariant) return;
+    if (hasOptions && (!defaultVariant || Number(defaultVariant.stock ?? 0) <= 0)) return;
     const item = buildCartItemPayload(product, defaultVariant, 1);
     cart.addItem(item);
     openCart();

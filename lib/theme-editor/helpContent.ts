@@ -78,6 +78,12 @@ export type ThemeEditorHelpKey =
   | "section.overprint_promo_popup"
   | "section.overprint_lookbook"
   | "section.overprint_colours"
+  | "section.zurea_hero"
+  | "section.zurea_promos"
+  | "section.zurea_featured_products"
+  | "section.related_products"
+  | "section.complete_the_look"
+  | "section.zurea_colours"
   | "section.search_overlay"
   | "section.marquee_strip"
   | "section.category_tiles"
@@ -625,6 +631,30 @@ export const THEME_EDITOR_HELP: Record<ThemeEditorHelpKey, ThemeEditorHelpConten
   "section.overprint_colours": {
     title: "Colours by area",
     text: "Customise colours for the announcement bar, header, buttons, badges, cart drawer, popup and footer.",
+  },
+  "section.zurea_hero": {
+    title: "Hero carousel",
+    text: "Full-width campaign slides with desktop and phone photos, heading, subtitle and button link. Slides do not autoplay.",
+  },
+  "section.zurea_promos": {
+    title: "Category promos",
+    text: "Three highlight cards with a cut-out image, heading and button link or category picker.",
+  },
+  "section.zurea_featured_products": {
+    title: "Featured products",
+    text: "Centered heading, three switchable collection tabs, pager arrows and a 4-column product grid.",
+  },
+  "section.related_products": {
+    title: "Related products",
+    text: "YOU MAY ALSO LIKE product row shown under each product page. Leave hand-picked products empty to show suggestions automatically.",
+  },
+  "section.complete_the_look": {
+    title: "Complete the look",
+    text: "Product row shown below the shopping cart. Stays hidden when the cart is empty.",
+  },
+  "section.zurea_colours": {
+    title: "Theme colours",
+    text: "Global monochrome palette for ZUREA. Individual sections can also override their own background and text colours.",
   },
   "section.story": {
     title: "Our story",

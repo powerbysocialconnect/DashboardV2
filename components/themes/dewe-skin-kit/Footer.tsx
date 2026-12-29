@@ -79,6 +79,8 @@ export default function DeweFooter({ embedded = false }: { embedded?: boolean })
     <a href="https://www.pixeocommerce.com" target="_blank" rel="noopener noreferrer">Made with PixeoCommerce</a>
   ) : null;
 
+  const legalLinks = [item(str(s.privacyLabel), s.privacyLink, "privacy"), item(str(s.termsLabel), s.termsLink, "terms")].filter(Boolean);
+
   const news = !hidden && s.showNewsletter !== false ? (
     <form
       className="news"
@@ -138,12 +140,8 @@ export default function DeweFooter({ embedded = false }: { embedded?: boolean })
         ) : null}
         <div className="legal">
           {!hidden && sampleCopyright ? <span {...editable(isPreview, "copyrightText")}>{sampleCopyright}</span> : null}
-          {!hidden ? (
-            <span>
-              {[item(str(s.privacyLabel), s.privacyLink, "privacy"), item(str(s.termsLabel), s.termsLink, "terms")]
-                .filter(Boolean)
-                .flatMap((node, i) => (i ? [" / ", node] : [node]))}
-            </span>
+          {!hidden && legalLinks.length > 0 ? (
+            <span>{legalLinks.flatMap((node, i) => (i ? [" / ", node] : [node]))}</span>
           ) : null}
           {badge ? <span className="made">{badge}</span> : null}
         </div>

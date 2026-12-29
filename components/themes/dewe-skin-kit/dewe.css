@@ -563,3 +563,6 @@
 /* The shared wishlist link carries its own layout classes; keep the design's place for it. */
 [data-pc-theme="dewe-skin"] .icon.i-heart{position:absolute;display:grid;min-height:0;color:var(--ink)}
 @media(max-width:767px){[data-pc-theme="dewe-skin"] .icon.i-heart{display:none}}
+
+/* A store's own name goes into these headings, so keep them in capitals like the design. */
+[data-pc-theme="dewe-skin"] .phil h2,[data-pc-theme="dewe-skin"] .closing h2,[data-pc-theme="dewe-skin"] .routine h2{text-transform:uppercase}

@@ -559,3 +559,7 @@
 @media(max-width:767px){[data-pc-theme="dewe-skin"]:has(.kit-root) aside.summary h2{font-size:24px!important}}
 /* The shared bag drawer's full-width buttons keep their centred label (the page reset above makes buttons inherit alignment). */
 :where([data-pc-theme="dewe-skin"]) button.w-full{text-align:center}
+
+/* The shared wishlist link carries its own layout classes; keep the design's place for it. */
+[data-pc-theme="dewe-skin"] .icon.i-heart{position:absolute;display:grid;min-height:0;color:var(--ink)}
+@media(max-width:767px){[data-pc-theme="dewe-skin"] .icon.i-heart{display:none}}

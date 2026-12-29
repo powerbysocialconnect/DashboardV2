@@ -7,6 +7,7 @@ import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFra
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useWishlist } from "@/lib/wishlist/useWishlist";
+import { WishlistLink } from "@/components/themes/shared/Wishlist";
 import { useShopperAccount } from "@/components/themes/shared/useShopperAccount";
 import { MenuLink } from "@/components/themes/shop-kit/Header";
 import type { NavPage } from "@/components/themes/shared/NavSidebar";
@@ -146,12 +147,16 @@ export default function DeweHeader() {
               </button>
             ) : null}
             {showWishlist ? (
-              <Link className="icon i-heart" href={getStoreLink("/wishlist")} aria-label={`${label("wishlistLabel", "Wishlist")} (${wishlist.count})`} onClick={close}>
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M12 20 4.9 12.8a4.5 4.5 0 0 1 6.4-6.4l.7.7.7-.7a4.5 4.5 0 0 1 6.4 6.4Z" />
-                </svg>
-                {wishlist.count > 0 ? <span className="badge badge--heart">{wishlist.count}</span> : null}
-              </Link>
+              <WishlistLink
+                className="icon i-heart"
+                countClassName="badge badge--heart"
+                onClick={close}
+                icon={
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 20 4.9 12.8a4.5 4.5 0 0 1 6.4-6.4l.7.7.7-.7a4.5 4.5 0 0 1 6.4 6.4Z" />
+                  </svg>
+                }
+              />
             ) : null}
             {account ? (
               <a className="icon i-account" href={account.href} aria-label={account.label}>

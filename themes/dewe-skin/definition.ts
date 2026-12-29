@@ -11,8 +11,6 @@ const IMG = "/themes/dewe-skin";
 const base = createShopKitTheme({
   code: "dewe-skin",
   name: "DEWÉ SKIN",
-  // Hidden from production until it has been reviewed.
-  draft: true,
   description: "A calm skincare store: full-width photo, a row of bestsellers, routine tips and a soft blush footer.",
   tokens: {
     background: "#ffffff",

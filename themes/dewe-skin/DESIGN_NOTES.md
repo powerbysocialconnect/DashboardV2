@@ -6,7 +6,7 @@ The 1440 and 390 PNGs labelled closed are the main homepage mockups. The open PN
 
 ## Assets and type
 
-Section folders in assets/ contain the photography, editable artwork and navigation icons. Belleza is used for the wordmark, hero, section titles and editorial headings with no more than 1.15 px tracking. Inter is used for body text and controls. Font binaries and OFL texts are under assets/fonts/.
+Section folders in public/themes/dewe-skin/ contain the photography, editable artwork and navigation icons. Belleza is used for the wordmark, hero, section titles and editorial headings with no more than 1.15 px tracking. Inter is used for body text and controls. Font binaries and OFL texts are under public/themes/dewe-skin/fonts/.
 
 | Role | Colour |
 |---|---|

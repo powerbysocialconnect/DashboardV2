@@ -12,4 +12,5 @@ export const CARD_OPTION_THEMES = [
   "repvale",
   "she-like",
   "stillblock",
+  "zurea",
 ];

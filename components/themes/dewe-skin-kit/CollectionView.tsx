@@ -28,7 +28,7 @@ export default function CollectionView({ title, products }: PageViewData["collec
   return (
     <div className="wrap listing" data-editor-section={isPreview ? "collection_page" : undefined}>
       <nav className="crumbs" aria-label={str(s.breadcrumbLabel)}>
-        <Link href={getStoreLink("/")}>{str(s.homeLabel)}</Link> / <span>{heading}</span>
+        <Link href={getStoreLink("/")}>{str(s.homeLabel)}</Link> / <span>{title || str(s.crumbLabel)}</span>
       </nav>
       <h1 {...(title ? {} : editable(isPreview, "title"))}>{heading}</h1>
       <div className="listing-bar">

@@ -184,7 +184,7 @@
 :where([data-pc-theme="dewe-skin"]) .add{display:flex;width:100%}
 :where([data-pc-theme="dewe-skin"]) .save{display:flex;width:100%}
 :where([data-pc-theme="dewe-skin"]) .add{height:48px;margin-top:16px}
-:where([data-pc-theme="dewe-skin"]) .save{height:44px;margin-top:10px;gap:11px;padding-right:29px}
+:where([data-pc-theme="dewe-skin"]) .save{height:44px;margin-top:10px;gap:11px;padding-right:29px;text-transform:uppercase}
 :where([data-pc-theme="dewe-skin"]) .save svg{width:18px;height:18px;fill:none;stroke:var(--ink);stroke-width:1.35;stroke-linejoin:round}
 :where([data-pc-theme="dewe-skin"]) .save[aria-pressed=true] svg{fill:var(--rim);stroke:var(--rim)}
 :where([data-pc-theme="dewe-skin"]) .accs{margin-top:24px;border-top:1px solid var(--line)}
@@ -491,7 +491,7 @@
 
 /* Store features the static pages did not have: wishlist, several options, delivery choices, listing pages. */
 :where([data-pc-theme="dewe-skin"]) .logo img{max-height:44px;max-width:220px;width:auto}
-:where([data-pc-theme="dewe-skin"]) input:focus,:where([data-pc-theme="dewe-skin"]) textarea:focus{outline:0;border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+:where([data-pc-theme="dewe-skin"]) input:focus,:where([data-pc-theme="dewe-skin"]) textarea:focus{outline:0;border-color:var(--ink)}
 :where([data-pc-theme="dewe-skin"]) .i-heart svg{width:24px;height:24px;fill:none;stroke:var(--ink);stroke-width:1.35;stroke-linejoin:round}
 :where([data-pc-theme="dewe-skin"]) .badge--heart{right:2px;top:6px;min-width:16px;height:16px;line-height:16px;font-size:10px;font-weight:700}
 [data-pc-theme="dewe-skin"] .has-heart .icon.i-search{right:152px}
@@ -566,3 +566,27 @@
 
 /* A store's own name goes into these headings, so keep them in capitals like the design. */
 [data-pc-theme="dewe-skin"] .phil h2,[data-pc-theme="dewe-skin"] .closing h2,[data-pc-theme="dewe-skin"] .routine h2{text-transform:uppercase}
+
+/* Phone: the footer follows the routine cards closely; the computer rule's 55px gap is for the photo layout. */
+@media(max-width:767px){
+  :where([data-pc-theme="dewe-skin"]):has(.closing .foot) .closing .foot{margin-top:18px}
+  :where([data-pc-theme="dewe-skin"]) .phone-menu .top{text-transform:uppercase}
+}
+
+/* The shared bag panel in the bag page's type: one heading weight, sentence-case names and totals. */
+[data-pc-theme="dewe-skin"] [data-pc-bag=title]{font:400 28px/34px var(--pc-font-heading),sans-serif;letter-spacing:.9px}
+[data-pc-theme="dewe-skin"] [data-pc-bag=count]{font-size:13px;color:var(--soft)}
+[data-pc-theme="dewe-skin"] [data-pc-bag=name]{font-size:14px;font-weight:600;letter-spacing:0;text-transform:none}
+[data-pc-theme="dewe-skin"] [data-pc-bag=price]{font-size:14px;font-weight:600}
+[data-pc-theme="dewe-skin"] [data-pc-bag=variant]{font-size:13px;color:var(--soft)}
+[data-pc-theme="dewe-skin"] [data-pc-bag=qty] span{font-size:13px;font-weight:600}
+[data-pc-theme="dewe-skin"] [data-pc-bag=remove]{font-size:13px;font-weight:400;text-decoration:underline;text-underline-offset:3px}
+[data-pc-theme="dewe-skin"] [data-pc-bag=discount]>p{font:600 14px/20px var(--pc-font-body),Arial,sans-serif!important;letter-spacing:0;text-transform:none}
+[data-pc-theme="dewe-skin"] [data-pc-bag=discount] input{border-color:var(--line);background:var(--pc-bg);font-size:13px;letter-spacing:0;text-transform:none}
+[data-pc-theme="dewe-skin"] [data-pc-bag=discount] input:focus{border-color:var(--ink)}
+[data-pc-theme="dewe-skin"] :is([data-pc-bag=subtotal],[data-pc-bag=total]) span{font-size:14px;font-weight:600;letter-spacing:0;text-transform:none}
+[data-pc-theme="dewe-skin"] [data-pc-bag=subtotal] span:first-child{font-weight:400;color:var(--soft)}
+[data-pc-theme="dewe-skin"] [data-pc-bag=total] span:first-child{font-size:16px}
+[data-pc-theme="dewe-skin"] [data-pc-bag=total] span:last-child{font-size:20px}
+[data-pc-theme="dewe-skin"] :is([data-pc-bag=pay],[data-pc-bag=continue]){font-size:13px;font-weight:600;letter-spacing:.8px}
+@media(max-width:767px){[data-pc-theme="dewe-skin"] [data-pc-bag=discount] input{font-size:16px}}

@@ -3,7 +3,7 @@
  * Sample products keep those in `custom_content.demo_images`. They are used only while the product is
  * still an untouched sample: once the owner edits it (`is_demo` cleared), the owner's photos count.
  */
-const KEYS = ["card_image", "range_image", "bag_image"] as const;
+const KEYS = ["card_image", "range_image", "bag_image", "pairs_image"] as const;
 
 /** `{ demo_images: {...} }` from a demo product's extras, or `{}` when it has none. */
 export function demoImagesFrom(extra: Record<string, unknown>): { demo_images?: Record<string, string> } {

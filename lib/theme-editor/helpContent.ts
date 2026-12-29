@@ -124,6 +124,13 @@ export type ThemeEditorHelpKey =
   | "section.size_guide"
   | "section.product_specs"
   | "section.cart_words"
+  | "section.dewe_hero"
+  | "section.dewe_bestsellers"
+  | "section.dewe_philosophy"
+  | "section.dewe_routine"
+  | "section.dewe_benefits"
+  | "section.dewe_product_routine"
+  | "section.wishlist_words"
   | "section.product_cards"
   | "section.collection_page"
   | "section.journal_page"
@@ -235,6 +242,34 @@ export const THEME_EDITOR_HELP: Record<ThemeEditorHelpKey, ThemeEditorHelpConten
   "section.product_specs": {
     title: "Product facts",
     text: "Short facts such as fabric and care. Check that they are true for what you sell.",
+  },
+  "section.dewe_hero": {
+    title: "Main photo",
+    text: "The big photo, headline and button at the top of your home page.",
+  },
+  "section.dewe_bestsellers": {
+    title: "Product row",
+    text: "Pick which products show in this row: the newest, one category, or your own choice.",
+  },
+  "section.dewe_philosophy": {
+    title: "Two photo cards",
+    text: "A heading with two cards. Change each photo, its words and where the button goes.",
+  },
+  "section.dewe_routine": {
+    title: "Routine",
+    text: "A photo with a morning tip and an evening tip.",
+  },
+  "section.dewe_benefits": {
+    title: "Product highlights",
+    text: "Three short points under the buy buttons. Keep them true for your products.",
+  },
+  "section.dewe_product_routine": {
+    title: "Product page routine",
+    text: "Morning and evening tips at the bottom of product pages.",
+  },
+  "section.wishlist_words": {
+    title: "Wishlist page",
+    text: "The heading of the saved items page and what shows when nothing is saved.",
   },
   "section.cart_words": {
     title: "Shopping bag words",

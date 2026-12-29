@@ -1,6 +1,6 @@
 /* DEWÉ SKIN: the approved pages' stylesheet on the theme tokens. Layout numbers are the design's. */
-@font-face{font-family:"Belleza";src:url("/themes/dewe-skin/fonts/Belleza-Regular.ttf") format("truetype");font-weight:400;font-display:swap}
-@font-face{font-family:"Inter";src:url("/themes/dewe-skin/fonts/Inter-Variable.ttf") format("truetype");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Belleza";src:url("/themes/dewe-skin/fonts/Belleza-Regular.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Inter";src:url("/themes/dewe-skin/fonts/Inter-Variable.woff2") format("woff2");font-weight:100 900;font-display:swap}
 [data-pc-theme="dewe-skin"]{
   --ink:var(--pc-text);--soft:var(--pc-muted);--line:var(--pc-border);--blush:var(--pc-surface);--rose:var(--pc-accent);
   --rim:color-mix(in srgb,var(--pc-accent) 58%,#691d07); /* pc-allow: deeper shade of the accent for hover and focus rims */
@@ -184,7 +184,7 @@
 :where([data-pc-theme="dewe-skin"]) .add{display:flex;width:100%}
 :where([data-pc-theme="dewe-skin"]) .save{display:flex;width:100%}
 :where([data-pc-theme="dewe-skin"]) .add{height:48px;margin-top:16px}
-:where([data-pc-theme="dewe-skin"]) .save{height:44px;margin-top:10px;gap:11px;padding-right:29px;text-transform:uppercase}
+:where([data-pc-theme="dewe-skin"]) .save{height:44px;margin-top:10px;gap:11px;padding-right:29px}
 :where([data-pc-theme="dewe-skin"]) .save svg{width:18px;height:18px;fill:none;stroke:var(--ink);stroke-width:1.35;stroke-linejoin:round}
 :where([data-pc-theme="dewe-skin"]) .save[aria-pressed=true] svg{fill:var(--rim);stroke:var(--rim)}
 :where([data-pc-theme="dewe-skin"]) .accs{margin-top:24px;border-top:1px solid var(--line)}
@@ -489,6 +489,11 @@
   :where([data-pc-theme="dewe-skin"]) .promo input::placeholder{font-size:13px}
 }
 
+/* Empty bag: keep the footer at the bottom of tall screens */
+:where([data-pc-theme="dewe-skin"]):has(.cart-empty){display:flex;flex-direction:column;min-height:100vh}
+:where([data-pc-theme="dewe-skin"]):has(.cart-empty) main{flex:1 0 auto}
+:where([data-pc-theme="dewe-skin"]) .notes{justify-content:flex-end}
+
 /* Store features the static pages did not have: wishlist, several options, delivery choices, listing pages. */
 :where([data-pc-theme="dewe-skin"]) .logo img{max-height:44px;max-width:220px;width:auto}
 :where([data-pc-theme="dewe-skin"]) input:focus,:where([data-pc-theme="dewe-skin"]) textarea:focus{outline:0;border-color:var(--ink)}
@@ -550,8 +555,6 @@
 :where([data-pc-theme="dewe-skin"]) .saved .card{width:100%}
 @media(max-width:767px){
   :where([data-pc-theme="dewe-skin"]) .listing h1{margin-top:14px;font-size:30px;line-height:36px}
-  :where([data-pc-theme="dewe-skin"]) .i-heart{display:none}
-  [data-pc-theme="dewe-skin"] .has-heart .icon.i-search{right:65px}
 }
 @media(max-width:1215px){:where([data-pc-theme="dewe-skin"]) .foot:has(.made){height:auto;padding-bottom:12px}}
 /* The shared kit forces aside headings to 2rem; the design's order summary is smaller. */
@@ -562,10 +565,10 @@
 
 /* The shared wishlist link carries its own layout classes; keep the design's place for it. */
 [data-pc-theme="dewe-skin"] .icon.i-heart{position:absolute;display:grid;min-height:0;color:var(--ink)}
-@media(max-width:767px){[data-pc-theme="dewe-skin"] .icon.i-heart{display:none}}
 
 /* A store's own name goes into these headings, so keep them in capitals like the design. */
 [data-pc-theme="dewe-skin"] .phil h2,[data-pc-theme="dewe-skin"] .closing h2,[data-pc-theme="dewe-skin"] .routine h2{text-transform:uppercase}
+:where([data-pc-theme="dewe-skin"]) .save{text-transform:uppercase}
 
 /* Phone: the footer follows the routine cards closely; the computer rule's 55px gap is for the photo layout. */
 @media(max-width:767px){
@@ -590,3 +593,71 @@
 [data-pc-theme="dewe-skin"] [data-pc-bag=total] span:last-child{font-size:20px}
 [data-pc-theme="dewe-skin"] :is([data-pc-bag=pay],[data-pc-bag=continue]){font-size:13px;font-weight:600;letter-spacing:.8px}
 @media(max-width:767px){[data-pc-theme="dewe-skin"] [data-pc-bag=discount] input{font-size:16px}}
+
+/* Owners write their own words: every fixed height in the design is a minimum, and nothing is held to one line. */
+[data-pc-theme="dewe-skin"] .announce{height:auto;min-height:37px;padding:9px 16px;line-height:19px;white-space:normal;overflow-wrap:anywhere}
+[data-pc-theme="dewe-skin"] :is(.hero,.best,.phil,.closing,.benefits,.card,.line){overflow-wrap:break-word}
+[data-pc-theme="dewe-skin"] .hero{height:auto;min-height:627px}
+[data-pc-theme="dewe-skin"] .hero .wrap{padding-bottom:32px}
+[data-pc-theme="dewe-skin"] .hero-btn{width:auto;min-width:166px;height:auto;min-height:46px;max-width:100%;padding-inline:24px 40px;white-space:normal;text-align:center}
+[data-pc-theme="dewe-skin"] .best{height:auto;min-height:591px;padding-bottom:20px}
+[data-pc-theme="dewe-skin"] .phil{height:auto;min-height:544px;padding-bottom:24px}
+[data-pc-theme="dewe-skin"] .grid4 .card{height:auto;min-height:420px}
+[data-pc-theme="dewe-skin"] .grid4 h3{white-space:normal}
+[data-pc-theme="dewe-skin"] .row .card{height:auto;min-height:505px}
+[data-pc-theme="dewe-skin"] :is(.card,.grid2) .btn{height:auto;min-height:34px;padding:6px 8px;white-space:normal;text-align:center}
+[data-pc-theme="dewe-skin"] .row .card .btn{min-height:40px}
+[data-pc-theme="dewe-skin"] .grid2 .btn{width:auto;min-width:116px;min-height:38px}
+[data-pc-theme="dewe-skin"] :is(.closing,.routine) .tips>div{height:auto;min-height:110px;padding-bottom:14px}
+[data-pc-theme="dewe-skin"] .closing .tips>div{min-height:125px}
+/* The routine block takes one colour from top to bottom, so a section colour covers all of it. */
+[data-pc-theme="dewe-skin"] .closing{background:linear-gradient(transparent 250px,var(--blush) 0)}
+[data-pc-theme="dewe-skin"] .benefits{height:auto;min-height:194px;padding-bottom:20px}
+[data-pc-theme="dewe-skin"] .line{height:auto;min-height:166px;padding-bottom:12px}
+[data-pc-theme="dewe-skin"] .recs h2{white-space:normal}
+
+/* Save heart on product cards: top corner of the photo. */
+[data-pc-theme="dewe-skin"] .card-save{position:absolute;top:8px;right:8px;display:grid;place-items:center;width:40px;height:40px;border:1px solid var(--line);border-radius:5px;background:var(--pc-bg)}
+[data-pc-theme="dewe-skin"] .card-save svg{width:20px;height:20px;fill:none;stroke:var(--ink);stroke-width:1.35;stroke-linejoin:round}
+[data-pc-theme="dewe-skin"] .card-save[aria-pressed=true] svg{fill:var(--ink)}
+[data-pc-theme="dewe-skin"] .card-save:hover{border-color:var(--rim)}
+
+@media(min-width:768px) and (max-width:1215px){
+  [data-pc-theme="dewe-skin"] .hero{height:auto;min-height:43.54vw}
+  [data-pc-theme="dewe-skin"] :is(.grid4,.row) .card{min-height:0}
+}
+
+@media(max-width:767px){
+  [data-pc-theme="dewe-skin"] .announce{min-height:32px;padding:6px 12px 7px}
+  /* Words first, photo underneath, so long words push the photo down instead of covering it. */
+  [data-pc-theme="dewe-skin"] .hero{display:flex;flex-direction:column;min-height:499px}
+  [data-pc-theme="dewe-skin"] .hero .wrap{order:0;min-height:207px;padding-bottom:0}
+  [data-pc-theme="dewe-skin"] .hero picture{order:1;margin-top:auto}
+  [data-pc-theme="dewe-skin"] .hero picture img{position:static;display:block;width:100%;height:292px}
+  [data-pc-theme="dewe-skin"] .hero-btn{width:auto;min-width:138px;min-height:44px}
+  [data-pc-theme="dewe-skin"] .best{min-height:0;padding-bottom:20px}
+  [data-pc-theme="dewe-skin"] .phil{min-height:763px}
+  [data-pc-theme="dewe-skin"] .grid4 .card{min-height:281px}
+  [data-pc-theme="dewe-skin"] .row .card{min-height:273px}
+  [data-pc-theme="dewe-skin"] :is(.card,.grid2) .btn{min-height:44px}
+  [data-pc-theme="dewe-skin"] .closing{background:var(--pc-bg)}
+  [data-pc-theme="dewe-skin"] :is(.closing,.routine) .tips>div{min-height:97px}
+  [data-pc-theme="dewe-skin"] .routine .tips>div{min-height:110px}
+  [data-pc-theme="dewe-skin"] .benefits{min-height:303px;padding-bottom:12px}
+  [data-pc-theme="dewe-skin"] .benefits .wrap>div{height:auto;min-height:86px;padding-bottom:12px}
+  [data-pc-theme="dewe-skin"] .line{min-height:147px}
+  [data-pc-theme="dewe-skin"] .closing .foot{height:auto;padding-bottom:20px}
+  [data-pc-theme="dewe-skin"]:not(:has(.closing,.cart-page)) .foot{height:auto;padding-bottom:20px}
+  [data-pc-theme="dewe-skin"]:has(.cart-page) .foot{height:auto;min-height:221px}
+  [data-pc-theme="dewe-skin"] .card-save{width:44px;height:44px;top:4px;right:4px}
+  /* Phone header: menu and search on the left; heart, account and bag on the right. */
+  [data-pc-theme="dewe-skin"] .has-heart .icon.i-search{right:auto;left:27px}
+  [data-pc-theme="dewe-skin"] .has-heart .icon.i-heart{display:grid;right:63px;width:35px}
+  [data-pc-theme="dewe-skin"] .i-heart svg{width:21px;height:21px}
+  [data-pc-theme="dewe-skin"] .badge--heart{right:0;top:7px}
+  [data-pc-theme="dewe-skin"] .logo{max-width:calc(100% - 176px);overflow:hidden;text-overflow:ellipsis}
+}
+@media(max-width:374px){
+  /* Narrowest phones: the name sits between search and the heart. */
+  [data-pc-theme="dewe-skin"] .has-heart .logo{left:66px;transform:none;max-width:calc(100% - 168px);font-size:19px}
+}

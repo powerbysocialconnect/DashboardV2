@@ -62,12 +62,6 @@ export default function CartPage() {
     };
   }, [bagKey, preview, storeId, needOthers, ctx.products]);
 
-  // The cheapest delivery rate is picked at first, so checkout works straight away.
-  const cheapestRate = useMemo(() => [...checkout.options].sort((a, b) => a.amount - b.amount)[0]?.rateId ?? "", [checkout.options]);
-  useEffect(() => {
-    if (!preview && checkout.mustChoose && cheapestRate) checkout.setRateId(cheapestRate);
-  }, [preview, checkout.mustChoose, cheapestRate, checkout.setRateId]);
-
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -226,10 +220,12 @@ export default function CartPage() {
           </button>
           {vat ? <p className="msg">{vat}</p> : null}
           <div className="notes">
-            <span>
-              <img src="/themes/dewe-skin/icons/lock.svg" alt="" />
-              {str(w.secureLabel)}
-            </span>
+            {str(w.secureLabel).trim() ? (
+              <span>
+                <img src="/themes/dewe-skin/icons/lock.svg" alt="" />
+                {str(w.secureLabel)}
+              </span>
+            ) : null}
             {returnsHref ? (
               <Link href={returnsHref}>
                 <img src="/themes/dewe-skin/icons/parcel.svg" alt="" />

@@ -116,8 +116,8 @@ const hero = section(
   "Hero",
   "Big photo with a headline and one button",
   [
-    shown(image("image", "Photo (computer)", `${IMG}/hero/desktop.jpg`)),
-    shown(image("mobileImage", "Photo (phone, optional)", `${IMG}/hero/mobile.jpg`)),
+    shown(image("image", "Photo (computer)", `${IMG}/hero/desktop.webp`)),
+    shown(image("mobileImage", "Photo (phone, optional)", `${IMG}/hero/mobile.webp`)),
     shown(text("imageAlt", "Photo description (for screen readers)", "Woman with glowing skin beside skincare bottles")),
     shown(text("eyebrow", "Small label", "THE K-BEAUTY REVOLUTION")),
     shown(area("heading", "Headline (a new line breaks it)", "YOUR GLOW\nSTARTS HERE")),
@@ -172,7 +172,7 @@ const philosophy = section(
     shown(text("title", "Heading", "THE {brand} PHILOSOPHY")),
     ...card(1, {
       anchor: "story",
-      img: "rice-and-blossoms.jpg",
+      img: "rice-and-blossoms.webp",
       alt: "Rice, cream and blossoms",
       title: "BEAUTY IN EVERY DETAIL",
       body: "Inspired by Korean skincare rituals, we pair rice and gentle botanicals with textures you’ll look forward to using.",
@@ -181,7 +181,7 @@ const philosophy = section(
     }),
     ...card(2, {
       anchor: "collection",
-      img: "glass-skin-collection.jpg",
+      img: "glass-skin-collection.webp",
       alt: "Four skincare products on stone",
       title: "THE GLASS SKIN COLLECTION",
       body: "Cleanse, hydrate and brighten with four simple steps for a fresh, dewy finish.",
@@ -197,7 +197,7 @@ const routine = section(
   "Routine",
   "A photo with morning and evening tips. When it is the last block, the footer sits beside the photo",
   [
-    shown(image("image", "Photo", `${IMG}/community/travertine-tray.jpg`)),
+    shown(image("image", "Photo", `${IMG}/community/travertine-tray.webp`)),
     shown(text("imageAlt", "Photo description (for screen readers)", "Skincare products on a travertine tray")),
     shown(text("title", "Heading", "THE {brand} ROUTINE")),
     shown(text("morningTitle", "First tip heading", "THE MORNING ROUTINE")),
@@ -300,7 +300,7 @@ const cartWords = section(
     text("calculatingLabel", "While the total is worked out", "Calculating"),
     text("chooseDeliveryText", "Before a delivery option is chosen", "Choose a delivery option to continue."),
     text("checkoutLabel", "Checkout button", "PROCEED TO CHECKOUT"),
-    text("secureLabel", "Small note with a lock", "Secure checkout"),
+    text("secureLabel", "Small note with a lock (empty hides it)", ""),
     text("returnsLabel", "Delivery and returns link", "Shipping & Returns"),
     link("returnsLink", "Delivery and returns page (empty hides it)", "/shipping-and-returns"),
     text("alsoHeading", "Other products heading", "PAIRS WELL WITH"),

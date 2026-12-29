@@ -27,11 +27,11 @@ Products, categories, menus and pages are ordinary store items. Colours and font
 
 ## Known differences from the mockups
 
-- Computer header has a wishlist heart (required by the theme standard); on phones it is in the menu.
-- "Save to wishlist" instead of "Save". Product cards have no heart.
+- The header has a wishlist heart with a count (required by the theme standard), and every product card has a save heart.
+- "Save to wishlist" instead of "Save".
 - Adding to the bag opens the platform bag panel, not the demo's message.
 - Footer links with no page yet are hidden on a live store.
 
-## Not decided
+## Price
 
-Free or paid is not recorded. `lib/billing/plans.ts` currently lists it at the Premium Store tier as a placeholder.
+Free on every store plan (founder, 29 December 2026). The level is the `"dewe-skin"` line in `lib/billing/plans.ts`.

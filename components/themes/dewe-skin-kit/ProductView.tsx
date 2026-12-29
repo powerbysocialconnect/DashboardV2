@@ -6,7 +6,7 @@ import Link from "next/link";
 import type { PageViewData } from "@/components/themes/shared/pageViews";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { useProductPageExtras } from "@/components/themes/shared/productPageExtras";
-import { editable, str, useKitDefault, useKitSection } from "@/components/themes/shop-kit/shared";
+import { editable, str, useKitSection } from "@/components/themes/shop-kit/shared";
 import ProductActions from "@/app/store/[subdomain]/product/[id]/ProductActions";
 import { useWishlist } from "@/lib/wishlist/useWishlist";
 import { resolveProductContentFields, resolveProductPageConfig } from "@/lib/themes/storefrontConfig";
@@ -115,14 +115,10 @@ export default function ProductView({ product, store, storeCustomContent, storeT
     };
   }, [ctx.reviewsEnabled, store?.id, product?.id]);
 
-  // The sample drop-down words are for previews only; a live shop shows a drop-down once it has its own words.
-  const ingredientsSample = useKitDefault("product_page", "ingredientsText");
-  const howSample = useKitDefault("product_page", "howText");
-  const shippingSample = useKitDefault("product_page", "shippingText");
-  const fallback = (value: unknown, sample: unknown) => {
+  /** The theme's words for a drop-down the product has nothing of its own for. Empty words hide it. */
+  const fallback = (value: unknown) => {
     const text = str(value).trim();
-    if (!text || (!isPreview && text === sample)) return "";
-    return `<p>${escapeHtml(text)}</p>`;
+    return text ? `<p>${escapeHtml(text)}</p>` : "";
   };
   const ownDetails = `${content.detailsIntro ? `<p>${escapeHtml(content.detailsIntro)}</p>` : ""}${
     content.detailsBullets.length ? `<ul>${content.detailsBullets.map((b) => `<li>${escapeHtml(b)}</li>`).join("")}</ul>` : ""
@@ -134,10 +130,10 @@ export default function ProductView({ product, store, storeCustomContent, storeT
     Array.isArray(product.product_tab_overrides) ? product.product_tab_overrides : [],
     {
       fallbacks: {
-        materials: content.materials || fallback(w.ingredientsText, ingredientsSample),
-        details: ownDetails || fallback(w.howText, howSample),
+        materials: content.materials || fallback(w.ingredientsText),
+        details: ownDetails || fallback(w.howText),
         size_fit: content.sizeFit,
-        shipping_returns: content.shippingReturns || fallback(w.shippingText, shippingSample),
+        shipping_returns: content.shippingReturns || fallback(w.shippingText),
       },
       themeTitles: {
         materials: str(w.ingredientsTitle) || undefined,

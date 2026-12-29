@@ -918,8 +918,8 @@ export const THEME_REQUIRED_TIER: Record<string, 0 | 1 | 2> = {
   "rose-reverie": 2,
   "noir-editorial": 2,
   "foil-pop": 2,
-  // DEWÉ SKIN: free or paid is not decided yet; the strictest level until the founder says.
-  "dewe-skin": 2,
+  // DEWÉ SKIN: free on every store plan (founder, 29 Dec 2026).
+  "dewe-skin": 0,
   // Custom stall theme: locked to store 9b5469b4-ddaf-4f41-b3de-b7ace2b74e54 in themeShop.ts.
   "la-famous-boutique": 2,
 };

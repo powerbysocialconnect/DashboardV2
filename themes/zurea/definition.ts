@@ -126,7 +126,7 @@ const header = section(
       defaultValue: [
         { label: "Home", link: "/", subLinks: "" },
         { label: "Fashion Store", link: "/collections/all-clothing", subLinks: "All Clothing | /collections/all-clothing\nSkirts & Dresses | /collections/skirts-dresses" },
-        { label: "Shoes", link: "/collections/shoes", subLinks: "All Shoes | /collections/shoes\nBags | /collections/bags" },
+        { label: "Shoes", link: "/collections/shoes", subLinks: "All Shoes | /collections/shoes" },
         { label: "Watch", link: "/collections/watch", subLinks: "" },
         { label: "More", link: "/collections/all", subLinks: "Bags | /collections/bags\nAccessories | /collections/accessories" },
       ],
@@ -157,10 +157,10 @@ const zureaHero = section(
         },
         image("desktopImage", "Desktop photo", ""),
         image("mobileImage", "Phone photo (optional)", ""),
-        text("alt", "Photo description (alt text)", ""),
         text("title", "Heading", "TRENDY SKIRTS"),
         text("subtitle", "Small text", "CLEAN LINES FOR EVERY DAY"),
         text("buttonLabel", "Button text", "SHOP NOW"),
+        text("alt", "Photo description (alt text)", ""),
         link("buttonLink", "Button link", "/collections/skirts-dresses"),
       ],
       defaultValue: [
@@ -224,9 +224,9 @@ const zureaPromos = section(
       maxItems: 6,
       itemFields: [
         image("image", "Cut-out image", ""),
-        text("alt", "Image description (alt text)", ""),
         text("title", "Heading", "DESIGNER BAGS"),
         text("buttonLabel", "Button text", "BUY NOW"),
+        text("alt", "Image description (alt text)", ""),
         link("buttonLink", "Button link", "/collections/bags"),
         { key: "category", label: "Or pick a category", type: "category_pick", defaultValue: "" },
         color("bgColor", "Card background (optional)", ""),

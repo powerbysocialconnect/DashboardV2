@@ -16,6 +16,8 @@ export default function ZureaCartDrawer() {
   const look = useMemo<CartDrawerLook>(
     () => ({
       modal: true,
+      // No line at all for a product without choices.
+      variantText: (item) => item.variant_name ?? "",
       deliveryToggle: {
         label: str(words.deliveryLabel, "Delivery options"),
         icon: <Icon name="truck" size={16} />,

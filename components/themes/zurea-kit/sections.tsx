@@ -6,6 +6,7 @@ import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFra
 import { editable, kitHref, list, str, type KitSection } from "@/components/themes/shop-kit/shared";
 import ZureaProductCard from "./ProductCard";
 import { matchesCategory } from "./shared";
+import { resolveCategoryTile } from "@/lib/themes/catalogPicker";
 import Icon from "./icons";
 
 function HeroSection({ s }: { s: KitSection }) {
@@ -90,30 +91,43 @@ function HeroSection({ s }: { s: KitSection }) {
 }
 
 function PromosSection({ s }: { s: KitSection }) {
-  const { categories = [], isPreview } = useStorefront();
+  const { categories = [], products = [], isPreview } = useStorefront();
   const getStoreLink = useStoreLink();
-  const cards = list(s.cards).filter((c) => c && (str(c.title) || str(c.image)));
+  // The editor clears the sample title and photo when a category is picked, so the category's own name and photo fill in.
+  const cards = list(s.cards)
+    .map((card, index) => {
+      const key = str(card?.category);
+      const matched = key ? categories.find((c: any) => String(c.id) === key || String(c.slug) === key) : null;
+      const tile = key
+        ? resolveCategoryTile(
+            { categoryId: matched ? String(matched.id) : key, title: str(card.title), image: str(card.image) },
+            categories as any,
+            { isPreview: Boolean(isPreview), requireProducts: false, products: products as any }
+          )
+        : { title: str(card?.title), image: str(card?.image), link: card?.buttonLink || "/collections/all" };
+      return { card, index, tile };
+    })
+    .filter(({ tile }) => tile && (tile.title || tile.image));
   if (cards.length === 0) return null;
 
   return (
     <section className="zu-promos-section" aria-label="Category highlights">
       <div className="zu-container">
         <div className="zu-promos-grid">
-          {cards.map((card, i) => {
-            const catId = str(card.category);
-            const matchedCat = catId ? categories.find((c: any) => String(c.id) === catId || String(c.slug) === catId) : null;
-            const target = matchedCat?.slug ? `/collections/${matchedCat.slug}` : card.buttonLink || "/collections/all";
-            const href = kitHref(target, getStoreLink);
+          {cards.map(({ card, index: i, tile }) => {
+            const title = tile!.title;
+            const image = tile!.image;
+            const href = kitHref(tile!.link, getStoreLink);
             const bgStyle = str(card.bgColor) ? ({ background: str(card.bgColor) } as React.CSSProperties) : undefined;
             return (
-              <article key={`${str(card.title)}-${i}`} className="zu-promo-card" style={bgStyle}>
+              <article key={`${title}-${i}`} className="zu-promo-card" style={bgStyle}>
                 <div className="zu-promo-img-wrap">
-                  {str(card.image) ? <img src={str(card.image)} alt={str(card.alt || card.title)} width={220} height={220} loading="lazy" /> : null}
+                  {image ? <img className={!bgStyle ? "zu-promo-img--blend" : undefined} src={image} alt={str(card.image) ? str(card.alt || title) : title} width={220} height={220} loading="lazy" /> : null}
                 </div>
                 <div className="zu-promo-copy">
-                  {str(card.title) ? (
+                  {title ? (
                     <h2 className="zu-promo-title" {...editable(isPreview, `cards.${i}.title`)}>
-                      {str(card.title)}
+                      {title}
                     </h2>
                   ) : null}
                   {str(card.buttonLabel) && href ? (

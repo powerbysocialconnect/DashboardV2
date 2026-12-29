@@ -33,3 +33,14 @@ V3 is a review candidate. After review, carry the approved header and footer spa
 The mobile wordmark is 21 px and centred. The Search icon begins 24 px beyond the visible end of the logo. The bag badge sits at the icon’s upper-right corner, within the 1308 px desktop and 370 px mobile content edges. Mobile footer columns begin at x = 20, 115 and 260 px. Product-card buttons align at the row baseline, while prices follow the actual title height.
 
 The two hero photos use a softer blush. The desktop trio is taller, with the cream, serum and essence group kept clear of the text and model’s hand. The shelf image ends on the stone. The four new product photos use identical #F9EEEA backdrops and use the first homepage packs as their packaging reference.
+
+## Sage review, 29 December: NOT APPROVED (theme paused)
+
+Open at 6a3d2055. Paths are under components/themes/dewe-skin-kit/. dewe.css is generated, so fix its source.
+
+1. Long owner text overflows fixed heights and nowrap rules.
+2. No wishlist heart or count in the phone header.
+3. No save heart on product cards; saveLabel, removeLabel and accountAria are editor fields nothing reads.
+4. CartPage.tsx picks the cheapest delivery by itself; the shopper must choose.
+5. Section colours misfire on the routine block (gradient uses --blush from the theme root).
+6. ProductView.tsx:118-125 hides drop-down text equal to the theme default on live stores, so the ready-to-keep words never show. Drop that check and its three useKitDefault lines. Found by reading the code, not tested on a live-mode store.

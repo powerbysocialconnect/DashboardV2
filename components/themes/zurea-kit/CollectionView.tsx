@@ -1,10 +1,12 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import type { PageViewData } from "@/components/themes/shared/pageViews";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { str, useKitSection } from "@/components/themes/shop-kit/shared";
+import { EditorSectionMarker } from "@/components/themes/shared/EditorSectionMarker";
 import { getCardPrice } from "@/lib/commerce/productUtils";
 import ZureaProductCard from "./ProductCard";
 import Icon from "./icons";
@@ -13,24 +15,26 @@ export default function ZureaCollectionView({ slug, title, products }: PageViewD
   const { isPreview } = useStorefront();
   const getStoreLink = useStoreLink();
   const w = useKitSection("collection_page");
+  const searchParams = useSearchParams();
+  const query = (searchParams?.get("q") ?? "").trim().toLowerCase();
   const [sort, setSort] = useState<"default" | "price-asc" | "price-desc" | "name">("default");
 
   const sorted = useMemo(() => {
-    const list = [...products].filter((p: any) => p && p.active !== false);
+    const list = [...products].filter((p: any) => p && p.active !== false && (!query || String(p.name ?? "").toLowerCase().includes(query) || String(p.description ?? "").toLowerCase().includes(query)));
     if (sort === "price-asc") list.sort((a, b) => getCardPrice(a).price - getCardPrice(b).price);
     else if (sort === "price-desc") list.sort((a, b) => getCardPrice(b).price - getCardPrice(a).price);
     else if (sort === "name") list.sort((a, b) => String(a.name ?? "").localeCompare(String(b.name ?? "")));
     return list;
-  }, [products, sort]);
+  }, [products, sort, query]);
 
-  const heading = (title || (slug === "all" ? str(w.allTitle, "ALL PRODUCTS") : slug.replace(/-/g, " "))).toUpperCase();
+  const heading = query ? `SEARCH: ${query.toUpperCase()}` : (title || (slug === "all" ? str(w.allTitle, "ALL PRODUCTS") : slug.replace(/-/g, " "))).toUpperCase();
   const countText = (sorted.length === 1 ? str(w.countOne, "{count} product") : str(w.countMany, "{count} products")).replace(
     "{count}",
     String(sorted.length)
   );
 
   return (
-    <section className="zu-collection-section" data-editor-section={isPreview ? "collection_page" : undefined}>
+    <EditorSectionMarker sectionId="collection_page" isPreview={isPreview} section={w}><section className="zu-collection-section">
       <div className="zu-container zu-page-container">
         <nav className="zu-breadcrumb" aria-label="Breadcrumb">
           <Link href={getStoreLink("/")}>{str(w.homeLabel, "Home")}</Link>
@@ -73,6 +77,6 @@ export default function ZureaCollectionView({ slug, title, products }: PageViewD
           </div>
         )}
       </div>
-    </section>
+    </section></EditorSectionMarker>
   );
 }

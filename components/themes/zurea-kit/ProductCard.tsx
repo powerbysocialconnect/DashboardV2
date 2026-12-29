@@ -28,7 +28,7 @@ export default function ZureaProductCard({
   const { openCart } = useUI();
   const wishlist = useWishlist(ctx.store?.id ?? null);
 
-  const showWishlist = showWishlistOverride ?? header.showWishlist !== false;
+  const showWishlist = !ctx.isSiteMode && ctx.wishlistEnabled !== false && (showWishlistOverride ?? header.showWishlist !== false);
   const href = getStoreLink(productPath(product));
   const img = productImage(product);
   const { price, wasPrice } = getCardPrice(product);

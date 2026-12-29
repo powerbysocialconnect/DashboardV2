@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { PageViewData } from "@/components/themes/shared/pageViews";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { editable, str, useKitSection } from "@/components/themes/shop-kit/shared";
+import { EditorSectionMarker } from "@/components/themes/shared/EditorSectionMarker";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useWishlist } from "@/lib/wishlist/useWishlist";
@@ -143,7 +144,7 @@ export default function ZureaProductView({ product }: PageViewData["product"]) {
         </nav>
       </div>
 
-      <section className="zu-pdp-section" data-editor-section={ctx.isPreview ? "product_page" : undefined}>
+      <EditorSectionMarker sectionId="product_page" isPreview={ctx.isPreview} section={w}><section className="zu-pdp-section">
         <div className="zu-container zu-page-container">
           <div className={`zu-pdp-layout${photos.length > 1 ? "" : " no-thumbs"}`}>
             {photos.length > 1 ? (
@@ -302,10 +303,10 @@ export default function ZureaProductView({ product }: PageViewData["product"]) {
             </div>
           </div>
         </div>
-      </section>
+      </section></EditorSectionMarker>
 
       {rel.enabled !== false && relatedList.length > 0 ? (
-        <section className="zu-related-section" data-editor-section={ctx.isPreview ? "related_products" : undefined}>
+        <EditorSectionMarker sectionId="related_products" isPreview={ctx.isPreview} section={rel}><section className="zu-related-section">
           <div className="zu-container zu-page-container">
             <h2 className="zu-section-heading" {...editable(ctx.isPreview, "heading")}>
               {str(rel.heading, "YOU MAY ALSO LIKE")}
@@ -316,7 +317,7 @@ export default function ZureaProductView({ product }: PageViewData["product"]) {
               ))}
             </div>
           </div>
-        </section>
+        </section></EditorSectionMarker>
       ) : null}
     </>
   );

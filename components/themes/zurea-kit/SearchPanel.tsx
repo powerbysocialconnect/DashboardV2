@@ -103,7 +103,7 @@ export default function ZureaSearchPanel() {
               </div>
               {count > 0 ? (
                 <div className="zu-search-meta">
-                  <Link href={getStoreLink("/collections/all")} onClick={panel.close} className="zu-announcement-link">
+                  <Link href={getStoreLink(panel.query.trim() ? `/collections/all?q=${encodeURIComponent(panel.query.trim())}` : "/collections/all")} onClick={panel.close} className="zu-announcement-link">
                     {str(words.viewAllLabel, "View all results")}
                   </Link>
                 </div>

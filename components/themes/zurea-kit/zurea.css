@@ -1974,3 +1974,74 @@
 .zu-root .zu-btn-primary, .zu-root button.zu-news-submit { background: var(--zu-ink); color: #ffffff; border: 1px solid var(--zu-ink); }
 .zu-root .zu-tab-btn[aria-pressed="true"] { background: var(--zu-ink); border-color: var(--zu-ink); color: #ffffff; }
 
+
+/* === Sage review fixes (528aee4b) === */
+/* Long store names wrap/shrink gracefully on phones without pushing actions off screen */
+.zu-root .zu-header-left {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.zu-root .zu-wordmark {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: break-word;
+  line-height: 1.02;
+}
+@media (max-width: 767px) {
+  .zu-root .zu-wordmark {
+    font-size: clamp(18px, 6vw, 31px);
+  }
+  .zu-root .zu-card-wish {
+    width: 44px;
+    height: 44px;
+    top: 2px;
+    right: 2px;
+  }
+}
+
+/* Typing fields: ink border + inset 1px shadow, no floating outer ring */
+.zu-root :is(input:not([type="radio"]):not([type="checkbox"]), textarea, select):focus,
+.zu-root :is(input:not([type="radio"]):not([type="checkbox"]), textarea, select):focus-visible {
+  outline: none;
+  border-color: var(--zu-ink);
+  box-shadow: inset 0 0 0 1px var(--zu-ink);
+}
+.zu-root .zu-search-box input:focus,
+.zu-root .zu-search-box input:focus-visible {
+  border-color: transparent;
+  box-shadow: none;
+}
+
+/* Custom delivery radio buttons (no browser default blue dot) */
+.zu-root .zu-delivery-opt input[type="radio"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--zu-ink);
+  border-radius: 0;
+  background: var(--zu-bg);
+  flex-shrink: 0;
+  cursor: pointer;
+  display: inline-grid;
+  place-content: center;
+}
+.zu-root .zu-delivery-opt input[type="radio"]::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  background: var(--zu-ink);
+  transform: scale(0);
+  transition: transform 0.1s ease-in-out;
+}
+.zu-root .zu-delivery-opt input[type="radio"]:checked::before {
+  transform: scale(1);
+}
+
+/* Cart drawer thumbnail fills its frame with no grey strip underneath */
+.zu-root .zu-bag img {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+}

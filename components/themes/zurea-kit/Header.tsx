@@ -12,6 +12,7 @@ import type { NavPage } from "@/components/themes/shared/NavSidebar";
 import { WishlistLink } from "@/components/themes/shared/Wishlist";
 import { useShopperAccount } from "@/components/themes/shared/useShopperAccount";
 import { editable, kitHref, list, str, useKitSection } from "@/components/themes/shop-kit/shared";
+import { EditorSectionMarker } from "@/components/themes/shared/EditorSectionMarker";
 import { parseSubLinks } from "./shared";
 import Icon from "./icons";
 
@@ -45,9 +46,9 @@ function AnnouncementBar() {
   };
 
   return (
+    <EditorSectionMarker sectionId="announcement_bar" isPreview={isPreview} section={s}>
     <div
       className="zu-announcement"
-      data-editor-section={isPreview ? "announcement_bar" : undefined}
       style={style}
       role="region"
       aria-label="Store announcements"
@@ -74,6 +75,7 @@ function AnnouncementBar() {
         ) : null}
       </div>
     </div>
+    </EditorSectionMarker>
   );
 }
 

@@ -125,8 +125,8 @@ const header = section(
       ],
       defaultValue: [
         { label: "Home", link: "/", subLinks: "" },
-        { label: "Fashion Store", link: "/collections/clothing", subLinks: "All Clothing | /collections/clothing\nSkirts & Dresses | /collections/skirts" },
-        { label: "Shoes", link: "/collections/shoes", subLinks: "All Shoes | /collections/shoes\nSuede Casual Trainers | /product/suede-trainers\nPointed Slingbacks | /product/slingbacks\nSquare-Toe Flats | /product/ballet-flats" },
+        { label: "Fashion Store", link: "/collections/all-clothing", subLinks: "All Clothing | /collections/all-clothing\nSkirts & Dresses | /collections/skirts-dresses" },
+        { label: "Shoes", link: "/collections/shoes", subLinks: "All Shoes | /collections/shoes\nBags | /collections/bags" },
         { label: "Watch", link: "/collections/watch", subLinks: "" },
         { label: "More", link: "/collections/all", subLinks: "Bags | /collections/bags\nAccessories | /collections/accessories" },
       ],
@@ -161,7 +161,7 @@ const zureaHero = section(
         text("title", "Heading", "TRENDY SKIRTS"),
         text("subtitle", "Small text", "CLEAN LINES FOR EVERY DAY"),
         text("buttonLabel", "Button text", "SHOP NOW"),
-        link("buttonLink", "Button link", "/collections/skirts"),
+        link("buttonLink", "Button link", "/collections/skirts-dresses"),
       ],
       defaultValue: [
         {
@@ -172,7 +172,7 @@ const zureaHero = section(
           title: "TRENDY SKIRTS",
           subtitle: "CLEAN LINES FOR EVERY DAY",
           buttonLabel: "SHOP NOW",
-          buttonLink: "/collections/skirts",
+          buttonLink: "/collections/skirts-dresses",
         },
         {
           layout: "promo",
@@ -442,9 +442,9 @@ const footer = section(
       label: "Column 1 links",
       type: "repeater",
       maxItems: 8,
-      itemFields: [text("label", "Link name", "All Clothing"), link("link", "Link", "/collections/clothing")],
+      itemFields: [text("label", "Link name", "All Clothing"), link("link", "Link", "/collections/all-clothing")],
       defaultValue: [
-        { label: "All Clothing", link: "/collections/clothing" },
+        { label: "All Clothing", link: "/collections/all-clothing" },
         { label: "Shoes", link: "/collections/shoes" },
         { label: "Accessories", link: "/collections/accessories" },
       ],

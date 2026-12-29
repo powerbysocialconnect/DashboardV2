@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { PageViewData } from "@/components/themes/shared/pageViews";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { editable, kitHref, str, useKitSection } from "@/components/themes/shop-kit/shared";
+import { EditorSectionMarker } from "@/components/themes/shared/EditorSectionMarker";
 import PriceCheckNotice from "@/components/themes/shared/PriceCheckNotice";
 import OrderNoteField from "@/components/themes/shared/OrderNoteField";
 import { useCart, usePriceCheckOnOpen } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
@@ -88,7 +89,7 @@ export default function ZureaCartPage({ store, subdomain }: PageViewData["cart"]
         </nav>
       </div>
 
-      <section className="zu-cart-section" data-editor-section={ctx.isPreview ? "cart_words" : undefined}>
+      <EditorSectionMarker sectionId="cart_words" isPreview={ctx.isPreview} section={w}><section className="zu-cart-section">
         <div className="zu-container zu-page-container">
           <h1 className="zu-cart-heading" {...editable(ctx.isPreview, "heading")}>
             {str(w.heading, "SHOPPING CART")}
@@ -312,10 +313,10 @@ export default function ZureaCartPage({ store, subdomain }: PageViewData["cart"]
             </div>
           )}
         </div>
-      </section>
+      </section></EditorSectionMarker>
 
       {!isEmpty && ctl.enabled !== false && suggestions.length > 0 ? (
-        <section className="zu-related-section" data-editor-section={ctx.isPreview ? "complete_the_look" : undefined}>
+        <EditorSectionMarker sectionId="complete_the_look" isPreview={ctx.isPreview} section={ctl}><section className="zu-related-section">
           <div className="zu-container zu-page-container">
             <h2 className="zu-section-heading" {...editable(ctx.isPreview, "heading")}>
               {str(ctl.heading, "COMPLETE THE LOOK")}
@@ -326,7 +327,7 @@ export default function ZureaCartPage({ store, subdomain }: PageViewData["cart"]
               ))}
             </div>
           </div>
-        </section>
+        </section></EditorSectionMarker>
       ) : null}
     </div>
   );

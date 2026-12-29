@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { PageViewData } from "@/components/themes/shared/pageViews";
 import { useStorefront, useStoreLink, useUIStrings } from "@/components/themes/shared/ThemeFrame";
 import { editable, kitHref, str, useKitSection } from "@/components/themes/shop-kit/shared";
+import { EditorSectionMarker } from "@/components/themes/shared/EditorSectionMarker";
 import ZureaProductCard from "./ProductCard";
 
 export default function ZureaWishlistView({ products, ready }: PageViewData["wishlist"]) {
@@ -16,7 +17,7 @@ export default function ZureaWishlistView({ products, ready }: PageViewData["wis
 
   return (
     <div data-pc-wishlist-page>
-      <section className="zu-collection-section" data-editor-section={isPreview ? "wishlist_page" : undefined}>
+      <EditorSectionMarker sectionId="wishlist_page" isPreview={isPreview} section={words}><section className="zu-collection-section">
         <div className="zu-container zu-page-container">
           <nav className="zu-breadcrumb" aria-label="Breadcrumb">
             <Link href={getStoreLink("/")}>Home</Link>
@@ -57,7 +58,7 @@ export default function ZureaWishlistView({ products, ready }: PageViewData["wis
             </div>
           )}
         </div>
-      </section>
+      </section></EditorSectionMarker>
     </div>
   );
 }

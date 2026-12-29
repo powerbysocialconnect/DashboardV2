@@ -70,12 +70,14 @@ DECLARE
   v_owner uuid;
   v_plan_raw text;
   v_unlimited boolean;
+  v_lane text;
+  v_upgrade jsonb;
   v_slug text;
   v_max integer;
   v_count integer;
 BEGIN
-  SELECT s.owner_id, s.current_plan_name, s.unlimited_items
-  INTO v_owner, v_plan_raw, v_unlimited
+  SELECT s.owner_id, s.current_plan_name, s.unlimited_items, s.lane, s.stall_upgrade
+  INTO v_owner, v_plan_raw, v_unlimited, v_lane, v_upgrade
   FROM public.stores s
   WHERE s.id = p_store_id;
 
@@ -97,6 +99,12 @@ BEGIN
 
   IF v_slug IS NULL THEN
     v_max := 0;
+  END IF;
+
+  -- Keep the 75-item limit rule from 20261229_stall_pro_keeps_75.sql.
+  IF v_slug = 'starter-store' AND v_max IS NOT NULL AND v_lane IS DISTINCT FROM 'stall'
+     AND jsonb_typeof(v_upgrade->'keptItemLimit') = 'number' THEN
+    v_max := GREATEST(v_max, (v_upgrade->>'keptItemLimit')::integer);
   END IF;
 
   IF v_unlimited IS TRUE THEN

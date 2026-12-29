@@ -1,0 +1,35 @@
+# DEWÉ SKIN homepage v3
+
+## Review exports
+
+The 1440 and 390 PNGs labelled closed are the main homepage mockups. The open PNGs show the optional Shop navigation. All four states have matching SVGs with editable type, embedded photography and packaged fonts. The comparison places the original visual reference next to the closed states and shows both expanded headers separately.
+
+## Assets and type
+
+Section folders in assets/ contain the photography, editable artwork and navigation icons. Belleza is used for the wordmark, hero, section titles and editorial headings with no more than 1.15 px tracking. Inter is used for body text and controls. Font binaries and OFL texts are under assets/fonts/.
+
+| Role | Colour |
+|---|---|
+| Page and cards | #FFFFFF |
+| Product photo backgrounds | #F9EEEA |
+| Blush backgrounds | #F8F0EC / #F4E9E3 |
+| Rose-beige accent | #EADAD1 / #DEC8BE |
+| Champagne accent | #C8A896 |
+| Ink | #1E1B19 |
+| Secondary text on blush | #5E5550 |
+| Hairline borders | #D8CEC8 / #E7DFDA |
+| Visible hero button outline | #AD8071 |
+
+## Navigation and copy
+
+Desktop Shop disclosure sits below the parent link. The white panel is 221 px wide with a 1 px border, 6 px corner radius, about 10 px inset above and below the links and a blush hover state. Mobile keeps a shared 20 px edge and 44 px rows. Its Shop links indent 12 px. Search, Account and Bag remain available with the menu open or closed. The menu control swaps hamburger for close in its expanded state. The open desktop and mobile review images show the first Shop item hovered or focused.
+
+The routine cards take the place of customer testimonials. The homepage uses general campaign and newsletter copy instead of sample offers, ratings or factual claims. The product titles and prices came from the design brief.
+
+V3 is a review candidate. After review, carry the approved header and footer spacing into the product and cart comps, and preserve the pack shapes across placements.
+
+## V3 adjustments
+
+The mobile wordmark is 21 px and centred. The Search icon begins 24 px beyond the visible end of the logo. The bag badge sits at the icon’s upper-right corner, within the 1308 px desktop and 370 px mobile content edges. Mobile footer columns begin at x = 20, 115 and 260 px. Product-card buttons align at the row baseline, while prices follow the actual title height.
+
+The two hero photos use a softer blush. The desktop trio is taller, with the cream, serum and essence group kept clear of the text and model’s hand. The shelf image ends on the stone. The four new product photos use identical #F9EEEA backdrops and use the first homepage packs as their packaging reference.

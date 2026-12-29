@@ -634,15 +634,15 @@ export const THEME_EDITOR_HELP: Record<ThemeEditorHelpKey, ThemeEditorHelpConten
   },
   "section.zurea_hero": {
     title: "Hero carousel",
-    text: "Full-width campaign slides with desktop and phone photos, heading, subtitle and button link. Slides do not autoplay.",
+    text: "The big photo slides at the top of your home page. Each has its own photos, words and button. Visitors move between them.",
   },
   "section.zurea_promos": {
     title: "Category promos",
-    text: "Three highlight cards with a cut-out image, heading and button link or category picker.",
+    text: "Three cards that lead to a category. Change each photo, its words and where the button goes.",
   },
   "section.zurea_featured_products": {
     title: "Featured products",
-    text: "Centered heading, three switchable collection tabs, pager arrows and a 4-column product grid.",
+    text: "A product row with three tabs. Name each tab and pick which products it shows.",
   },
   "section.related_products": {
     title: "Related products",
@@ -654,7 +654,7 @@ export const THEME_EDITOR_HELP: Record<ThemeEditorHelpKey, ThemeEditorHelpConten
   },
   "section.zurea_colours": {
     title: "Theme colours",
-    text: "Global monochrome palette for ZUREA. Individual sections can also override their own background and text colours.",
+    text: "The colours used across your whole store. Each part of a page can also have its own background and text colours.",
   },
   "section.story": {
     title: "Our story",

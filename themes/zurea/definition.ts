@@ -492,7 +492,11 @@ const zureaColours = section(
   ]
 );
 
+/** The product page words, so a new store shows the same words before and after its first save. */
+const productPageDefaults = Object.fromEntries(productPage.fields.map((f) => [f.key, f.defaultValue]));
+
 export const zureaTheme: ThemeDefinition = {
+  productPage: productPageDefaults as ThemeDefinition["productPage"],
   ...base,
   supportsWishlist: true,
   ownsAnnouncementBar: true,

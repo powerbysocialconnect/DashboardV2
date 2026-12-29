@@ -893,7 +893,7 @@ export const THEME_REQUIRED_TIER: Record<string, 0 | 1 | 2> = {
   kerbline: 0,
   // Free black-and-white screen-print streetwear theme (founder, 27 Dec 2026).
   overprint: 0,
-  // ZUREA: tier pending founder choice (free = 0, plus = 1, pro = 2).
+  // Free black-and-white fashion storefront theme (founder, 29 Dec 2026).
   zurea: 0,
   // Free blush-pink Polaroid boutique theme (founder, 20 Dec 2026).
   "it-girl": 0,

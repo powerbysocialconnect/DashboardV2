@@ -125,6 +125,7 @@ function PromosSection({ s }: { s: KitSection }) {
                   {image ? <img className={!bgStyle ? "zu-promo-img--blend" : undefined} src={image} alt={str(card.image) ? str(card.alt || title) : title} width={220} height={220} loading="lazy" /> : null}
                 </div>
                 <div className="zu-promo-copy">
+                  {isPreview && "editorNotice" in tile! && tile.editorNotice ? <span className="zu-editor-note">{tile.editorNotice}</span> : null}
                   {title ? (
                     <h2 className="zu-promo-title" {...editable(isPreview, `cards.${i}.title`)}>
                       {title}

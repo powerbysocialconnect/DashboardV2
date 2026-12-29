@@ -10,6 +10,7 @@ import { renderZureaSection } from "@/components/themes/zurea-kit/sections";
 import { zureaViews } from "@/components/themes/zurea-kit/views";
 import type { ThemeLayoutProps } from "@/components/themes/shared/ThemeFrame";
 import "@/components/themes/zurea-kit/zurea.css";
+import { isHex, luminance } from "@/lib/stalls/colour";
 import { zureaTheme } from "./definition";
 
 export default function ZureaThemeLayout(props: ThemeLayoutProps) {
@@ -26,6 +27,8 @@ export default function ZureaThemeLayout(props: ThemeLayoutProps) {
       set("--zu-ink-deep", colours.inkDeep);
       set("--zu-surface", colours.surface);
       set("--zu-promo-bg", colours.promoBg);
+      // Blending photos into the card only works on a light card.
+      if (isHex(colours.promoBg) && luminance(colours.promoBg) < 0.6) vars["--zu-promo-blend"] = "normal";
       set("--zu-summary-bg", colours.summaryBg);
       set("--zu-body", colours.body);
       set("--zu-muted", colours.muted);

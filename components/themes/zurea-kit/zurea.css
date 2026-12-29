@@ -2532,6 +2532,10 @@
   border-radius: 0;
   background: var(--zu-bg);
 }
+.zu-root .zu-bag [data-testid="delivery-options"] input[type="radio"]:focus-visible {
+  outline: 2px solid var(--zu-ink);
+  outline-offset: 2px;
+}
 .zu-root .zu-bag [data-testid="delivery-options"] input[type="radio"]::before {
   content: "";
   width: 8px;
@@ -2549,4 +2553,13 @@
 }
 
 /* Photos often have a white backdrop: let them sit on the light card without a white box */
-.zu-promo-img--blend { mix-blend-mode: multiply; }
+.zu-promo-img--blend { mix-blend-mode: var(--zu-promo-blend, multiply); }
+
+/* Editor only: says why a card will not show live */
+.zu-editor-note {
+  display: block;
+  margin-bottom: 10px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--zu-ink);
+}

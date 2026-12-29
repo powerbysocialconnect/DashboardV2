@@ -661,3 +661,44 @@
   /* Narrowest phones: the name sits between search and the heart. */
   [data-pc-theme="dewe-skin"] .has-heart .logo{left:66px;transform:none;max-width:calc(100% - 168px);font-size:19px}
 }
+
+.shipto{display:grid;gap:8px;margin-top:12px}
+.shipto .pick{position:relative;display:block}
+.shipto select,.shipto input{appearance:none;width:100%;height:44px;padding:0 36px 0 10px;border:1px solid var(--line);border-radius:4px;background:var(--pc-bg);color:var(--ink);font:inherit;font-size:13px;outline:0}
+.shipto select:focus,.shipto input:focus{border-color:var(--ink)}
+.shipto svg{position:absolute;right:10px;top:13px;width:18px;height:18px;pointer-events:none}
+@media(max-width:767px){.shipto select,.shipto input{font-size:16px}}
+@media(max-width:767px){[data-pc-theme="dewe-skin"] input:not([type=radio]):not([type=checkbox]),[data-pc-theme="dewe-skin"] textarea,[data-pc-theme="dewe-skin"] select{font-size:16px}}
+[data-pc-theme="dewe-skin"] [data-testid=delivery-picker] input[type=radio]{appearance:none;width:18px;height:18px;padding:0;border-radius:50%;border:1px solid var(--rim);background:var(--pc-bg)}
+[data-pc-theme="dewe-skin"] [data-testid=delivery-picker] input[type=radio]:checked{border-width:5px}
+[data-pc-theme="dewe-skin"] select[data-pc-ship-to]{appearance:none;padding-right:36px;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat}
+
+/* Long owner words: header name, footer under the routine block, drop-downs, sign-up button. */
+@media(min-width:768px){
+  [data-pc-theme="dewe-skin"] .logo{max-width:min(440px,32vw);overflow:hidden;text-overflow:ellipsis}
+}
+@media(min-width:768px) and (max-width:1215px){
+  [data-pc-theme="dewe-skin"] .logo{max-width:26vw}
+}
+[data-pc-theme="dewe-skin"] .hero .eyebrow{max-width:480px}
+@media(min-width:768px) and (max-width:1215px){[data-pc-theme="dewe-skin"] .hero .eyebrow{max-width:42vw}}
+[data-pc-theme="dewe-skin"] .closing{height:auto;min-height:612px}
+[data-pc-theme="dewe-skin"] .closing .wrap>*{min-width:0}
+[data-pc-theme="dewe-skin"] .acc button{height:auto;min-height:48px;gap:12px;padding-block:10px;text-align:left}
+[data-pc-theme="dewe-skin"] .acc button>*{min-width:0}
+[data-pc-theme="dewe-skin"] .acc button svg{flex:none}
+[data-pc-theme="dewe-skin"] .news-row{flex-wrap:wrap}
+[data-pc-theme="dewe-skin"] .news-row input{flex:1 1 180px;min-width:0}
+[data-pc-theme="dewe-skin"] .news-row .btn{flex:0 1 auto;width:auto;min-width:110px;max-width:100%;height:auto;min-height:40px;padding:8px 14px;white-space:normal;line-height:18px}
+@media(min-width:1216px){[data-pc-theme="dewe-skin"] .news-row .btn{min-width:135px}}
+[data-pc-theme="dewe-skin"] .cols>div{min-width:0;overflow-wrap:anywhere}
+[data-pc-theme="dewe-skin"] .cols :is(a,button){width:auto;max-width:100%;text-align:left;white-space:normal}
+[data-pc-theme="dewe-skin"] .foot{height:auto}
+[data-pc-theme="dewe-skin"]:not(:has(.closing,.cart-page)) .foot{min-height:208px;padding-bottom:12px}
+[data-pc-theme="dewe-skin"]:has(.cart-page) .foot{height:auto;min-height:192px;padding-bottom:12px}
+[data-pc-theme="dewe-skin"] .announce .wide{margin-right:16px}
+@media(min-width:768px){[data-pc-theme="dewe-skin"] .hero h1{max-width:min(580px,46vw)}}
+@media(max-width:767px){
+  [data-pc-theme="dewe-skin"] .cols{gap:10px;padding:0}
+  [data-pc-theme="dewe-skin"] .cols>div:nth-child(n){flex:1 1 auto;width:auto;min-width:0}
+}

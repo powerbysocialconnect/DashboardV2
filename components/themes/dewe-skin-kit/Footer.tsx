@@ -73,7 +73,7 @@ export default function DeweFooter({ embedded = false }: { embedded?: boolean })
   })).filter((col) => col.title && col.links.length > 0);
 
   const social = listSocialLinks(store?.social_links);
-  const copyright = str(s.copyrightText);
+  const copyright = str(s.copyrightText) || (name ? `© ${new Date().getFullYear()} ${name}` : "");
   const sampleCopyright = copyright && name && !isPreview ? copyright.replace(/DEWÉ SKIN/g, name) : copyright;
   const badge = showPlatformBadge !== false ? (
     <a href="https://www.pixeocommerce.com" target="_blank" rel="noopener noreferrer">Made with PixeoCommerce</a>

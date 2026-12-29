@@ -5,6 +5,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useStorefront, useStoreLink, useUIStrings } from "@/components/themes/shared/ThemeFrame";
 import { editable, str, useKitSection } from "@/components/themes/shop-kit/shared";
+import ShipToCountrySelect from "@/components/themes/shared/ShipToCountrySelect";
 import PriceCheckNotice from "@/components/themes/shared/PriceCheckNotice";
 import OrderNoteField from "@/components/themes/shared/OrderNoteField";
 import { useCart, usePriceCheckOnOpen } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
@@ -169,6 +170,21 @@ export default function CartPage() {
             <div className="sum">
               <span>{str(w.discountLabel)}</span>
               <b>&minus;{money(off)}</b>
+            </div>
+          ) : null}
+          {!preview && !checkout.quote.nothingToShip && (checkout.quote.countries.length > 1 || checkout.needsPostcode) ? (
+            <div className="shipto">
+              {checkout.quote.countries.length > 1 ? (
+                <span className="pick">
+                  <ShipToCountrySelect countries={checkout.quote.countries} value={checkout.country} onChange={checkout.setCountry} />
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
+                </span>
+              ) : null}
+              {checkout.needsPostcode ? (
+                <input type="text" autoComplete="postal-code" aria-label="Postcode" placeholder="Postcode" value={checkout.postcode} onChange={(e) => checkout.setPostcode(e.target.value)} />
+              ) : null}
             </div>
           ) : null}
           {checkout.options.length > 1 ? (

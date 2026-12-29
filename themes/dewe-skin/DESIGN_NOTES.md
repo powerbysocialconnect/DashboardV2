@@ -52,3 +52,10 @@ Open at 6a3d2055. Paths are under components/themes/dewe-skin-kit/. dewe.css is 
 - Bag drawer at 1440 and 390 on a live test store: shared inline delivery picker, styled, nothing preselected, checkout disabled until one is chosen.
 - Sizes and sold out on a live test store at 1440 and 390: pass.
 - tests/themes/contract.spec.ts is written for the older section ids and fixture products and does not list this theme. Run by hand with it added: overflow, announcement bar, add to bag pass; section-id and fixture-product cases do not apply (preview shows the theme's own demo products).
+
+## Sage round two and Diuse checks (29 December)
+
+- Announcement gap is .35em. Links to a switched-off or renamed block are hidden. Delivery radios show a keyboard focus ring.
+- Editor on a test store: text, colour, footer link and photo published and seen live: pass.
+- Bag panel to the Stripe test page with a chosen delivery option, total 32 = 20 + 12, at 1440 and 390: pass.
+- Unit tests, theme:check, type check, production build: pass.

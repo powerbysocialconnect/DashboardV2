@@ -1169,6 +1169,14 @@ export async function seedThemeDemoContent(
       }
 
       if (menuId && !hasItems && !isOwnerEditedOnSwitch) {
+        // A sample link to a sample product is left out when the store doesn't have that product.
+        let handles: Set<string> | null = null;
+        if (JSON.stringify(navPages).includes('"/product/')) {
+          const { data } = await admin.from("products").select("handle").eq("store_id", storeId);
+          handles = new Set((data ?? []).map((row: { handle: string | null }) => `/product/${row.handle}`));
+        }
+        const leadsSomewhere = (p: NavPage) => !p.href?.startsWith("/product/") || Boolean(handles?.has(p.href));
+
         const toNavInput = (p: NavPage): NormalizedMenuItemInput => {
           const demoHref = p.href || (p.slug ? `/${p.slug.replace(/^\/+/, "")}` : "/");
           // A sample Sale link opens the sale page, which a live menu only shows while something is reduced.
@@ -1180,14 +1188,14 @@ export async function seedThemeDemoContent(
             target_url: rawHref,
             open_in_new_tab: Boolean(p.openInNewTab),
             ...(p.children && p.children.length > 0
-              ? { children: p.children.map(toNavInput) }
+              ? { children: p.children.filter(leadsSomewhere).map(toNavInput) }
               : {}),
           };
         };
         const replaced = await replaceStoreMenuAtomic(admin, {
           storeId,
           menuId,
-          items: navPages.map(toNavInput),
+          items: navPages.filter(leadsSomewhere).map(toNavInput),
         });
         if (replaced.ok) {
           await admin

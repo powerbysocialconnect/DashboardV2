@@ -18,6 +18,7 @@ const OWN_PAGE_VIEWS: Record<string, readonly (keyof PageViewData)[]> = {
   "fresh-and-fit": ["collection", "product", "wishlist"],
   zurea: ["collection", "product", "wishlist", "cart"],
   "dewe-skin": ["collection", "product", "wishlist"],
+  "crown-and-satin": ["collection", "product", "wishlist", "cart"],
 };
 
 export const themeDrawsPage = (themeCode: string | null | undefined, view: keyof PageViewData): boolean =>

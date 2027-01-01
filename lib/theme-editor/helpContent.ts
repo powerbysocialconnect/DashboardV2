@@ -124,6 +124,24 @@ export type ThemeEditorHelpKey =
   | "section.size_guide"
   | "section.product_specs"
   | "section.cart_words"
+  | "section.crown_hero"
+  | "section.crown_strip1"
+  | "section.crown_strip2"
+  | "section.crown_strip3"
+  | "section.crown_tiles"
+  | "section.crown_bestsellers"
+  | "section.crown_split"
+  | "section.crown_values"
+  | "section.crown_collage"
+  | "section.crown_statement"
+  | "section.crown_featured"
+  | "section.crown_banner"
+  | "section.crown_blog"
+  | "section.crown_newsletter"
+  | "section.crown_instagram"
+  | "section.crown_points"
+  | "section.crown_goodtoknow"
+  | "section.crown_added"
   | "section.dewe_hero"
   | "section.dewe_bestsellers"
   | "section.dewe_philosophy"
@@ -242,6 +260,78 @@ export const THEME_EDITOR_HELP: Record<ThemeEditorHelpKey, ThemeEditorHelpConten
   "section.product_specs": {
     title: "Product facts",
     text: "Short facts such as fabric and care. Check that they are true for what you sell.",
+  },
+  "section.crown_hero": {
+    title: "Main photo",
+    text: "The full-width photo and headline at the top of your home page.",
+  },
+  "section.crown_strip1": {
+    title: "Moving strip",
+    text: "A line of words that scrolls across the page. Keep the words true for your store.",
+  },
+  "section.crown_strip2": {
+    title: "Moving strip",
+    text: "A line of words that scrolls across the page. Keep the words true for your store.",
+  },
+  "section.crown_strip3": {
+    title: "Moving strip",
+    text: "A line of words that scrolls across the page. Keep the words true for your store.",
+  },
+  "section.crown_tiles": {
+    title: "Category pictures",
+    text: "Three pictures that lead to your categories. A category with no products leads to all products.",
+  },
+  "section.crown_bestsellers": {
+    title: "Product row",
+    text: "Pick which products show in this row: the newest, one category, or your own choice.",
+  },
+  "section.crown_split": {
+    title: "Photo with text",
+    text: "A photo beside a heading, a paragraph and a button.",
+  },
+  "section.crown_values": {
+    title: "Icon columns",
+    text: "Short points with an icon. Keep them true for your store.",
+  },
+  "section.crown_collage": {
+    title: "Look collage",
+    text: "Three photos and one card with words and a button.",
+  },
+  "section.crown_statement": {
+    title: "Brand statement",
+    text: "A centred heading and paragraph. {brand} becomes your store name.",
+  },
+  "section.crown_featured": {
+    title: "Featured product",
+    text: "Pick one product to show with its price and an add button.",
+  },
+  "section.crown_banner": {
+    title: "Wide banner",
+    text: "A full-width photo with words and a button in the middle.",
+  },
+  "section.crown_blog": {
+    title: "Latest posts",
+    text: "Your newest blog posts. The sample posts show in the preview only.",
+  },
+  "section.crown_newsletter": {
+    title: "Newsletter",
+    text: "An email sign-up. Addresses are saved to your Subscribers.",
+  },
+  "section.crown_instagram": {
+    title: "Instagram row",
+    text: "Up to six square photos, each with an optional link.",
+  },
+  "section.crown_points": {
+    title: "Product highlights",
+    text: "Three icons under the product words. Keep them true for your products.",
+  },
+  "section.crown_goodtoknow": {
+    title: "Good to know",
+    text: "Three columns under the product, such as fit, care and styling.",
+  },
+  "section.crown_added": {
+    title: "Added to cart box",
+    text: "The words in the small box that opens after a product is added.",
   },
   "section.dewe_hero": {
     title: "Main photo",

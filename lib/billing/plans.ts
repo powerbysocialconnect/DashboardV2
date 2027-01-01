@@ -922,6 +922,8 @@ export const THEME_REQUIRED_TIER: Record<string, 0 | 1 | 2> = {
   "foil-pop": 2,
   // DEWÉ SKIN: free on every store plan (founder, 29 Dec 2026).
   "dewe-skin": 0,
+  // Crown & Satin (hair and wigs): Growth Store and above.
+  "crown-and-satin": 1,
   // Custom stall theme: locked to store 9b5469b4-ddaf-4f41-b3de-b7ace2b74e54 in themeShop.ts.
   "la-famous-boutique": 2,
 };
@@ -1010,6 +1012,7 @@ export const STORE_THEME_CODES: ReadonlySet<string> = new Set([
   "lacelle",
   "fresh-and-fit",
   "dewe-skin",
+  "crown-and-satin",
 ]);
 
 /** Codes of the stall themes (third lane: Stall owners and admins only). */

@@ -337,6 +337,7 @@ const newsletter = section(
     text("buttonLabel", "Sign-up button (read aloud)", "Sign up"),
     text("successText", "Message after signing up", "Thank you for subscribing."),
     text("invalidText", "Message for a wrong email address", "Enter a valid email address"),
+    text("consentText", "Consent line under the box (optional)", ""),
   ],
   { ...block, ...home }
 );
@@ -493,6 +494,9 @@ const wishlistWords = section("wishlist_words", "Wishlist page", "Heading and em
   text("emptyText", "Nothing saved yet", "Nothing saved yet."),
   text("emptyButton", "Button on the empty page", "Shop all"),
   text("removeLabel", "Remove link", "Remove"),
+  text("addLabel", "Add button", "Add to cart"),
+  text("chooseLabel", "Button when there are options", "Choose options"),
+  text("soldOutLabel", "Sold out word", "Sold out"),
 ]);
 
 const linkColumn = (n: 1 | 2, title: string, rows: Array<[string, string]>): ThemeFieldDefinition[] => [
@@ -514,7 +518,7 @@ const footer = section(
     ...linkColumn(1, "SITE INFO", [
       ["Terms of use", "/terms-of-service"],
       ["Cookie Policy", "/cookie-policy"],
-      ["Privacy policy", "/privacy-policy"],
+      ["Privacy Policy", "/privacy-policy"],
       ["Shipping & Returns", "/shipping-and-returns"],
     ]),
     ...linkColumn(2, "QUICK LINKS", [
@@ -526,7 +530,7 @@ const footer = section(
     shown(area("about", "Words under the logo", "We offer a curated selection of wigs, extensions, and hairpieces designed to complement your natural beauty. Explore our collections and find the texture and length that suits your style.")),
     flag("showSocial", "Show the social icons (links come from Dashboard > Settings)"),
     text("smallPrint", "Small print (empty uses the year and store name)", ""),
-    text("privacyLabel", "Privacy link words", "Privacy policy"),
+    text("privacyLabel", "Privacy link words", "Privacy Policy"),
     link("privacyLink", "Privacy page (empty hides it)", "/privacy-policy"),
   ],
   { supportsToggle: true }

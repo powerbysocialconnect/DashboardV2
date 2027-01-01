@@ -8,12 +8,15 @@ import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFra
 import { editable, str, useKitSection } from "@/components/themes/shop-kit/shared";
 import { useWishlist } from "@/lib/wishlist/useWishlist";
 import ProductCard from "./ProductCard";
+import { productPath } from "@/lib/products/handle";
+import { cartLine, needsChoice, soldOut, useAddToCart } from "./shared";
 
 export default function WishlistView({ products, ready }: PageViewData["wishlist"]) {
   const { isPreview, store } = useStorefront();
   const getStoreLink = useStoreLink();
   const w = useKitSection("wishlist_words");
   const wishlist = useWishlist(store?.id ?? null);
+  const add = useAddToCart();
   const shown = products.filter((p: any) => wishlist.has(p.id));
 
   return (
@@ -24,9 +27,24 @@ export default function WishlistView({ products, ready }: PageViewData["wishlist
           {shown.map((product: any) => (
             <div key={product.id}>
               <ProductCard product={product} />
-              <button type="button" className="cs-link cs-remove" onClick={() => wishlist.remove(product.id)}>
-                {str(w.removeLabel)}
-              </button>
+              <div className="cs-saved-actions">
+                {soldOut(product) ? (
+                  <button type="button" className="cs-btn" disabled>
+                    {str(w.soldOutLabel)}
+                  </button>
+                ) : needsChoice(product) ? (
+                  <Link className="cs-btn" href={getStoreLink(productPath(product))}>
+                    {str(w.chooseLabel)}
+                  </Link>
+                ) : (
+                  <button type="button" className="cs-btn" onClick={() => add(cartLine(product, product.product_variants?.[0] ?? null))}>
+                    {str(w.addLabel)}
+                  </button>
+                )}
+                <button type="button" className="cs-btn cs-btn-outline" onClick={() => wishlist.remove(product.id)}>
+                  {str(w.removeLabel)}
+                </button>
+              </div>
             </div>
           ))}
         </div>

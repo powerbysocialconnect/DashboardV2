@@ -336,6 +336,7 @@ function Newsletter({ s }: Props) {
           <Arrow />
         </button>
       </form>
+      {str(s.consentText).trim() ? <p className="cs-consent">{str(s.consentText)}</p> : null}
       {signup.message || signup.status === "success" ? (
         <p className="cs-msg" role="status">{signup.status === "success" ? str(s.successText) : signup.message}</p>
       ) : null}

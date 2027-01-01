@@ -60,13 +60,14 @@
 .cs-logo img{max-height:41px;width:auto}
 .cs-nav{display:flex;justify-content:center;flex-wrap:wrap;gap:0 24px;min-height:52px}
 [data-pc-theme="crown-and-satin"] .cs-nav-link{display:inline-flex;align-items:center;gap:5px;min-height:38px;font-size:14px;text-transform:uppercase;color:var(--soft);text-underline-offset:3px}
-[data-pc-theme="crown-and-satin"] :is(.cs-nav-link:hover,.cs-nav-link.is-active){color:var(--ink);text-decoration:underline}
+[data-pc-theme="crown-and-satin"] .cs-nav-link.is-active{color:var(--ink);text-decoration:underline}
+@media (hover:hover){[data-pc-theme="crown-and-satin"] .cs-nav-link:hover{color:var(--ink);text-decoration:underline}}
 .cs-chev{width:13px;height:13px;flex:none;transition:transform .2s}
 [aria-expanded="true"]>.cs-chev{transform:rotate(180deg)}
 .cs-has-sub{position:relative}
 .cs-dropdown{position:absolute;top:100%;left:-24px;z-index:50;min-width:230px;padding:8px 0;background:var(--pc-bg);border:1px solid var(--line)}
 .cs-dropdown a{display:block;padding:4px 24px;font-size:14px;line-height:26px;white-space:nowrap}
-.cs-dropdown a:hover{text-decoration:underline;text-underline-offset:3px}
+@media (hover:hover){.cs-dropdown a:hover{text-decoration:underline;text-underline-offset:3px}}
 .cs-phone-menu{display:none}
 .cs-social{display:flex;flex-wrap:wrap;gap:2px}
 .cs-social a{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;color:var(--ink)}
@@ -191,6 +192,7 @@
 .cs-news button{display:flex;align-items:center;justify-content:center;width:44px}
 .cs-news button svg{width:18px;height:18px}
 [data-pc-theme="crown-and-satin"] .cs-news .cs-msg{margin:12px 0 0}
+[data-pc-theme="crown-and-satin"] .cs-consent{max-width:360px;margin:12px auto 0;font-size:12px;line-height:1.5}
 .cs-insta{padding:36px 0}
 .cs-insta .cs-head{margin-bottom:30px}
 [data-pc-theme="crown-and-satin"] .cs-insta h2{font-size:24px;line-height:31px}
@@ -202,12 +204,12 @@
 .cs-footer-main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding-block:36px 42px}
 .cs-footer h2{margin-bottom:13px;font-size:18px}
 .cs-footer li a{display:inline-block;padding:5px 0;font-size:14px;line-height:25px}
-.cs-footer li a:hover{text-decoration:underline;text-underline-offset:3px}
+@media (hover:hover){.cs-footer li a:hover{text-decoration:underline;text-underline-offset:3px}}
 .cs-footer-logo{font-size:22px;font-weight:500;letter-spacing:4px;text-transform:uppercase;color:var(--ink)}
 .cs-footer-logo img{max-height:28px}
 .cs-footer-about{margin:26px 0 10px!important;line-height:28.8px}
 .cs-footer-small{display:flex;flex-wrap:wrap;gap:6px 20px;padding-top:60px;padding-bottom:30px;font-size:11px;border-top:1px solid var(--line)}
-.cs-footer-small a:hover{text-decoration:underline}
+@media (hover:hover){.cs-footer-small a:hover{text-decoration:underline}}
 
 /* Product */
 .cs-crumbs{margin-bottom:18px;font-size:13px}
@@ -228,6 +230,7 @@
 .cs-info{min-width:0}
 .cs-info h1{margin-bottom:15px;font-size:40px;line-height:52px}
 .cs-info .cs-label{margin:20px 0 6px}
+.cs-info .cs-price{margin-bottom:24px}
 .cs-options [role="radiogroup"]{display:flex;flex-wrap:wrap;gap:8px}
 .cs-options button{min-width:47px;min-height:44px;padding:0 16px;border:1px solid var(--line-dark);color:var(--ink)}
 [data-pc-theme="crown-and-satin"] .cs-options button[aria-checked="true"]{background:var(--ink);border-color:var(--ink);color:var(--pc-bg)}
@@ -302,7 +305,8 @@
 .cs-sort>div button[aria-pressed="true"]{background:var(--pc-surface);color:var(--ink)}
 .cs-none{padding:40px 0;text-align:center}
 .cs-none p{margin-bottom:24px}
-.cs-remove{width:100%;justify-content:center;font-size:14px}
+.cs-saved-actions{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:4px}
+.cs-saved-actions .cs-btn{min-height:44px;padding:0 8px;font-size:13px}
 .cs-search{position:fixed;inset:0;z-index:150;overflow-y:auto;background:color-mix(in srgb,var(--pc-text) 30%,transparent)}
 .cs-search-box{padding:20px 24px 24px;background:var(--pc-bg);border-bottom:1px solid var(--line)}
 .cs-search-box>*{max-width:720px;margin-inline:auto}
@@ -313,7 +317,7 @@
 .cs-search-results:not(:empty){display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
 .cs-search-results>p,.cs-search-results>button{grid-column:1/-1}
 .cs-search-results a{display:flex;align-items:center;gap:12px;padding:8px;font-size:13px;line-height:1.35;letter-spacing:1.5px;text-transform:uppercase;color:var(--ink)}
-.cs-search-results a:hover{background:var(--pc-surface)}
+@media (hover:hover){.cs-search-results a:hover{background:var(--pc-surface)}}
 .cs-search-results img{width:56px;height:56px;flex:none;object-fit:cover}
 .cs-search-results em{display:block;margin-top:2px;font-style:normal;color:var(--soft)}
 
@@ -429,6 +433,17 @@
   .cs-total{justify-content:center}
   .cs-search-box{padding:12px}
   .cs-search-results:not(:empty){grid-template-columns:1fr}
+}
+
+@media (max-width:749px){
+  .cs-saved-actions{grid-template-columns:1fr}
+}
+
+@media (max-width:360px){
+  .cs-line{grid-template-columns:72px minmax(0,1fr) auto}
+  .cs-line-media{width:72px;height:54px}
+  .cs-line-name{padding-left:12px}
+  .cs-line-qty{padding-left:0}
 }
 
 @media (min-width:600px) and (max-width:989px){

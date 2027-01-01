@@ -109,6 +109,8 @@ const announcement = section(
     flag("rotate", "Change messages by itself"),
     count("seconds", "Seconds each message shows", 5, 3, 20),
     flag("showArrows", "Show the arrows"),
+    text("previousLabel", "Back arrow (read aloud)", "Previous message"),
+    text("nextLabel", "Next arrow (read aloud)", "Next message"),
   ],
   { supportsToggle: true }
 );
@@ -195,7 +197,7 @@ const bestsellers = section(
   "A heading and a row of products",
   [
     shown(text("title", "Heading", "SHOP BEST SELLERS")),
-    text("sub", "Line under the heading (optional)", ""),
+    shown(text("sub", "Line under the heading (optional)", "FIND THE ONE THAT FEELS LIKE YOU")),
     choose("source", "Which products", "latest", [["latest", "Newest products (automatic)"], ["category", "One category"], ["manual", "Choose products"]]),
     { key: "categoryId", label: "Category", type: "category_pick", visibleWhen: { field: "source", equals: "category" } },
     { key: "productIds", label: "Products, in order", type: "product_multi", defaultValue: [], visibleWhen: { field: "source", equals: "manual" } },
@@ -304,8 +306,9 @@ const banner = section(
   { ...block, ...home }
 );
 
+// The page loads posts for a section with the id "latest_posts".
 const journal = section(
-  "crown_blog",
+  "latest_posts",
   "Latest posts",
   "Your newest blog posts. Blog posts need a plan with a blog; other stores do not show this block",
   [
@@ -323,7 +326,7 @@ const journal = section(
       ]
     ),
   ],
-  { ...block, ...home }
+  { ...block, ...home, type: "crown_blog" }
 );
 
 const newsletter = section(
@@ -364,9 +367,6 @@ const productPage = section(
   "Product page words",
   "Words around the photos, options and buy buttons",
   [
-    text("homeLabel", "Breadcrumb: home", "Home"),
-    text("shopLabel", "Breadcrumb: shop", "Shop"),
-    text("breadcrumbLabel", "Breadcrumb (read aloud)", "Breadcrumb"),
     text("quantityLabel", "Quantity word", "Quantity"),
     text("inCartText", "How many are already in the cart ({count})", "({count} in cart)"),
     text("decreaseLabel", "Less button (read aloud)", "Decrease quantity"),
@@ -429,29 +429,30 @@ const cartWords = section(
   [
     text("title", "Heading", "YOUR CART"),
     text("continueLabel", "Keep shopping link", "Continue shopping"),
-    text("productHead", "Column: product", "Product"),
-    text("quantityHead", "Column: quantity", "Quantity"),
-    text("totalHead", "Column: total", "Total"),
+    text("productHead", "Cart page only: column: product", "Product"),
+    text("quantityHead", "Cart page only: column: quantity", "Quantity"),
+    text("totalHead", "Cart page only: column: total", "Total"),
     text("emptyTitle", "Empty cart heading", "YOUR CART IS EMPTY"),
     text("emptyText", "Empty drawer line", "Find the one that feels like you."),
-    text("emptyButton", "Empty cart button", "Continue shopping"),
+    text("emptyButton", "Cart page only: empty cart button", "Continue shopping"),
     text("removeLabel", "Remove", "Remove"),
-    text("decreaseLabel", "Less button (read aloud, {product})", "Decrease {product}"),
-    text("increaseLabel", "More button (read aloud, {product})", "Increase {product}"),
+    text("decreaseLabel", "Cart page only: less button (read aloud, {product})", "Decrease {product}"),
+    text("increaseLabel", "Cart page only: more button (read aloud, {product})", "Increase {product}"),
     text("subtotalLabel", "Subtotal", "Subtotal"),
-    text("shippingLabel", "Delivery row", "Delivery"),
-    text("shippingLater", "Delivery row, before checkout", "At checkout"),
-    text("freeLabel", "Free word", "Free"),
-    text("deliveryHeading", "Delivery choices heading", "Delivery"),
+    text("shippingLabel", "Cart page only: delivery row", "Delivery"),
+    text("shippingLater", "Cart page only: delivery row, before checkout", "At checkout"),
+    text("freeLabel", "Cart page only: free word", "Free"),
+    text("deliveryHeading", "Cart page only: delivery choices heading", "Delivery"),
+    text("postcodeLabel", "Cart page only: postcode box", "Postcode"),
     text("discountLabel", "Discount", "Discount code"),
     text("discountPlaceholder", "Code box hint", "Discount code"),
     text("applyLabel", "Apply button", "Apply"),
-    text("noteLabel", "Order note", "Order note"),
+    text("noteLabel", "Cart page only: order note", "Order note"),
     text("totalLabel", "Total", "Estimated total"),
     text("totalBeforeDeliveryLabel", "Total before delivery", "Estimated total"),
-    text("calculatingLabel", "While the total is worked out", "Calculating"),
-    text("chooseDeliveryText", "Before a delivery option is chosen", "Choose a delivery option to continue."),
-    text("termsNote", "Line under the total", "Discounts and delivery are calculated at checkout."),
+    text("calculatingLabel", "Cart page only: while the total is worked out", "Calculating"),
+    text("chooseDeliveryText", "Cart page only: before a delivery option is chosen", "Choose a delivery option to continue."),
+    text("termsNote", "Cart page only: line under the total", "Discounts and delivery are calculated at checkout."),
     text("checkoutLabel", "Check out button", "Check out"),
     text("payingLabel", "While going to payment", "Going to payment"),
     sample(text("previewPromoText", "Preview message for a discount code", "Discount codes are not connected in this demo")),
@@ -477,10 +478,15 @@ const productCards = section("product_cards", "Product cards", "Words on product
 const collectionPage = section("collection_page", "Shop page", "Heading and sorting of the shop and category pages", [
   text("homeLabel", "Breadcrumb: home", "Home"),
   text("breadcrumbLabel", "Breadcrumb (read aloud)", "Breadcrumb"),
-  text("title", "Heading of the whole catalogue", "SHOP"),
+  shown(text("title", "Heading of the whole catalogue", "ALL PRODUCTS")),
+  shown(text("crumbLabel", "Breadcrumb: whole catalogue", "All products")),
+  shown(area("lead", "Line under the heading (whole catalogue)", "Explore every wig and extension in the {brand} collection.")),
+  flag("showTabs", "Show the category tabs"),
+  text("allLabel", "First category tab", "All"),
+  text("tabsLabel", "Category tabs (read aloud)", "Categories"),
   text("countOne", "One product ({count})", "{count} product"),
   text("countMany", "Several products ({count})", "{count} products"),
-  text("sortLabel", "Sort control", "Sort by"),
+  text("sortLabel", "Sort control (read aloud)", "Sort by"),
   text("sortFeaturedLabel", "Sort: your own order", "Featured"),
   text("sortNewestLabel", "Sort: newest", "Newest"),
   text("sortLowLabel", "Sort: cheapest first", "Price: low to high"),
@@ -490,9 +496,14 @@ const collectionPage = section("collection_page", "Shop page", "Heading and sort
 ]);
 
 const wishlistWords = section("wishlist_words", "Wishlist page", "Heading and empty state of the saved items page", [
-  text("title", "Heading", "WISHLIST"),
-  text("emptyText", "Nothing saved yet", "Nothing saved yet."),
-  text("emptyButton", "Button on the empty page", "Shop all"),
+  text("homeLabel", "Breadcrumb: home", "Home"),
+  text("crumbLabel", "Breadcrumb: this page", "Wishlist"),
+  text("breadcrumbLabel", "Breadcrumb (read aloud)", "Breadcrumb"),
+  text("title", "Heading", "YOUR WISHLIST"),
+  shown(area("lead", "Line under the heading", "Save your favourite wigs and extensions while you compare lengths and textures.")),
+  text("emptyTitle", "Nothing saved yet: heading", "NO SAVED ITEMS YET"),
+  area("emptyText", "Nothing saved yet: words", "Tap the heart icon on any product to keep it here for later."),
+  text("emptyButton", "Button on the empty page", "Browse the shop"),
   text("removeLabel", "Remove link", "Remove"),
   text("addLabel", "Add button", "Add to cart"),
   text("chooseLabel", "Button when there are options", "Choose options"),
@@ -523,6 +534,7 @@ const footer = section(
     ]),
     ...linkColumn(2, "QUICK LINKS", [
       ["Home page", "/"],
+      ["Shop all", "/collections/all"],
       ["Contact", "/contact"],
       ["FAQs", "/faq"],
       ["About", "/about"],
@@ -565,7 +577,7 @@ const kit: ThemeDefinition = {
     featured,
     banner,
     journal,
-    strip(3, "FIND YOUR PERFECT MATCH", "star"),
+    strip(3, "FIND YOUR PERFECT MATCH", "diamond"),
     newsletter,
     social,
     productPage,

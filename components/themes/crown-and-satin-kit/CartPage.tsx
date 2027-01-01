@@ -129,7 +129,7 @@ export default function CartPage() {
                 </span>
               ) : null}
               {checkout.needsPostcode ? (
-                <input className="cs-input" type="text" autoComplete="postal-code" aria-label="Postcode" placeholder="Postcode" value={checkout.postcode} onChange={(e) => checkout.setPostcode(e.target.value)} />
+                <input className="cs-input" type="text" autoComplete="postal-code" aria-label={str(w.postcodeLabel)} placeholder={str(w.postcodeLabel)} value={checkout.postcode} onChange={(e) => checkout.setPostcode(e.target.value)} />
               ) : null}
             </div>
           ) : null}

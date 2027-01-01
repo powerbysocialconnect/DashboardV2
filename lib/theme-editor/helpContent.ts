@@ -136,7 +136,6 @@ export type ThemeEditorHelpKey =
   | "section.crown_statement"
   | "section.crown_featured"
   | "section.crown_banner"
-  | "section.crown_blog"
   | "section.crown_newsletter"
   | "section.crown_instagram"
   | "section.crown_points"
@@ -308,10 +307,6 @@ export const THEME_EDITOR_HELP: Record<ThemeEditorHelpKey, ThemeEditorHelpConten
   "section.crown_banner": {
     title: "Wide banner",
     text: "A full-width photo with words and a button in the middle.",
-  },
-  "section.crown_blog": {
-    title: "Latest posts",
-    text: "Your newest blog posts. The sample posts show in the preview only.",
   },
   "section.crown_newsletter": {
     title: "Newsletter",

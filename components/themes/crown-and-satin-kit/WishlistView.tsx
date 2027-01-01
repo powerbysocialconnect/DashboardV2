@@ -21,12 +21,17 @@ export default function WishlistView({ products, ready }: PageViewData["wishlist
 
   return (
     <div className="cs-wrap cs-listing" data-editor-section={isPreview ? "wishlist_words" : undefined}>
-      <h1 {...editable(isPreview, "title")}>{str(w.title)}</h1>
+      <nav className="cs-crumbs" aria-label={str(w.breadcrumbLabel)}>
+        <Link href={getStoreLink("/")}>{str(w.homeLabel)}</Link> / <span>{str(w.crumbLabel)}</span>
+      </nav>
+      <header className="cs-listing-head">
+        <h1 {...editable(isPreview, "title")}>{str(w.title)}</h1>
+        {str(w.lead) ? <p {...editable(isPreview, "lead")}>{str(w.lead)}</p> : null}
+      </header>
       {!ready ? null : shown.length ? (
         <div className="cs-grid4">
           {shown.map((product: any) => (
-            <div key={product.id}>
-              <ProductCard product={product} />
+            <ProductCard key={product.id} product={product}>
               <div className="cs-saved-actions">
                 {soldOut(product) ? (
                   <button type="button" className="cs-btn" disabled>
@@ -45,11 +50,12 @@ export default function WishlistView({ products, ready }: PageViewData["wishlist
                   {str(w.removeLabel)}
                 </button>
               </div>
-            </div>
+            </ProductCard>
           ))}
         </div>
       ) : (
         <div className="cs-none">
+          {str(w.emptyTitle) ? <h2 {...editable(isPreview, "emptyTitle")}>{str(w.emptyTitle)}</h2> : null}
           <p {...editable(isPreview, "emptyText")}>{str(w.emptyText)}</p>
           <Link className="cs-btn" href={getStoreLink("/collections/all")}>
             <span {...editable(isPreview, "emptyButton")}>{str(w.emptyButton)}</span>

@@ -12,7 +12,7 @@ const items: Item[] = [
     price: 175,
     category: 1,
     description: "Our signature lace front wig offers a natural-looking hairline crafted from human hair. Available in versatile lengths and textures, it styles smoothly whether you prefer sleek straight strands or soft waves.",
-    bullets: ["Hair type: human hair", "Lengths: 16 to 24 inches", "Textures: Straight, body wave, curly", "Colour: Rich chestnut (custom toning friendly)", "Cap: Breathable lace front with adjustable straps and combs"],
+    bullets: ["Hair type: Human hair", "Lengths: 16 to 24 inches", "Textures: Straight, body wave, curly", "Colour: Rich chestnut (custom toning friendly)", "Cap: Breathable lace front with adjustable straps and combs"],
   },
   {
     image: "jet",
@@ -20,7 +20,7 @@ const items: Item[] = [
     price: 150,
     category: 2,
     description: "Add instant length and balanced fullness in minutes with our seamless clip-in extensions. Lightweight weft construction sits flat against the scalp for a discreet, comfortable blend all day.",
-    bullets: ["Hair type: human hair", "Lengths: 16 to 22 inches", "Texture: Sleek straight", "Colour: Natural jet black", "Attachment: Silicone-lined snap clips sewn firmly onto each weft"],
+    bullets: ["Hair type: Human hair", "Lengths: 16 to 22 inches", "Texture: Sleek straight", "Colour: Natural jet black", "Attachment: Silicone-lined snap clips sewn firmly onto each weft"],
   },
   {
     image: "curly",
@@ -28,7 +28,7 @@ const items: Item[] = [
     price: 175,
     category: 1,
     description: "Designed for defined, springy volume, our full lace kinky curly wig moves naturally from crown to ends. Full lace ventilation lets you part freely and style high or low with ease.",
-    bullets: ["Hair type: human hair", "Lengths: 14 to 22 inches", "Texture: Defined kinky curly", "Colour: Natural off-black", "Cap: Full lace with adjustable rear band and inner combs"],
+    bullets: ["Hair type: Human hair", "Lengths: 14 to 22 inches", "Texture: Defined kinky curly", "Colour: Natural off-black", "Cap: Full lace with adjustable rear band and inner combs"],
   },
   {
     image: "wave",
@@ -36,7 +36,7 @@ const items: Item[] = [
     price: 150,
     category: 2,
     description: "Soft, flowing S-waves crafted with double-machine-wefted seams for soft movement. Ideal for sew-ins, custom units, or subtle added volume through the mid-lengths and ends.",
-    bullets: ["Hair type: human hair", "Lengths: 16 to 24 inches", "Texture: Soft body wave", "Colour: Champagne blonde", "Weft: Double-stitched flat weft"],
+    bullets: ["Hair type: Human hair", "Lengths: 16 to 24 inches", "Texture: Soft body wave", "Colour: Champagne blonde", "Weft: Double-stitched flat weft"],
   },
 ];
 

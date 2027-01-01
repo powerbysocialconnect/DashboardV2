@@ -1,7 +1,7 @@
 "use client";
 
 /** The small "added to your cart" box that drops from the header. */
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useStoreLink } from "@/components/themes/shared/ThemeFrame";
@@ -51,6 +51,22 @@ export default function AddedPanel() {
     };
   }, [line]);
 
+  // Sits right under the header, which stays on screen while this box is open.
+  useLayoutEffect(() => {
+    if (!line) return;
+    const place = () => {
+      const header = document.querySelector(".cs-header");
+      panel.current?.style.setProperty("--cs-under", `${Math.max(0, header?.getBoundingClientRect().bottom ?? 0)}px`);
+    };
+    place();
+    window.addEventListener("scroll", place, { passive: true });
+    window.addEventListener("resize", place);
+    return () => {
+      window.removeEventListener("scroll", place);
+      window.removeEventListener("resize", place);
+    };
+  }, [line]);
+
   if (!line) return null;
   const count = items.reduce((n, item) => n + (item.quantity || 0), 0);
   return (
@@ -60,7 +76,7 @@ export default function AddedPanel() {
         <span {...editable(isPreview, "title")}>{str(w.title)}</span>
       </p>
       <button type="button" className="cs-icon cs-added-close" aria-label={str(w.closeLabel)} onClick={close}>
-        <CloseIcon />
+        <CloseIcon stroke={1} />
       </button>
       <div className="cs-added-item">
         {line.image ? <img src={line.image} alt="" /> : null}

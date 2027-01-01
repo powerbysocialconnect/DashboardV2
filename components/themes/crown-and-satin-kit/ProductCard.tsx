@@ -12,7 +12,7 @@ import { productPath } from "@/lib/products/handle";
 import { HeartIcon } from "./icons";
 import { soldOut } from "./shared";
 
-export default function ProductCard({ product, secondPhoto = true }: { product: any; secondPhoto?: boolean }) {
+export default function ProductCard({ product, secondPhoto = true, children }: { product: any; secondPhoto?: boolean; children?: React.ReactNode }) {
   const { currency, store, wishlistEnabled } = useStorefront();
   const getStoreLink = useStoreLink();
   const words = useKitSection("product_cards");
@@ -23,7 +23,7 @@ export default function ProductCard({ product, secondPhoto = true }: { product: 
   return (
     <article className="cs-card">
       <Link href={getStoreLink(productPath(product))}>
-        <span className="cs-card-media">
+        <span className={`cs-card-media${secondPhoto && gallery[1] ? " has-second" : ""}`}>
           {gallery[0] ? <img src={gallery[0]} alt={product.name} loading="lazy" /> : null}
           {secondPhoto && gallery[1] ? <img className="cs-card-second" src={gallery[1]} alt="" loading="lazy" /> : null}
         </span>
@@ -38,9 +38,10 @@ export default function ProductCard({ product, secondPhoto = true }: { product: 
       </Link>
       {wishlistEnabled !== false ? (
         <button type="button" className="cs-card-heart" aria-pressed={saved} aria-label={`${str(saved ? words.savedLabel : words.saveLabel)}: ${product.name}`} onClick={() => wishlist.toggle(product.id)}>
-          <HeartIcon />
+          <HeartIcon stroke={1.5} />
         </button>
       ) : null}
+      {children}
     </article>
   );
 }

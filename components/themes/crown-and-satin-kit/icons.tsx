@@ -1,31 +1,40 @@
 import React from "react";
 
-const Line = ({ d, className }: { d: string; className?: string }) => (
-  <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true" focusable="false">
+type LineProps = { d: string; className?: string; box?: number; stroke?: number; circle?: [number, number, number] };
+
+const Line = ({ d, className, box = 24, stroke = 1.4, circle }: LineProps) => (
+  <svg className={className} viewBox={`0 0 ${box} ${box}`} fill="none" stroke="currentColor" strokeWidth={stroke} overflow="visible" aria-hidden="true" focusable="false">
+    {circle ? <circle cx={circle[0]} cy={circle[1]} r={circle[2]} /> : null}
     <path d={d} />
   </svg>
 );
 
-export const HEART = "M12 20 4.8 12.9a4.6 4.6 0 0 1 6.5-6.5l.7.7.7-.7a4.6 4.6 0 0 1 6.5 6.5Z";
+export const HEART =
+  "M12 20.5l-1.35-1.23C5.4 14.6 2 11.55 2 7.8 2 4.95 4.25 2.7 7.1 2.7c1.62 0 3.18.75 4.2 1.95L12 5.45l.7-.8c1.02-1.2 2.58-1.95 4.2-1.95C19.75 2.7 22 4.95 22 7.8c0 3.75-3.4 6.8-8.65 11.47L12 20.5z";
 
-export const SearchIcon = () => <Line d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13Zm4.6-1.9 5 5" />;
-export const AccountIcon = () => <Line d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7.500 8.500c0-4 3.400-6 7.500-6s7.500 2 7.500 6" />;
-export const BagIcon = () => <Line d="M5 8h14l-.8 12.500H5.8ZM8.500 10V7a3.500 3.500 0 0 1 7 0v3" />;
-export const HeartIcon = ({ className }: { className?: string }) => <Line className={className} d={HEART} />;
-export const MenuIcon = () => <Line d="M3 7h18M3 12h18M3 17h18" />;
-export const CloseIcon = () => <Line d="M5 5l14 14M19 5 5 19" />;
-export const Chevron = ({ className }: { className?: string }) => <Line className={className} d="m6 9 6 6 6-6" />;
-export const Prev = () => <Line d="m15 5-7 7 7 7" />;
-export const Next = () => <Line d="m9 5 7 7-7 7" />;
-export const Arrow = () => <Line d="M4 12h16m-6-6 6 6-6 6" />;
-export const Check = () => <Line d="m4 12.500 5 5L20 6.500" />;
-export const Plus = () => <Line d="M12 5v14M5 12h14" />;
-export const Minus = () => <Line d="M5 12h14" />;
+export const SearchIcon = () => <Line circle={[9.6, 9.6, 7.6]} d="M15.2 15.2L22.3 22.3" />;
+export const AccountIcon = () => <Line circle={[12, 7, 4.1]} d="M2.6 21.2c0-4.9 3.6-7.4 9.4-7.4s9.4 2.5 9.4 7.4z" />;
+/** A bag with its handle folded in; the handle stands up once something is inside. */
+export const BagIcon = ({ full }: { full?: boolean }) => (
+  <Line
+    d={`M3.2 2.9h17.6l.9 13.9c.2 2.8-1.6 4.7-4.3 4.7H6.6c-2.7 0-4.5-1.9-4.3-4.7z${full ? "M7.6 7.2V2.4c0-2.6 1.7-4.3 4.4-4.3s4.4 1.7 4.4 4.3v4.8" : "M7.6 2.9c0 3.1 1.7 5.1 4.4 5.1s4.4-2 4.4-5.1"}`}
+  />
+);
+export const HeartIcon = ({ className, stroke }: { className?: string; stroke?: number }) => <Line className={className} stroke={stroke} d={HEART} />;
+export const MenuIcon = () => <Line d="M3 6h18M3 12h18M3 18h18" />;
+export const CloseIcon = ({ stroke }: { stroke?: number }) => <Line stroke={stroke} d="M5 5l14 14M19 5L5 19" />;
+export const Chevron = ({ className }: { className?: string }) => <Line className={className} d="M6 9l6 6 6-6" />;
+export const Prev = ({ stroke = 1.3 }: { stroke?: number }) => <Line box={12} stroke={stroke} d="M7.5 2L3.5 6l4 4" />;
+export const Next = ({ stroke = 1.3 }: { stroke?: number }) => <Line box={12} stroke={stroke} d="M4.5 2l4 4-4 4" />;
+export const Arrow = () => <Line d="M5 12h14M13 6l6 6-6 6" />;
+export const Check = () => <Line box={20} d="M4 10.5l4 4 8-8.5" />;
+export const Plus = () => <Line box={12} stroke={1} d="M6 2v8M2 6h8" />;
+export const Minus = () => <Line box={12} stroke={1} d="M2 6h8" />;
 export const Bin = () => <Line d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13" />;
-export const Zoom = () => <Line d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13Zm4.6-1.9 5 5M10.500 8v5M8 10.500h5" />;
+export const Zoom = () => <Line circle={[10.5, 10.5, 7]} stroke={1.5} d="M15.6 15.6l5.4 5.4M10.5 7.8v5.4M7.8 10.5h5.4" />;
 
-const filled = (viewBox: string, children: React.ReactNode) => (
-  <svg viewBox={viewBox} fill="currentColor" aria-hidden="true" focusable="false">
+const filled = (viewBox: string, children: React.ReactNode, className?: string) => (
+  <svg className={className} viewBox={viewBox} fill="currentColor" aria-hidden="true" focusable="false">
     {children}
   </svg>
 );
@@ -58,15 +67,18 @@ export function FeatureIcon({ name }: { name: string }) {
         <circle cx="113" cy="22" r="3.6" />
       </>
     ));
-  if (name === "sparkle") return <Line d="M12 3c1 5.500 3.500 8 9 9-5.500 1-8 3.500-9 9-1-5.500-3.500-8-9-9 5.500-1 8-3.500 9-9Z" />;
-  if (name === "shield") return <Line d="M12 3 4.500 6v5.500c0 4.500 3 8 7.500 9.500 4.500-1.500 7.500-5 7.500-9.500V6Zm-3.500 9 2.500 2.500 4.500-4.500" />;
-  return <Line d={HEART} />;
+  if (name === "sparkle") return <Line stroke={1} d="M12 3l2.2 6.3L20.5 11.5l-6.3 2.2L12 20l-2.2-6.3L3.5 11.5l6.3-2.2L12 3z" />;
+  if (name === "shield") return <Line stroke={1} d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3zM9 12l2 2 4-4" />;
+  return <Line stroke={1} d={HEART} />;
 }
+
+const STRIP_HEART =
+  "M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z";
 
 /** The small mark between the words of a moving strip. */
 export function StripIcon({ name }: { name: string }) {
-  if (name === "heart") return filled("0 0 24 24", <path d={HEART} />);
-  if (name === "star") return filled("0 0 24 24", <path d="m12 2 2.900 6.600 7.100.7-5.400 4.800 1.600 7.100L12 17.500l-6.200 3.700 1.600-7.100L2 9.300l7.100-.7Z" />);
-  if (name === "diamond") return filled("0 0 24 24", <path d="m12 2 8 10-8 10-8-10Z" />);
+  if (name === "heart") return filled("0 0 24 24", <path d={STRIP_HEART} />, "is-heart");
+  if (name === "star") return filled("0 0 24 24", <path d="M12 2l2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6L12 2z" />, "is-star");
+  if (name === "diamond") return filled("0 0 16 16", <path d="M8 1l7 7-7 7-7-7 7-7z" />, "is-diamond");
   return null;
 }

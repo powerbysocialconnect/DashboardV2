@@ -5,13 +5,14 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { useNewsletterSignup } from "@/components/themes/shared/useNewsletterSignup";
-import { editable, list, str, type KitSection } from "@/components/themes/shop-kit/shared";
+import { editable, list, str, useKitSection, type KitSection } from "@/components/themes/shop-kit/shared";
 import { pickProducts } from "@/components/themes/shelike-kit/pick";
 import { resolveNewsletterFormConfig } from "@/lib/themes/newsletterTarget";
 import { buildProductGallery, getCardPrice } from "@/lib/commerce/productUtils";
 import { formatPrice } from "@/lib/currency";
 import { productPath } from "@/lib/products/handle";
-import { Arrow, FeatureIcon, Minus, Plus, StripIcon } from "./icons";
+import { Arrow, FeatureIcon, Minus, Plus, StripIcon, Zoom } from "./icons";
+import Lightbox from "./Lightbox";
 import ProductCard from "./ProductCard";
 import { cartLine, needsChoice, soldOut, SwipeRow, useAddToCart, useBrandText, usePageHref } from "./shared";
 
@@ -58,13 +59,13 @@ function Strip({ s }: Props) {
   if (!words) return null;
   const item = (key: number) => (
     <span key={key}>
-      <StripIcon name={str(s.icon, "star")} />
       {words}
+      <StripIcon name={str(s.icon, "star")} />
     </span>
   );
   const run = Array.from({ length: 10 }, (_, i) => item(i));
   return (
-    <div className="cs-strip" style={{ "--cs-speed": `${Math.max(10, Number(s.speed) || 34)}s` } as React.CSSProperties}>
+    <div className={`cs-strip${s.type === "crown_strip1" ? " is-large" : ""}`} style={{ "--cs-speed": `${Math.max(10, Number(s.speed) || 34)}s` } as React.CSSProperties}>
       <p className="cs-sr">{words}</p>
       <div className="cs-strip-track" aria-hidden="true">
         <div>{run}</div>
@@ -209,7 +210,9 @@ function Featured({ s }: Props) {
   const getStoreLink = useStoreLink();
   const edit = useEdit();
   const add = useAddToCart();
+  const words = useKitSection("product_page");
   const [quantity, setQuantity] = useState(1);
+  const [zoomed, setZoomed] = useState(false);
   const product: any = (products ?? []).find((p: any) => p.id === s.productId) ?? (products ?? [])[0];
   if (!product) return null;
   const image = buildProductGallery(product, null).filter(Boolean)[0];
@@ -220,7 +223,10 @@ function Featured({ s }: Props) {
   return (
     <section className="cs-featured">
       <div className="cs-wrap">
-        <Link className="cs-featured-media" href={href}>{image ? <img src={image} alt={product.name} loading="lazy" /> : null}</Link>
+        <div className="cs-featured-media">
+          <Link href={href}>{image ? <img src={image} alt={product.name} loading="lazy" /> : null}</Link>
+          {image ? <button type="button" className="cs-zoom" aria-label={str(words.zoomLabel)} onClick={() => setZoomed(true)}><Zoom /></button> : null}
+        </div>
         <div className="cs-featured-info">
           <h2><Link href={href}>{product.name}</Link></h2>
           <p className="cs-price">{formatPrice(getCardPrice(product).price, currency)}</p>
@@ -228,9 +234,9 @@ function Featured({ s }: Props) {
             <>
               <p className="cs-label" {...edit("quantityLabel")}>{str(s.quantityLabel)}</p>
               <div className="cs-step">
-                <button type="button" aria-label="Decrease quantity" disabled={quantity <= 1} onClick={() => setQuantity((q) => q - 1)}><Minus /></button>
+                <button type="button" aria-label={str(words.decreaseLabel)} disabled={quantity <= 1} onClick={() => setQuantity((q) => q - 1)}><Minus /></button>
                 <output>{quantity}</output>
-                <button type="button" aria-label="Increase quantity" disabled={quantity >= 99} onClick={() => setQuantity((q) => q + 1)}><Plus /></button>
+                <button type="button" aria-label={str(words.increaseLabel)} disabled={quantity >= 99} onClick={() => setQuantity((q) => q + 1)}><Plus /></button>
               </div>
             </>
           ) : null}
@@ -247,6 +253,7 @@ function Featured({ s }: Props) {
           </div>
         </div>
       </div>
+      {zoomed && image ? <Lightbox images={[image]} at={0} name={product.name} words={words} onClose={() => setZoomed(false)} /> : null}
     </section>
   );
 }
@@ -273,18 +280,20 @@ function Banner({ s }: Props) {
 }
 
 function Blog({ s }: Props) {
-  const { posts, isPreview } = useStorefront();
+  const { posts, isPreview, settings } = useStorefront();
   const getStoreLink = useStoreLink();
   const edit = useEdit();
   const limit = Math.min(6, Math.max(1, Number(s.limit) || 3));
-  const real = (posts ?? []).slice(0, limit).map((p: any) => ({
+  // The blog belongs to the plans that include it.
+  const blogOn = (settings as { blogOnPlan?: boolean } | undefined)?.blogOnPlan ?? Boolean(isPreview);
+  const real = (blogOn ? posts ?? [] : []).slice(0, limit).map((p: any) => ({
     image: str(p.coverUrl),
     title: str(p.title),
     text: str(p.summary),
     href: getStoreLink(`/blog/${p.slug}`),
   }));
   // Sample posts are for the preview only: a live shop shows its own, or nothing.
-  const cards = real.length ? real : isPreview ? list(s.samples).slice(0, limit).map((p) => ({ image: str(p.image), title: str(p.title), text: str(p.text), href: "" })) : [];
+  const cards = real.length ? real : isPreview && blogOn ? list(s.samples).slice(0, limit).map((p) => ({ image: str(p.image), title: str(p.title), text: str(p.text), href: "" })) : [];
   if (!cards.length) return null;
   return (
     <section className="cs-blog">

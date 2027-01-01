@@ -2,10 +2,8 @@
 
 /** The product page: gallery with zoom, options, quantity, buy and save, highlights, notes and more products. */
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 import type { PageViewData } from "@/components/themes/shared/pageViews";
-import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
+import { useStorefront } from "@/components/themes/shared/ThemeFrame";
 import { editable, list, str, useKitSection } from "@/components/themes/shop-kit/shared";
 import ProductActions from "@/app/store/[subdomain]/product/[id]/ProductActions";
 import { useWishlist } from "@/lib/wishlist/useWishlist";
@@ -16,11 +14,11 @@ import { ProductReviewsPanel } from "@/components/themes/shared/ProductReviewsSl
 import { buildProductGallery, hasVariants, isSoldOut, pickDefaultVariant, resolveCompareAtPrice, resolveInventory, resolvePrice } from "@/lib/commerce/productUtils";
 import { optionGroups, variantsWith } from "@/components/themes/repvale-kit/options";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
-import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
-import { useDialogKeys } from "@/components/themes/shared/useDialogKeys";
 import { formatPrice } from "@/lib/currency";
-import { CloseIcon, FeatureIcon, HeartIcon, Minus, Next, Plus, Prev, Zoom } from "./icons";
-import { cartLine, useAddToCart } from "./shared";
+import { FeatureIcon, HeartIcon, Minus, Next, Plus, Prev, Zoom } from "./icons";
+import { cartLine, SwipeRow, useAddToCart } from "./shared";
+import { useBuyNow } from "./useBuyNow";
+import Lightbox from "./Lightbox";
 import ProductCard from "./ProductCard";
 
 type Picked = Record<string, string>;
@@ -50,8 +48,6 @@ function Bullet({ text }: { text: string }) {
 
 export default function ProductView({ product, store, storeCustomContent }: PageViewData["product"]) {
   const ctx = useStorefront();
-  const getStoreLink = useStoreLink();
-  const router = useRouter();
   const w = useKitSection("product_page");
   const points = useKitSection("crown_points");
   const know = useKitSection("crown_goodtoknow");
@@ -60,8 +56,7 @@ export default function ProductView({ product, store, storeCustomContent }: Page
   const currency = store?.currency || ctx.currency || "GBP";
   const wishlist = useWishlist(store?.id ?? null);
   const add = useAddToCart();
-  const { items, addItem } = useCart();
-  const { openCart } = useUI();
+  const { items } = useCart();
 
   const config = useMemo(() => resolveProductPageConfig(ctx.themeDef, ctx.settings, product), [ctx.themeDef, ctx.settings, product]);
   const content = useMemo(() => resolveProductContentFields(product, storeCustomContent, ""), [product, storeCustomContent]);
@@ -80,8 +75,7 @@ export default function ProductView({ product, store, storeCustomContent }: Page
   const at = Math.max(0, Math.min(index, gallery.length - 1));
   useEffect(() => setIndex(0), [variant?.id]);
   const [zoomed, setZoomed] = useState(false);
-  const zoom = useRef<HTMLDivElement>(null);
-  useDialogKeys(zoomed, zoom, () => setZoomed(false));
+  const slides = useRef<HTMLDivElement>(null);
   const [quantity, setQuantity] = useState(1);
 
   const [reviews, setReviews] = useState<{ summary: any; reviews: any[] }>({ summary: null, reviews: [] });
@@ -111,32 +105,36 @@ export default function ProductView({ product, store, storeCustomContent }: Page
   const addLabel = gone ? str(w.soldOutLabel) : isUnavailable ? str(w.unavailableLabel) : config.addToCartLabel || str(w.addToCartLabel);
   const line = () => cartLine(product, variant, quantity);
   const inCart = items.filter((i: any) => (i.product_id || i.id) === product.id).reduce((n, i) => n + i.quantity, 0);
-  // Buy it now: into the cart, then on to checkout (or the cart drawer, which takes delivery choices).
-  const buyNow = () => {
-    if (isPreview) return add(line());
-    addItem(line());
-    if (ctx.checkoutPageActive) router.push(getStoreLink("/checkout"));
-    else openCart();
-  };
+  const { buyNow, busy } = useBuyNow();
+  const saveButton =
+    ctx.wishlistEnabled !== false ? (
+      <button type="button" className="cs-btn cs-btn-outline cs-save" aria-pressed={saved} onClick={() => wishlist.toggle(product.id)}>
+        <HeartIcon stroke={1.5} />
+        <span>{str(saved ? w.savedLabel : w.saveLabel)}</span>
+      </button>
+    ) : null;
   const step = (by: number) => setIndex((at + by + gallery.length) % gallery.length);
+  // On a phone the photos are a swipe row, so the arrows move the row.
+  const slide = (to: number) => {
+    const el = slides.current?.children[to] as HTMLElement | undefined;
+    if (el) slides.current?.scrollTo({ left: el.offsetLeft - (slides.current.firstElementChild as HTMLElement).offsetLeft, behavior: "smooth" });
+  };
   const pointItems = list(points.items).filter((p) => str(p.title));
   const knowItems = list(know.items).filter((p) => str(p.title) || str(p.text));
 
   return (
     <>
       <div className="cs-wrap cs-product" data-editor-section={isPreview ? "product_page" : undefined}>
-        <nav className="cs-crumbs" aria-label={str(w.breadcrumbLabel)}>
-          <Link href={getStoreLink("/")}>{str(w.homeLabel)}</Link> / <Link href={getStoreLink("/collections/all")}>{str(w.shopLabel)}</Link> / <span>{product.name}</span>
-        </nav>
         <div className="cs-pdp">
           <div className="cs-gallery">
             <div className="cs-stage">
               <div
                 className="cs-slides"
+                ref={slides}
                 onScroll={(e) => {
                   const el = e.currentTarget;
                   const first = el.firstElementChild as HTMLElement | null;
-                  if (first && el.scrollWidth > el.clientWidth) setIndex(Math.round(el.scrollLeft / (first.offsetWidth + 4)));
+                  if (first && el.scrollWidth > el.clientWidth) setIndex(Math.round(el.scrollLeft / (first.offsetWidth + 6)));
                 }}
               >
                 {gallery.map((src, i) => (
@@ -158,7 +156,11 @@ export default function ProductView({ product, store, storeCustomContent }: Page
                     </button>
                   ))}
                 </div>
-                <p className="cs-count">{at + 1}/{gallery.length}</p>
+                <div className="cs-swipe-controls cs-gallery-controls">
+                  <button type="button" aria-label={`${str(w.photoLabel)} ${at}`} disabled={at === 0} onClick={() => slide(at - 1)}><Prev /></button>
+                  <span>{at + 1}/{gallery.length}</span>
+                  <button type="button" aria-label={`${str(w.photoLabel)} ${at + 2}`} disabled={at === gallery.length - 1} onClick={() => slide(at + 1)}><Next /></button>
+                </div>
               </>
             ) : null}
           </div>
@@ -219,19 +221,15 @@ export default function ProductView({ product, store, storeCustomContent }: Page
                     <span {...editable(isPreview, "addToCartLabel")}>{addLabel}</span>
                   </button>
                   {!gone && !isUnavailable && str(w.buyNowLabel) ? (
-                    <button type="button" className="cs-btn" onClick={buyNow}>
+                    <button type="button" className="cs-btn cs-btn-now" disabled={busy} onClick={() => (isPreview ? add(line()) : buyNow(line()))}>
                       <span {...editable(isPreview, "buyNowLabel")}>{str(w.buyNowLabel)}</span>
                     </button>
                   ) : null}
+                  {saveButton}
                 </div>
               </>
             )}
-            {ctx.wishlistEnabled !== false ? (
-              <button type="button" className="cs-save" aria-pressed={saved} onClick={() => wishlist.toggle(product.id)}>
-                <HeartIcon />
-                <span>{str(saved ? w.savedLabel : w.saveLabel)}</span>
-              </button>
-            ) : null}
+            {needsActions && saveButton ? <div className="cs-buy">{saveButton}</div> : null}
             {description ? (
               looksLikeHtml(description) ? (
                 <div className="cs-desc" dangerouslySetInnerHTML={{ __html: sanitizeProductHtml(description) }} />
@@ -265,20 +263,20 @@ export default function ProductView({ product, store, storeCustomContent }: Page
         <section className="cs-know" data-editor-section={isPreview ? "crown_goodtoknow" : undefined}>
           <div className="cs-wrap">
             <h2 {...editable(isPreview, "title")}>{str(know.title)}</h2>
-            <div>
+            <SwipeRow className="cs-know-row">
               {knowItems.map((item, i) => (
                 <article key={i}>
                   <h3>{str(item.title)}</h3>
                   <p>{str(item.text)}</p>
                 </article>
               ))}
-            </div>
+            </SwipeRow>
           </div>
         </section>
       ) : null}
 
       {config.showRelatedProducts && others.length ? (
-        <section className="cs-related">
+        <section className="cs-related" data-editor-section={isPreview ? "product_page" : undefined}>
           <div className="cs-wrap">
             <h2 {...editable(isPreview, "relatedHeading")}>{str(w.relatedHeading)}</h2>
             <div className="cs-grid3">
@@ -316,18 +314,7 @@ export default function ProductView({ product, store, storeCustomContent }: Page
       ) : null}
 
       {zoomed && gallery[at] ? (
-        <div className="cs-lightbox" onClick={(e) => e.target === e.currentTarget && setZoomed(false)}>
-          <div ref={zoom} role="dialog" aria-modal="true" aria-label={product.name} tabIndex={-1}>
-            <img src={gallery[at]} alt={product.name} />
-            <button type="button" className="cs-icon cs-lightbox-close" aria-label={str(w.closeLabel)} onClick={() => setZoomed(false)}><CloseIcon /></button>
-            {gallery.length > 1 ? (
-              <>
-                <button type="button" className="cs-icon cs-lightbox-prev" aria-label={`${str(w.photoLabel)} ${((at - 1 + gallery.length) % gallery.length) + 1}`} onClick={() => step(-1)}><Prev /></button>
-                <button type="button" className="cs-icon cs-lightbox-next" aria-label={`${str(w.photoLabel)} ${((at + 1) % gallery.length) + 1}`} onClick={() => step(1)}><Next /></button>
-              </>
-            ) : null}
-          </div>
-        </div>
+        <Lightbox images={gallery} at={at} name={product.name} words={w} onClose={() => setZoomed(false)} onStep={step} />
       ) : null}
     </>
   );

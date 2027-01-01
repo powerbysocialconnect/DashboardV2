@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import { useHere } from "./useHere";
 import { useStorefront } from "@/components/themes/shared/ThemeFrame";
 import { SocialIcon, socialLinkProps } from "@/components/themes/shared/SocialLinks";
 import { listSocialLinks } from "@/lib/social/links";
@@ -13,6 +14,7 @@ export default function CrownFooter() {
   const h = useKitSection("header");
   const { store, isPreview } = useStorefront();
   const pageHref = usePageHref();
+  const pathname = useHere();
   const name = useStoreName();
   const logo = str(h.logoImage).trim() || str(store?.logo_url) || wordmarkFor(name);
   const social = f.showSocial === false ? [] : listSocialLinks(store?.social_links);
@@ -29,7 +31,7 @@ export default function CrownFooter() {
         <ul>
           {rows.map((row, i) => (
             <li key={`${row.label}-${i}`}>
-              <Link href={row.href}>{row.label}</Link>
+              <Link href={row.href} className={row.href === pathname ? "is-active" : undefined}>{row.label}</Link>
             </li>
           ))}
         </ul>

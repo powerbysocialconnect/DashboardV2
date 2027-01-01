@@ -1171,8 +1171,14 @@ export async function seedThemeDemoContent(
       if (menuId && !hasItems && !isOwnerEditedOnSwitch) {
         // A sample link to a sample product is left out when the store doesn't have that product.
         let handles: Set<string> | null = null;
-        if (JSON.stringify(navPages).includes('"/product/')) {
-          const { data } = await admin.from("products").select("handle").eq("store_id", storeId);
+        const wanted = navPages
+          .flatMap((p) => [p, ...(p.children ?? [])])
+          .filter((p) => p.href?.startsWith("/product/"))
+          .map((p) => p.href!.slice("/product/".length));
+        if (wanted.length > 0) {
+          const { data, error } = await admin.from("products").select("handle").eq("store_id", storeId).in("handle", wanted);
+          // A failed read must not drop the links for good: the menu stays empty and is filled next time.
+          if (error) throw new Error(`product links: ${error.message}`);
           handles = new Set((data ?? []).map((row: { handle: string | null }) => `/product/${row.handle}`));
         }
         const leadsSomewhere = (p: NavPage) => !p.href?.startsWith("/product/") || Boolean(handles?.has(p.href));

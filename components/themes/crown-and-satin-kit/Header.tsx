@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { useHere } from "./useHere";
 import { useStorefront, useStoreLink } from "@/components/themes/shared/ThemeFrame";
 import { useUI } from "@/packages/pixeo-theme-sdk/src/hooks/useUI";
 import { useCart } from "@/packages/pixeo-theme-sdk/src/hooks/useCart";
@@ -14,7 +14,7 @@ import { listSocialLinks } from "@/lib/social/links";
 import { MenuLink } from "@/components/themes/shop-kit/Header";
 import type { NavPage } from "@/components/themes/shared/NavSidebar";
 import { editable, list, str, useKitSection } from "@/components/themes/shop-kit/shared";
-import { AccountIcon, BagIcon, Chevron, CloseIcon, HeartIcon, MenuIcon, Next, Prev, SearchIcon } from "./icons";
+import { AccountIcon, Arrow, BagIcon, Chevron, CloseIcon, HeartIcon, MenuIcon, Next, Prev, SearchIcon } from "./icons";
 import { usePageHref, useStoreName, wordmarkFor } from "./shared";
 import AddedPanel from "./AddedPanel";
 
@@ -53,14 +53,14 @@ function Announcement() {
       onBlur={() => setPaused(false)}
     >
       {arrows ? (
-        <button type="button" className="cs-announce-prev" aria-label="Previous message" onClick={() => setIndex((i) => (i - 1 + total) % total)}>
-          <Prev />
+        <button type="button" className="cs-announce-prev" aria-label={str(bar.previousLabel) || undefined} onClick={() => setIndex((i) => (i - 1 + total) % total)}>
+          <Prev stroke={1} />
         </button>
       ) : null}
       {href ? <Link href={href}>{str(message.text)}</Link> : <span>{str(message.text)}</span>}
       {arrows ? (
-        <button type="button" className="cs-announce-next" aria-label="Next message" onClick={() => setIndex((i) => (i + 1) % total)}>
-          <Next />
+        <button type="button" className="cs-announce-next" aria-label={str(bar.nextLabel) || undefined} onClick={() => setIndex((i) => (i + 1) % total)}>
+          <Next stroke={1} />
         </button>
       ) : null}
     </div>
@@ -69,9 +69,9 @@ function Announcement() {
 
 export default function CrownHeader() {
   const h = useKitSection("header");
-  const { store, headerPages: savedPages = [], categories, posts, isPreview, isSiteMode, wishlistEnabled } = useStorefront();
+  const { store, headerPages: savedPages = [], categories, settings, isPreview, isSiteMode, wishlistEnabled } = useStorefront();
   const getStoreLink = useStoreLink();
-  const pathname = usePathname();
+  const pathname = useHere();
   const { openSearch, isSearchOpen } = useUI();
   const { items } = useCart();
   const wishlist = useWishlist(store?.id ?? null);
@@ -86,7 +86,7 @@ export default function CrownHeader() {
   const logo = str(h.logoImage).trim() || str(store?.logo_url) || wordmarkFor(name);
 
   // Until the owner builds a menu in Dashboard > Menus, the design's own, led by the store's categories.
-  const page = (key: string, fallback: string, href: string): NavPage => ({ title: label(key, fallback), slug: "", href });
+  const page = (key: string, fallback: string, href: string): NavPage => ({ title: h[key] === undefined ? fallback : str(h[key]).trim(), slug: "", href });
   const fallbackPages: NavPage[] = [
     page("navHomeLabel", "Home", "/"),
     {
@@ -98,10 +98,15 @@ export default function CrownHeader() {
     },
     page("navFaqLabel", "FAQs", "/faq"),
     page("navAboutLabel", "About", "/about"),
-    ...((posts?.length ?? 0) > 0 ? [page("navBlogLabel", "Blog", "/blog")] : []),
+    page("navBlogLabel", "Blog", "/blog"),
     page("navContactLabel", "Contact", "/contact"),
   ];
-  const pages = savedPages.length > 0 ? savedPages : fallbackPages;
+  // A plan without the blog has no blog to lead to.
+  const blogOn = (settings as { blogOnPlan?: boolean } | undefined)?.blogOnPlan ?? Boolean(isPreview);
+  const leads = (item: NavPage) => Boolean(str(item.title).trim()) && (blogOn || !/^\/?blog(\/|$)/i.test(str(item.href || item.slug)));
+  const pages = (savedPages.length > 0 ? savedPages : fallbackPages)
+    .filter(leads)
+    .map((item) => (childrenOf(item).length ? { ...item, children: childrenOf(item).filter(leads) } : item));
   const social = listSocialLinks(store?.social_links);
 
   useEffect(() => {
@@ -168,15 +173,15 @@ export default function CrownHeader() {
                 <SearchIcon />
               </button>
             ) : null}
+            {showWishlist ? <WishlistLink className="cs-icon" countClassName="cs-badge" icon={<HeartIcon />} onClick={close} /> : null}
             {account ? (
               <a className="cs-icon cs-desktop-only" href={account.href} aria-label={label("accountAria", account.label)}>
                 <AccountIcon />
               </a>
             ) : null}
-            {showWishlist ? <WishlistLink className="cs-icon cs-desktop-only" countClassName="cs-badge" icon={<HeartIcon />} onClick={close} /> : null}
             {!isSiteMode ? (
               <Link className="cs-icon" href={getStoreLink("/cart")} aria-label={`${label("bagLabel", "Bag")}, ${count}`} onClick={close}>
-                <BagIcon />
+                <BagIcon full={count > 0} />
                 {count > 0 ? <span className="cs-badge">{count}</span> : null}
               </Link>
             ) : null}
@@ -216,7 +221,7 @@ export default function CrownHeader() {
                 <React.Fragment key={key}>
                   <button type="button" className="cs-phone-link" aria-expanded={expanded} onClick={() => setOpen(expanded ? "" : key)}>
                     {item.title}
-                    <Chevron className="cs-chev" />
+                    <Arrow />
                   </button>
                   <div className="cs-phone-sub" hidden={!expanded}>
                     {subs.map((sub, i) => (
@@ -229,15 +234,15 @@ export default function CrownHeader() {
           </nav>
           <div className="cs-phone-foot">
             {account ? (
-              <a href={account.href}>
+              <a href={account.href} aria-label={label("loginLabel", account.label)}>
                 <AccountIcon />
-                {label("loginLabel", account.label)}
+                {h.loginLabel === undefined ? account.label : str(h.loginLabel)}
               </a>
             ) : null}
             {showWishlist ? (
-              <Link href={getStoreLink("/wishlist")} onClick={close}>
+              <Link href={getStoreLink("/wishlist")} aria-label={`${label("wishlistLabel", "Wishlist")} (${wishlist.count})`} onClick={close}>
                 <HeartIcon />
-                {label("wishlistLabel", "Wishlist")} ({wishlist.count})
+                {str(h.wishlistLabel)} ({wishlist.count})
               </Link>
             ) : null}
             {social.length ? (

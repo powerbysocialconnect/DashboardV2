@@ -22,7 +22,7 @@ export default function CrownSearchPanel() {
 
   return (
     <div className="cs-search" data-search-panel="crown-and-satin">
-      <div className="cs-search-box" ref={panel.panelRef} role="dialog" aria-modal="true" aria-label={hint}>
+      <div className="cs-search-sheet" ref={panel.panelRef} role="dialog" aria-modal="true" aria-label={hint}>
         <div className="cs-search-row">
           <label>
             <input ref={panel.inputRef} type="text" role="searchbox" autoComplete="off" value={panel.query} onChange={(e) => panel.setQuery(e.target.value)} placeholder={hint} aria-label={hint} />

@@ -455,3 +455,11 @@
   .cs-grid4.cs-swipe>*,.cs-photos>*{width:calc(33.333% - 16px)}
   .cs-slides img{width:60%}
 }
+
+/* Phones: 44px to tap. */
+@media (max-width:749px){
+  [data-pc-theme="crown-and-satin"] .cs-card-heart{width:44px;height:44px}
+  [data-pc-theme="crown-and-satin"] .cs-announce a{display:inline-flex;align-items:center;min-height:44px}
+  [data-pc-theme="crown-and-satin"] footer a{display:inline-flex;align-items:center;min-height:44px}
+  [data-pc-theme="crown-and-satin"] .cs-footer-small{align-items:center}
+}

@@ -27,6 +27,9 @@ export function useStoreName(): string {
   return (typed && typed !== sample ? typed : str(store?.name)) || typed;
 }
 
+/** The drawn wordmark belongs to the design's own name; any other store shows its logo or name. */
+export const wordmarkFor = (name: string): string => (name === "Crown & Satin" ? "/themes/crown-and-satin/wordmark.svg" : "");
+
 /** Puts the store name where a text says {brand}. */
 export function useBrandText(): (value: unknown) => string {
   const brand = useStoreName();

@@ -15,7 +15,7 @@ import { MenuLink } from "@/components/themes/shop-kit/Header";
 import type { NavPage } from "@/components/themes/shared/NavSidebar";
 import { editable, list, str, useKitSection } from "@/components/themes/shop-kit/shared";
 import { AccountIcon, BagIcon, Chevron, CloseIcon, HeartIcon, MenuIcon, Next, Prev, SearchIcon } from "./icons";
-import { usePageHref, useStoreName } from "./shared";
+import { usePageHref, useStoreName, wordmarkFor } from "./shared";
 import AddedPanel from "./AddedPanel";
 
 const childrenOf = (page: NavPage): NavPage[] => (Array.isArray(page.children) ? page.children : []);
@@ -83,7 +83,7 @@ export default function CrownHeader() {
   const count = items.reduce((sum, item) => sum + (item.quantity || 0), 0);
   const showWishlist = wishlistEnabled !== false && h.showWishlist !== false && !isSiteMode;
   const label = (key: string, fallback: string) => str(h[key]).trim() || fallback;
-  const logo = str(h.logoImage).trim() || str(store?.logo_url);
+  const logo = str(h.logoImage).trim() || str(store?.logo_url) || wordmarkFor(name);
 
   // Until the owner builds a menu in Dashboard > Menus, the design's own, led by the store's categories.
   const page = (key: string, fallback: string, href: string): NavPage => ({ title: label(key, fallback), slug: "", href });

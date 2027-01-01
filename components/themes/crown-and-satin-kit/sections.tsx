@@ -140,7 +140,7 @@ function Split({ s }: Props) {
         <div className="cs-split-words">
           <h2 {...edit("title")}>{brand(s.title)}</h2>
           <p {...edit("text")}>{brand(s.text)}</p>
-          <Button s={s} />
+          <Button s={s} className="cs-btn-outline" />
         </div>
       </div>
     </section>
@@ -266,7 +266,7 @@ function Banner({ s }: Props) {
       <div className="cs-banner-words">
         <h2 {...edit("title")}>{str(s.title)}</h2>
         <p {...edit("line")}>{str(s.line)}</p>
-        <Button s={s} className="cs-btn-light" />
+        <Button s={s} className="cs-btn-ghost" />
       </div>
     </section>
   );
@@ -371,25 +371,48 @@ function Instagram({ s }: Props) {
   );
 }
 
-const BLOCKS: Record<string, (props: Props) => React.ReactNode> = {
-  crown_hero: Hero,
-  crown_strip1: Strip,
-  crown_strip2: Strip,
-  crown_strip3: Strip,
-  crown_tiles: Tiles,
-  crown_bestsellers: BestSellers,
-  crown_split: Split,
-  crown_values: Values,
-  crown_collage: Collage,
-  crown_statement: Statement,
-  crown_featured: Featured,
-  crown_banner: Banner,
-  crown_blog: Blog,
-  crown_newsletter: Newsletter,
-  crown_instagram: Instagram,
-};
-
 export function renderCrownSection(section: KitSection) {
-  const Block = BLOCKS[str(section.type)] as React.ComponentType<Props> | undefined;
-  return Block ? <Block key={section.id || section.type} s={section} /> : null;
+  const key = section.id || section.type;
+  const s = section as Props["s"];
+  switch (str(section.type)) {
+    case "crown_hero":
+      return <Hero key={key} s={s} />;
+    case "crown_strip1":
+    case "crown_strip2":
+    case "crown_strip3":
+      return <Strip key={key} s={s} />;
+    case "crown_tiles":
+      return <Tiles key={key} s={s} />;
+    case "crown_bestsellers":
+      return <BestSellers key={key} s={s} />;
+    case "crown_split":
+      return <Split key={key} s={s} />;
+    case "crown_values":
+      return <Values key={key} s={s} />;
+    case "crown_collage":
+      return <Collage key={key} s={s} />;
+    case "crown_statement":
+      return <Statement key={key} s={s} />;
+    case "crown_featured":
+      return <Featured key={key} s={s} />;
+    case "crown_banner":
+      return <Banner key={key} s={s} />;
+    case "crown_blog":
+      return <Blog key={key} s={s} />;
+    case "crown_newsletter":
+      return <Newsletter key={key} s={s} />;
+    case "crown_instagram":
+      return <Instagram key={key} s={s} />;
+    // Words only, or drawn on another page by that page's own view.
+    case "search_overlay":
+    case "product_cards":
+    case "collection_page":
+    case "wishlist_words":
+    case "crown_points":
+    case "crown_goodtoknow":
+    case "crown_added":
+      return null;
+    default:
+      return null;
+  }
 }

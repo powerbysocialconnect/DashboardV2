@@ -6,7 +6,7 @@ import { useStorefront } from "@/components/themes/shared/ThemeFrame";
 import { SocialIcon, socialLinkProps } from "@/components/themes/shared/SocialLinks";
 import { listSocialLinks } from "@/lib/social/links";
 import { editable, list, str, useKitSection } from "@/components/themes/shop-kit/shared";
-import { usePageHref, useStoreName } from "./shared";
+import { usePageHref, useStoreName, wordmarkFor } from "./shared";
 
 export default function CrownFooter() {
   const f = useKitSection("footer");
@@ -14,7 +14,7 @@ export default function CrownFooter() {
   const { store, isPreview } = useStorefront();
   const pageHref = usePageHref();
   const name = useStoreName();
-  const logo = str(h.logoImage).trim() || str(store?.logo_url);
+  const logo = str(h.logoImage).trim() || str(store?.logo_url) || wordmarkFor(name);
   const social = f.showSocial === false ? [] : listSocialLinks(store?.social_links);
   const privacy = pageHref(f.privacyLink);
   if (f.enabled === false) return null;
